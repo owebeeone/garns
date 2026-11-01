@@ -489,6 +489,11 @@ pub(super) fn snapshot(
         &application_indices,
         &mut recipes,
     );
+    session
+        .store
+        .counters
+        .reporting_nodes
+        .set(session.store.counters.reporting_nodes.get() + recipes.nodes.len() as u64);
     json!({"applications": applications, "concepts": concepts, "recipes": recipes.nodes,
         "facet_order": ["value", "kind", "type", "validity", "shape", "member"],
         "coverage": "retained scalar candidate causes/default facets, atomic primary requirements, actual positive scalar supports operations and scalar concept value/interface records; intermediate candidate traces and nonretained causes unavailable"})

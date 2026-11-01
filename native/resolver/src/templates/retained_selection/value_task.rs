@@ -17,6 +17,33 @@ pub(super) async fn run<'run, 'a: 'run>(
     let plan = host.borrow().retained_expression_plans.shared(expression);
     let frame = job.evaluations.borrow()[&owner].clone();
     let value = match &plan.kind {
+        ExpressionKind::SourceUse { probe } => {
+            let source = if *probe {
+                crate::cst::nodes(plan.source).next().unwrap()
+            } else {
+                plan.source
+            };
+            let site = host.borrow_mut().source_site(source, plan.scope);
+            let operation = if *probe {
+                source_uses::UseOp::Probe(site)
+            } else {
+                source_uses::UseOp::Form(site, frame.expected)
+            };
+            let result = source_uses::request(
+                &context,
+                key,
+                &host,
+                operation,
+                frame.environment,
+                frame.context,
+                job.plan.depth + 1,
+            )
+            .await;
+            Rc::new(
+                host.borrow_mut()
+                    .retained_value_from_use(&frame, source, result),
+            )
+        }
         ExpressionKind::Scalar { .. } => {
             scalar_task::run(context, key, host, jobs, job, owner, expression, frame).await
         }

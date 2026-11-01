@@ -214,8 +214,8 @@ impl CandidateFrame {
 
     fn set_failure(&mut self, diagnostic: Diagnostic) {
         self.contextual_failure = false;
-        self.failure_at_callsite = diagnostic.cycle_origin.is_none()
-            && diagnostic.source_node == Some(self.callsite);
+        self.failure_at_callsite =
+            diagnostic.cycle_origin.is_none() && diagnostic.source_node == Some(self.callsite);
         self.failure = Some(diagnostic);
     }
 }
@@ -273,6 +273,21 @@ impl<'a> Session<'a> {
                 obligations: Vec::new(),
             });
         }
+        self.retained_isolated_check(frame, |session, frame| {
+            if let Some(index) = check {
+                session.retained_candidate_replay(frame, index, at, scope, 0)
+            } else {
+                let (node, local) = guard.expect("available guard has an expression");
+                session.retained_candidate_guard(frame, node, local, 0)
+            }
+        })
+    }
+
+    fn retained_isolated_check(
+        &mut self,
+        frame: &mut CandidateFrame,
+        work: impl FnOnce(&mut Self, &mut CandidateFrame) -> Answer<()>,
+    ) -> Answer<RetainedStage> {
         let original = RetainedStage {
             execution_complete: frame.execution_complete,
             state: frame.state,
@@ -284,12 +299,7 @@ impl<'a> Session<'a> {
             contextual_failure: std::mem::replace(&mut frame.contextual_failure, false),
             obligations: std::mem::take(&mut frame.obligations),
         };
-        let result = if let Some(index) = check {
-            self.retained_candidate_replay(frame, index, at, scope, 0)
-        } else {
-            let (node, local) = guard.expect("available guard has an expression");
-            self.retained_candidate_guard(frame, node, local, 0)
-        };
+        let result = work(self, frame);
         let stage = RetainedStage {
             execution_complete: frame.execution_complete,
             state: frame.state,
@@ -477,20 +487,20 @@ impl<'a> Session<'a> {
         true
     }
 
-    /// The admission leaf, given the slot the graph produced for this formal
-    /// in this candidate environment.
-    pub(super) fn retained_candidate_formal(
+    /// Admission consumes a graph-formed default when supplied.
+    pub(super) fn retained_candidate_formal_formed(
         &mut self,
         frame: &mut CandidateFrame,
         formal: SymbolId,
         slot: Answer<Slot>,
+        formed: Option<std::result::Result<UseId, UseFailure>>,
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
     ) -> Answer<()> {
         let previous = frame.take_terminal();
         let boundary = self.substitution.enter_token(frame.context.token);
-        let result = self.retained_formal_leaf(frame, formal, slot, at, scope, depth);
+        let result = self.retained_formal_leaf(frame, formal, slot, formed, at, scope, depth);
         self.substitution.leave(boundary);
         frame.restore_terminal(previous);
         result
@@ -501,6 +511,7 @@ impl<'a> Session<'a> {
         frame: &mut CandidateFrame,
         formal: SymbolId,
         slot: Answer<Slot>,
+        formed: Option<std::result::Result<UseId, UseFailure>>,
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
@@ -545,14 +556,16 @@ impl<'a> Session<'a> {
                 return Ok(());
             };
             self.store.counters.retained_defaults += 1;
-            let argument = match self.form_actual_use(
-                default,
-                Some(&slot),
-                prefix,
-                frame.environment,
-                frame.context,
-                depth + 1,
-            ) {
+            let argument = match formed.unwrap_or_else(|| {
+                self.form_actual_use(
+                    default,
+                    Some(&slot),
+                    prefix,
+                    frame.environment,
+                    frame.context,
+                    depth + 1,
+                )
+            }) {
                 Ok(argument) => argument,
                 Err(failure) => {
                     frame.unavailable.insert(formal, ());
@@ -601,7 +614,10 @@ impl<'a> Session<'a> {
                 scope,
             );
         }
-        frame.evidence = self.uses.join(frame.evidence, value.kind_evidence);
+        // Store::admit accepts Slot::Pack without reading an operand facet.
+        if slot != Slot::Pack {
+            frame.evidence = self.uses.join(frame.evidence, value.kind_evidence);
+        }
         if matches!(
             slot,
             Slot::Fixed {
@@ -675,7 +691,7 @@ impl<'a> Session<'a> {
         depth: usize,
     ) -> Answer<()> {
         frame.state = CandidateState::ReplayRejected;
-        let (pattern, actual, path) = frame.matching.deferred[index];
+        let (pattern, actual, _path) = frame.matching.deferred[index];
         let pattern = self
             .store
             .substitute(pattern, &frame.captures)
@@ -705,6 +721,48 @@ impl<'a> Session<'a> {
             Err(failure) => {
                 return self.retained_candidate_failure(frame, failure, at, scope);
             }
+        };
+        let expected = self.uses.derived(expected);
+        self.retained_replay_formed(frame, index, Ok(expected), at, scope, depth)
+    }
+
+    pub(super) fn retained_replay_stage(
+        &mut self,
+        frame: &mut CandidateFrame,
+        index: usize,
+        result: std::result::Result<UseId, UseFailure>,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<RetainedStage> {
+        self.retained_isolated_check(frame, |session, frame| {
+            frame.state = CandidateState::ReplayRejected;
+            let boundary = session.substitution.enter_token(frame.context.token);
+            session.store.counters.retained_replays += 1;
+            let result = session.retained_replay_formed(frame, index, result, at, scope, 0);
+            session.substitution.leave(boundary);
+            result
+        })
+    }
+
+    pub(super) fn retained_replay_formed(
+        &mut self,
+        frame: &mut CandidateFrame,
+        index: usize,
+        result: std::result::Result<UseId, UseFailure>,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<()> {
+        let (_, actual, path) = frame.matching.deferred[index];
+        let expected = match result {
+            Ok(id) => self.uses.get(id),
+            Err(e) => return self.retained_candidate_failure(frame, e, at, scope),
+        };
+        let (node, local) = match self.store.term(frame.matching.deferred[index].0) {
+            Term::PendingValue { syntax, .. } | Term::PendingReference { syntax, .. } => {
+                self.syntax_nodes[*syntax as usize]
+            }
+            _ => (at, scope),
         };
         let caller = ProjectionCaller {
             context: frame.context,
@@ -825,8 +883,8 @@ impl<'a> Session<'a> {
             frame.state = CandidateState::Viable;
         }
         if let Some(failure) = &frame.failure {
-            frame.failure_at_callsite = failure.cycle_origin.is_none()
-                && failure.source_node == Some(frame.callsite);
+            frame.failure_at_callsite =
+                failure.cycle_origin.is_none() && failure.source_node == Some(frame.callsite);
         }
         // Body lookup keeps an owned lexical frame, unlike the ownerless prefix
         // layers used while forming defaults. Materialize all captures once here.

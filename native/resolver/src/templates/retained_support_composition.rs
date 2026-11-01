@@ -2,12 +2,13 @@
 //! in every parent probe. Transient permission and canonical input causes differ.
 use super::guard_projection::{InputPath, ProjectionCaller};
 use super::guard_proofs::{Composition, Recipe, RecipeId, Summary};
-use super::recipe_sets::SetId;
 use super::recipe_sets::Atom;
+use super::recipe_sets::SetId;
 use super::resolve::Answer;
 use super::retained_support::PreparedSupport;
 use super::*;
 use crate::intern::map;
+pub(super) mod exact;
 
 impl<'a> Session<'a> {
     pub(super) fn retained_support_compose(
@@ -57,11 +58,17 @@ impl<'a> Session<'a> {
         }
         let summary = self.retained_recipe_summary(recipe)?;
         let formals = self.core.symbol(composition.primary).formals.clone();
-        // Purity first: any structural root bound to something other than a
-        // projected argument of the parent seed takes the eager rule.
-        for &(root, _) in &summary.structural {
-            if formals.contains(&root) && !self.retained_projected_root(composition, root) {
-                return self.retained_compose_eager(composition, depth, token);
+        let mut anchors = map();
+        for &(region, _) in &summary.structural {
+            let root = self.guard_proofs.path_root(region).0;
+            if formals.contains(&root) {
+                let Some(anchor) =
+                    self.retained_projected_region(composition, region, depth + 1)?
+                else {
+                    return self.retained_compose_eager(composition, depth, token);
+                };
+
+                anchors.insert(region, anchor);
             }
         }
         let caller = ProjectionCaller {
@@ -76,7 +83,7 @@ impl<'a> Session<'a> {
         let mut matched = false;
         let mut kept = Summary::default();
         let mut images = Vec::new();
-        // Root atoms are composed exactly, one by one (at most formals x facets).
+        // Exact atoms include structural-anchor facets; each is composed exactly.
         for &atom in &summary.roots {
             let root = self.guard_proofs.path_root(atom.path).0;
             if !formals.contains(&root) {
@@ -85,16 +92,20 @@ impl<'a> Session<'a> {
                 continue;
             }
             matched = true;
-            let argument = self
-                .use_binding(composition.environment, root)
-                .ok_or_else(|| Failure::new("E_INTERNAL", "bound support input has no use"))?;
+            if self.guard_proofs.path_root(atom.path).1 {
+                self.store.counters.support_structural_atoms += 1;
+            }
+            let argument = self.guard_projected_input(atom.path, caller, depth + 1)?;
             let evidence = atom.facet.project(&self.uses.get(argument));
             dependent |= self.uses.contains(evidence, token, &mut self.store)?;
-            images.push(evidence);
+            let anchor =
+                self.retained_region_image_anchor(composition, atom.path, caller, depth + 1)?;
+            images.push((evidence, anchor));
         }
-        // One representative per structural root: the projector's image of it
-        // stands for all atoms under that root (uniform projection).
-        for &(root, atom) in &summary.structural {
+        // Only strict descendants of a certified whole region share permission.
+        // The anchor's own aggregate facets remain on the exact path above.
+        for &(region, atom) in &summary.structural {
+            let root = self.guard_proofs.path_root(region).0;
             if !formals.contains(&root) {
                 dependent = true;
                 kept = kept.merge(&self.guard_proofs.atom_summary(atom));
@@ -105,7 +116,7 @@ impl<'a> Session<'a> {
             let argument = self.guard_projected_input(atom.path, caller, depth + 1)?;
             let evidence = atom.facet.project(&self.uses.get(argument));
             dependent |= self.uses.contains(evidence, token, &mut self.store)?;
-            images.push(evidence);
+            images.push((evidence, anchors[&region]));
         }
         if !matched {
             return Ok((recipe, dependent));
@@ -115,12 +126,32 @@ impl<'a> Session<'a> {
         let mut memo = map();
         let mapped = images
             .into_iter()
-            .map(|evidence| self.abstract_guard_proof(evidence, &markers, &mut memo, depth + 1))
+            .map(|(evidence, anchor)| {
+                self.abstract_guard_proof(evidence, &markers, &mut memo, depth + 1)
+                    .map(|image| (image, anchor))
+            })
             .collect::<std::result::Result<Vec<_>, _>>();
         self.guard_proofs.seeds[seed].markers = markers;
-        for image in mapped? {
-            let image = self.retained_recipe_summary(image)?;
+        for (image, anchor) in mapped? {
+            let mut image = (*self.retained_recipe_summary(image)?).clone();
+            if let Some(anchor) = anchor {
+                let mut exact = Vec::new();
+                for atom in image.roots {
+                    if atom.path != anchor && self.guard_proofs.path_covers(anchor, atom.path) {
+                        image.structural.push((anchor, atom));
+                    } else {
+                        exact.push(atom);
+                    }
+                }
+                image.roots = exact;
+                for (region, atom) in &mut image.structural {
+                    if atom.path != anchor && self.guard_proofs.path_covers(anchor, atom.path) {
+                        *region = anchor;
+                    }
+                }
+            }
             kept = kept.merge(&image);
+            self.guard_proofs.compact_summary(&mut kept);
         }
         self.store.counters.composition_deferred += 1;
         let result = self.guard_proofs.composed(composition);
@@ -128,25 +159,28 @@ impl<'a> Session<'a> {
             .recipe_summaries
             .insert(result, std::rc::Rc::new(kept));
         if self.verify_deferred_composition {
-            let (eager, eager_dependent) = self.retained_compose_eager(composition, depth, token)?;
+            let (eager, eager_dependent) =
+                self.retained_compose_eager(composition, depth, token)?;
             let deferred = self.retained_materialize(result)?;
             let eager_set = self.retained_materialize(eager)?;
             let mut visits = 0;
-            let actual = self.guard_proofs.set_summary(deferred, &mut visits);
+            self.guard_proofs.set_summary(deferred, &mut visits);
             let recorded = self.guard_proofs.recipe_summaries[&result].clone();
-            let symbols = |summary: &Summary| {
-                summary.structural.iter().map(|(symbol, _)| *symbol).collect::<Vec<_>>()
-            };
+            let atoms = self.guard_proofs.set_atoms(deferred);
+            let covered = atoms.iter().all(|atom| {
+                recorded.roots.contains(atom)
+                    || recorded
+                        .structural
+                        .iter()
+                        .any(|(anchor, _)| self.guard_proofs.path_covers(*anchor, atom.path))
+            });
             let members = recorded
                 .structural
                 .iter()
-                .all(|&(_, atom)| self.guard_proofs.set_contains(deferred, atom));
-            if deferred != eager_set
-                || eager_dependent != dependent
-                || actual.roots != recorded.roots
-                || symbols(&actual) != symbols(&recorded)
-                || !members
-            {
+                .map(|&(_, atom)| atom)
+                .chain(recorded.roots.iter().copied())
+                .all(|atom| self.guard_proofs.set_contains(deferred, atom));
+            if deferred != eager_set || eager_dependent != dependent || !covered || !members {
                 return Err(Failure::new(
                     "E_INTERNAL",
                     "deferred composition differs from eager composition",
@@ -159,34 +193,79 @@ impl<'a> Session<'a> {
     /// A child formal bound to a projected argument of the parent seed, seen
     /// through probe decorations and reference copies: every structural
     /// sub-use is projected from that seed with the same decorations.
-    fn retained_projected_root(
+    fn retained_region_image_anchor(
         &mut self,
         composition: Composition,
-        root: crate::declarations::model::SymbolId,
-    ) -> bool {
-        let Some(argument) = self.use_binding(composition.environment, root) else {
-            return false;
+        path: u32,
+        caller: ProjectionCaller,
+        depth: usize,
+    ) -> Result<Option<u32>> {
+        // A selected element keeps the provenance of its entire input segment;
+        // this is a coverage bound, never a representative-facet permission.
+        let selected = match *self.guard_proofs.paths.get(path) {
+            InputPath::Element(parent, index) => Some((parent, index, index + 1)),
+            InputPath::Slice(parent, start, end) => Some((parent, start, end)),
+            _ => None,
         };
-        let base = self.uses.undecorated(argument);
-        if self.guard_proofs.seeds[composition.parent_seed as usize]
-            .origins
-            .contains_key(&base)
-        {
-            return true;
+        if let Some((parent, start, end)) = selected {
+            let id = self.guard_projected_input(parent, caller, depth + 1)?;
+            if let Some(pack) = self.uses.get(id).pack {
+                let pack = self.uses.slice(pack, start, end);
+                if let Some(anchor) = self.projected_pack_anchor(pack, composition.parent_seed) {
+                    return Ok(Some(anchor));
+                }
+            }
         }
-        // A pack bound from an expansion of a captured pack is a view over the
-        // parent's projected input: its Element and Slice children project from
-        // the parent seed exactly as the captured pack's do.
-        self.uses
+        let argument = self.guard_projected_input(path, caller, depth + 1)?;
+        let base = self.uses.undecorated(argument);
+        Ok(self.guard_proofs.seeds[composition.parent_seed as usize]
+            .origins
+            .get(&base)
+            .copied())
+    }
+
+    /// Some(None) certifies closed descendants; Some(Some(path)) certifies
+    /// every descendant belongs to that whole immutable parent provenance.
+    /// Mixed/unknown views decline. The representative is never the premise.
+    fn retained_projected_region(
+        &mut self,
+        composition: Composition,
+        region: u32,
+        depth: usize,
+    ) -> Result<Option<Option<u32>>> {
+        let caller = ProjectionCaller {
+            context: super::reference_uses::UseContext {
+                token: composition.token,
+                environment: composition.environment,
+            },
+            semantic: composition.semantic,
+            site: composition.site,
+        };
+        let argument = self.guard_projected_input(region, caller, depth + 1)?;
+        if self.uses.closed_projector(argument) {
+            return Ok(Some(None));
+        }
+        let base = self.uses.undecorated(argument);
+        if let Some(&path) = self.guard_proofs.seeds[composition.parent_seed as usize]
+            .origins
+            .get(&base)
+        {
+            return Ok(Some(Some(path)));
+        }
+        Ok(self
+            .uses
             .get(argument)
             .pack
-            .and_then(|pack| self.projected_pack_seed(pack))
-            == Some(composition.parent_seed)
+            .and_then(|pack| self.projected_pack_anchor(pack, composition.parent_seed))
+            .map(Some))
     }
 
     /// A recipe's composition summary. Deferred nodes record theirs when
     /// created; sets are summarized once per shared node.
-    fn retained_recipe_summary(&mut self, recipe: RecipeId) -> Result<std::rc::Rc<Summary>> {
+    pub(super) fn retained_recipe_summary(
+        &mut self,
+        recipe: RecipeId,
+    ) -> Result<std::rc::Rc<Summary>> {
         let mut pending = vec![(recipe, false)];
         while let Some((current, ready)) = pending.pop() {
             if self.guard_proofs.recipe_summaries.contains_key(&current) {
@@ -196,7 +275,8 @@ impl<'a> Session<'a> {
             let summary = match self.guard_proofs.recipe_node(current) {
                 Recipe::Closed => std::rc::Rc::new(Summary::default()),
                 Recipe::Input(path, facet) => std::rc::Rc::new(
-                    self.guard_proofs.atom_summary(super::recipe_sets::Atom { path, facet }),
+                    self.guard_proofs
+                        .atom_summary(super::recipe_sets::Atom { path, facet }),
                 ),
                 Recipe::Set(set) => {
                     let mut visits = 0;
@@ -254,10 +334,7 @@ impl<'a> Session<'a> {
                 Recipe::Composed(id) => {
                     let composition = self.guard_proofs.composition(id);
                     self.store.counters.composition_materializations += 1;
-                    let atoms = self.retained_recipe_len(composition.inner);
-                    self.store.counters.composition_materialized_atoms += atoms;
-                    let (eager, _) = self.retained_compose_eager(composition, 0, composition.token)?;
-                    let set = self.guard_proofs.recipe_set(eager);
+                    let set = self.retained_compose_exact_set(composition)?;
                     self.guard_proofs.materialized(current, set);
                 }
                 _ => {}
@@ -266,12 +343,6 @@ impl<'a> Session<'a> {
         let set = self.guard_proofs.recipe_set(recipe);
         self.sync_retained_set_metrics();
         Ok(set)
-    }
-
-    /// Atoms in a recipe whose deferred parts are already materialized.
-    fn retained_recipe_len(&mut self, recipe: RecipeId) -> u64 {
-        let set = self.guard_proofs.recipe_set(recipe);
-        u64::from(self.guard_proofs.set_len(set))
     }
 
     /// The existing Root fast path: formals x facets probes, no atom scan.
@@ -295,7 +366,7 @@ impl<'a> Session<'a> {
         // through unchanged as ambient roots. Rebase all facets simultaneously.
         let formals = self.core.symbol(composition.primary).formals.clone();
         for symbol in formals {
-            let path = self.guard_proofs.paths.intern(InputPath::Root(symbol)).0;
+            let path = self.guard_proofs.intern_path(InputPath::Root(symbol)).0;
             for facet in rules::ALL_FACETS {
                 self.store.counters.support_rebase_slots += 1;
                 let atom = Atom { path, facet };

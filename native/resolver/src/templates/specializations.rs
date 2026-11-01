@@ -16,7 +16,24 @@ impl<'a> Session<'a> {
         if self.registered {
             return self.registration_failure.clone().map_or(Ok(()), Err);
         }
-        self.legacy_route("registration");
+        // Registration can be called without any document-level expression.
+        // The first specialization supplies an authored anchor for the fence.
+        if self.source_active {
+            if let Some((at, scope, _)) = self.core.specialization_sources().first().copied() {
+                return self.fail(
+                    "E_SCHEDULER_UNSUPPORTED",
+                    "recursive registration is not migrated",
+                    at,
+                    scope,
+                );
+            }
+        }
+        let table = if self.retained_active > 0 {
+            &mut self.route_audit.in_task
+        } else {
+            &mut self.route_audit.root
+        };
+        *table.entry("registration").or_default() += 1;
         // Complete the pass and retain every declaration error. Public resolution
         // still reports the failure on later calls; a failed declaration never
         // becomes an accepted program merely because registration has run once.
@@ -110,6 +127,23 @@ impl<'a> Session<'a> {
                 scope,
             );
         };
+        let (candidate, nested) = self.prepare_specialization(node, scope, file, symbol)?;
+        let members = self.core.symbol(candidate).members().unwrap();
+        let pattern_arguments = self.pattern_arguments(signature, &arguments, members, node, 0)?;
+        self.finish_specialization(node, symbol, candidate, pattern_arguments)?;
+        Ok(nested)
+    }
+
+    /// Declaration collection and validation only; family and pattern evaluation
+    /// are dependencies of the caller, not hidden recursive evaluation here.
+    pub(super) fn prepare_specialization(
+        &mut self,
+        node: &'a Value,
+        scope: ScopeId,
+        file: FileId,
+        symbol: SymbolId,
+    ) -> Answer<(SymbolId, Vec<(&'a Value, ScopeId, FileId)>)> {
+        let header = self.core.grammar().first(node, "type_ref").unwrap_or(node);
         let primary = self.core.symbol(symbol);
         let written_kind = child_tokens(node).find_map(|t| match t.text.as_str() {
             "module" => Some(Kind::Module),
@@ -151,8 +185,18 @@ impl<'a> Session<'a> {
             );
         }
         self.guard_expression(candidate, false)?;
+        Ok((candidate, nested))
+    }
+
+    pub(super) fn finish_specialization(
+        &mut self,
+        node: &'a Value,
+        symbol: SymbolId,
+        candidate: SymbolId,
+        pattern_arguments: PackId,
+    ) -> Answer<()> {
+        let g = self.core.grammar();
         let members = self.core.symbol(candidate).members().unwrap();
-        let pattern_arguments = self.pattern_arguments(signature, &arguments, members, node, 0)?;
         let pattern = self.store.intern(Term::Pack(pattern_arguments));
         let used = self.deduced_variables(pattern);
         let free = self.core.symbol(candidate).formals.clone();
@@ -213,7 +257,7 @@ impl<'a> Session<'a> {
             ];
             return Err(diagnostic);
         }
-        Ok(nested)
+        Ok(())
     }
 
     fn pattern_arguments(
@@ -618,7 +662,7 @@ impl<'a> Session<'a> {
             return self.select_body_retained(term, primary, environment, at, scope, decision);
         }
         self.route_selections.entry(primary).or_default().1 += 1;
-        self.legacy_route("selection");
+        self.legacy_route("selection", at, scope)?;
         self.require_clause(primary, environment, true, at, scope)?;
         let Some(registry) = self.registries.get(&primary) else {
             if self

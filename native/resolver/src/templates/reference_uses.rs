@@ -13,7 +13,7 @@ use garns_values::validity::{Description, Leaf, ValidType, ValidityHost};
 use garns_values::{Dependence, ErrorCode, EvalError};
 use std::cell::RefCell;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct UseContext {
     pub token: Token,
     pub environment: UseEnvironmentId,
@@ -256,6 +256,44 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
+        if self.source_active {
+            let closed = self.uses.closed();
+            let view = spine(self.core.grammar(), node).ok().flatten();
+            if let Some(view) = view
+                && view.steps.is_empty()
+                && let Some(symbol) = view.name.and_then(|name| self.core.lookup(name, scope))
+                && (matches!(
+                    self.core.symbol(symbol).entity,
+                    Entity::Builtin(Kind::BuiltinType)
+                ) || (matches!(self.core.symbol(symbol).entity, Entity::Formal(_))
+                    && self
+                        .store
+                        .binding(environment, symbol)
+                        .is_some_and(|term| self.retained_atomic_term(term))))
+            {
+                self.bounded_helper("bound-reference");
+                return self.reference_segment_use(
+                    &view,
+                    &[],
+                    None,
+                    scope,
+                    environment,
+                    context,
+                    depth,
+                );
+            }
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_SCHEDULER_UNSUPPORTED",
+                        "causal reference dependency is not migrated",
+                    ),
+                    node,
+                    scope,
+                ),
+                evidence: closed,
+            });
+        }
         let key = (
             node as *const Value as usize,
             scope,
@@ -291,7 +329,11 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
-        self.legacy_route("use-reference");
+        self.legacy_route("use-reference", node, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: self.uses.closed(),
+            })?;
         let closed = self.uses.closed();
         let view = spine(self.core.grammar(), node).map_err(|error| UseFailure {
             diagnostic: self.diagnostic(Failure::new("E_INTERNAL", error.message), error.at, scope),
@@ -685,7 +727,10 @@ impl<'a> Session<'a> {
                 && self.core.symbol(found).kind() == Kind::Type
             {
                 let value = self.uses.get(argument);
-                argument = self.uses.derived(uses::ArgumentUse { member_evidence: value.kind_evidence, ..value });
+                argument = self.uses.derived(uses::ArgumentUse {
+                    member_evidence: value.kind_evidence,
+                    ..value
+                });
                 argument = self.declared_type_use(
                     self.uses.get(argument),
                     found,
@@ -711,6 +756,20 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
+        if self.source_active {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_SCHEDULER_UNSUPPORTED",
+                        "recursive causal alias is not migrated",
+                    ),
+                    at,
+                    scope,
+                ),
+                evidence: self.uses.closed(),
+            });
+        }
+
         let closed = self.uses.closed();
         self.budget(depth, at, scope)
             .map_err(|diagnostic| UseFailure {
@@ -762,7 +821,11 @@ impl<'a> Session<'a> {
             evidence: closed,
         })?;
         self.alias_uses.insert(key, Memo::Busy);
-        self.legacy_route("use-alias");
+        self.legacy_route("use-alias", at, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: self.uses.closed(),
+            })?;
         self.active_alias_uses.insert((symbol, environment), ());
         let result = (|| {
             let reference = spine(self.core.grammar(), rhs).map_err(|error| UseFailure {

@@ -42,6 +42,7 @@ pub(super) fn work(session: &Session<'_>) -> Json {
         "support_formation_slots": c.support_formation_slots,
         "support_rebase_slots": c.support_rebase_slots,
         "support_interface_visits": c.support_interface_visits});
+    work["proof_processing"] = json!({"paths":c.projection_path_steps,"summaries":c.composition_summary_steps,"store_pack_nodes":c.pack_summary_nodes,"uses_evidence":session.uses.evidence_steps,"uses_pack_evidence":session.uses.pack_evidence_steps,"uses_pack_unions":session.uses.pack_union_steps,"uses_environment":session.uses.environment_steps,"uses_records":session.uses.retained_records()});
     work["recipe_sets"] = json!({"node_visits": set.node_visits, "nodes_allocated": set.nodes_allocated,
         "unions": set.unions, "lookups": set.lookups, "iteration_visits": set.iteration_visits,
         "recipe_conversions": set.recipe_conversions});

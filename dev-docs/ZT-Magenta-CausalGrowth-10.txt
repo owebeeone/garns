@@ -1,0 +1,440 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+   Compiling garns_resolver v0.1.0 (D:\projects\limbo\garns-wz\garns\native\resolver)
+warning: unused import: `Id`
+  --> resolver\src\templates\guard_proofs.rs:10:46
+   |
+10 | use crate::declarations::model::{Diagnostic, Id, SymbolId};
+   |                                              ^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `start`
+   --> resolver\src\templates\guard_proofs.rs:230:166
+    |
+230 | ...d=0;let mut seen=false;for(start,end,anchor,atom)in group{if seen&&end<=covered{continue;}covered=end;seen=true;other.push((anch...
+    |                               ^^^^^ help: if this is intentional, prefix it with an underscore: `_start`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `root`
+   --> resolver\src\templates\guard_proofs.rs:350:14
+    |
+350 |         let (root, structural) = self.path_root(atom.path);
+    |              ^^^^ help: if this is intentional, prefix it with an underscore: `_root`
+
+warning: unused variable: `at`
+  --> resolver\src\templates\retained_selection\source_uses\application.rs:32:10
+   |
+32 |     let (at, scope, rv, family, primary, outer, signature, contract) = {
+   |          ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: unused variable: `scope`
+  --> resolver\src\templates\retained_selection\source_uses\application.rs:32:14
+   |
+32 |     let (at, scope, rv, family, primary, outer, signature, contract) = {
+   |              ^^^^^ help: if this is intentional, prefix it with an underscore: `_scope`
+
+warning: unused variable: `at`
+   --> resolver\src\templates\retained_selection\source_uses.rs:105:18
+    |
+105 |             let (at, scope, view) = {
+    |                  ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: unused variable: `scope`
+   --> resolver\src\templates\retained_selection\source_uses.rs:105:22
+    |
+105 |             let (at, scope, view) = {
+    |                      ^^^^^ help: if this is intentional, prefix it with an underscore: `_scope`
+
+warning: unused variable: `closed`
+   --> resolver\src\templates\retained_support.rs:168:13
+    |
+168 |         let closed = self.uses.closed();
+    |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_closed`
+
+warning: unused variable: `family`
+   --> resolver\src\templates\retained_support.rs:179:13
+    |
+179 |         let family = self.store.intern(Term::Family {
+    |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_family`
+
+warning: unused variable: `closed`
+  --> resolver\src\templates\pack_builtin_uses.rs:36:13
+   |
+36 |         let closed = self.uses.closed();
+   |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_closed`
+
+warning: methods `source_binding_prepared`, `source_binding_formed`, and `source_binding_finish_plain` are never used
+   --> resolver\src\templates\source_binding.rs:437:19
+    |
+378 | impl<'a> Session<'a> {
+    | -------------------- methods in this implementation
+...
+437 |     pub(super) fn source_binding_prepared(
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^
+...
+478 |     pub(super) fn source_binding_formed(
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+500 |     pub(super) fn source_binding_finish_plain(&mut self, mut state: SourceBindingState<'a>) -> Answer<Binding> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `from_index` and `index` are never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated items in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self { Self(index) }
+   |                   ^^^^^^^^^^
+42 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: method `projected_pack_seed` is never used
+  --> resolver\src\templates\guard_pack_projection.rs:80:19
+   |
+25 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+80 |     pub(super) fn projected_pack_seed(&self, pack: UsePackId) -> Option<u32> {
+   |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+  --> resolver\src\templates\execution.rs:39:11
+   |
+39 |     Cycle(Rc<[K]>),
+   |     ----- ^^^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `UnretiredStall` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+39 -     Cycle(Rc<[K]>),
+39 +     Cycle(()),
+   |
+
+warning: field `captures` is never read
+   --> resolver\src\templates\retained_candidate.rs:118:9
+    |
+114 | pub(super) struct RetainedCandidate {
+    |                   ----------------- field in this struct
+...
+118 |     pub captures: Captures,
+    |         ^^^^^^^^
+    |
+    = note: `RetainedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `retained_candidate_formal` is never used
+   --> resolver\src\templates\retained_candidate.rs:488:19
+    |
+223 | impl<'a> Session<'a> {
+    | -------------------- method in this implementation
+...
+488 |     pub(super) fn retained_candidate_formal(
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:78:19
+   |
+71 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+78 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: method `retained_requirement_evaluate` is never used
+  --> resolver\src\templates\retained_requirements.rs:70:19
+   |
+43 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+70 |     pub(super) fn retained_requirement_evaluate(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: variant `ApplyFormed` is never constructed
+  --> resolver\src\templates\retained_selection\source_task.rs:18:5
+   |
+ 9 | pub(in crate::templates) enum Source {
+   |                               ------ variant in this enum
+...
+18 |     ApplyFormed(TermId, PackId, u32),
+   |     ^^^^^^^^^^^
+   |
+   = note: `Source` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `source_structural_selection` is never used
+   --> resolver\src\templates\retained_selection\source_signature.rs:170:19
+    |
+169 | impl Session<'_> {
+    | ---------------- method in this implementation
+170 |     pub(super) fn source_structural_selection(&mut self, primary: SymbolId) -> Answer<bool> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: field `source_structural_families` is never read
+   --> resolver\src\templates\resolve.rs:146:16
+    |
+ 36 | pub struct Session<'a> {
+    |            ------- field in this struct
+...
+146 |     pub(super) source_structural_families: Map<SymbolId, bool>,
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `garns_resolver` (lib) generated 23 warnings (run `cargo fix --lib -p garns_resolver` to apply 10 suggestions)
+warning: function `reference` is never used
+  --> resolver\tests\support\mod.rs:39:8
+   |
+39 | pub fn reference(
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `resolve` is never used
+  --> resolver\tests\support\mod.rs:55:8
+   |
+55 | pub fn resolve(
+   |        ^^^^^^^
+
+warning: `garns_resolver` (test "scheduler_growth") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 17.58s
+     Running tests\scheduler_growth.rs (target\release\deps\scheduler_growth-0691f7a8d1387c1a.exe)
+
+running 1 test
+x14 bindings: 193 -> 769
+x14 causal_arrays: 195 -> 771
+x14 causal_hash_ranges: 195 -> 771
+x14 causal_hashing: 257 -> 1025
+x14 causal_node_visits: 193 -> 769
+x14 causal_slices: 195 -> 771
+x14 causal_storage: 257 -> 1025
+x14 causal_traversal: 257 -> 1025
+x14 causal_value_nodes: 192 -> 768
+x14 composition_deferred: 128 -> 512
+x14 composition_root_visits: 388 -> 1540
+x14 core_ancestry: 1 -> 1
+x14 core_bindings: 998 -> 3878
+x14 core_files_linked: 1 -> 1
+x14 core_lookups: 1035 -> 4107
+x14 core_provenance: 1157 -> 4613
+x14 core_specialization_nodes: 7599 -> 30255
+x14 environment_steps: 8793 -> 34567
+x14 environments: 520 -> 2056
+x14 frames: 8799 -> 35103
+x14 normalization_steps: 324 -> 1284
+x14 pack_elements: 451 -> 1795
+x14 pattern_steps: 324 -> 1284
+x14 recipe_abstractions: 3079 -> 12295
+x14 recipe_instantiations: 256 -> 1024
+x14 retained_admissions: 128 -> 512
+x14 retained_child_requests: 64 -> 256
+x14 retained_expression_tasks: 128 -> 512
+x14 retained_guards: 128 -> 512
+x14 retained_join_slots: 4687 -> 18703
+x14 retained_markers: 2322 -> 9234
+x14 retained_max_depth: 7 -> 7
+x14 retained_notifications: 4687 -> 18703
+x14 retained_peak_live_tasks: 21 -> 21
+x14 retained_plan_entries: 130 -> 514
+x14 retained_plan_lookups: 900 -> 3588
+x14 retained_polls: 9502 -> 37918
+x14 retained_preflight_nodes: 512 -> 2048
+x14 retained_publication_rows: 129 -> 513
+x14 retained_requests: 4687 -> 18703
+x14 retained_runs: 128 -> 512
+x14 retained_set_conversions: 323 -> 1283
+x14 retained_set_node_visits: 11574 -> 45364
+x14 retained_set_nodes: 4386 -> 17248
+x14 retained_set_unions: 4085 -> 16177
+x14 retained_signature_nodes: 131 -> 515
+x14 retained_slot_nodes: 128 -> 512
+x14 retained_supports: 64 -> 256
+x14 retained_tasks: 4815 -> 19215
+x14 selection_candidates: 129 -> 513
+x14 selection_causes: 194 -> 770
+x14 selection_paths: 195 -> 771
+x14 selection_projections: 256 -> 1024
+x14 selection_records: 130 -> 514
+x14 semantic_arrays: 582 -> 2310
+x14 semantic_comparisons: 254 -> 1022
+x14 semantic_hash_ranges: 582 -> 2310
+x14 semantic_hashing: 451 -> 1795
+x14 semantic_node_visits: 447 -> 1791
+x14 semantic_slices: 135 -> 519
+x14 semantic_storage: 451 -> 1795
+x14 source_cache_entries: 1225 -> 4873
+x14 source_peak_dependency_keys: 1140 -> 4404
+x14 source_syntax_entries: 1542 -> 6150
+x14 support_formation_slots: 64 -> 256
+x14 support_interface_visits: 3 -> 3
+x14 support_structural_atoms: 128 -> 512
+x14 terms: 723 -> 2835
+x14 validity_nodes: 192 -> 768
+x14 value_arrays: 582 -> 2310
+x14 value_comparisons: 254 -> 1022
+x14 value_hash_ranges: 582 -> 2310
+x14 value_hashing: 451 -> 1795
+x14 value_node_visits: 1352 -> 5384
+x14 value_slices: 135 -> 519
+x14 value_storage: 451 -> 1795
+x14 value_traversal: 905 -> 3593
+x15 bindings: 129 -> 513
+x15 causal_arrays: 323 -> 1283
+x15 causal_hash_ranges: 324 -> 1284
+x15 causal_hashing: 257 -> 1025
+x15 causal_node_visits: 322 -> 1282
+x15 causal_slices: 196 -> 772
+x15 causal_storage: 257 -> 1025
+x15 causal_traversal: 322 -> 1282
+x15 causal_value_nodes: 128 -> 512
+x15 composition_deferred: 254 -> 1022
+x15 composition_root_visits: 1556 -> 5972
+x15 core_ancestry: 1 -> 1
+x15 core_bindings: 48 -> 48
+x15 core_files_linked: 1 -> 1
+x15 core_lookups: 21 -> 21
+x15 core_pack_lookups: 4 -> 4
+x15 core_provenance: 710 -> 2822
+x15 core_specialization_nodes: 259 -> 643
+x15 environment_steps: 5340 -> 21276
+x15 environments: 581 -> 2309
+x15 frames: 11882 -> 47594
+x15 normalization_steps: 10 -> 10
+x15 pack_elements: 262 -> 1030
+x15 pattern_steps: 644 -> 2564
+x15 recipe_abstractions: 9942 -> 40086
+x15 recipe_instantiations: 16 -> 16
+x15 retained_admissions: 256 -> 1024
+x15 retained_child_requests: 128 -> 512
+x15 retained_expression_tasks: 128 -> 512
+x15 retained_guards: 128 -> 512
+x15 retained_join_slots: 1897 -> 7465
+x15 retained_markers: 4188 -> 16860
+x15 retained_max_depth: 130 -> 514
+x15 retained_notifications: 1832 -> 7208
+x15 retained_peak_live_tasks: 712 -> 2824
+x15 retained_plan_entries: 129 -> 513
+x15 retained_plan_lookups: 1477 -> 5893
+x15 retained_polls: 3731 -> 14675
+x15 retained_preflight_nodes: 640 -> 2560
+x15 retained_publication_rows: 194 -> 770
+x15 retained_requests: 1897 -> 7465
+x15 retained_runs: 2 -> 2
+x15 retained_set_conversions: 26 -> 26
+x15 retained_set_lookups: 14 -> 14
+x15 retained_set_node_visits: 1572 -> 1572
+x15 retained_set_nodes: 208 -> 208
+x15 retained_set_unions: 318 -> 318
+x15 retained_signature_nodes: 3 -> 3
+x15 retained_slot_nodes: 256 -> 1024
+x15 retained_supports: 128 -> 512
+x15 retained_tasks: 1899 -> 7467
+x15 selection_candidates: 194 -> 770
+x15 selection_causes: 322 -> 1282
+x15 selection_paths: 132 -> 516
+x15 selection_projections: 4 -> 4
+x15 selection_records: 129 -> 513
+x15 semantic_arrays: 333 -> 1293
+x15 semantic_comparisons: 63 -> 255
+x15 semantic_concat_nodes: 63 -> 255
+x15 semantic_hash_ranges: 396 -> 1548
+x15 semantic_hashing: 262 -> 1030
+x15 semantic_node_visits: 196 -> 772
+x15 semantic_slices: 263 -> 1031
+x15 semantic_storage: 262 -> 1030
+x15 source_cache_entries: 272 -> 1040
+x15 source_peak_dependency_keys: 546 -> 2082
+x15 source_syntax_entries: 150 -> 534
+x15 support_formation_slots: 128 -> 512
+x15 support_interface_visits: 448 -> 1792
+x15 support_rebase_slots: 12 -> 12
+x15 support_structural_atoms: 250 -> 1018
+x15 terms: 468 -> 1812
+x15 validity_nodes: 128 -> 512
+x15 value_arrays: 333 -> 1293
+x15 value_comparisons: 63 -> 255
+x15 value_concat_nodes: 63 -> 255
+x15 value_hash_ranges: 398 -> 1550
+x15 value_hashing: 262 -> 1030
+x15 value_node_visits: 1294 -> 5134
+x15 value_slices: 263 -> 1031
+x15 value_storage: 262 -> 1030
+x15 value_traversal: 970 -> 3850
+test causal_variadic_growth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.35s
+

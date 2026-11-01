@@ -53,6 +53,7 @@ struct SourceBinding<'r, 'a> {
     preformed: Map<usize, (TermId, UseId)>,
     /// M4: required defaults already evaluated by graph requests.
     defaults: Map<SymbolId, (TermId, UseId)>,
+    prepared_slots: Map<SymbolId, Slot>,
 }
 
 /// M4: the source host's per-binding state, kept across graph requests
@@ -72,6 +73,7 @@ pub(super) struct SourceBindingState<'a> {
     formed_at: Option<(&'a Value, ScopeId)>,
     preformed: Map<usize, (TermId, UseId)>,
     defaults: Map<SymbolId, (TermId, UseId)>,
+    prepared_slots: Map<SymbolId, Slot>,
     signature: Signature,
     progress: Option<BindProgress>,
     failed: Option<Diagnostic>,
@@ -131,6 +133,7 @@ impl<'r, 'a> SourceBinding<'r, 'a> {
             formed_at: state.formed_at,
             preformed: std::mem::take(&mut state.preformed),
             defaults: std::mem::take(&mut state.defaults),
+            prepared_slots: std::mem::take(&mut state.prepared_slots),
         }
     }
     fn suspend(self, state: &mut SourceBindingState<'a>) {
@@ -143,56 +146,56 @@ impl<'r, 'a> SourceBinding<'r, 'a> {
         state.formed_at = self.formed_at;
         state.preformed = self.preformed;
         state.defaults = self.defaults;
+        state.prepared_slots = self.prepared_slots;
     }
 }
 
 impl<'a> SourceBinding<'_, 'a> {
     fn causal_rest(&mut self) -> Answer<TermId> {
-        if self.segment + 1 == self.inputs.len()
-            && let Input::Captured(pack, Some(captured)) = self.inputs[self.segment]
-        {
-            let length = self.session.store.len(pack);
-            let pack = self.session.store.slice(pack, self.offset, length);
-            let uses = self.session.uses.slice(captured.pack, self.offset, length);
-            let term = self.session.store.intern(Term::Pack(pack));
-            return self.captured_rest(term, uses, captured.shape);
-        }
-        let mut values = Vec::new();
-        let mut uses = Vec::new();
+        let mut terms = self.session.store.pack([]);
+        let mut uses = self.session.uses.pack([]);
         let mut shape = self.session.uses.closed();
-        for input in &self.inputs[self.segment..] {
-            if let Input::Captured(_, Some(captured)) = input {
-                shape = self.session.uses.join(shape, captured.shape);
+        while self.segment < self.inputs.len() {
+            match self.inputs[self.segment] {
+                Input::Captured(pack, Some(captured)) => {
+                    let length = self.session.store.len(pack);
+                    let part = self.session.store.slice(pack, self.offset, length);
+                    terms = self.session.store.concat(terms, part);
+                    let part = self.session.uses.slice(captured.pack, self.offset, length);
+                    uses = self.session.uses.concat(uses, part);
+                    shape = self.session.uses.join(shape, captured.shape);
+                    self.segment += 1;
+                    self.offset = 0;
+                }
+                Input::Captured(_, None) => unreachable!("causal captured inputs require uses"),
+                Input::Written(_) => {
+                    let mut values = Vec::new();
+                    let mut arguments = Vec::new();
+                    while let Some(Input::Written(node)) = self.inputs.get(self.segment).copied() {
+                        let (value, argument) = if let Some(&(term, id)) =
+                            self.preformed.get(&(node as *const Value as usize))
+                        {
+                            self.formed_at = Some((node, self.scope));
+                            (term, id)
+                        } else {
+                            let value = self
+                                .form(node, None, self.scope, self.caller, false)
+                                .map_err(untyped_pack_error)?;
+                            (value, self.causal.as_ref().unwrap().current.unwrap())
+                        };
+                        values.push(value);
+                        arguments.push(argument);
+                        self.segment += 1;
+                    }
+                    let part = self.session.store.pack(values);
+                    terms = self.session.store.concat(terms, part);
+                    let part = self.session.uses.pack(arguments);
+                    uses = self.session.uses.concat(uses, part);
+                }
             }
         }
-        while let Some(element) = self.next() {
-            let (value, argument) = match element {
-                Element::Written(node)
-                    if let Some(&(term, argument)) =
-                        self.preformed.get(&(node as *const Value as usize)) =>
-                {
-                    // M4b: formed by a graph request in the caller's frame.
-                    self.formed_at = Some((node, self.scope));
-                    (term, argument)
-                }
-                Element::Written(node) => {
-                    let value = self
-                        .form(node, None, self.scope, self.caller, false)
-                        .map_err(untyped_pack_error)?;
-                    (value, self.causal.as_ref().unwrap().current.unwrap())
-                }
-                Element::Captured(value, Some(argument)) => (value, argument),
-                Element::Captured(_, None) => {
-                    unreachable!("causal captured inputs require a use pack")
-                }
-            };
-            values.push(value);
-            uses.push(argument);
-        }
-        let pack = self.session.store.pack(values);
-        let term = self.session.store.intern(Term::Pack(pack));
-        let pack = self.session.uses.pack(uses);
-        self.captured_rest(term, pack, shape)
+        let term = self.session.store.intern(Term::Pack(terms));
+        self.captured_rest(term, uses, shape)
     }
 
     fn captured_rest(
@@ -209,12 +212,25 @@ impl<'a> SourceBinding<'_, 'a> {
         let site = self.session.use_site(self.at, self.scope);
         let argument = self.session.uses.argument(term, site, evidence);
         let argument = self.session.uses.get(argument);
-        self.causal.as_mut().unwrap().current =
-            Some(self.session.uses.derived(super::uses::ArgumentUse {
-                pack: Some(pack),
-                shape_evidence: shape,
-                ..argument
-            }));
+        let validity = self
+            .session
+            .use_pack_validity(pack)
+            .map_err(|failure| self.session.diagnostic(failure, self.at, self.scope))?;
+        let validity = self.session.uses.join(validity, shape);
+        let result = self.session.uses.derived(super::uses::ArgumentUse {
+            pack: Some(pack),
+            kind_evidence: self.session.uses.closed(),
+            validity_evidence: validity,
+            shape_evidence: shape,
+            ..argument
+        });
+        if evidence == self.session.uses.closed()
+            && shape == self.session.uses.closed()
+            && self.session.uses.closed_pack_projector(pack)
+        {
+            self.session.uses.certify_closed_projector(result);
+        }
+        self.causal.as_mut().unwrap().current = Some(result);
         Ok(term)
     }
     fn next(&mut self) -> Option<Element<'a>> {
@@ -240,6 +256,9 @@ impl<'a> SourceBinding<'_, 'a> {
     }
 
     fn slot(&mut self, formal: &Formal) -> Answer<Slot> {
+        if let Some(slot) = self.prepared_slots.get(&formal.symbol) {
+            return Ok(slot.clone());
+        }
         self.session.slot_for(
             formal.symbol,
             self.bound,
@@ -259,6 +278,14 @@ impl<'a> SourceBinding<'_, 'a> {
     ) -> Answer<TermId> {
         self.formed_at = Some((node, scope));
         let Some(causal) = &self.causal else {
+            if self.session.source_active {
+                return self.session.fail(
+                    "E_SCHEDULER_UNSUPPORTED",
+                    "plain binder operand was not scheduled",
+                    node,
+                    scope,
+                );
+            }
             return self
                 .session
                 .form_actual(node, slot, scope, environment, self.depth + 1);
@@ -305,7 +332,9 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
                 Ok(term)
             }
             Element::Written(node) => {
-                if let Some(&(term, argument)) = self.preformed.get(&(node as *const Value as usize)) {
+                if let Some(&(term, argument)) =
+                    self.preformed.get(&(node as *const Value as usize))
+                {
                     // Formed by a graph request in the caller's frame.
                     self.formed_at = Some((node, self.scope));
                     if let Some(causal) = &mut self.causal {
@@ -460,6 +489,114 @@ impl<'a> Session<'a> {
         )?;
         while !self.source_binding_step(&mut state) {}
         self.source_binding_finish(state)
+    }
+
+    /// Source nodes supply expansion results; this adapter only schedules the
+    /// existing positional binder. It cannot evaluate an expansion itself.
+    pub(super) fn source_binding_graph(
+        &mut self,
+        signature: SignatureId,
+        arguments: &[&'a Value],
+        expanded: &Map<usize, super::expansion_uses::ExpansionUse>,
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> SourceBindingState<'a> {
+        let mut inputs = Vec::new();
+        let mut length = 0;
+        let mut evidence = self.uses.closed();
+        for &node in arguments {
+            if let Some(e) = expanded.get(&(node as *const Value as usize)) {
+                inputs.push(Input::Captured(
+                    e.terms,
+                    Some(CapturedUses {
+                        pack: e.uses,
+                        shape: e.shape,
+                    }),
+                ));
+                length += self.store.len(e.terms);
+                evidence = self.uses.join(evidence, e.shape);
+            } else {
+                inputs.push(Input::Written(node));
+                length += 1;
+            }
+        }
+        self.source_binding_state(
+            signature,
+            inputs,
+            length,
+            evidence,
+            caller,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+            false,
+            Map::default(),
+        )
+    }
+
+    pub(super) fn source_binding_causal_formed(
+        &mut self,
+        signature: SignatureId,
+        actuals: super::expansion_uses::ExpansionUse,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> SourceBindingState<'a> {
+        self.source_binding_state(
+            signature,
+            vec![Input::Captured(
+                actuals.terms,
+                Some(CapturedUses {
+                    pack: actuals.uses,
+                    shape: actuals.shape,
+                }),
+            )],
+            self.store.len(actuals.terms),
+            actuals.shape,
+            outer,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+            false,
+            Map::default(),
+        )
+    }
+
+    pub(super) fn source_binding_slot(
+        &self,
+        state: &SourceBindingState<'a>,
+    ) -> Option<(SymbolId, EnvironmentId)> {
+        if state.failed.is_some() {
+            return None;
+        }
+        let formal = state
+            .signature
+            .formals
+            .get(state.progress.as_ref()?.index())?;
+        (!state.prepared_slots.contains_key(&formal.symbol)).then_some((formal.symbol, state.bound))
+    }
+
+    pub(super) fn source_binding_supply_slot(
+        &mut self,
+        state: &mut SourceBindingState<'a>,
+        formal: SymbolId,
+        slot: Slot,
+    ) {
+        state.prepared_slots.insert(formal, slot);
     }
 
     /// M4: begin a source binding whose required defaults (and, optionally,
@@ -635,6 +772,7 @@ impl<'a> Session<'a> {
             formed_at: None,
             preformed,
             defaults: Map::default(),
+            prepared_slots: Map::default(),
             signature,
             progress: None,
             failed: None,
@@ -672,7 +810,10 @@ impl<'a> Session<'a> {
             node: view.default?,
             scope: view.constraint_scope,
             environment: state.bound,
-            context: state.causal.as_ref()?.bound,
+            context: state
+                .causal
+                .as_ref()
+                .map_or(state.outer_context, |causal| causal.bound),
             slot: formal.slot.clone(),
         })
     }
@@ -697,7 +838,9 @@ impl<'a> Session<'a> {
             state.pack_cursor = state.pack_cursor.max(state.segment);
             while let Some(&input) = state.inputs.get(state.pack_cursor) {
                 if let Input::Written(node) = input
-                    && !state.preformed.contains_key(&(node as *const Value as usize))
+                    && !state
+                        .preformed
+                        .contains_key(&(node as *const Value as usize))
                 {
                     return Some(BindingRequest::Written {
                         node,
@@ -713,7 +856,11 @@ impl<'a> Session<'a> {
             let Input::Written(node) = *state.inputs.get(state.segment)? else {
                 return None;
             };
-            if state.offset != 0 || state.preformed.contains_key(&(node as *const Value as usize)) {
+            if state.offset != 0
+                || state
+                    .preformed
+                    .contains_key(&(node as *const Value as usize))
+            {
                 return None;
             }
             return Some(BindingRequest::Written {
@@ -722,7 +869,8 @@ impl<'a> Session<'a> {
                 slot: formal.slot.clone(),
             });
         }
-        self.source_binding_default(state).map(BindingRequest::Default)
+        self.source_binding_default(state)
+            .map(BindingRequest::Default)
     }
 
     pub(super) fn source_binding_supply_written(
@@ -731,7 +879,9 @@ impl<'a> Session<'a> {
         node: &'a Value,
         formed: (TermId, UseId),
     ) {
-        state.preformed.insert(node as *const Value as usize, formed);
+        state
+            .preformed
+            .insert(node as *const Value as usize, formed);
     }
 
     /// M4b: the driver leaves the requested pack element to the binder's own
@@ -791,6 +941,69 @@ impl<'a> Session<'a> {
                 true
             }
         }
+    }
+
+    /// After a soft formation/admission failure, the graph supplies remaining
+    /// independent written operands before the shared failure reducer runs.
+    pub(super) fn source_binding_recovery_requests(
+        &mut self,
+        state: &SourceBindingState<'a>,
+    ) -> std::result::Result<Vec<(&'a Value, ScopeId, Option<Slot>)>, UseFailure> {
+        let Some(diagnostic) = state.failed.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let causal = state.causal.as_ref().unwrap();
+        let evidence = if rules::reads_shape(diagnostic.code) {
+            causal.length_evidence
+        } else {
+            causal.failure
+        };
+        if !rules::permits_rejection(diagnostic.code) {
+            return Ok(Vec::new());
+        }
+        let soft = self
+            .uses
+            .contains(evidence, causal.caller.token, &mut self.store)
+            .map_err(|e| UseFailure {
+                diagnostic: self.diagnostic(e, state.at, state.scope),
+                evidence: self.uses.closed(),
+            })?;
+        if !soft {
+            return Ok(Vec::new());
+        }
+        let mut result = Vec::new();
+        let mut index = 0;
+        for input in &state.inputs {
+            match *input {
+                Input::Captured(pack, _) => {
+                    index += self.store.len(pack);
+                }
+                Input::Written(node) => {
+                    let pointer = node as *const Value as usize;
+                    if !state.preformed.contains_key(&pointer)
+                        && !state.graph_failures.contains_key(&pointer)
+                    {
+                        result.push((
+                            node,
+                            state.scope,
+                            state.signature.formals.get(index).map(|f| f.slot.clone()),
+                        ));
+                    }
+                    index += 1;
+                }
+            }
+        }
+        Ok(result)
+    }
+    pub(super) fn source_binding_recovery_failure(
+        &mut self,
+        state: &mut SourceBindingState<'a>,
+        node: &'a Value,
+        error: UseFailure,
+    ) {
+        state
+            .graph_failures
+            .insert(node as *const Value as usize, error);
     }
 
     pub(super) fn source_binding_finish(
@@ -908,7 +1121,8 @@ impl<'a> Session<'a> {
                 // M4b: an input formed by a graph request is checked as formed;
                 // only the binder's own inputs are formed here.
                 Element::Written(node)
-                    if let Some(&(_, argument)) = preformed.get(&(node as *const Value as usize)) =>
+                    if let Some(&(_, argument)) =
+                        preformed.get(&(node as *const Value as usize)) =>
                 {
                     Ok(argument)
                 }
@@ -1263,6 +1477,7 @@ impl<'a> Session<'a> {
             formed_at: None,
             preformed: Map::default(),
             defaults: Map::default(),
+            prepared_slots: Map::default(),
         };
         super::binder::bind_concrete(&signature, &mut host)
     }

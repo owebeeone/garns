@@ -101,3 +101,75 @@ impl Recipes {
         self.sets[&root]
     }
 }
+
+impl Session<'_> {
+    fn report_recipe_roots(&self) -> Vec<RecipeId> {
+        let mut roots = Vec::new();
+        for record in self.retained_selections.values() {
+            roots.extend(record.entry.cause);
+            roots.extend(record.fallback.cause);
+            for candidate in &record.candidates {
+                roots.push(candidate.cause);
+                for default in &candidate.defaults {
+                    roots.extend(default.facets);
+                }
+                for support in &candidate.supports {
+                    roots.push(support.cause);
+                }
+            }
+        }
+        for record in self.retained_concepts.values() {
+            if record.value.execution_complete {
+                roots.push(record.interface);
+                roots.extend(record.value.facets);
+            }
+        }
+        roots.sort_unstable();
+        roots.dedup();
+        roots
+    }
+    /// Explicit report preparation never evaluates syntax or reruns selection.
+    /// Deferred witnesses use their exact definition before observation.
+    pub fn materialize_retained_report(&mut self) -> crate::templates::Result<()> {
+        let roots = self.report_recipe_roots();
+        self.store.counters.reporting_roots += roots.len() as u64;
+        for recipe in roots {
+            if self.guard_proofs.contains_deferred(recipe) {
+                self.retained_materialize(recipe)?;
+            }
+        }
+        Ok(())
+    }
+    /// The same exact proof-table observer used by the parity snapshot. Its
+    /// cost is separate from scheduler execution and includes materialization.
+    pub fn report_retained_proofs(&mut self) -> crate::templates::Result<Json> {
+        self.materialize_retained_report()?;
+        let roots = self.report_recipe_roots();
+        let uids = self
+            .core
+            .symbols()
+            .map(|(id, symbol)| {
+                let at = symbol.origin.node().map_or(0, super::super::offset);
+                (
+                    id,
+                    format!(
+                        "{}:{at}:{}:{}",
+                        self.core.scope_file(symbol.scope),
+                        symbol.kind().as_str(),
+                        symbol.name
+                    ),
+                )
+            })
+            .collect();
+        let mut table = Recipes::new();
+        let roots = roots
+            .into_iter()
+            .map(|r| table.insert(self, r, &uids))
+            .collect::<Vec<_>>();
+        self.store
+            .counters
+            .reporting_nodes
+            .set(self.store.counters.reporting_nodes.get() + table.nodes.len() as u64);
+        Ok(json!({"roots":roots,"recipes":table.nodes}))
+    }
+}

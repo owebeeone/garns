@@ -1,0 +1,493 @@
+//! Immediate causal scalar operands feed the existing bounded value operator.
+use super::super::super::retained_value_operator::{
+    OperatorOperand, OperatorSyntax, combine_operator,
+};
+use super::super::super::uses::EvidenceId;
+use super::*;
+use crate::cst::{child_tokens, nodes};
+use garns_values::validity::{Description, ValidType};
+use garns_values::{Constant, Dependence, ErrorCode, EvalError};
+
+fn contains(
+    s: &mut Session<'_>,
+    evidence: EvidenceId,
+    uc: UseContext,
+    site: u32,
+) -> std::result::Result<bool, UseFailure> {
+    s.uses
+        .contains(evidence, uc.token, &mut s.store)
+        .map_err(|e| failure(s, site, e.code, e.message))
+}
+pub(super) fn soft(
+    s: &mut Session<'_>,
+    e: &UseFailure,
+    uc: UseContext,
+    site: u32,
+) -> std::result::Result<bool, UseFailure> {
+    if !super::super::super::rules::permits_rejection(e.diagnostic.code) {
+        return Ok(false);
+    }
+    contains(s, e.evidence, uc, site)
+}
+pub(super) async fn evaluate<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    _jobs: &Jobs<'a>,
+    site: u32,
+    uc: UseContext,
+    expected: Option<ConstantType>,
+    depth: usize,
+) -> UseAnswer {
+    let (at, scope, rule, child) = {
+        let s = host.borrow();
+        let (at, scope) = s.syntax_nodes[site as usize];
+        (
+            at,
+            scope,
+            s.core.grammar().rule(at),
+            s.retained_scalar_child(at),
+        )
+    };
+    if let Some(node) = child {
+        let child = host.borrow_mut().source_site(node, scope);
+        return request(
+            context,
+            key,
+            host,
+            UseOp::Form(child, expected),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await;
+    }
+    if rule == "list_literal" {
+        let parts: Vec<_> = nodes(at).collect();
+        let mut values = Vec::new();
+        let element_expected = expected.and_then(|t| t.element());
+        for node in parts {
+            let child = host.borrow_mut().source_site(node, scope);
+            let v = request(
+                context,
+                key,
+                host,
+                UseOp::Form(child, element_expected),
+                key.environment,
+                uc,
+                depth + 1,
+            )
+            .await;
+            if let Err(e) = &v {
+                if !soft(&mut host.borrow_mut(), e, uc, site)? {
+                    return v;
+                }
+            }
+            values.push(v);
+        }
+        let result = combine(
+            &mut host.borrow_mut(),
+            site,
+            key.environment,
+            uc,
+            expected,
+            OperatorSyntax::List,
+            &values,
+        )?;
+        let mut s = host.borrow_mut();
+        let prior = s.uses.get(result);
+        let children = values
+            .into_iter()
+            .filter_map(|r| r.ok())
+            .collect::<Vec<_>>();
+        let pack = if children.len() == nodes(at).count() {
+            Some(s.uses.pack(children))
+        } else {
+            None
+        };
+        let closed = s.uses.closed();
+        return Ok(s.uses.derived(ArgumentUse {
+            pack,
+            shape_evidence: closed,
+            ..prior
+        }));
+    }
+    if matches!(rule, "negate" | "not_expr") {
+        let child = nodes(at).next().unwrap();
+        let child_site = host.borrow_mut().source_site(child, scope);
+        let value = request(
+            context,
+            key,
+            host,
+            UseOp::Form(child_site, None),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await;
+        return combine(
+            &mut host.borrow_mut(),
+            site,
+            key.environment,
+            uc,
+            expected,
+            OperatorSyntax::Unary { operand: child },
+            &[value],
+        );
+    }
+    if matches!(rule, "sum" | "product" | "comparison") {
+        let parts: Vec<_> = nodes(at).collect();
+        let operators: Vec<_> = child_tokens(at).collect();
+        let child = host.borrow_mut().source_site(parts[0], scope);
+        let mut left = request(
+            context,
+            key,
+            host,
+            UseOp::Form(child, None),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await;
+        let mut compared: Option<UseAnswer> = None;
+        for (i, token) in operators.iter().enumerate() {
+            if let Err(e) = &left {
+                if !soft(&mut host.borrow_mut(), e, uc, site)? {
+                    return left;
+                }
+            }
+            let child = host.borrow_mut().source_site(parts[i + 1], scope);
+            let right = request(
+                context,
+                key,
+                host,
+                UseOp::Form(child, None),
+                key.environment,
+                uc,
+                depth + 1,
+            )
+            .await;
+            let result = combine(
+                &mut host.borrow_mut(),
+                site,
+                key.environment,
+                uc,
+                if i + 1 == operators.len() {
+                    expected
+                } else {
+                    None
+                },
+                OperatorSyntax::Binary {
+                    left: parts[i],
+                    token,
+                    right: parts[i + 1],
+                },
+                &[left.clone(), right.clone()],
+            );
+            if let Err(e) = &result {
+                if !soft(&mut host.borrow_mut(), e, uc, site)? {
+                    return result;
+                }
+            }
+            if rule == "comparison" {
+                compared = Some(match (compared, result) {
+                    (None, result) => result,
+                    (Some(Err(e)), _) => Err(e),
+                    (_, Err(e)) => Err(e),
+                    (Some(Ok(a)), Ok(b)) => {
+                        let mut s = host.borrow_mut();
+                        let av = s.uses.get(a);
+                        let bv = s.uses.get(b);
+                        let value = match (s.constant_value(av.term), s.constant_value(bv.term)) {
+                            (Some(Constant::Boolean(a)), Some(Constant::Boolean(b))) => {
+                                Some(*a && *b)
+                            }
+                            _ => None,
+                        };
+                        let term = if let Some(v) = value {
+                            s.intern_constant(Constant::Boolean(v), at, scope, depth)
+                                .map_err(|diagnostic| UseFailure {
+                                    diagnostic,
+                                    evidence: s.uses.closed(),
+                                })?
+                        } else {
+                            s.defer_constant(at, scope, key.environment)
+                        };
+                        let evidence = s.uses.join(av.evidence, bv.evidence);
+                        Ok(s.uses.derived(ArgumentUse {
+                            term,
+                            evidence,
+                            validity_evidence: evidence,
+                            ..bv
+                        }))
+                    }
+                });
+                left = right;
+            } else {
+                left = result;
+            }
+        }
+        return compared.unwrap_or(left);
+    }
+    // Only one source-free literal reaches this bounded service. Unsupported
+    // expression shapes cannot delegate recursive evaluation through it.
+    if !matches!(rule, "number" | "string" | "true" | "false") {
+        return Err(failure(
+            &host.borrow(),
+            site,
+            "E_SCHEDULER_UNSUPPORTED",
+            format!("causal scalar form {rule} is not migrated"),
+        ));
+    }
+    let mut s = host.borrow_mut();
+    let boundary = s.substitution.enter_token(uc.token);
+    let result = s.constant_use(at, scope, key.environment, uc, expected, depth);
+    s.substitution.leave(boundary);
+    if let Ok(id) = result {
+        let a = s.uses.get(id);
+        if matches!(
+            s.constant_value(a.term),
+            Some(Constant::Integer(_) | Constant::Boolean(_) | Constant::Text(_))
+        ) && a.environment == s.uses.empty_environment()
+            && a.family.is_none()
+            && a.target.is_none()
+            && a.pack.is_none()
+            && super::super::super::rules::ALL_FACETS
+                .iter()
+                .all(|f| f.project(&a) == s.uses.closed())
+        {
+            s.uses.certify_closed_projector(id);
+        }
+    }
+    result
+}
+
+pub(super) fn combine<'a>(
+    s: &mut Session<'a>,
+    site: u32,
+    environment: EnvironmentId,
+    uc: UseContext,
+    expected: Option<ConstantType>,
+    syntax: OperatorSyntax<'_>,
+    inputs: &[UseAnswer],
+) -> UseAnswer {
+    let (at, scope) = s.syntax_nodes[site as usize];
+    let closed = s.uses.closed();
+    let mut operands = Vec::new();
+    for (index, input) in inputs.iter().enumerate() {
+        let operand = match input {
+            Ok(id) => {
+                let a = s.uses.get(*id);
+                let value = s.constant_value(a.term).cloned();
+                let pending = s.store.contains_dependent(a.term);
+                let dep = if contains(s, a.evidence, uc, site)? {
+                    [uc.token.index()].into_iter().collect()
+                } else {
+                    Dependence::new()
+                };
+                let ty = value.as_ref().map_or(ValidType::UNKNOWN, |v| {
+                    ValidType::constant(v.type_identity())
+                });
+                OperatorOperand {
+                    value: value.ok_or_else(|| {
+                        EvalError::new(
+                            if pending {
+                                ErrorCode::Dependent
+                            } else {
+                                ErrorCode::Runtime
+                            },
+                            "argument is not a compile-time value",
+                        )
+                        .with_dependent(dep.clone())
+                    }),
+                    description: Ok(Description {
+                        ty,
+                        dependent: if contains(s, a.type_evidence, uc, site)? {
+                            [uc.token.index()].into_iter().collect()
+                        } else {
+                            Dependence::new()
+                        },
+                        pending,
+                        type_proof: Some(a.type_evidence.proof()),
+                        validity_proof: Some(a.validity_evidence.proof()),
+                    }),
+                    dependent: dep,
+                    value_proof: Some(a.evidence.proof()),
+                }
+            }
+            Err(e) => {
+                let reject = soft(s, e, uc, site)?;
+                let dep = if reject {
+                    [uc.token.index()].into_iter().collect()
+                } else {
+                    Dependence::new()
+                };
+                let mut error = EvalError::new(
+                    if e.diagnostic.code.contains("UNSUPPORTED") {
+                        ErrorCode::Unsupported
+                    } else {
+                        ErrorCode::Runtime
+                    },
+                    e.diagnostic.message.clone(),
+                )
+                .with_dependent(dep.clone());
+                error.cause = Some(index as u32);
+                error.proof = Some(if reject { e.evidence } else { closed }.proof());
+                OperatorOperand {
+                    value: Err(error.clone()),
+                    description: Err(error),
+                    dependent: dep,
+                    value_proof: Some(e.evidence.proof()),
+                }
+            }
+        };
+        operands.push(operand);
+    }
+    let mut uses = std::mem::take(&mut s.uses);
+    let result = combine_operator(
+        s.core.parser(),
+        at,
+        syntax,
+        &operands,
+        expected,
+        |d| d.contains(uc.token.index()),
+        |a, b| match (a, b) {
+            (Some(a), Some(b)) => Some(
+                uses.join(EvidenceId::from_proof(a), EvidenceId::from_proof(b))
+                    .proof(),
+            ),
+            (a, b) => a.or(b),
+        },
+    );
+    s.uses = uses;
+    let mut result = result.map_err(|e| UseFailure {
+        diagnostic: s.diagnostic(Failure::new(e.code.diagnostic(), e.message), at, scope),
+        evidence: closed,
+    })?;
+    s.store.counters.retained_scalar_operators += 1;
+    s.store.counters.causal_value_nodes += result.work.computations;
+    s.store.counters.validity_nodes += result.work.validity_nodes;
+    s.store.counters.retained_operator_nodes += result.work.view_nodes + result.work.view_tokens;
+    s.store.counters.retained_operator_lookups += result.work.lookups + result.work.descriptions;
+    if let Some(Err(e)) = &result.description {
+        if e.code == ErrorCode::Unsupported
+            || e.dependent
+                .as_ref()
+                .is_none_or(|d| !d.contains(uc.token.index()))
+        {
+            result.value = Err(e.clone());
+        }
+    }
+    let type_evidence = result
+        .description
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .and_then(|d| d.type_proof)
+        .map(EvidenceId::from_proof)
+        .unwrap_or(closed);
+    let validity = result
+        .description
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .and_then(|d| d.validity_proof)
+        .map(EvidenceId::from_proof)
+        .unwrap_or(closed);
+    let evidence = result
+        .value
+        .as_ref()
+        .err()
+        .and_then(|e| e.proof)
+        .or(result.value_proof)
+        .map(EvidenceId::from_proof)
+        .unwrap_or(closed);
+    let term = match result.value {
+        Ok(value) => s
+            .intern_constant(value, at, scope, 0)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: closed,
+            })?,
+        Err(e) if e.code == ErrorCode::Dependent => s.defer_constant(at, scope, environment),
+        Err(e) => {
+            if let Some(i) = e.cause {
+                if let Err(original) = &inputs[i as usize] {
+                    return Err(original.clone());
+                }
+            }
+            let mut diagnostic =
+                s.diagnostic(Failure::new(e.code.diagnostic(), e.message), at, scope);
+            if let Some(origin) = e.origin {
+                diagnostic.line = origin.line;
+                diagnostic.column = origin.column;
+            }
+            return Err(UseFailure {
+                diagnostic,
+                evidence,
+            });
+        }
+    };
+    let use_site = s.use_site(at, scope);
+    let id = s.uses.argument(term, use_site, evidence);
+    let previous = s.uses.get(id);
+    Ok(s.uses.derived(ArgumentUse {
+        kind_evidence: closed,
+        type_evidence,
+        validity_evidence: validity,
+        member_evidence: type_evidence,
+        shape_evidence: evidence,
+        ..previous
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn membership_budget_failure_stays_closed_and_does_not_poison_reuse() {
+        crate::stack::run(8192, || {
+            let parser = garns_syntax::Parser::embedded().unwrap();
+            let (root, _) = parser
+                .parse("module Test {public alias Good=Integer}")
+                .unwrap_or_else(|_| panic!("synthetic program must parse"));
+            let docs = vec![("/p/test.garns".into(), root)];
+            let mut core = crate::declarations::Core::new(&parser, &docs).unwrap();
+            core.link_all();
+            let file = core.file_scopes().next().unwrap().1;
+            let owner = core.lookup("Test", file).unwrap();
+            let at = core.symbol(owner).origin.node().unwrap();
+            let mut s = Session::new(core, 4096).unwrap();
+            let site = s.source_site(at, file);
+            let token = s.substitution.fresh_token();
+            let mut proof = s.uses.token(token);
+            for _ in 0..32 {
+                let next = s.substitution.fresh_token();
+                let next = s.uses.token(next);
+                proof = s.uses.join(proof, next);
+            }
+            let context = UseContext {
+                token,
+                environment: s.uses.empty_environment(),
+            };
+            let mut e = failure(&s, site, "E_MEMBER", "synthetic dependent failure");
+            e.evidence = proof;
+            s.store.max_depth = 4;
+            let error = soft(&mut s, &e, context, site).unwrap_err();
+            assert_eq!(error.diagnostic.code, "E_ALIAS_LIMIT");
+            assert_eq!(error.evidence, s.uses.closed());
+            s.store.max_depth = 4096;
+            assert!(
+                soft(&mut s, &e, context, site).unwrap_or_else(|e| panic!("{:?}", e.diagnostic))
+            );
+            let scope = s.core.symbol(owner).members().unwrap();
+            let symbol = s.core.lookup("Good", scope).unwrap();
+            let view = s.core.symbol(symbol);
+            let rhs = crate::cst::after_token(view.origin.node().unwrap(), "=").unwrap();
+            let local = view.members().unwrap();
+            s.resolve_scheduled(rhs, local, s.store.empty_environment())
+                .unwrap();
+            assert!(s.route_audit.root.is_empty());
+            assert!(s.route_audit.in_task.is_empty());
+        })
+        .unwrap();
+    }
+}

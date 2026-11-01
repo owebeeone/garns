@@ -179,8 +179,10 @@ impl<'a> Session<'a> {
             other => other,
         };
         if let Ok(Some(dependencies)) = &result {
-            self.retained_family_reads
-                .insert((primary, environment), (own.into(), dependencies.clone().into()));
+            self.retained_family_reads.insert(
+                (primary, environment),
+                (own.into(), dependencies.clone().into()),
+            );
         }
         result
     }
@@ -410,6 +412,7 @@ impl<'a> Session<'a> {
             }
             let plan = self.retained_expression_plans.shared(id);
             let calls = match &plan.kind {
+                ExpressionKind::SourceUse { .. } => return false,
                 ExpressionKind::Scalar { calls } => calls.as_slice(),
                 ExpressionKind::Concept(call) | ExpressionKind::Support(call) => {
                     std::slice::from_ref(call)
@@ -427,7 +430,10 @@ impl<'a> Session<'a> {
                 // M1b: a formal member read has no callee family here; its name
                 // is certified at each root against the actual bound modules.
                 if call.formal {
-                    let name = self.retained_member_names.intern(call.member.unwrap().to_owned()).0;
+                    let name = self
+                        .retained_member_names
+                        .intern(call.member.unwrap().to_owned())
+                        .0;
                     match self.store.binding(environment, call.primary) {
                         // Bound already (an outer or root binding): certify it here.
                         Some(term) => self.retained_bound_reads_scratch.push((term, name)),
@@ -534,11 +540,25 @@ impl<'a> Session<'a> {
     /// prefix entries, as `Store` does for pack dependence. Element shapes are
     /// context-free, so the array id is a sound key.
     fn retained_pack_certificate(&self, pack: PackId) -> PackCertificate {
+        if let Some((a, b)) = self.store.pack_parts(pack) {
+            let a = self.retained_pack_certificate(a);
+            let b = self.retained_pack_certificate(b);
+            return PackCertificate {
+                atomic: a.atomic && b.atomic,
+                elements: a.elements && b.elements,
+                arguments: a.arguments && b.arguments,
+            };
+        }
         let (array, start, end) = self.store.pack_layout(pack);
-        let cached = self.retained_pack_certificates.borrow().get(&array).cloned();
+        let cached = self
+            .retained_pack_certificates
+            .borrow()
+            .get(&array)
+            .cloned();
         let prefix = cached.unwrap_or_else(|| {
             let mut prefix = vec![[0u32; 3]];
-            for element in self.store.pack_array(array) {
+            for index in 0..self.store.pack_array_len(array) {
+                let element = self.store.pack_array_element(array, index);
                 self.retained_preflight_node();
                 let atomic = self.retained_atomic_term(element);
                 let member = atomic || self.retained_argument_element(element);
@@ -685,12 +705,17 @@ impl<'a> Session<'a> {
         if self.retained_name_sets.get(names).is_empty() {
             return Ok(true);
         }
+        if let Some((a, b)) = self.store.pack_parts(arguments) {
+            return Ok(self.retained_formal_universe(a, names)?
+                && self.retained_formal_universe(b, names)?);
+        }
         let (array, start, end) = self.store.pack_layout(arguments);
         let prefix = match self.retained_universe_certificates.get(&(array, names)) {
             Some(prefix) => prefix.clone(),
             None => {
                 let mut prefix = vec![0u32];
-                for element in self.store.pack_array(array) {
+                for index in 0..self.store.pack_array_len(array) {
+                    let element = self.store.pack_array_element(array, index);
                     self.retained_preflight_node();
                     let ok = self.retained_universe_term(element, names)?;
                     let last = *prefix.last().unwrap();
@@ -771,7 +796,12 @@ impl<'a> Session<'a> {
                 .is_some_and(|members| self.core.names(members).get(name).is_some())
         };
         declares(primary)
-            || self.core.symbol(primary).formals.iter().any(|&formal| self.core.symbol(formal).name == name)
+            || self
+                .core
+                .symbol(primary)
+                .formals
+                .iter()
+                .any(|&formal| self.core.symbol(formal).name == name)
             || self.registries.get(&primary).is_some_and(|registry| {
                 registry
                     .candidates()
@@ -908,7 +938,10 @@ impl<'a> Session<'a> {
             for call in calls {
                 self.store.counters.retained_preflight_edges += 1;
                 if call.formal {
-                    let name = self.retained_member_names.intern(call.member.unwrap().to_owned()).0;
+                    let name = self
+                        .retained_member_names
+                        .intern(call.member.unwrap().to_owned())
+                        .0;
                     match self.store.binding(environment, call.primary) {
                         Some(term) => self.retained_bound_reads_scratch.push((term, name)),
                         None => self.retained_formal_reads_scratch.push(name),
@@ -964,7 +997,9 @@ impl<'a> Session<'a> {
                 continue;
             }
             if let Ok(Some(reference)) = spine(self.core.grammar(), node)
-                && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
+                && let Some(symbol) = reference
+                    .name
+                    .and_then(|name| self.core.lookup(name, scope))
             {
                 // A pack's length is a value; its elements may be types, so a
                 // pack is read only inside `pack_length[...]` here.
@@ -1105,12 +1140,19 @@ impl<'a> Session<'a> {
 
     /// Every formal an index expression reads is bound or captured by the
     /// certified family, so the index is known when the guard runs.
-    fn retained_index_known(&self, node: &'a Value, scope: ScopeId, environment: EnvironmentId) -> bool {
+    fn retained_index_known(
+        &self,
+        node: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> bool {
         let mut pending = vec![node];
         while let Some(node) = pending.pop() {
             self.retained_preflight_node();
             if let Ok(Some(reference)) = spine(self.core.grammar(), node)
-                && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
+                && let Some(symbol) = reference
+                    .name
+                    .and_then(|name| self.core.lookup(name, scope))
                 && matches!(self.core.symbol(symbol).entity, Entity::Formal(_))
                 && self.store.binding(environment, symbol).is_none()
                 && !self.retained_family_formal(symbol)

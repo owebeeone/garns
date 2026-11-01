@@ -1,0 +1,194 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+   Compiling garns_resolver v0.1.0 (D:\projects\limbo\garns-wz\garns\native\resolver)
+warning: associated items `from_index` and `index` are never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated items in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self {
+   |                   ^^^^^^^^^^
+...
+44 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: field `0` is never read
+  --> resolver\src\templates\execution.rs:39:11
+   |
+39 |     Cycle(Rc<[K]>),
+   |     ----- ^^^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `UnretiredStall` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+39 -     Cycle(Rc<[K]>),
+39 +     Cycle(()),
+   |
+
+warning: field `captures` is never read
+   --> resolver\src\templates\retained_candidate.rs:118:9
+    |
+114 | pub(super) struct RetainedCandidate {
+    |                   ----------------- field in this struct
+...
+118 |     pub captures: Captures,
+    |         ^^^^^^^^
+    |
+    = note: `RetainedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:80:19
+   |
+73 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+80 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: method `retained_requirement_evaluate` is never used
+  --> resolver\src\templates\retained_requirements.rs:70:19
+   |
+43 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+70 |     pub(super) fn retained_requirement_evaluate(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `garns_resolver` (lib) generated 7 warnings
+warning: function `reference` is never used
+  --> resolver\tests\support\mod.rs:39:8
+   |
+39 | pub fn reference(
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `resolve` is never used
+  --> resolver\tests\support\mod.rs:55:8
+   |
+55 | pub fn resolve(
+   |        ^^^^^^^
+
+warning: `garns_resolver` (test "scheduler_growth") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 17.61s
+     Running tests\scheduler_growth.rs (target\release\deps\scheduler_growth-0691f7a8d1387c1a.exe)
+
+running 1 test
+reporting causal_node_visits: 15438 -> 258318
+reporting causal_structural_storage: 11532 -> 193548
+reporting composition_materializations: 127 -> 511
+reporting composition_materialized_atoms: 12288 -> 196608
+reporting core_provenance: 52 -> 52
+reporting frames: 60112 -> 977680
+reporting projection_path_steps: 39825 -> 650769
+reporting recipe_abstractions: 68866 -> 1111042
+reporting reporting_nodes: 26991 -> 356689
+reporting reporting_path_steps: 8710 -> 133126
+reporting reporting_roots: 129 -> 513
+reporting retained_set_conversions: 25979 -> 398843
+reporting retained_set_iterations: 122439 -> 2109717
+reporting retained_set_lookups: 12288 -> 196608
+reporting retained_set_node_visits: 3113889 -> 48906563
+reporting retained_set_nodes: 859087 -> 12583285
+reporting retained_set_unions: 976209 -> 15127099
+reporting support_rebase_slots: 12288 -> 196608
+reporting support_structural_atoms: 12161 -> 196097
+reporting uses_environment_steps: 3844 -> 64516
+reporting uses_evidence_steps: 11657 -> 194057
+reporting uses_retained_records: 176949 -> 2968245
+reporting value_hash_ranges: 1953 -> 32385
+reporting value_node_visits: 7750 -> 129286
+reporting value_power_steps: 1953 -> 32385
+reporting value_structural_storage: 7750 -> 129286
+reporting value_traversal: 3844 -> 64516
+
+thread 'expanded_proof_reporting_growth_gate' (29632) panicked at resolver\tests\scheduler_growth.rs:335:5:
+["causal_node_visits: 15438 -> 258318", "causal_structural_storage: 11532 -> 193548", "composition_materialized_atoms: 12288 -> 196608", "frames: 60112 -> 977680", "projection_path_steps: 39825 -> 650769", "recipe_abstractions: 68866 -> 1111042", "reporting_nodes: 26991 -> 356689", "reporting_path_steps: 8710 -> 133126", "retained_set_conversions: 25979 -> 398843", "retained_set_iterations: 122439 -> 2109717", "retained_set_lookups: 12288 -> 196608", "retained_set_node_visits: 3113889 -> 48906563", "retained_set_nodes: 859087 -> 12583285", "retained_set_unions: 976209 -> 15127099", "support_rebase_slots: 12288 -> 196608", "support_structural_atoms: 12161 -> 196097", "uses_environment_steps: 3844 -> 64516", "uses_evidence_steps: 11657 -> 194057", "uses_retained_records: 176949 -> 2968245", "value_hash_ranges: 1953 -> 32385", "value_node_visits: 7750 -> 129286", "value_power_steps: 1953 -> 32385", "value_structural_storage: 7750 -> 129286", "value_traversal: 3844 -> 64516"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test expanded_proof_reporting_growth_gate ... FAILED
+
+failures:
+
+failures:
+    expanded_proof_reporting_growth_gate
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 8.11s
+
+error: test failed, to rerun pass `-p garns_resolver --test scheduler_growth`

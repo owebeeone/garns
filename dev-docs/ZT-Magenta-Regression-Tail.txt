@@ -1,0 +1,435 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+warning: associated items `from_index` and `index` are never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated items in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self {
+   |                   ^^^^^^^^^^
+...
+44 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: field `0` is never read
+  --> resolver\src\templates\execution.rs:39:11
+   |
+39 |     Cycle(Rc<[K]>),
+   |     ----- ^^^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `UnretiredStall` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+39 -     Cycle(Rc<[K]>),
+39 +     Cycle(()),
+   |
+
+warning: field `captures` is never read
+   --> resolver\src\templates\retained_candidate.rs:118:9
+    |
+114 | pub(super) struct RetainedCandidate {
+    |                   ----------------- field in this struct
+...
+118 |     pub captures: Captures,
+    |         ^^^^^^^^
+    |
+    = note: `RetainedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:80:19
+   |
+73 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+80 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: method `retained_requirement_evaluate` is never used
+  --> resolver\src\templates\retained_requirements.rs:70:19
+   |
+43 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+70 |     pub(super) fn retained_requirement_evaluate(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+note: did not finalize incremental compilation session directory `\\?\D:\projects\limbo\garns-wz\garns\native\target\debug\incremental\garns_resolver-0ebbvh1ybkcsp\s-hnr8595iay-18qonm4-working`: Access is denied. (os error 5)
+  |
+  = help: the next build will not be able to reuse work from this compilation
+
+warning: `garns_resolver` (lib) generated 7 warnings
+warning: function `reference` is never used
+  --> resolver\tests\support\mod.rs:39:8
+   |
+39 | pub fn reference(
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `resolve` is never used
+  --> resolver\tests\support\mod.rs:55:8
+   |
+55 | pub fn resolve(
+   |        ^^^^^^^
+
+warning: constant `E` is never used
+  --> resolver\tests\retained_structural_paths.rs:31:7
+   |
+31 | const E: Route = (0, 1);
+   |       ^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `garns_resolver` (test "scheduler_variadics") generated 2 warnings
+warning: `garns_resolver` (test "retained_structural_paths") generated 1 warning
+warning: `garns_resolver` (test "scheduler_growth") generated 2 warnings (2 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests\retained_signature_defaults.rs (target\debug\deps\retained_signature_defaults-5b879de50141cd41.exe)
+
+running 2 tests
+test dependent_defaults_evaluate_in_the_binding_so_far ... ok
+test supplied_formals_never_evaluate_their_defaults ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+
+     Running tests\retained_structural_paths.rs (target\debug\deps\retained_structural_paths-32d596b058447c65.exe)
+
+running 10 tests
+test structural_forms_are_retained_with_the_existing_outcomes ... FAILED
+test written_pack_support_child_grows_linearly ... ok
+test captured_constructor_support_child_grows_linearly ... ok
+test support_recursion_over_expansions_grows_linearly ... ok
+test rejecting_shared_child_fanout_grows_linearly ... ok
+test deep_support_chain_grows_linearly ... ok
+test shared_child_fanout_grows_linearly ... ok
+test deferred_compositions_equal_eager_on_the_generators ... ok
+test nested_constructor_shared_tail_grows_linearly ... ok
+test caller_order_and_warm_repeats_reuse_completed_structural_work ... ok
+
+failures:
+
+---- structural_forms_are_retained_with_the_existing_outcomes stdout ----
+
+thread 'garns-resolver' (29548) panicked at resolver\tests\retained_structural_paths.rs:253:9:
+assertion `left == right` failed: captured and written elements in a pack support child: OneGood structural composition
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'structural_forms_are_retained_with_the_existing_outcomes' (22264) panicked at resolver\tests\support\mod.rs:36:6:
+called `Result::unwrap()` on an `Err` value: "E_INTERNAL: assertion `left == right` failed: captured and written elements in a pack support child: OneGood structural composition\n  left: false\n right: true"
+
+
+failures:
+    structural_forms_are_retained_with_the_existing_outcomes
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.58s
+
+error: test failed, to rerun pass `-p garns_resolver --test retained_structural_paths`
+     Running tests\retained_written_constructors.rs (target\debug\deps\retained_written_constructors-2dc5f40603e32340.exe)
+
+running 5 tests
+test written_constructor_work_grows_linearly ... ok
+test value_formal_constructor_completion_is_the_only_signature_escape ... ok
+test only_application_completion_and_scalar_leaves_remain_in_the_graph ... ok
+test written_constructor_arguments_agree_with_the_binder_and_legacy_routes ... ok
+test review_regressions_keep_pre_m4b_outcomes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.90s
+
+     Running tests\route_audit.rs (target\debug\deps\route_audit-ff73dddd5091f94b.exe)
+
+running 2 tests
+test target_members_example_routes_are_pinned ... ok
+test target_options_example_routes_are_pinned ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests\scheduler_growth.rs (target\debug\deps\scheduler_growth-9d93b61f1e4fb594.exe)
+
+running 7 tests
+test expanded_proof_reporting_growth_gate ... ignored, OPEN X-17: exact expanded reporting still needs a growth bound
+test small_prefix_tail_composition_matches_the_exact_definition ... ok
+test proof_reporting_is_exact_and_history_independent ... ok
+test shared_prefix_tail_failures_keep_linear_semantic_work ... ok
+test mixed_cycles_share_one_linear_source_aware_retirement_pass ... ok
+test scheduler_peeling_forwarding_and_shared_fanout_growth ... ok
+test causal_variadic_growth ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.76s
+
+     Running tests\scheduler_variadics.rs (target\debug\deps\scheduler_variadics-b22ce4d868d098cd.exe)
+
+running 24 tests
+test concept_warm_reads_reuse_completed_semantic_work ... ok
+test formal_dependent_constraints_and_closed_failures_use_graph_dependencies ... ok
+test early_review_regressions_are_scheduler_only ... ok
+test forwarding_alias_templates_and_public_formals_keep_identity ... ok
+test independent_written_arguments_survive_a_soft_earlier_failure ... ok
+test mixed_source_selection_cycles_are_typed_and_leave_the_session_reusable ... ok
+test family_defaults_and_forwarding_keep_the_authored_contract ... ok
+test forwarding_and_zip_enter_and_finish_in_the_scheduler ... ok
+test constructed_replay_and_nested_family_forwarding_preserve_causes ... ok
+test alias_replay_does_not_hide_later_independent_comparison_failures ... ok
+test family_probes_are_scheduler_only ... ok
+test alias_probes_are_scheduler_only ... ok
+test family_pack_patterns_are_scheduler_selections ... ok
+test alias_patterns_are_scheduler_only ... ok
+test index_probes_are_scheduler_only ... ok
+test argument_probes_are_scheduler_only ... ok
+test pack_builtins_indices_and_type_defaults_are_scheduler_dependencies ... ok
+test pending_scalar_identity_preserves_the_same_expression_in_distinct_bindings ... ok
+test variadic_failures_never_execute_the_old_route ... ok
+test nested_probes_are_scheduler_only ... ok
+test recursive_written_constructors_reach_the_result_in_one_scheduler ... ok
+test source_cycles_and_limits_leave_a_reusable_session ... ok
+test written_module_families_auto_apply_but_captured_families_do_not ... ok
+test peeling_enters_and_finishes_in_the_scheduler ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests\selection_records.rs (target\debug\deps\selection_records-a7411b724d9b52d1.exe)
+
+running 5 tests
+test p3_004_rejection_record_construction_and_projection_have_linear_work ... ok
+test p3_005_one_semantic_selection_preserves_each_callers_failure_boundary ... ok
+test p3_004_selection_outcomes_do_not_depend_on_candidate_order ... ok
+test p3_006_unused_argument_and_inapplicable_candidate_do_not_supply_a_cause ... ok
+test p3_006_dominated_candidates_do_not_lend_their_guard_dependence_to_the_winner ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.26s
+
+     Running tests\substitution.rs (target\debug\deps\substitution-b7299fa1fb3c80d4.exe)
+
+running 5 tests
+test only_current_immediate_context_evidence_can_reject_and_bodies_are_barriers ... ok
+test evidence_membership_visits_a_shared_dag_linearly_and_reuses_negative_answers ... ok
+test use_environments_keep_equal_terms_distinct_and_cache_shared_prefix_lookups ... ok
+test decorated_pack_tails_keep_full_proofs_and_closed_elements_independent ... ok
+test distinct_capture_sites_share_semantic_terms_and_pack_tails_keep_their_use_sites ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\template_concept_parity.rs (target\debug\deps\template_concept_parity-a4634ba3f803efd8.exe)
+
+running 3 tests
+test false_selected_body_and_its_valid_application_have_distinct_observations ... ok
+test pending_roots_and_obligations_keep_authored_context_without_invented_flag_bindings ... ok
+test all_authored_concept_queries_have_complete_read_only_snapshots_and_warm_reuse ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
+
+     Running tests\template_goldens.rs (target\debug\deps\template_goldens-361b2998bd664711.exe)
+
+running 1 test
+test reviewed_template_examples_match_their_expected_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.61s
+
+     Running tests\template_historical_parity.rs (target\debug\deps\template_historical_parity-127990524d7fcd4a.exe)
+
+running 4 tests
+test historical_partial_reference_keeps_actual_capture_and_repeated_site_witnesses ... ok
+test structured_historical_candidates_keep_registration_order_and_capture_paths ... ok
+test historical_create_targets_derive_context_and_apply_omitted_defaults ... ok
+test historical_adapter_refuses_context_effects_outside_its_source_proof ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.74s
+
+     Running tests\template_parity.rs (target\debug\deps\template_parity-b788a74a5dd86e4b.exe)
+
+running 12 tests
+test replay_separates_existing_setup_errors_from_diagnostics_added_by_a_query ... ok
+test native_replay_preserves_the_query_denominator_and_emits_bound_identities ... ok
+test primary_failure_snapshot_keeps_an_earlier_successful_entry_cause_separate ... ok
+test source_observation_requires_an_authored_alias_entry ... ok
+test pending_primary_requirement_exports_its_exact_operation_context ... ok
+test primary_snapshot_observes_every_core_counter_without_changing_work ... ok
+test retained_snapshot_preserves_default_facets_and_shares_recipe_nodes_without_work ... ok
+test exhausted_primary_snapshot_retains_both_causes_for_distinct_callers ... ok
+test source_snapshots_retain_candidate_causes_and_do_not_invent_historical_contexts ... ok
+test source_snapshots_preserve_authoritative_candidate_registration_order ... ok
+test primary_snapshot_distinguishes_absent_unreached_and_evaluated_false ... ok
+test source_snapshots_preserve_the_same_selection_in_distinct_failure_boundaries ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests\template_sources.rs (target\debug\deps\template_sources-f0f1009758782f77.exe)
+
+running 52 tests
+test a_value_receiver_rejects_expansions_before_any_pack_length_is_known ... ok
+test dependent_applications_defer_selection_until_the_enclosing_formals_are_bound ... ok
+test condition_modes_are_validated_before_short_circuiting ... ok
+test a_pack_capture_cannot_infer_an_empty_list_type_from_a_later_consumer ... ok
+test declared_type_references_preserve_names_while_matching_underlying_types ... ok
+test captured_value_admission_matches_scalar_admission_without_reforming ... ok
+test an_empty_list_default_gets_its_type_after_the_earlier_type_formal_is_bound ... ok
+test alias_queries_keep_authored_references_and_binding_consumes_their_targets ... ok
+test equal_receiver_terms_do_not_share_per_use_substitution_evidence ... ok
+test a_selected_body_error_never_falls_back_to_the_primary_body ... ok
+test consecutive_indices_only_expand_the_new_segment_of_the_reference ... ok
+test dependent_paths_replay_after_deduction_and_order_under_alpha_unification ... ok
+test expansion_elements_do_not_receive_scalar_auto_application ... ok
+test expression_support_probes_check_types_without_computing_values ... ok
+test deduced_arguments_share_admission_and_missing_candidate_defaults_form_in_order ... ok
+test family_constraint_proof_uses_exact_tokens_instead_of_resolved_alias_identity ... ok
+test explicit_value_conditions_control_primary_and_candidate_requirements ... ok
+test concepts_evaluate_specializations_defaults_and_recursive_value_arguments ... ok
+test imported_aliases_resolve_to_the_exported_family_identity ... ok
+test nested_specializations_register_in_the_selected_bodys_lexical_scope ... ok
+test nongeneric_nested_modules_keep_the_enclosing_instance_bindings ... ok
+test duplicate_guard_renaming_uses_pattern_order_instead_of_formal_declaration_order ... ok
+test discovering_many_nested_specializations_has_linear_work_counts ... ok
+test pack_index_errors_and_pending_lengths_are_positioned ... ok
+test pack_indexing_preserves_an_unapplied_family_and_its_explicit_empty_application ... ok
+test family_result_surfaces_bind_the_formals_completed_arguments_including_packs ... ok
+test pending_pack_expansion_is_retained_for_rechecking_after_binding ... ok
+test module_surface_admission_checks_public_members_and_family_signatures ... ok
+test module_surfaces_keep_their_identity_flag_and_expose_only_public_members ... ok
+test indexing_a_long_elementwise_pattern_forms_only_one_element ... ok
+test reference_support_probes_distinguish_dependent_lookup_from_definition_errors ... ok
+test source_constants_use_exact_arithmetic_typed_empty_lists_and_h6_indexing ... ok
+test source_pack_indexing_builtins_and_elementwise_indexing_share_identities ... ok
+test source_pack_peeling_does_not_compare_tail_elements ... ok
+test many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain ... ok
+test pack_builtin_shadowing_uses_normal_lexical_binding ... ok
+test surface_formals_bind_in_order_and_selected_values_keep_their_identity ... ok
+test the_primary_public_formal_is_visible_in_a_selected_specialization ... ok
+test validity_refines_nested_lists_and_rejects_only_causally_dependent_type_errors ... ok
+test resource_and_cycle_failures_do_not_leave_active_frames_or_poison_other_queries ... ok
+test value_formation_and_defaults_see_the_earlier_fixed_bindings ... ok
+test value_patterns_complete_the_expected_list_type_from_earlier_patterns ... ok
+test visibility_is_checked_for_each_request_even_after_internal_memoization ... ok
+test recursive_peeling_with_pack_element_does_not_copy_the_remaining_sequence ... ok
+test source_specialization_ordering_and_ambiguity_follow_sequence_subsumption ... ok
+test zipped_source_expansion_forms_exactly_two_elements ... ok
+test specialization_registration_and_search_scale_linearly_in_the_number_of_candidates ... ok
+test unused_specialization_formals_and_equivalent_patterns_are_declaration_errors ... ok
+test validity_work_is_linear_in_a_large_flat_list_operand ... ok
+test value_specialization_patterns_evaluate_literals_and_replay_nondeduced_expressions ... ok
+test structural_surface_work_scales_with_members_and_reuses_completed_proofs ... ok
+test validity_checks_independent_siblings_after_a_dependent_lookup_failure ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.16s
+
+     Running tests\template_supports_parity.rs (target\debug\deps\template_supports_parity-bb82740a8c7fe64f.exe)
+
+running 5 tests
+test persistent_input_sets_share_observer_nodes_without_semantic_work ... ok
+test child_entry_cutoff_and_independent_default_failure_are_distinct_support_results ... ok
+test support_snapshots_link_shared_child_and_keep_each_consumers_cause_and_diagnostic ... ok
+test pending_support_retains_operand_context_and_actual_pending_child_without_reexecution ... ok
+test observer_distinguishes_reusable_cycle_retirement_from_contextual_depth_abort ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+     Running tests\templates.rs (target\debug\deps\templates-018e0a4819e013e8.exe)
+
+running 17 tests
+test instance_identity_includes_creation_surface_and_role_owner ... ok
+test captured_families_are_never_reformed_or_auto_applied ... ok
+test consumption_uses_one_admission_service_for_defaults_and_elements ... ok
+test dependent_member_terms_unify_under_renaming_for_ordering ... ok
+test resource_failure_is_an_error_rather_than_candidate_rejection ... ok
+test family_matching_handles_pack_positions_defaults_and_reversed_nested_signatures ... ok
+test duplicate_patterns_are_alpha_normalized_with_capture_equality_preserved ... ok
+test fixed_defaults_use_prior_bindings_and_the_pack_keeps_one_slot ... ok
+test unknown_expansions_remain_pending_but_obvious_excess_arity_is_hard ... ok
+test d4_ordering_has_no_fixed_count_or_declaration_order_tiebreak ... ok
+test several_sequences_and_repeated_tails_deduce_without_leaked_captures ... ok
+test forwarding_zip_elementwise_and_indexing_preserve_element_identity ... ok
+test matching_a_shared_term_dag_does_not_expand_it_into_an_exponential_tree ... ok
+test ordering_counts_the_documented_quadratic_matching_candidate_exception ... ok
+test nested_argument_terms_scale_linearly_on_the_sized_thread ... ok
+test binding_expansion_registration_and_instances_have_linear_work_counts ... ok
+test peeling_shared_packs_and_indexing_do_not_scan_or_copy_their_prefixes ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests\variadic_coverage_reconciliation.rs (target\debug\deps\variadic_coverage_reconciliation-f73f9c6f74d70f9b.exe)
+
+running 2 tests
+test typed_constrained_and_defaulted_pack_formals_have_no_syntax ... ok
+test coverage_rows_pin_outcome_and_route ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+error: 1 target failed:
+    `-p garns_resolver --test retained_structural_paths`

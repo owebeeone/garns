@@ -75,6 +75,14 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<Option<bool>> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive condition is not migrated",
+                node,
+                scope,
+            );
+        }
         self.budget(depth, node, scope)?;
         if !self.registered {
             return self.condition_uncached(node, scope, environment, depth);
@@ -104,7 +112,7 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<Option<bool>> {
-        self.legacy_route("condition");
+        self.legacy_route("condition", node, scope)?;
         let evaluator = self.evaluator.clone();
         let result = match evaluator.validate_condition_modes(node) {
             Err(error) => Err(error),
@@ -221,6 +229,14 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive concept_value is not migrated",
+                at,
+                scope,
+            );
+        }
         let key = (symbol, environment);
         // The retained driver already evaluated the selected definition. Consume
         // its canonical value; never re-enter clauses/body to explain or read it.
@@ -324,7 +340,7 @@ impl<'a> Session<'a> {
             error
         })?;
         self.concepts.insert(key, Memo::Busy);
-        self.legacy_route("concept");
+        self.legacy_route("concept", at, scope)?;
         let result = self
             .require_clause(symbol, environment, true, at, scope)
             .and_then(|()| self.require_clause(symbol, environment, false, at, scope))

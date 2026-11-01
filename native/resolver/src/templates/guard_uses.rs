@@ -173,7 +173,11 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<(Option<bool>, super::uses::EvidenceId), UseFailure> {
-        self.legacy_route("use-condition");
+        self.legacy_route("use-condition", node, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: self.uses.closed(),
+            })?;
         let evaluator = self.evaluator.clone();
         let closed = self.uses.closed();
         if let Err(error) = evaluator.validate_condition_modes(node) {

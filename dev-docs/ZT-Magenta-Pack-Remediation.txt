@@ -1,0 +1,117 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+   Compiling garns_resolver v0.1.0 (D:\projects\limbo\garns-wz\garns\native\resolver)
+warning: associated function `from_index` is never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated function in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self {
+   |                   ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:80:19
+   |
+73 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+80 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `garns_resolver` (lib test) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.50s
+     Running unittests src\lib.rs (target\debug\deps\garns_resolver-9161f8d425bfc4fa.exe)
+
+running 8 tests
+test packs::tests::a_default_constructed_table_packs_like_a_new_one ... ok
+test packs::tests::equal_elements_are_the_same_pack_whatever_their_array ... ok
+test packs::tests::a_forced_dual_hash_candidate_still_compares_contents ... ok
+seeded mirror=false: PackWork { stored_elements: 98, hashed_elements: 98, hash_ranges: 66, comparisons: 33, traversed_elements: 195, arrays: 66, slices: 331, node_visits: 2309, concat_nodes: 64, structural_storage: 1873, power_steps: 422 } -> PackWork { stored_elements: 386, hashed_elements: 386, hash_ranges: 258, comparisons: 129, traversed_elements: 771, arrays: 258, slices: 1677, node_visits: 12073, concat_nodes: 256, structural_storage: 9019, power_steps: 2054 }
+seeded mirror=true: PackWork { stored_elements: 98, hashed_elements: 98, hash_ranges: 66, comparisons: 0, traversed_elements: 195, arrays: 66, slices: 313, node_visits: 2235, concat_nodes: 64, structural_storage: 1809, power_steps: 403 } -> PackWork { stored_elements: 386, hashed_elements: 386, hash_ranges: 258, comparisons: 0, traversed_elements: 771, arrays: 258, slices: 1611, node_visits: 11723, concat_nodes: 256, structural_storage: 8807, power_steps: 1987 }
+test packs::tests::seeded_representation_work_is_bounded_without_copying_shared_ranges ... ok
+test packs::tests::thue_morse_collisions_stay_linear ... ok
+
+thread 'packs::tests::persistent_concatenation_preserves_shape_independent_identity_and_checked_bounds' (37156) panicked at resolver\src\packs.rs:368:14:
+pack capacity exhausted
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test packs::tests::persistent_concatenation_preserves_shape_independent_identity_and_checked_bounds ... ok
+test packs::tests::peeling_a_long_pack_never_compares_elements ... ok
+test packs::tests::canonical_flat_prefix_suffix_and_slice_histories_do_not_change_join_heights ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.14s
+

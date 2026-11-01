@@ -64,6 +64,15 @@ impl<'a> Session<'a> {
         self.substitution.leave(boundary);
         self.store.counters.retained_markers +=
             (self.guard_proofs.seeds[frame.seed as usize].markers.len() - before) as u64;
+        self.retained_value_from_use(frame, node, formed)
+    }
+
+    pub(super) fn retained_value_from_use(
+        &mut self,
+        frame: &EvaluationFrame<'a>,
+        node: &'a Value,
+        formed: std::result::Result<uses::UseId, super::reference_uses::UseFailure>,
+    ) -> ValueUse {
         let closed = self.guard_proofs.closed_recipe();
         let mut value = RetainedValue::pending(closed, ValidType::UNKNOWN);
         let mut proofs = [self.uses.closed(); 6];

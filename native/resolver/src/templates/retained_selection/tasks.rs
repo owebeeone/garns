@@ -7,6 +7,9 @@ pub(super) fn task<'run, 'a: 'run>(
     host: Rc<RefCell<&'run mut Session<'a>>>,
     jobs: Jobs<'a>,
 ) -> LocalFuture<'run, Output> {
+    if let Operation::Source(source) = key.operation {
+        return Box::pin(async move { source_task::run(context, key, host, jobs, source).await });
+    }
     host.borrow_mut().store.counters.retained_plan_lookups += 1;
     let job = jobs.borrow()[&key.application].clone();
     let plan = job.plan.clone();
@@ -16,13 +19,41 @@ pub(super) fn task<'run, 'a: 'run>(
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
             Operation::Member(name) => member_task::run(context, key, host, jobs, job, name).await,
             Operation::Slot(formal) => {
+                if host.borrow().source_active {
+                    let site = host.borrow_mut().source_site(plan.at, plan.scope);
+                    host.borrow_mut().store.counters.retained_slot_nodes += 1;
+                    return Output::Slot(
+                        source_signature::slot(&context, key, &host, formal, site, plan.depth + 1)
+                            .await,
+                    );
+                }
                 // The shared slot algorithm; its constraint is a bounded lookup
                 // for admitted forms and otherwise a visible legacy resolution.
                 let mut session = host.borrow_mut();
                 session.store.counters.retained_slot_nodes += 1;
-                Output::Slot(session.slot_for(formal, key.environment, plan.at, plan.scope, plan.depth))
+                Output::Slot(session.slot_for(
+                    formal,
+                    key.environment,
+                    plan.at,
+                    plan.scope,
+                    plan.depth,
+                ))
             }
             Operation::Signature(primary) => {
+                if host.borrow().source_active {
+                    let site = host.borrow_mut().source_site(plan.at, plan.scope);
+                    return Output::Signature(
+                        source_signature::signature(
+                            &context,
+                            key,
+                            &host,
+                            primary,
+                            site,
+                            plan.depth + 1,
+                        )
+                        .await,
+                    );
+                }
                 let mut session = host.borrow_mut();
                 session.store.counters.retained_signature_nodes += 1;
                 Output::Signature(session.signature_node(
@@ -256,7 +287,9 @@ pub(super) fn task<'run, 'a: 'run>(
                         .map(Rc::new),
                 )
             }
-            Operation::Guard(index) if plan.candidates[index].support.is_some() => {
+            Operation::Guard(index)
+                if plan.candidates[index].support.is_some() && !host.borrow().source_active =>
+            {
                 support_task::run(context, key, host, jobs, plan, frames, index).await
             }
             Operation::Guard(index) => {
@@ -299,8 +332,14 @@ pub(super) fn task<'run, 'a: 'run>(
                 let environment = {
                     let mut frame = frames[index].borrow_mut();
                     let frame = frame.as_mut().unwrap();
-                    assert_eq!(frame.environment, key.environment, "stage input is immutable");
-                    if !host.borrow_mut().retained_candidate_formal_needed(frame, formal) {
+                    assert_eq!(
+                        frame.environment, key.environment,
+                        "stage input is immutable"
+                    );
+                    if !host
+                        .borrow_mut()
+                        .retained_candidate_formal_needed(frame, formal)
+                    {
                         return Output::Stage(Ok(()));
                     }
                     frame.environment
@@ -317,16 +356,80 @@ pub(super) fn task<'run, 'a: 'run>(
                 let Output::Slot(slot) = slot.as_ref() else {
                     unreachable!()
                 };
+                let default = if host.borrow().source_active && slot.is_ok() {
+                    let f = frames[index].borrow();
+                    let f = f.as_ref().unwrap();
+                    let s = host.borrow();
+                    if !f.captures.contains_key(&formal) {
+                        let crate::declarations::model::Entity::Formal(v) =
+                            &s.core.symbol(formal).entity
+                        else {
+                            unreachable!()
+                        };
+                        v.default
+                            .map(|node| (node, v.constraint_scope, f.environment, f.context))
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                let formed = if let Some((node, scope, env, uc)) = default {
+                    let expected = host
+                        .borrow_mut()
+                        .retained_value_slot(slot.as_ref().unwrap())
+                        .flatten();
+                    let site = host.borrow_mut().source_site(node, scope);
+                    Some(
+                        source_uses::request(
+                            &context,
+                            key,
+                            &host,
+                            source_uses::UseOp::Form(site, expected),
+                            env,
+                            uc,
+                            plan.depth + 1,
+                        )
+                        .await,
+                    )
+                } else {
+                    None
+                };
                 let mut frame = frames[index].borrow_mut();
                 let frame = frame.as_mut().unwrap();
-                Output::Stage(host.borrow_mut().retained_candidate_formal(
+                Output::Stage(host.borrow_mut().retained_candidate_formal_formed(
                     frame,
                     formal,
                     slot.clone(),
+                    formed,
                     plan.at,
                     plan.scope,
                     0,
                 ))
+            }
+            Operation::Replay(index, check) if host.borrow().source_active => {
+                let (pattern, environment, uc) = {
+                    let f = frames[index].borrow();
+                    let f = f.as_ref().unwrap();
+                    (f.matching.deferred[check].0, f.environment, f.context)
+                };
+                let site = host.borrow_mut().source_site(plan.at, plan.scope);
+                let result = source_uses::request(
+                    &context,
+                    key,
+                    &host,
+                    source_uses::UseOp::Replay(pattern, site),
+                    environment,
+                    uc,
+                    plan.depth + 1,
+                )
+                .await;
+                let mut frame = frames[index].borrow_mut();
+                let frame = frame.as_mut().unwrap();
+                Output::Check(
+                    host.borrow_mut()
+                        .retained_replay_stage(frame, check, result, plan.at, plan.scope),
+                )
             }
             operation => {
                 let index = match operation {

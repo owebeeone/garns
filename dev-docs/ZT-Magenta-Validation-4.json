@@ -1,0 +1,3904 @@
+{
+  "object": "ZT-Magenta-ReviewObject-4.json",
+  "object_sha256": "ad4525b7ade7cb127e957a9863ba328f22636841693e186937b7956b091f78e0",
+  "status": "frozen review in progress; outcome one and X14/X15/X17 OPEN",
+  "fixture_groups": 10,
+  "unchanged_expected_rows": 140,
+  "source_goldens": "both caller orders, warm repeats, root and nested route audit",
+  "active_release_growth": {
+    "passed": 6,
+    "failed": 0,
+    "ignored": 1,
+    "counters": {
+      "peel": {
+        "bindings": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "causal_arrays": {
+          "n64": 131,
+          "n256": 515,
+          "ratio": 3.931297709923664
+        },
+        "causal_hash_ranges": {
+          "n64": 132,
+          "n256": 516,
+          "ratio": 3.909090909090909
+        },
+        "causal_hashing": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_node_visits": {
+          "n64": 708,
+          "n256": 2820,
+          "ratio": 3.983050847457627
+        },
+        "causal_power_steps": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "causal_slices": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "causal_storage": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_structural_storage": {
+          "n64": 788,
+          "n256": 3092,
+          "ratio": 3.9238578680203045
+        },
+        "causal_traversal": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 59,
+          "n256": 59,
+          "ratio": 1.0
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 30,
+          "n256": 30,
+          "ratio": 1.0
+        },
+        "core_pack_lookups": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 518,
+          "n256": 2054,
+          "ratio": 3.965250965250965
+        },
+        "core_specialization_nodes": {
+          "n64": 736,
+          "n256": 2272,
+          "ratio": 3.0869565217391304
+        },
+        "environment_steps": {
+          "n64": 3545,
+          "n256": 14105,
+          "ratio": 3.9788434414668545
+        },
+        "environments": {
+          "n64": 326,
+          "n256": 1286,
+          "ratio": 3.9447852760736195
+        },
+        "frames": {
+          "n64": 3152,
+          "n256": 12368,
+          "ratio": 3.9238578680203045
+        },
+        "normalization_steps": {
+          "n64": 16,
+          "n256": 16,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "pack_summary_nodes": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "pattern_steps": {
+          "n64": 388,
+          "n256": 1540,
+          "ratio": 3.9690721649484537
+        },
+        "projection_path_steps": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "recipe_abstractions": {
+          "n64": 1154,
+          "n256": 4610,
+          "ratio": 3.9948006932409013
+        },
+        "recipe_instantiations": {
+          "n64": 640,
+          "n256": 2560,
+          "ratio": 4.0
+        },
+        "reporting_output_nodes": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_admissions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 1209,
+          "n256": 4665,
+          "ratio": 3.858560794044665
+        },
+        "retained_markers": {
+          "n64": 1542,
+          "n256": 6150,
+          "ratio": 3.9883268482490273
+        },
+        "retained_notifications": {
+          "n64": 1144,
+          "n256": 4408,
+          "ratio": 3.8531468531468533
+        },
+        "retained_peak_live_tasks": {
+          "n64": 264,
+          "n256": 1032,
+          "ratio": 3.909090909090909
+        },
+        "retained_plan_entries": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_lookups": {
+          "n64": 453,
+          "n256": 1797,
+          "ratio": 3.966887417218543
+        },
+        "retained_polls": {
+          "n64": 2355,
+          "n256": 9075,
+          "ratio": 3.8535031847133756
+        },
+        "retained_preflight_nodes": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_requests": {
+          "n64": 1272,
+          "n256": 4920,
+          "ratio": 3.8679245283018866
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_signature_nodes": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 1211,
+          "n256": 4667,
+          "ratio": 3.8538398018166804
+        },
+        "selection_candidates": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "selection_causes": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "selection_paths": {
+          "n64": 66,
+          "n256": 258,
+          "ratio": 3.909090909090909
+        },
+        "selection_projections": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "selection_records": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "semantic_arrays": {
+          "n64": 145,
+          "n256": 529,
+          "ratio": 3.6482758620689655
+        },
+        "semantic_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "semantic_hash_ranges": {
+          "n64": 208,
+          "n256": 784,
+          "ratio": 3.769230769230769
+        },
+        "semantic_hashing": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_node_visits": {
+          "n64": 71,
+          "n256": 263,
+          "ratio": 3.704225352112676
+        },
+        "semantic_power_steps": {
+          "n64": 272,
+          "n256": 1040,
+          "ratio": 3.823529411764706
+        },
+        "semantic_slices": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_storage": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_structural_storage": {
+          "n64": 611,
+          "n256": 2339,
+          "ratio": 3.828150572831424
+        },
+        "source_cache_entries": {
+          "n64": 474,
+          "n256": 1818,
+          "ratio": 3.8354430379746836
+        },
+        "source_peak_dependency_keys": {
+          "n64": 754,
+          "n256": 2866,
+          "ratio": 3.8010610079575597
+        },
+        "source_syntax_entries": {
+          "n64": 88,
+          "n256": 280,
+          "ratio": 3.1818181818181817
+        },
+        "terms": {
+          "n64": 347,
+          "n256": 1307,
+          "ratio": 3.76657060518732
+        },
+        "uses_environment_steps": {
+          "n64": 2442,
+          "n256": 9738,
+          "ratio": 3.9877149877149876
+        },
+        "uses_lookup_records": {
+          "n64": 901,
+          "n256": 3589,
+          "ratio": 3.983351831298557
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "uses_retained_records": {
+          "n64": 5862,
+          "n256": 23334,
+          "ratio": 3.9805527123848514
+        },
+        "value_arrays": {
+          "n64": 145,
+          "n256": 529,
+          "ratio": 3.6482758620689655
+        },
+        "value_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "value_hash_ranges": {
+          "n64": 209,
+          "n256": 785,
+          "ratio": 3.7559808612440193
+        },
+        "value_hashing": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_node_visits": {
+          "n64": 603,
+          "n256": 2331,
+          "ratio": 3.8656716417910446
+        },
+        "value_power_steps": {
+          "n64": 273,
+          "n256": 1041,
+          "ratio": 3.8131868131868134
+        },
+        "value_slices": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_storage": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_structural_storage": {
+          "n64": 613,
+          "n256": 2341,
+          "ratio": 3.8189233278955954
+        },
+        "value_traversal": {
+          "n64": 531,
+          "n256": 2067,
+          "ratio": 3.8926553672316384
+        }
+      },
+      "x15_failure": {
+        "bindings": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "causal_arrays": {
+          "n64": 326,
+          "n256": 1286,
+          "ratio": 3.9447852760736195
+        },
+        "causal_hash_ranges": {
+          "n64": 326,
+          "n256": 1286,
+          "ratio": 3.9447852760736195
+        },
+        "causal_hashing": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "causal_node_visits": {
+          "n64": 1535,
+          "n256": 6143,
+          "ratio": 4.001954397394137
+        },
+        "causal_power_steps": {
+          "n64": 390,
+          "n256": 1542,
+          "ratio": 3.953846153846154
+        },
+        "causal_slices": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "causal_storage": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "causal_structural_storage": {
+          "n64": 1624,
+          "n256": 6424,
+          "ratio": 3.955665024630542
+        },
+        "causal_traversal": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "causal_value_nodes": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "composition_root_visits": {
+          "n64": 73,
+          "n256": 73,
+          "ratio": 1.0
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 48,
+          "n256": 48,
+          "ratio": 1.0
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 19,
+          "n256": 19,
+          "ratio": 1.0
+        },
+        "core_pack_lookups": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 1036,
+          "n256": 4108,
+          "ratio": 3.965250965250965
+        },
+        "core_specialization_nodes": {
+          "n64": 264,
+          "n256": 648,
+          "ratio": 2.4545454545454546
+        },
+        "environment_steps": {
+          "n64": 5327,
+          "n256": 21263,
+          "ratio": 3.9915524685564105
+        },
+        "environments": {
+          "n64": 581,
+          "n256": 2309,
+          "ratio": 3.974182444061962
+        },
+        "frames": {
+          "n64": 4930,
+          "n256": 19522,
+          "ratio": 3.959837728194726
+        },
+        "normalization_steps": {
+          "n64": 10,
+          "n256": 10,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 327,
+          "n256": 1287,
+          "ratio": 3.9357798165137616
+        },
+        "pack_summary_nodes": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "pattern_steps": {
+          "n64": 644,
+          "n256": 2564,
+          "ratio": 3.981366459627329
+        },
+        "projection_path_steps": {
+          "n64": 707,
+          "n256": 2819,
+          "ratio": 3.9872701555869874
+        },
+        "recipe_abstractions": {
+          "n64": 1738,
+          "n256": 6922,
+          "ratio": 3.982738780207135
+        },
+        "recipe_instantiations": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_admissions": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_child_requests": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_expression_tasks": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_failure_recipe_visits": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "retained_guards": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_join_slots": {
+          "n64": 2026,
+          "n256": 7978,
+          "ratio": 3.9378084896347483
+        },
+        "retained_markers": {
+          "n64": 2688,
+          "n256": 10752,
+          "ratio": 4.0
+        },
+        "retained_max_depth": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_notifications": {
+          "n64": 1961,
+          "n256": 7721,
+          "ratio": 3.9372768995410503
+        },
+        "retained_peak_live_tasks": {
+          "n64": 713,
+          "n256": 2825,
+          "ratio": 3.962131837307153
+        },
+        "retained_plan_entries": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_plan_lookups": {
+          "n64": 1479,
+          "n256": 5895,
+          "ratio": 3.9858012170385395
+        },
+        "retained_polls": {
+          "n64": 3989,
+          "n256": 15701,
+          "ratio": 3.936074204061168
+        },
+        "retained_preflight_nodes": {
+          "n64": 648,
+          "n256": 2568,
+          "ratio": 3.962962962962963
+        },
+        "retained_publication_rows": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "retained_requests": {
+          "n64": 2026,
+          "n256": 7978,
+          "ratio": 3.9378084896347483
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_set_conversions": {
+          "n64": 1152,
+          "n256": 4608,
+          "ratio": 4.0
+        },
+        "retained_set_lookups": {
+          "n64": 1792,
+          "n256": 7168,
+          "ratio": 4.0
+        },
+        "retained_set_node_visits": {
+          "n64": 73370,
+          "n256": 292634,
+          "ratio": 3.988469401662805
+        },
+        "retained_set_nodes": {
+          "n64": 72,
+          "n256": 72,
+          "ratio": 1.0
+        },
+        "retained_set_unions": {
+          "n64": 576,
+          "n256": 2304,
+          "ratio": 4.0
+        },
+        "retained_signature_nodes": {
+          "n64": 3,
+          "n256": 3,
+          "ratio": 1.0
+        },
+        "retained_slot_nodes": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_supports": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 2028,
+          "n256": 7980,
+          "ratio": 3.93491124260355
+        },
+        "selection_candidates": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "selection_causes": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "selection_paths": {
+          "n64": 132,
+          "n256": 516,
+          "ratio": 3.909090909090909
+        },
+        "selection_projections": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "selection_records": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "semantic_arrays": {
+          "n64": 336,
+          "n256": 1296,
+          "ratio": 3.857142857142857
+        },
+        "semantic_comparisons": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "semantic_concat_nodes": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "semantic_hash_ranges": {
+          "n64": 399,
+          "n256": 1551,
+          "ratio": 3.887218045112782
+        },
+        "semantic_hashing": {
+          "n64": 327,
+          "n256": 1287,
+          "ratio": 3.9357798165137616
+        },
+        "semantic_node_visits": {
+          "n64": 199,
+          "n256": 775,
+          "ratio": 3.8944723618090453
+        },
+        "semantic_power_steps": {
+          "n64": 526,
+          "n256": 2062,
+          "ratio": 3.920152091254753
+        },
+        "semantic_slices": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "semantic_storage": {
+          "n64": 327,
+          "n256": 1287,
+          "ratio": 3.9357798165137616
+        },
+        "semantic_structural_storage": {
+          "n64": 1117,
+          "n256": 4381,
+          "ratio": 3.9221128021486122
+        },
+        "source_cache_entries": {
+          "n64": 265,
+          "n256": 1033,
+          "ratio": 3.8981132075471696
+        },
+        "source_peak_dependency_keys": {
+          "n64": 542,
+          "n256": 2078,
+          "ratio": 3.8339483394833946
+        },
+        "source_syntax_entries": {
+          "n64": 149,
+          "n256": 533,
+          "ratio": 3.577181208053691
+        },
+        "support_formation_slots": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "support_rebase_slots": {
+          "n64": 1536,
+          "n256": 6144,
+          "ratio": 4.0
+        },
+        "terms": {
+          "n64": 468,
+          "n256": 1812,
+          "ratio": 3.871794871794872
+        },
+        "uses_environment_steps": {
+          "n64": 7692,
+          "n256": 30732,
+          "ratio": 3.995319812792512
+        },
+        "uses_evidence_steps": {
+          "n64": 897,
+          "n256": 3585,
+          "ratio": 3.9966555183946486
+        },
+        "uses_lookup_records": {
+          "n64": 3012,
+          "n256": 12036,
+          "ratio": 3.99601593625498
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 576,
+          "n256": 2304,
+          "ratio": 4.0
+        },
+        "uses_retained_records": {
+          "n64": 11997,
+          "n256": 47901,
+          "ratio": 3.992748187046762
+        },
+        "validity_nodes": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "value_arrays": {
+          "n64": 336,
+          "n256": 1296,
+          "ratio": 3.857142857142857
+        },
+        "value_comparisons": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "value_concat_nodes": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "value_hash_ranges": {
+          "n64": 401,
+          "n256": 1553,
+          "ratio": 3.8728179551122195
+        },
+        "value_hashing": {
+          "n64": 327,
+          "n256": 1287,
+          "ratio": 3.9357798165137616
+        },
+        "value_node_visits": {
+          "n64": 1109,
+          "n256": 4373,
+          "ratio": 3.9431920649233545
+        },
+        "value_power_steps": {
+          "n64": 528,
+          "n256": 2064,
+          "ratio": 3.909090909090909
+        },
+        "value_slices": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "value_storage": {
+          "n64": 327,
+          "n256": 1287,
+          "ratio": 3.9357798165137616
+        },
+        "value_structural_storage": {
+          "n64": 1184,
+          "n256": 4640,
+          "ratio": 3.918918918918919
+        },
+        "value_traversal": {
+          "n64": 782,
+          "n256": 3086,
+          "ratio": 3.946291560102302
+        }
+      },
+      "mixed": {
+        "bindings": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "causal_arrays": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_hash_ranges": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_hashing": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "causal_node_visits": {
+          "n64": 516,
+          "n256": 2052,
+          "ratio": 3.9767441860465116
+        },
+        "causal_power_steps": {
+          "n64": 131,
+          "n256": 515,
+          "ratio": 3.931297709923664
+        },
+        "causal_slices": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_storage": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "causal_structural_storage": {
+          "n64": 520,
+          "n256": 2056,
+          "ratio": 3.953846153846154
+        },
+        "causal_traversal": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 932,
+          "n256": 3620,
+          "ratio": 3.88412017167382
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 1094,
+          "n256": 4358,
+          "ratio": 3.983546617915905
+        },
+        "core_provenance": {
+          "n64": 709,
+          "n256": 2821,
+          "ratio": 3.9788434414668545
+        },
+        "core_specialization_nodes": {
+          "n64": 3436,
+          "n256": 13612,
+          "ratio": 3.961583236321304
+        },
+        "environment_steps": {
+          "n64": 7676,
+          "n256": 30524,
+          "ratio": 3.9765502866076083
+        },
+        "environments": {
+          "n64": 578,
+          "n256": 2306,
+          "ratio": 3.98961937716263
+        },
+        "frames": {
+          "n64": 3421,
+          "n256": 13597,
+          "ratio": 3.974568839520608
+        },
+        "normalization_steps": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "pack_elements": {
+          "n64": 386,
+          "n256": 1538,
+          "ratio": 3.9844559585492227
+        },
+        "pack_summary_nodes": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "pattern_steps": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "projection_path_steps": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "recipe_instantiations": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "retained_admissions": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 2395,
+          "n256": 9499,
+          "ratio": 3.966179540709812
+        },
+        "retained_notifications": {
+          "n64": 2395,
+          "n256": 9499,
+          "ratio": 3.966179540709812
+        },
+        "retained_peak_live_tasks": {
+          "n64": 520,
+          "n256": 2056,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_entries": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_plan_lookups": {
+          "n64": 384,
+          "n256": 1536,
+          "ratio": 4.0
+        },
+        "retained_polls": {
+          "n64": 5301,
+          "n256": 21045,
+          "ratio": 3.9700056593095643
+        },
+        "retained_requests": {
+          "n64": 3034,
+          "n256": 12058,
+          "ratio": 3.974291364535267
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_signature_nodes": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_stall_graph_visits": {
+          "n64": 7225,
+          "n256": 28729,
+          "ratio": 3.976332179930796
+        },
+        "retained_stall_passes": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "retained_tasks": {
+          "n64": 2907,
+          "n256": 11547,
+          "ratio": 3.972136222910217
+        },
+        "selection_candidates": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "selection_causes": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "selection_paths": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "selection_projections": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "selection_records": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "semantic_arrays": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "semantic_comparisons": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "semantic_hash_ranges": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "semantic_hashing": {
+          "n64": 386,
+          "n256": 1538,
+          "ratio": 3.9844559585492227
+        },
+        "semantic_node_visits": {
+          "n64": 67,
+          "n256": 259,
+          "ratio": 3.8656716417910446
+        },
+        "semantic_power_steps": {
+          "n64": 199,
+          "n256": 775,
+          "ratio": 3.8944723618090453
+        },
+        "semantic_slices": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "semantic_storage": {
+          "n64": 386,
+          "n256": 1538,
+          "ratio": 3.9844559585492227
+        },
+        "semantic_structural_storage": {
+          "n64": 461,
+          "n256": 1805,
+          "ratio": 3.9154013015184383
+        },
+        "source_cache_entries": {
+          "n64": 457,
+          "n256": 1801,
+          "ratio": 3.9409190371991247
+        },
+        "source_peak_dependency_keys": {
+          "n64": 2517,
+          "n256": 10005,
+          "ratio": 3.974970202622169
+        },
+        "source_syntax_entries": {
+          "n64": 518,
+          "n256": 2054,
+          "ratio": 3.965250965250965
+        },
+        "terms": {
+          "n64": 454,
+          "n256": 1798,
+          "ratio": 3.960352422907489
+        },
+        "uses_environment_steps": {
+          "n64": 3415,
+          "n256": 13591,
+          "ratio": 3.9797950219619325
+        },
+        "uses_lookup_records": {
+          "n64": 1419,
+          "n256": 5643,
+          "ratio": 3.9767441860465116
+        },
+        "uses_retained_records": {
+          "n64": 3727,
+          "n256": 14863,
+          "ratio": 3.9879259458009124
+        },
+        "value_arrays": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "value_comparisons": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "value_hash_ranges": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "value_hashing": {
+          "n64": 386,
+          "n256": 1538,
+          "ratio": 3.9844559585492227
+        },
+        "value_node_visits": {
+          "n64": 579,
+          "n256": 2307,
+          "ratio": 3.9844559585492227
+        },
+        "value_power_steps": {
+          "n64": 199,
+          "n256": 775,
+          "ratio": 3.8944723618090453
+        },
+        "value_slices": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "value_storage": {
+          "n64": 386,
+          "n256": 1538,
+          "ratio": 3.9844559585492227
+        },
+        "value_structural_storage": {
+          "n64": 461,
+          "n256": 1805,
+          "ratio": 3.9154013015184383
+        },
+        "value_traversal": {
+          "n64": 512,
+          "n256": 2048,
+          "ratio": 4.0
+        }
+      },
+      "forward": {
+        "bindings": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "causal_arrays": {
+          "n64": 7,
+          "n256": 7,
+          "ratio": 1.0
+        },
+        "causal_hash_ranges": {
+          "n64": 7,
+          "n256": 7,
+          "ratio": 1.0
+        },
+        "causal_hashing": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "causal_node_visits": {
+          "n64": 42,
+          "n256": 42,
+          "ratio": 1.0
+        },
+        "causal_power_steps": {
+          "n64": 71,
+          "n256": 263,
+          "ratio": 3.704225352112676
+        },
+        "causal_slices": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "causal_storage": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "causal_structural_storage": {
+          "n64": 97,
+          "n256": 289,
+          "ratio": 2.979381443298969
+        },
+        "causal_traversal": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 59,
+          "n256": 59,
+          "ratio": 1.0
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 32,
+          "n256": 32,
+          "ratio": 1.0
+        },
+        "core_pack_lookups": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "core_specialization_nodes": {
+          "n64": 736,
+          "n256": 2272,
+          "ratio": 3.0869565217391304
+        },
+        "environment_steps": {
+          "n64": 31,
+          "n256": 31,
+          "ratio": 1.0
+        },
+        "environments": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "frames": {
+          "n64": 333,
+          "n256": 1101,
+          "ratio": 3.3063063063063063
+        },
+        "normalization_steps": {
+          "n64": 16,
+          "n256": 16,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "pack_summary_nodes": {
+          "n64": 17,
+          "n256": 17,
+          "ratio": 1.0
+        },
+        "reporting_output_nodes": {
+          "n64": 264,
+          "n256": 1032,
+          "ratio": 3.909090909090909
+        },
+        "retained_join_slots": {
+          "n64": 317,
+          "n256": 1085,
+          "ratio": 3.4227129337539433
+        },
+        "retained_notifications": {
+          "n64": 317,
+          "n256": 1085,
+          "ratio": 3.4227129337539433
+        },
+        "retained_peak_live_tasks": {
+          "n64": 12,
+          "n256": 12,
+          "ratio": 1.0
+        },
+        "retained_plan_entries": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_plan_lookups": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_polls": {
+          "n64": 636,
+          "n256": 2172,
+          "ratio": 3.4150943396226414
+        },
+        "retained_preflight_nodes": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_requests": {
+          "n64": 317,
+          "n256": 1085,
+          "ratio": 3.4227129337539433
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_signature_nodes": {
+          "n64": 5,
+          "n256": 5,
+          "ratio": 1.0
+        },
+        "retained_tasks": {
+          "n64": 319,
+          "n256": 1087,
+          "ratio": 3.407523510971787
+        },
+        "selection_records": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "semantic_arrays": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "semantic_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "semantic_concat_nodes": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "semantic_hash_ranges": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "semantic_hashing": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "semantic_node_visits": {
+          "n64": 8,
+          "n256": 8,
+          "ratio": 1.0
+        },
+        "semantic_power_steps": {
+          "n64": 95,
+          "n256": 289,
+          "ratio": 3.042105263157895
+        },
+        "semantic_slices": {
+          "n64": 17,
+          "n256": 17,
+          "ratio": 1.0
+        },
+        "semantic_storage": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "semantic_structural_storage": {
+          "n64": 131,
+          "n256": 325,
+          "ratio": 2.480916030534351
+        },
+        "source_cache_entries": {
+          "n64": 90,
+          "n256": 282,
+          "ratio": 3.1333333333333333
+        },
+        "source_peak_dependency_keys": {
+          "n64": 313,
+          "n256": 1081,
+          "ratio": 3.4536741214057507
+        },
+        "source_syntax_entries": {
+          "n64": 87,
+          "n256": 279,
+          "ratio": 3.206896551724138
+        },
+        "terms": {
+          "n64": 31,
+          "n256": 31,
+          "ratio": 1.0
+        },
+        "uses_environment_steps": {
+          "n64": 7,
+          "n256": 7,
+          "ratio": 1.0
+        },
+        "uses_lookup_records": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 66,
+          "n256": 258,
+          "ratio": 3.909090909090909
+        },
+        "uses_pack_union_steps": {
+          "n64": 198,
+          "n256": 774,
+          "ratio": 3.909090909090909
+        },
+        "uses_retained_records": {
+          "n64": 174,
+          "n256": 558,
+          "ratio": 3.206896551724138
+        },
+        "value_arrays": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "value_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "value_concat_nodes": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "value_hash_ranges": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "value_hashing": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "value_node_visits": {
+          "n64": 572,
+          "n256": 2108,
+          "ratio": 3.6853146853146854
+        },
+        "value_power_steps": {
+          "n64": 95,
+          "n256": 289,
+          "ratio": 3.042105263157895
+        },
+        "value_slices": {
+          "n64": 17,
+          "n256": 17,
+          "ratio": 1.0
+        },
+        "value_storage": {
+          "n64": 76,
+          "n256": 268,
+          "ratio": 3.526315789473684
+        },
+        "value_structural_storage": {
+          "n64": 131,
+          "n256": 325,
+          "ratio": 2.480916030534351
+        },
+        "value_traversal": {
+          "n64": 540,
+          "n256": 2076,
+          "ratio": 3.8444444444444446
+        }
+      },
+      "x14": {
+        "bindings": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "causal_arrays": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_hash_ranges": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_hashing": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_node_visits": {
+          "n64": 515,
+          "n256": 2051,
+          "ratio": 3.9825242718446603
+        },
+        "causal_power_steps": {
+          "n64": 259,
+          "n256": 1027,
+          "ratio": 3.965250965250965
+        },
+        "causal_slices": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_storage": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_structural_storage": {
+          "n64": 975,
+          "n256": 3855,
+          "ratio": 3.953846153846154
+        },
+        "causal_traversal": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_value_nodes": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "composition_deferred": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "composition_root_visits": {
+          "n64": 388,
+          "n256": 1540,
+          "ratio": 3.9690721649484537
+        },
+        "composition_summary_steps": {
+          "n64": 768,
+          "n256": 3072,
+          "ratio": 4.0
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 998,
+          "n256": 3878,
+          "ratio": 3.8857715430861726
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 1035,
+          "n256": 4107,
+          "ratio": 3.9681159420289855
+        },
+        "core_provenance": {
+          "n64": 1157,
+          "n256": 4613,
+          "ratio": 3.9870354364736387
+        },
+        "core_specialization_nodes": {
+          "n64": 7599,
+          "n256": 30255,
+          "ratio": 3.981444926964074
+        },
+        "environment_steps": {
+          "n64": 8793,
+          "n256": 34567,
+          "ratio": 3.9311952689639487
+        },
+        "environments": {
+          "n64": 520,
+          "n256": 2056,
+          "ratio": 3.953846153846154
+        },
+        "frames": {
+          "n64": 8799,
+          "n256": 35103,
+          "ratio": 3.9894306171155813
+        },
+        "normalization_steps": {
+          "n64": 324,
+          "n256": 1284,
+          "ratio": 3.962962962962963
+        },
+        "pack_elements": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "pack_summary_nodes": {
+          "n64": 135,
+          "n256": 519,
+          "ratio": 3.8444444444444446
+        },
+        "pattern_steps": {
+          "n64": 324,
+          "n256": 1284,
+          "ratio": 3.962962962962963
+        },
+        "projection_path_steps": {
+          "n64": 2439,
+          "n256": 9735,
+          "ratio": 3.991389913899139
+        },
+        "recipe_abstractions": {
+          "n64": 3079,
+          "n256": 12295,
+          "ratio": 3.993179603767457
+        },
+        "recipe_instantiations": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_admissions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_child_requests": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_expression_tasks": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_guards": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_markers": {
+          "n64": 2322,
+          "n256": 9234,
+          "ratio": 3.9767441860465116
+        },
+        "retained_max_depth": {
+          "n64": 7,
+          "n256": 7,
+          "ratio": 1.0
+        },
+        "retained_notifications": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_peak_live_tasks": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "retained_plan_entries": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_lookups": {
+          "n64": 900,
+          "n256": 3588,
+          "ratio": 3.986666666666667
+        },
+        "retained_polls": {
+          "n64": 9502,
+          "n256": 37918,
+          "ratio": 3.9905283098295095
+        },
+        "retained_preflight_nodes": {
+          "n64": 512,
+          "n256": 2048,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_requests": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_runs": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_set_conversions": {
+          "n64": 323,
+          "n256": 1283,
+          "ratio": 3.972136222910217
+        },
+        "retained_set_node_visits": {
+          "n64": 11574,
+          "n256": 45364,
+          "ratio": 3.9194746846379815
+        },
+        "retained_set_nodes": {
+          "n64": 4386,
+          "n256": 17248,
+          "ratio": 3.932512539899681
+        },
+        "retained_set_unions": {
+          "n64": 4085,
+          "n256": 16177,
+          "ratio": 3.960097919216646
+        },
+        "retained_signature_nodes": {
+          "n64": 131,
+          "n256": 515,
+          "ratio": 3.931297709923664
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_supports": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 4815,
+          "n256": 19215,
+          "ratio": 3.9906542056074765
+        },
+        "selection_candidates": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "selection_causes": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "selection_paths": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "selection_projections": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "selection_records": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "semantic_arrays": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "semantic_comparisons": {
+          "n64": 254,
+          "n256": 1022,
+          "ratio": 4.0236220472440944
+        },
+        "semantic_hash_ranges": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "semantic_hashing": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "semantic_node_visits": {
+          "n64": 447,
+          "n256": 1791,
+          "ratio": 4.006711409395973
+        },
+        "semantic_power_steps": {
+          "n64": 646,
+          "n256": 2566,
+          "ratio": 3.972136222910217
+        },
+        "semantic_slices": {
+          "n64": 135,
+          "n256": 519,
+          "ratio": 3.8444444444444446
+        },
+        "semantic_storage": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "semantic_structural_storage": {
+          "n64": 918,
+          "n256": 3606,
+          "ratio": 3.9281045751633985
+        },
+        "source_cache_entries": {
+          "n64": 1225,
+          "n256": 4873,
+          "ratio": 3.9779591836734696
+        },
+        "source_peak_dependency_keys": {
+          "n64": 1140,
+          "n256": 4404,
+          "ratio": 3.863157894736842
+        },
+        "source_syntax_entries": {
+          "n64": 1542,
+          "n256": 6150,
+          "ratio": 3.9883268482490273
+        },
+        "support_formation_slots": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "support_interface_visits": {
+          "n64": 3,
+          "n256": 3,
+          "ratio": 1.0
+        },
+        "support_structural_atoms": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "terms": {
+          "n64": 723,
+          "n256": 2835,
+          "ratio": 3.921161825726141
+        },
+        "uses_environment_steps": {
+          "n64": 9067,
+          "n256": 36139,
+          "ratio": 3.9857725818903718
+        },
+        "uses_evidence_steps": {
+          "n64": 896,
+          "n256": 3584,
+          "ratio": 4.0
+        },
+        "uses_lookup_records": {
+          "n64": 3715,
+          "n256": 14851,
+          "ratio": 3.997577388963661
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "uses_retained_records": {
+          "n64": 13505,
+          "n256": 53825,
+          "ratio": 3.9855609033691226
+        },
+        "validity_nodes": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "value_arrays": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "value_comparisons": {
+          "n64": 254,
+          "n256": 1022,
+          "ratio": 4.0236220472440944
+        },
+        "value_hash_ranges": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "value_hashing": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "value_node_visits": {
+          "n64": 1352,
+          "n256": 5384,
+          "ratio": 3.9822485207100593
+        },
+        "value_power_steps": {
+          "n64": 646,
+          "n256": 2566,
+          "ratio": 3.972136222910217
+        },
+        "value_slices": {
+          "n64": 135,
+          "n256": 519,
+          "ratio": 3.8444444444444446
+        },
+        "value_storage": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "value_structural_storage": {
+          "n64": 918,
+          "n256": 3606,
+          "ratio": 3.9281045751633985
+        },
+        "value_traversal": {
+          "n64": 905,
+          "n256": 3593,
+          "ratio": 3.9701657458563537
+        }
+      },
+      "fanout": {
+        "bindings": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "causal_arrays": {
+          "n64": 131,
+          "n256": 515,
+          "ratio": 3.931297709923664
+        },
+        "causal_hash_ranges": {
+          "n64": 132,
+          "n256": 516,
+          "ratio": 3.909090909090909
+        },
+        "causal_hashing": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_node_visits": {
+          "n64": 708,
+          "n256": 2820,
+          "ratio": 3.983050847457627
+        },
+        "causal_power_steps": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "causal_slices": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "causal_storage": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_structural_storage": {
+          "n64": 788,
+          "n256": 3092,
+          "ratio": 3.9238578680203045
+        },
+        "causal_traversal": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 123,
+          "n256": 315,
+          "ratio": 2.5609756097560976
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 93,
+          "n256": 285,
+          "ratio": 3.064516129032258
+        },
+        "core_pack_lookups": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 518,
+          "n256": 2054,
+          "ratio": 3.965250965250965
+        },
+        "core_specialization_nodes": {
+          "n64": 1376,
+          "n256": 4832,
+          "ratio": 3.511627906976744
+        },
+        "environment_steps": {
+          "n64": 3545,
+          "n256": 13849,
+          "ratio": 3.9066290550070524
+        },
+        "environments": {
+          "n64": 326,
+          "n256": 1286,
+          "ratio": 3.9447852760736195
+        },
+        "frames": {
+          "n64": 4034,
+          "n256": 15938,
+          "ratio": 3.9509172037679723
+        },
+        "normalization_steps": {
+          "n64": 16,
+          "n256": 16,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "pack_summary_nodes": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "pattern_steps": {
+          "n64": 388,
+          "n256": 1540,
+          "ratio": 3.9690721649484537
+        },
+        "projection_path_steps": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "recipe_abstractions": {
+          "n64": 1154,
+          "n256": 4610,
+          "ratio": 3.9948006932409013
+        },
+        "recipe_instantiations": {
+          "n64": 640,
+          "n256": 2560,
+          "ratio": 4.0
+        },
+        "reporting_output_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_admissions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 1965,
+          "n256": 7725,
+          "ratio": 3.931297709923664
+        },
+        "retained_markers": {
+          "n64": 1542,
+          "n256": 6150,
+          "ratio": 3.9883268482490273
+        },
+        "retained_notifications": {
+          "n64": 1900,
+          "n256": 7468,
+          "ratio": 3.9305263157894736
+        },
+        "retained_peak_live_tasks": {
+          "n64": 264,
+          "n256": 1032,
+          "ratio": 3.909090909090909
+        },
+        "retained_plan_entries": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_lookups": {
+          "n64": 453,
+          "n256": 1797,
+          "ratio": 3.966887417218543
+        },
+        "retained_polls": {
+          "n64": 3993,
+          "n256": 15705,
+          "ratio": 3.9331329827197594
+        },
+        "retained_preflight_nodes": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_requests": {
+          "n64": 2028,
+          "n256": 7980,
+          "ratio": 3.93491124260355
+        },
+        "retained_runs": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_signature_nodes": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 2093,
+          "n256": 8237,
+          "ratio": 3.9354992833253704
+        },
+        "selection_candidates": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "selection_causes": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "selection_paths": {
+          "n64": 66,
+          "n256": 258,
+          "ratio": 3.909090909090909
+        },
+        "selection_projections": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "selection_records": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "semantic_arrays": {
+          "n64": 397,
+          "n256": 1549,
+          "ratio": 3.90176322418136
+        },
+        "semantic_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "semantic_hash_ranges": {
+          "n64": 460,
+          "n256": 1804,
+          "ratio": 3.9217391304347826
+        },
+        "semantic_hashing": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_node_visits": {
+          "n64": 323,
+          "n256": 1283,
+          "ratio": 3.972136222910217
+        },
+        "semantic_power_steps": {
+          "n64": 524,
+          "n256": 2060,
+          "ratio": 3.931297709923664
+        },
+        "semantic_slices": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_storage": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "semantic_structural_storage": {
+          "n64": 863,
+          "n256": 3359,
+          "ratio": 3.892236384704519
+        },
+        "source_cache_entries": {
+          "n64": 789,
+          "n256": 3093,
+          "ratio": 3.920152091254753
+        },
+        "source_peak_dependency_keys": {
+          "n64": 754,
+          "n256": 2866,
+          "ratio": 3.8010610079575597
+        },
+        "source_syntax_entries": {
+          "n64": 214,
+          "n256": 790,
+          "ratio": 3.691588785046729
+        },
+        "terms": {
+          "n64": 347,
+          "n256": 1307,
+          "ratio": 3.76657060518732
+        },
+        "uses_environment_steps": {
+          "n64": 2442,
+          "n256": 9738,
+          "ratio": 3.9877149877149876
+        },
+        "uses_lookup_records": {
+          "n64": 901,
+          "n256": 3589,
+          "ratio": 3.983351831298557
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "uses_retained_records": {
+          "n64": 5862,
+          "n256": 23334,
+          "ratio": 3.9805527123848514
+        },
+        "value_arrays": {
+          "n64": 397,
+          "n256": 1549,
+          "ratio": 3.90176322418136
+        },
+        "value_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "value_hash_ranges": {
+          "n64": 461,
+          "n256": 1805,
+          "ratio": 3.9154013015184383
+        },
+        "value_hashing": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_node_visits": {
+          "n64": 855,
+          "n256": 3351,
+          "ratio": 3.9192982456140353
+        },
+        "value_power_steps": {
+          "n64": 525,
+          "n256": 2061,
+          "ratio": 3.9257142857142857
+        },
+        "value_slices": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_storage": {
+          "n64": 137,
+          "n256": 521,
+          "ratio": 3.802919708029197
+        },
+        "value_structural_storage": {
+          "n64": 865,
+          "n256": 3361,
+          "ratio": 3.8855491329479768
+        },
+        "value_traversal": {
+          "n64": 531,
+          "n256": 2067,
+          "ratio": 3.8926553672316384
+        }
+      },
+      "constructor": {
+        "bindings": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "causal_arrays": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "causal_hash_ranges": {
+          "n64": 197,
+          "n256": 773,
+          "ratio": 3.9238578680203045
+        },
+        "causal_hashing": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "causal_node_visits": {
+          "n64": 1029,
+          "n256": 4101,
+          "ratio": 3.9854227405247813
+        },
+        "causal_power_steps": {
+          "n64": 261,
+          "n256": 1029,
+          "ratio": 3.942528735632184
+        },
+        "causal_slices": {
+          "n64": 133,
+          "n256": 517,
+          "ratio": 3.887218045112782
+        },
+        "causal_storage": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "causal_structural_storage": {
+          "n64": 985,
+          "n256": 3865,
+          "ratio": 3.9238578680203045
+        },
+        "causal_traversal": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "causal_value_nodes": {
+          "n64": 321,
+          "n256": 1281,
+          "ratio": 3.9906542056074765
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 59,
+          "n256": 59,
+          "ratio": 1.0
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 25,
+          "n256": 25,
+          "ratio": 1.0
+        },
+        "core_pack_lookups": {
+          "n64": 6,
+          "n256": 6,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 779,
+          "n256": 3083,
+          "ratio": 3.957637997432606
+        },
+        "core_specialization_nodes": {
+          "n64": 736,
+          "n256": 2272,
+          "ratio": 3.0869565217391304
+        },
+        "environment_steps": {
+          "n64": 4771,
+          "n256": 18979,
+          "ratio": 3.977992035212744
+        },
+        "environments": {
+          "n64": 521,
+          "n256": 2057,
+          "ratio": 3.9481765834932823
+        },
+        "frames": {
+          "n64": 5348,
+          "n256": 21092,
+          "ratio": 3.943904263275991
+        },
+        "normalization_steps": {
+          "n64": 16,
+          "n256": 16,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "pack_summary_nodes": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "pattern_steps": {
+          "n64": 648,
+          "n256": 2568,
+          "ratio": 3.962962962962963
+        },
+        "projection_path_steps": {
+          "n64": 453,
+          "n256": 1797,
+          "ratio": 3.966887417218543
+        },
+        "recipe_abstractions": {
+          "n64": 1670,
+          "n256": 6662,
+          "ratio": 3.9892215568862275
+        },
+        "recipe_instantiations": {
+          "n64": 898,
+          "n256": 3586,
+          "ratio": 3.9933184855233854
+        },
+        "reporting_output_nodes": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_admissions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 1855,
+          "n256": 7231,
+          "ratio": 3.8981132075471696
+        },
+        "retained_markers": {
+          "n64": 2712,
+          "n256": 10776,
+          "ratio": 3.9734513274336285
+        },
+        "retained_notifications": {
+          "n64": 1790,
+          "n256": 6974,
+          "ratio": 3.8960893854748604
+        },
+        "retained_operator_lookups": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_operator_nodes": {
+          "n64": 384,
+          "n256": 1536,
+          "ratio": 4.0
+        },
+        "retained_peak_live_tasks": {
+          "n64": 456,
+          "n256": 1800,
+          "ratio": 3.9473684210526314
+        },
+        "retained_plan_entries": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_lookups": {
+          "n64": 518,
+          "n256": 2054,
+          "ratio": 3.965250965250965
+        },
+        "retained_polls": {
+          "n64": 3647,
+          "n256": 14207,
+          "ratio": 3.895530573073759
+        },
+        "retained_preflight_nodes": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_requests": {
+          "n64": 1981,
+          "n256": 7741,
+          "ratio": 3.907622412922766
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_scalar_operators": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_signature_nodes": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 1857,
+          "n256": 7233,
+          "ratio": 3.8949919224555734
+        },
+        "selection_candidates": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "selection_causes": {
+          "n64": 259,
+          "n256": 1027,
+          "ratio": 3.965250965250965
+        },
+        "selection_paths": {
+          "n64": 68,
+          "n256": 260,
+          "ratio": 3.823529411764706
+        },
+        "selection_projections": {
+          "n64": 258,
+          "n256": 1026,
+          "ratio": 3.9767441860465116
+        },
+        "selection_records": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "semantic_arrays": {
+          "n64": 210,
+          "n256": 786,
+          "ratio": 3.742857142857143
+        },
+        "semantic_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "semantic_hash_ranges": {
+          "n64": 273,
+          "n256": 1041,
+          "ratio": 3.8131868131868134
+        },
+        "semantic_hashing": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "semantic_node_visits": {
+          "n64": 71,
+          "n256": 263,
+          "ratio": 3.704225352112676
+        },
+        "semantic_power_steps": {
+          "n64": 337,
+          "n256": 1297,
+          "ratio": 3.8486646884273
+        },
+        "semantic_slices": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "semantic_storage": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "semantic_structural_storage": {
+          "n64": 806,
+          "n256": 3110,
+          "ratio": 3.858560794044665
+        },
+        "source_cache_entries": {
+          "n64": 279,
+          "n256": 1047,
+          "ratio": 3.752688172043011
+        },
+        "source_peak_dependency_keys": {
+          "n64": 1335,
+          "n256": 5175,
+          "ratio": 3.8764044943820224
+        },
+        "source_syntax_entries": {
+          "n64": 160,
+          "n256": 544,
+          "ratio": 3.4
+        },
+        "terms": {
+          "n64": 411,
+          "n256": 1563,
+          "ratio": 3.802919708029197
+        },
+        "uses_environment_steps": {
+          "n64": 6998,
+          "n256": 28118,
+          "ratio": 4.018005144326951
+        },
+        "uses_evidence_steps": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "uses_lookup_records": {
+          "n64": 2420,
+          "n256": 9716,
+          "ratio": 4.014876033057852
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "uses_retained_records": {
+          "n64": 9761,
+          "n256": 38753,
+          "ratio": 3.970187480790903
+        },
+        "validity_nodes": {
+          "n64": 321,
+          "n256": 1281,
+          "ratio": 3.9906542056074765
+        },
+        "value_arrays": {
+          "n64": 210,
+          "n256": 786,
+          "ratio": 3.742857142857143
+        },
+        "value_comparisons": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "value_hash_ranges": {
+          "n64": 274,
+          "n256": 1042,
+          "ratio": 3.802919708029197
+        },
+        "value_hashing": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "value_node_visits": {
+          "n64": 1120,
+          "n256": 4384,
+          "ratio": 3.914285714285714
+        },
+        "value_power_steps": {
+          "n64": 338,
+          "n256": 1298,
+          "ratio": 3.8402366863905324
+        },
+        "value_slices": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "value_storage": {
+          "n64": 202,
+          "n256": 778,
+          "ratio": 3.8514851485148514
+        },
+        "value_structural_storage": {
+          "n64": 808,
+          "n256": 3112,
+          "ratio": 3.8514851485148514
+        },
+        "value_traversal": {
+          "n64": 1048,
+          "n256": 4120,
+          "ratio": 3.931297709923664
+        }
+      },
+      "x14_failure": {
+        "bindings": {
+          "n64": 193,
+          "n256": 769,
+          "ratio": 3.9844559585492227
+        },
+        "causal_arrays": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_hash_ranges": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_hashing": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_node_visits": {
+          "n64": 452,
+          "n256": 1796,
+          "ratio": 3.9734513274336285
+        },
+        "causal_power_steps": {
+          "n64": 259,
+          "n256": 1027,
+          "ratio": 3.965250965250965
+        },
+        "causal_slices": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "causal_storage": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_structural_storage": {
+          "n64": 975,
+          "n256": 3855,
+          "ratio": 3.953846153846154
+        },
+        "causal_traversal": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_value_nodes": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "composition_deferred": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "composition_root_visits": {
+          "n64": 65,
+          "n256": 257,
+          "ratio": 3.953846153846154
+        },
+        "composition_summary_steps": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 998,
+          "n256": 3878,
+          "ratio": 3.8857715430861726
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 1037,
+          "n256": 4109,
+          "ratio": 3.9623915139826424
+        },
+        "core_provenance": {
+          "n64": 1222,
+          "n256": 4870,
+          "ratio": 3.9852700490998365
+        },
+        "core_specialization_nodes": {
+          "n64": 7599,
+          "n256": 30255,
+          "ratio": 3.981444926964074
+        },
+        "environment_steps": {
+          "n64": 8664,
+          "n256": 34054,
+          "ratio": 3.930517082179132
+        },
+        "environments": {
+          "n64": 519,
+          "n256": 2055,
+          "ratio": 3.959537572254335
+        },
+        "frames": {
+          "n64": 6812,
+          "n256": 27164,
+          "ratio": 3.9876688197298886
+        },
+        "normalization_steps": {
+          "n64": 324,
+          "n256": 1284,
+          "ratio": 3.962962962962963
+        },
+        "pack_elements": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "pack_summary_nodes": {
+          "n64": 136,
+          "n256": 520,
+          "ratio": 3.823529411764706
+        },
+        "pattern_steps": {
+          "n64": 324,
+          "n256": 1284,
+          "ratio": 3.962962962962963
+        },
+        "projection_path_steps": {
+          "n64": 1350,
+          "n256": 5382,
+          "ratio": 3.986666666666667
+        },
+        "recipe_abstractions": {
+          "n64": 1347,
+          "n256": 5379,
+          "ratio": 3.9933184855233854
+        },
+        "recipe_instantiations": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_admissions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_child_requests": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_expression_tasks": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_failure_recipe_visits": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "retained_guards": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_markers": {
+          "n64": 1554,
+          "n256": 6162,
+          "ratio": 3.965250965250965
+        },
+        "retained_max_depth": {
+          "n64": 7,
+          "n256": 7,
+          "ratio": 1.0
+        },
+        "retained_notifications": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_peak_live_tasks": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "retained_plan_entries": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_plan_lookups": {
+          "n64": 900,
+          "n256": 3588,
+          "ratio": 3.986666666666667
+        },
+        "retained_polls": {
+          "n64": 9502,
+          "n256": 37918,
+          "ratio": 3.9905283098295095
+        },
+        "retained_preflight_nodes": {
+          "n64": 512,
+          "n256": 2048,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_requests": {
+          "n64": 4687,
+          "n256": 18703,
+          "ratio": 3.990398975890762
+        },
+        "retained_runs": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_set_conversions": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_set_node_visits": {
+          "n64": 269,
+          "n256": 653,
+          "ratio": 2.4275092936802976
+        },
+        "retained_set_nodes": {
+          "n64": 36,
+          "n256": 36,
+          "ratio": 1.0
+        },
+        "retained_signature_nodes": {
+          "n64": 131,
+          "n256": 515,
+          "ratio": 3.931297709923664
+        },
+        "retained_slot_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_supports": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 4815,
+          "n256": 19215,
+          "ratio": 3.9906542056074765
+        },
+        "selection_candidates": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "selection_causes": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "selection_paths": {
+          "n64": 195,
+          "n256": 771,
+          "ratio": 3.953846153846154
+        },
+        "selection_projections": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "selection_records": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "semantic_arrays": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "semantic_comparisons": {
+          "n64": 190,
+          "n256": 766,
+          "ratio": 4.031578947368421
+        },
+        "semantic_hash_ranges": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "semantic_hashing": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "semantic_node_visits": {
+          "n64": 446,
+          "n256": 1790,
+          "ratio": 4.013452914798206
+        },
+        "semantic_power_steps": {
+          "n64": 646,
+          "n256": 2566,
+          "ratio": 3.972136222910217
+        },
+        "semantic_slices": {
+          "n64": 136,
+          "n256": 520,
+          "ratio": 3.823529411764706
+        },
+        "semantic_storage": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "semantic_structural_storage": {
+          "n64": 920,
+          "n256": 3608,
+          "ratio": 3.9217391304347826
+        },
+        "source_cache_entries": {
+          "n64": 1225,
+          "n256": 4873,
+          "ratio": 3.9779591836734696
+        },
+        "source_peak_dependency_keys": {
+          "n64": 1140,
+          "n256": 4404,
+          "ratio": 3.863157894736842
+        },
+        "source_syntax_entries": {
+          "n64": 1542,
+          "n256": 6150,
+          "ratio": 3.9883268482490273
+        },
+        "support_formation_slots": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "support_structural_atoms": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "terms": {
+          "n64": 725,
+          "n256": 2837,
+          "ratio": 3.913103448275862
+        },
+        "uses_environment_steps": {
+          "n64": 7557,
+          "n256": 30213,
+          "ratio": 3.99801508535133
+        },
+        "uses_evidence_steps": {
+          "n64": 512,
+          "n256": 2048,
+          "ratio": 4.0
+        },
+        "uses_lookup_records": {
+          "n64": 3074,
+          "n256": 12290,
+          "ratio": 3.9980481457384514
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 64,
+          "n256": 256,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "uses_retained_records": {
+          "n64": 10238,
+          "n256": 40766,
+          "ratio": 3.9818323891385035
+        },
+        "validity_nodes": {
+          "n64": 192,
+          "n256": 768,
+          "ratio": 4.0
+        },
+        "value_arrays": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "value_comparisons": {
+          "n64": 190,
+          "n256": 766,
+          "ratio": 4.031578947368421
+        },
+        "value_hash_ranges": {
+          "n64": 582,
+          "n256": 2310,
+          "ratio": 3.9690721649484537
+        },
+        "value_hashing": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "value_node_visits": {
+          "n64": 1288,
+          "n256": 5128,
+          "ratio": 3.981366459627329
+        },
+        "value_power_steps": {
+          "n64": 646,
+          "n256": 2566,
+          "ratio": 3.972136222910217
+        },
+        "value_slices": {
+          "n64": 136,
+          "n256": 520,
+          "ratio": 3.823529411764706
+        },
+        "value_storage": {
+          "n64": 451,
+          "n256": 1795,
+          "ratio": 3.9800443458980044
+        },
+        "value_structural_storage": {
+          "n64": 920,
+          "n256": 3608,
+          "ratio": 3.9217391304347826
+        },
+        "value_traversal": {
+          "n64": 842,
+          "n256": 3338,
+          "ratio": 3.96437054631829
+        }
+      },
+      "x15": {
+        "bindings": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "causal_arrays": {
+          "n64": 323,
+          "n256": 1283,
+          "ratio": 3.972136222910217
+        },
+        "causal_hash_ranges": {
+          "n64": 324,
+          "n256": 1284,
+          "ratio": 3.962962962962963
+        },
+        "causal_hashing": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_node_visits": {
+          "n64": 3426,
+          "n256": 13794,
+          "ratio": 4.026269702276707
+        },
+        "causal_power_steps": {
+          "n64": 388,
+          "n256": 1540,
+          "ratio": 3.9690721649484537
+        },
+        "causal_slices": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "causal_storage": {
+          "n64": 257,
+          "n256": 1025,
+          "ratio": 3.9883268482490273
+        },
+        "causal_structural_storage": {
+          "n64": 1868,
+          "n256": 7436,
+          "ratio": 3.980728051391863
+        },
+        "causal_traversal": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "causal_value_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "composition_deferred": {
+          "n64": 254,
+          "n256": 1022,
+          "ratio": 4.0236220472440944
+        },
+        "composition_root_visits": {
+          "n64": 1556,
+          "n256": 5972,
+          "ratio": 3.8380462724935733
+        },
+        "composition_summary_steps": {
+          "n64": 2264,
+          "n256": 9176,
+          "ratio": 4.053003533568905
+        },
+        "core_ancestry": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_bindings": {
+          "n64": 48,
+          "n256": 48,
+          "ratio": 1.0
+        },
+        "core_files_linked": {
+          "n64": 1,
+          "n256": 1,
+          "ratio": 1.0
+        },
+        "core_lookups": {
+          "n64": 21,
+          "n256": 21,
+          "ratio": 1.0
+        },
+        "core_pack_lookups": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "core_provenance": {
+          "n64": 710,
+          "n256": 2822,
+          "ratio": 3.9746478873239437
+        },
+        "core_specialization_nodes": {
+          "n64": 259,
+          "n256": 643,
+          "ratio": 2.4826254826254828
+        },
+        "environment_steps": {
+          "n64": 5340,
+          "n256": 21276,
+          "ratio": 3.9842696629213483
+        },
+        "environments": {
+          "n64": 581,
+          "n256": 2309,
+          "ratio": 3.974182444061962
+        },
+        "frames": {
+          "n64": 11882,
+          "n256": 47594,
+          "ratio": 4.00555462043427
+        },
+        "normalization_steps": {
+          "n64": 10,
+          "n256": 10,
+          "ratio": 1.0
+        },
+        "pack_elements": {
+          "n64": 262,
+          "n256": 1030,
+          "ratio": 3.931297709923664
+        },
+        "pack_summary_nodes": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "pattern_steps": {
+          "n64": 644,
+          "n256": 2564,
+          "ratio": 3.981366459627329
+        },
+        "projection_path_steps": {
+          "n64": 5625,
+          "n256": 22713,
+          "ratio": 4.037866666666667
+        },
+        "recipe_abstractions": {
+          "n64": 9942,
+          "n256": 40086,
+          "ratio": 4.031985515992758
+        },
+        "recipe_instantiations": {
+          "n64": 16,
+          "n256": 16,
+          "ratio": 1.0
+        },
+        "retained_admissions": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_child_requests": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_expression_tasks": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_guards": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_join_slots": {
+          "n64": 1897,
+          "n256": 7465,
+          "ratio": 3.9351607801792303
+        },
+        "retained_markers": {
+          "n64": 4188,
+          "n256": 16860,
+          "ratio": 4.025787965616046
+        },
+        "retained_max_depth": {
+          "n64": 130,
+          "n256": 514,
+          "ratio": 3.953846153846154
+        },
+        "retained_notifications": {
+          "n64": 1832,
+          "n256": 7208,
+          "ratio": 3.9344978165938866
+        },
+        "retained_peak_live_tasks": {
+          "n64": 712,
+          "n256": 2824,
+          "ratio": 3.966292134831461
+        },
+        "retained_plan_entries": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_plan_lookups": {
+          "n64": 1477,
+          "n256": 5893,
+          "ratio": 3.989844278943805
+        },
+        "retained_polls": {
+          "n64": 3731,
+          "n256": 14675,
+          "ratio": 3.9332618600911284
+        },
+        "retained_preflight_nodes": {
+          "n64": 640,
+          "n256": 2560,
+          "ratio": 4.0
+        },
+        "retained_publication_rows": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "retained_requests": {
+          "n64": 1897,
+          "n256": 7465,
+          "ratio": 3.9351607801792303
+        },
+        "retained_runs": {
+          "n64": 2,
+          "n256": 2,
+          "ratio": 1.0
+        },
+        "retained_set_conversions": {
+          "n64": 26,
+          "n256": 26,
+          "ratio": 1.0
+        },
+        "retained_set_lookups": {
+          "n64": 14,
+          "n256": 14,
+          "ratio": 1.0
+        },
+        "retained_set_node_visits": {
+          "n64": 1572,
+          "n256": 1572,
+          "ratio": 1.0
+        },
+        "retained_set_nodes": {
+          "n64": 208,
+          "n256": 208,
+          "ratio": 1.0
+        },
+        "retained_set_unions": {
+          "n64": 318,
+          "n256": 318,
+          "ratio": 1.0
+        },
+        "retained_signature_nodes": {
+          "n64": 3,
+          "n256": 3,
+          "ratio": 1.0
+        },
+        "retained_slot_nodes": {
+          "n64": 256,
+          "n256": 1024,
+          "ratio": 4.0
+        },
+        "retained_supports": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "retained_tasks": {
+          "n64": 1899,
+          "n256": 7467,
+          "ratio": 3.9320695102685623
+        },
+        "selection_candidates": {
+          "n64": 194,
+          "n256": 770,
+          "ratio": 3.9690721649484537
+        },
+        "selection_causes": {
+          "n64": 322,
+          "n256": 1282,
+          "ratio": 3.981366459627329
+        },
+        "selection_paths": {
+          "n64": 132,
+          "n256": 516,
+          "ratio": 3.909090909090909
+        },
+        "selection_projections": {
+          "n64": 4,
+          "n256": 4,
+          "ratio": 1.0
+        },
+        "selection_records": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "semantic_arrays": {
+          "n64": 333,
+          "n256": 1293,
+          "ratio": 3.8828828828828827
+        },
+        "semantic_comparisons": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "semantic_concat_nodes": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "semantic_hash_ranges": {
+          "n64": 396,
+          "n256": 1548,
+          "ratio": 3.909090909090909
+        },
+        "semantic_hashing": {
+          "n64": 262,
+          "n256": 1030,
+          "ratio": 3.931297709923664
+        },
+        "semantic_node_visits": {
+          "n64": 196,
+          "n256": 772,
+          "ratio": 3.938775510204082
+        },
+        "semantic_power_steps": {
+          "n64": 523,
+          "n256": 2059,
+          "ratio": 3.936902485659656
+        },
+        "semantic_slices": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "semantic_storage": {
+          "n64": 262,
+          "n256": 1030,
+          "ratio": 3.931297709923664
+        },
+        "semantic_structural_storage": {
+          "n64": 1114,
+          "n256": 4378,
+          "ratio": 3.9299820466786355
+        },
+        "source_cache_entries": {
+          "n64": 272,
+          "n256": 1040,
+          "ratio": 3.823529411764706
+        },
+        "source_peak_dependency_keys": {
+          "n64": 546,
+          "n256": 2082,
+          "ratio": 3.8131868131868134
+        },
+        "source_syntax_entries": {
+          "n64": 150,
+          "n256": 534,
+          "ratio": 3.56
+        },
+        "support_formation_slots": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "support_interface_visits": {
+          "n64": 448,
+          "n256": 1792,
+          "ratio": 4.0
+        },
+        "support_rebase_slots": {
+          "n64": 12,
+          "n256": 12,
+          "ratio": 1.0
+        },
+        "support_structural_atoms": {
+          "n64": 250,
+          "n256": 1018,
+          "ratio": 4.072
+        },
+        "terms": {
+          "n64": 468,
+          "n256": 1812,
+          "ratio": 3.871794871794872
+        },
+        "uses_environment_steps": {
+          "n64": 7895,
+          "n256": 31511,
+          "ratio": 3.9912602913236226
+        },
+        "uses_evidence_steps": {
+          "n64": 2089,
+          "n256": 8425,
+          "ratio": 4.0330301579703205
+        },
+        "uses_lookup_records": {
+          "n64": 3020,
+          "n256": 12044,
+          "ratio": 3.9880794701986755
+        },
+        "uses_pack_evidence_steps": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "uses_pack_union_steps": {
+          "n64": 385,
+          "n256": 1537,
+          "ratio": 3.9922077922077923
+        },
+        "uses_retained_records": {
+          "n64": 18807,
+          "n256": 75639,
+          "ratio": 4.021853565161908
+        },
+        "validity_nodes": {
+          "n64": 128,
+          "n256": 512,
+          "ratio": 4.0
+        },
+        "value_arrays": {
+          "n64": 333,
+          "n256": 1293,
+          "ratio": 3.8828828828828827
+        },
+        "value_comparisons": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "value_concat_nodes": {
+          "n64": 63,
+          "n256": 255,
+          "ratio": 4.0476190476190474
+        },
+        "value_hash_ranges": {
+          "n64": 398,
+          "n256": 1550,
+          "ratio": 3.8944723618090453
+        },
+        "value_hashing": {
+          "n64": 262,
+          "n256": 1030,
+          "ratio": 3.931297709923664
+        },
+        "value_node_visits": {
+          "n64": 1294,
+          "n256": 5134,
+          "ratio": 3.9675425038639878
+        },
+        "value_power_steps": {
+          "n64": 525,
+          "n256": 2061,
+          "ratio": 3.9257142857142857
+        },
+        "value_slices": {
+          "n64": 263,
+          "n256": 1031,
+          "ratio": 3.920152091254753
+        },
+        "value_storage": {
+          "n64": 262,
+          "n256": 1030,
+          "ratio": 3.931297709923664
+        },
+        "value_structural_storage": {
+          "n64": 1181,
+          "n256": 4637,
+          "ratio": 3.926333615580017
+        },
+        "value_traversal": {
+          "n64": 970,
+          "n256": 3850,
+          "ratio": 3.9690721649484537
+        }
+      }
+    }
+  },
+  "expanded_reporting_gate": {
+    "status": "explicitly reproduced failing, required OPEN X17",
+    "counters": {
+      "reporting": {
+        "causal_node_visits": {
+          "n64": 15438,
+          "n256": 258318,
+          "ratio": 16.73260785075787
+        },
+        "causal_structural_storage": {
+          "n64": 11532,
+          "n256": 193548,
+          "ratio": 16.783558792924037
+        },
+        "composition_materializations": {
+          "n64": 127,
+          "n256": 511,
+          "ratio": 4.0236220472440944
+        },
+        "composition_materialized_atoms": {
+          "n64": 12288,
+          "n256": 196608,
+          "ratio": 16.0
+        },
+        "core_provenance": {
+          "n64": 52,
+          "n256": 52,
+          "ratio": 1.0
+        },
+        "frames": {
+          "n64": 60112,
+          "n256": 977680,
+          "ratio": 16.264306627628425
+        },
+        "projection_path_steps": {
+          "n64": 39825,
+          "n256": 650769,
+          "ratio": 16.34071563088512
+        },
+        "recipe_abstractions": {
+          "n64": 68866,
+          "n256": 1111042,
+          "ratio": 16.133389481021112
+        },
+        "reporting_nodes": {
+          "n64": 27118,
+          "n256": 357200,
+          "ratio": 13.172062836492367
+        },
+        "reporting_path_steps": {
+          "n64": 8710,
+          "n256": 133126,
+          "ratio": 15.284270952927669
+        },
+        "reporting_roots": {
+          "n64": 129,
+          "n256": 513,
+          "ratio": 3.9767441860465116
+        },
+        "retained_set_conversions": {
+          "n64": 26362,
+          "n256": 400378,
+          "ratio": 15.187694408618466
+        },
+        "retained_set_iterations": {
+          "n64": 122439,
+          "n256": 2109717,
+          "ratio": 17.230759806924265
+        },
+        "retained_set_lookups": {
+          "n64": 12288,
+          "n256": 196608,
+          "ratio": 16.0
+        },
+        "retained_set_node_visits": {
+          "n64": 3129947,
+          "n256": 48971021,
+          "ratio": 15.645958541790005
+        },
+        "retained_set_nodes": {
+          "n64": 862237,
+          "n256": 12595015,
+          "ratio": 14.607370131413985
+        },
+        "retained_set_unions": {
+          "n64": 984238,
+          "n256": 15159328,
+          "ratio": 15.402095834544085
+        },
+        "support_rebase_slots": {
+          "n64": 12288,
+          "n256": 196608,
+          "ratio": 16.0
+        },
+        "support_structural_atoms": {
+          "n64": 12161,
+          "n256": 196097,
+          "ratio": 16.125071951319793
+        },
+        "uses_environment_steps": {
+          "n64": 3844,
+          "n256": 64516,
+          "ratio": 16.783558792924037
+        },
+        "uses_evidence_steps": {
+          "n64": 11657,
+          "n256": 194057,
+          "ratio": 16.647250579051214
+        },
+        "uses_retained_records": {
+          "n64": 176949,
+          "n256": 2968245,
+          "ratio": 16.77457911601648
+        },
+        "value_node_visits": {
+          "n64": 3844,
+          "n256": 64516,
+          "ratio": 16.783558792924037
+        },
+        "value_structural_storage": {
+          "n64": 3844,
+          "n256": 64516,
+          "ratio": 16.783558792924037
+        },
+        "value_traversal": {
+          "n64": 3844,
+          "n256": 64516,
+          "ratio": 16.783558792924037
+        }
+      }
+    }
+  },
+  "broad_regression": {
+    "status": "blocked on two structural work counter assertions; successful targets preserved, unrun tail in progress",
+    "failed_tests": [
+      "g6au_retained_packs::pack_callee_of_a_support_guard_is_composed_on_the_retained_route",
+      "retained_pack_expressions::support_expansions_compose_structural_atoms"
+    ],
+    "semantic_outputs_and_route_assertions": "passed before the counter assertions"
+  },
+  "ignored": [
+    "scheduler_growth::expanded_proof_reporting_growth_gate",
+    "g6au_decisions::p3_046_known_zip_mismatch_is_not_hidden_by_a_third_pending_pack",
+    "g6au_decisions::p3_089_pending_list_does_not_hide_a_known_negative_index",
+    "g6au_decisions::p3_089_pending_index_does_not_hide_a_known_non_list_receiver",
+    "g6au_decisions::p3_175_typed_value_candidates_register_and_select_in_both_orders",
+    "environments::growing_prefix_lookups_keep_coarse_time_linear"
+  ],
+  "stash": "stash_unix_ms_1793532795602 (untouched)",
+  "committed": false,
+  "pushed": false
+}

@@ -1,0 +1,389 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+   Compiling garns_resolver v0.1.0 (D:\projects\limbo\garns-wz\garns\native\resolver)
+warning: associated items `from_index` and `index` are never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated items in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self {
+   |                   ^^^^^^^^^^
+...
+44 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: field `0` is never read
+  --> resolver\src\templates\execution.rs:39:11
+   |
+39 |     Cycle(Rc<[K]>),
+   |     ----- ^^^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `UnretiredStall` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+39 -     Cycle(Rc<[K]>),
+39 +     Cycle(()),
+   |
+
+warning: field `captures` is never read
+   --> resolver\src\templates\retained_candidate.rs:118:9
+    |
+114 | pub(super) struct RetainedCandidate {
+    |                   ----------------- field in this struct
+...
+118 |     pub captures: Captures,
+    |         ^^^^^^^^
+    |
+    = note: `RetainedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:80:19
+   |
+73 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+80 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: method `retained_requirement_evaluate` is never used
+  --> resolver\src\templates\retained_requirements.rs:70:19
+   |
+43 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+70 |     pub(super) fn retained_requirement_evaluate(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+note: did not finalize incremental compilation session directory `\\?\D:\projects\limbo\garns-wz\garns\native\target\debug\incremental\garns_resolver-0ebbvh1ybkcsp\s-hnr8595iay-18qonm4-working`: Access is denied. (os error 5)
+  |
+  = help: the next build will not be able to reuse work from this compilation
+
+warning: `garns_resolver` (lib) generated 7 warnings
+warning: function `reference` is never used
+  --> resolver\tests\support\mod.rs:39:8
+   |
+39 | pub fn reference(
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `resolve` is never used
+  --> resolver\tests\support\mod.rs:55:8
+   |
+55 | pub fn resolve(
+   |        ^^^^^^^
+
+warning: `garns_resolver` (test "scheduler_variadics") generated 2 warnings
+warning: `garns_resolver` (test "scheduler_growth") generated 2 warnings (2 duplicates)
+warning: constant `TUPLE` is never used
+  --> resolver\tests\retained_pack_expressions.rs:27:7
+   |
+27 | const TUPLE: &str = "module Tuple[...Items] {}";
+   |       ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `E` is never used
+  --> resolver\tests\retained_structural_paths.rs:31:7
+   |
+31 | const E: Route = (0, 1);
+   |       ^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `garns_resolver` (test "retained_pack_expressions") generated 1 warning
+warning: `garns_resolver` (test "retained_structural_paths") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.51s
+     Running tests\g6au_retained_requirement_growth.rs (target\debug\deps\g6au_retained_requirement_growth-203100bfeb6fbb67.exe)
+
+running 1 test
+test distinct_primary_requirements_scale_and_warm_aliases_do_no_semantic_work ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+
+     Running tests\g6au_retained_requirements.rs (target\debug\deps\g6au_retained_requirements-39b85b6388d7d420.exe)
+
+running 11 tests
+test unknown_entry_keeps_independent_candidate_validation_required ... ok
+test closed_local_failure_cannot_borrow_an_earlier_true_entry_cause ... ok
+test unknown_entry_cannot_publish_a_viable_candidate_body ... ok
+test hard_candidate_failure_does_not_borrow_a_successful_entry_cause ... ok
+test exhaustion_projects_both_rejection_and_primary_causes_without_rerunning ... ok
+test unknown_entry_defers_ambiguity_until_its_binding_is_known ... ok
+test entry_false_or_error_stops_before_candidates_and_local_requirement ... ok
+test unknown_fallback_requirement_rechecks_true_and_false_bindings ... ok
+test exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_only ... ok
+test candidate_outcomes_bypass_the_fallback_local_requirement ... ok
+test unknown_entry_keeps_reached_fallback_failures_and_defers_local_success ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.52s
+
+     Running tests\g6au_retained_selection.rs (target\debug\deps\g6au_retained_selection-fab01f9f7f051030.exe)
+
+running 11 tests
+test dependent_default_failure_alone_rejects_the_candidate ... ok
+test dependent_default_rejection_does_not_hide_a_later_independent_default_failure ... ok
+test opposite_pending_guards_keep_both_default_and_replay_candidates_open ... ok
+test concrete_bindings_preserve_captured_default_replay_and_guard_outcomes ... ok
+test independent_required_default_failure_is_not_hidden_by_a_pending_guard ... ok
+test captured_default_and_replay_precede_a_pending_guard_without_selecting_a_body ... ok
+test unknown_guard_does_not_enter_the_possible_selected_body ... ok
+test retained_scalar_defaults_form_once_per_environment_with_linear_task_growth ... ok
+test dominated_unknown_guard_cannot_delay_an_unconditional_more_specific_winner ... ok
+test pending_candidate_does_not_abandon_an_independent_sibling_default_failure ... ok
+test cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
+
+     Running tests\g6au_retained_supports.rs (target\debug\deps\g6au_retained_supports-5f4a9c7972b58d12.exe)
+
+running 10 tests
+test dependent_child_success_supplies_its_needed_value_cause ... ok
+test child_pending_requirement_rechecks_in_each_outer_environment ... ok
+test successful_application_support_has_a_proof_for_a_legacy_causal_consumer ... ok
+test child_pending_entry_does_not_hide_an_independent_default_failure ... ok
+test written_child_argument_does_not_borrow_the_parents_value_cause ... ok
+test child_success_false_and_closed_failure_keep_their_caller_boundaries ... ok
+test child_ambiguity_stays_hard_and_does_not_poison_later_queries ... ok
+test invariant_child_success_does_not_lend_an_unused_value_cause ... ok
+test different_parents_share_identical_children_and_separate_distinct_actuals ... ok
+test sibling_supports_share_one_child_but_keep_dependent_and_literal_causes_separate ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+     Running tests\g6au_retained_supports_edges.rs (target\debug\deps\g6au_retained_supports_edges-587662708be56b40.exe)
+
+running 5 tests
+test nested_and_self_support_migrate_to_one_retained_driver ... ok
+test dependent_child_argument_waits_without_scheduling_a_child_selection ... ok
+test pending_child_does_not_enter_the_possible_selected_parent_body ... ok
+test early_child_resource_failure_keeps_its_code_and_reuses_the_record ... ok
+test pending_support_keeps_independent_parent_sibling_validation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+
+     Running tests\g6au_retained_supports_growth.rs (target\debug\deps\g6au_retained_supports_growth-956a3cc2428f8660.exe)
+
+running 2 tests
+test successful_child_interface_proof_is_aggregated_once_for_many_parents ... ok
+test shared_child_work_scales_for_one_root_and_sequential_precompleted_consumers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+
+     Running tests\name_lookup.rs (target\debug\deps\name_lookup-0d509b9227ed0bf6.exe)
+
+running 3 tests
+test named_cases_match_the_parent_walk ... ok
+test distinct_earlier_formal_lookups_stay_linear ... ok
+test systematic_declarations_match_the_parent_walk ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.79s
+
+     Running tests\packs.rs (target\debug\deps\packs-bd4b36c7ca039638.exe)
+
+running 7 tests
+test specialization_pattern_shape_d4 ... ok
+test a_pack_default_is_a_parse_error ... ok
+test a_nearer_binding_shadows_a_pack ... ok
+test valid_pack_uses_are_accepted ... ok
+test header_shape_d2 ... ok
+test expansion_sites_d3 ... ok
+test pack_checks_are_linear_in_argument_count ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests\probe_sources.rs (target\debug\deps\probe_sources-98dcfd3ae1473a81.exe)
+
+running 20 tests
+test alias_probe_cycles_are_hard_and_leave_no_active_boundary ... ok
+test alias_template_arguments_keep_their_own_causal_binding ... ok
+test causal_value_formation_has_linear_work_for_flat_alias_arithmetic ... ok
+test evaluated_guard_boolean_proofs_have_linear_work ... ok
+test alias_template_unused_arguments_cannot_soften_closed_or_ordinary_body_errors ... ok
+test causal_selected_peeling_shares_capture_tails_and_keeps_linear_work ... ok
+test declared_kind_and_arity_errors_in_application_probes_stay_hard ... ok
+test alias_template_failure_cannot_hide_an_independent_later_argument ... ok
+test declared_value_types_stay_independent_of_the_supplied_payload ... ok
+test transparent_aliases_preserve_causality_without_softening_independent_paths ... ok
+test causal_pack_indices_form_one_pattern_element_and_preserve_the_work_bound ... ok
+test written_pack_length_is_independent_of_its_dependent_elements ... ok
+test captured_probe_arguments_keep_linear_pack_and_default_work ... ok
+test evaluated_primary_guards_keep_closed_false_conditions_hard ... ok
+test alias_value_failures_do_not_hide_independent_operand_errors ... ok
+test shared_constructor_capture_patterns_do_not_rescan_a_deep_alias_for_each_argument ... ok
+test value_validation_reuses_nested_alias_operands_instead_of_reforming_them ... ok
+test nested_support_guards_cannot_borrow_an_unused_outer_argument ... ok
+test nested_support_guard_proofs_reuse_prior_results_with_linear_work ... ok
+test constant_index_failures_use_index_type_and_length_evidence ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.72s
+
+     Running tests\prototype.rs (target\debug\deps\prototype-b88dd0221bd9e80d.exe)
+
+running 8 tests
+test cycles_and_missing_specializations_are_diagnosed ... ok
+test depth_limit_reports_the_budget_diagnostic_instead_of_overflowing ... ok
+test equal_instances_share_one_identity ... ok
+test counted_alias_chain_resolves_at_every_depth ... ok
+test pack_peeling_resolves_to_the_empty_specialization ... ok
+test peeling_shares_pack_storage_and_never_compares_elements ... ok
+test deep_results_render_on_the_sized_thread ... ok
+test maximal_nesting_chain_reaches_the_limit_without_overflow ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.11s
+
+     Running tests\reproductions.rs (target\debug\deps\reproductions-c25f5b4814dc9853.exe)
+
+running 9 tests
+test p3_001_p17_later_independent_kind_error_stays_hard ... ok
+test p3_001_p17b_later_independent_member_error_stays_hard ... ok
+test f3_fixed_family_signature_keeps_the_missing_member_hard ... ok
+test p3_001_r1_existing_language_fallback_resolves_text ... ok
+test p3_001_d3_default_member_fallback_resolves_text ... ok
+test p3_001_program_451_direct_missing_member_stays_e_member ... ok
+test p3_001_p13a_dependent_fallback_rejects_softly ... ok
+test f1_inapplicable_candidates_cannot_soften_an_independent_member_error ... ok
+test f2_distinct_earlier_defaults_keep_causal_lookup_linear ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests\retained_argument_values.rs (target\debug\deps\retained_argument_values-5dbcb930df49c9eb.exe)
+
+running 5 tests
+test argument_and_default_work_grows_linearly ... ok
+test argument_and_default_values_agree_with_the_binder_and_legacy_routes ... ok
+test defaults_form_only_when_required ... ok
+test only_type_arguments_keep_binder_formation ... ok
+test probe_defaults_keep_the_probe_permission ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.60s
+
+     Running tests\retained_formal_members.rs (target\debug\deps\retained_formal_members-35224c7ebc7ae6cd.exe)
+
+running 6 tests
+test formal_member_reads_keep_failures_pending_and_contexts ... ok
+test formal_member_chain_grows_linearly ... ok
+test signature_and_slot_requests_agree_with_the_legacy_route ... ok
+test target_options_example_on_the_member_graph ... ok
+test review_cases_agree_with_the_legacy_route ... ok
+test signature_sites_and_depth_limits_agree_with_the_legacy_route ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.91s
+
+     Running tests\retained_member_values.rs (target\debug\deps\retained_member_values-8de086457475df78.exe)
+
+running 4 tests
+test type_member_chain_grows_linearly ... ok
+test value_member_chain_grows_linearly ... ok
+test member_values_are_retained_graphs_with_the_existing_outcomes ... ok
+test caller_order_and_warm_repeats_reuse_member_values ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.43s
+
+     Running tests\retained_pack_expressions.rs (target\debug\deps\retained_pack_expressions-3937013cbf8b6ac6.exe)
+
+running 8 tests
+test support_expansions_compose_structural_atoms ... FAILED
+test expansion_support_grows_linearly ... ok
+test last_element_guard_grows_linearly ... ok
+test repeated_certification_of_one_pack_grows_linearly ... ok
+test non_deduced_patterns_beside_a_pack_grow_linearly ... ok
+test guarded_shared_tail_grows_linearly ... ok
+test pack_expressions_are_retained_with_the_existing_outcomes ... ok
+test caller_order_and_warm_repeats_reuse_completed_pack_expressions ... ok
+
+failures:
+
+---- support_expansions_compose_structural_atoms stdout ----
+
+thread 'garns-resolver' (39836) panicked at resolver\tests\retained_pack_expressions.rs:306:13:
+assertion failed: s.store.counters.support_structural_atoms > 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'support_expansions_compose_structural_atoms' (2316) panicked at resolver\tests\support\mod.rs:36:6:
+called `Result::unwrap()` on an `Err` value: "E_INTERNAL: assertion failed: s.store.counters.support_structural_atoms > 0"
+
+
+failures:
+    support_expansions_compose_structural_atoms
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.88s
+
+error: test failed, to rerun pass `-p garns_resolver --test retained_pack_expressions`

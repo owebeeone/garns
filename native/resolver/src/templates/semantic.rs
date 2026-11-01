@@ -22,6 +22,7 @@ pub(super) struct Semantics {
     packs: Packs,
     /// Canonical full packs corresponding to each authored backing array.
     arrays: Vec<u32>,
+    nodes: Vec<u32>,
 }
 
 impl Semantics {
@@ -37,8 +38,19 @@ impl Semantics {
     }
 
     fn pack(&mut self, packs: &Packs, id: PackId) -> u32 {
-        let (array, start, end) = packs.layout(id.0);
-        self.packs.sub(self.arrays[array as usize], start, end)
+        while self.nodes.len() < packs.count() {
+            let node = self.nodes.len() as u32;
+            let mapped = match packs.node(node) {
+                crate::packs::PackNode::Leaf { array, start, end } => {
+                    self.packs.sub(self.arrays[array as usize], start, end)
+                }
+                crate::packs::PackNode::Concat { left, right } => self
+                    .packs
+                    .concat(self.nodes[left as usize], self.nodes[right as usize]),
+            };
+            self.nodes.push(mapped);
+        }
+        self.nodes[id.0 as usize]
     }
 
     pub fn record(&mut self, term: &Term, id: TermId, packs: &Packs) {
@@ -81,6 +93,10 @@ impl Semantics {
             _ => Key::Atom(id),
         };
         self.roots.push(self.identities.intern(key).0);
+    }
+
+    pub fn pack_work(&self) -> crate::packs::PackWork {
+        self.packs.work()
     }
 
     pub fn equal(&self, left: TermId, right: TermId) -> bool {

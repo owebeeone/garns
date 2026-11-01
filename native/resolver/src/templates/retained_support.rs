@@ -165,7 +165,6 @@ impl<'a> Session<'a> {
         &mut self,
         run: SupportRun<'a>,
     ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
-        let closed = self.uses.closed();
         let SupportRun {
             primary,
             outer,
@@ -176,12 +175,36 @@ impl<'a> Session<'a> {
             caller_environment,
             parent_seed,
         } = run;
+        let (binding, context, supplied) = self.source_binding_finish(state)?;
+        self.retained_support_bound(
+            primary,
+            outer,
+            signature,
+            (binding, context, supplied),
+            source,
+            scope,
+            caller_environment,
+            parent_seed,
+        )
+    }
+    pub(super) fn retained_support_bound(
+        &mut self,
+        primary: SymbolId,
+        outer: EnvironmentId,
+        signature: SignatureId,
+        bound: (Binding, UseContext, super::uses::UsePackId),
+        source: &'a Value,
+        scope: ScopeId,
+        caller_environment: EnvironmentId,
+        parent_seed: u32,
+    ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
+        let closed = self.uses.closed();
+        let (binding, context, supplied) = bound;
         let family = self.store.intern(Term::Family {
             symbol: primary,
             environment: outer,
             signature,
         });
-        let (binding, context, supplied) = self.source_binding_finish(state)?;
         let Binding::Bound {
             arguments,
             environment: local,
@@ -210,7 +233,9 @@ impl<'a> Session<'a> {
                 .expect("bound scalar has an argument use");
             let value = self.uses.get(argument);
             formation = self.uses.join(formation, value.validity_evidence);
-            formation = self.uses.join(formation, value.kind_evidence);
+            if slot != Slot::Pack {
+                formation = self.uses.join(formation, value.kind_evidence);
+            }
             if let Slot::Fixed {
                 domain,
                 constraint: Some(_),

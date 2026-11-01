@@ -59,7 +59,7 @@ pub struct ArgumentUse {
 }
 
 /// A structural child receives probe decorations only when it is inspected.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UseLink {
     argument: UseId,
     decoration: EvidenceId,
@@ -83,6 +83,12 @@ struct UsePack {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum PackSource {
     Raw(u32),
+    Concat {
+        left: UsePackId,
+        right: UsePackId,
+        length: usize,
+        height: u32,
+    },
     Projected {
         source: u32,
         start: usize,
@@ -121,11 +127,14 @@ pub struct Uses {
     depths: Vec<u32>,
     decorated_layers: Vec<Option<UseEnvironmentId>>,
     bindings: Map<(UseEnvironmentId, SymbolId), Option<UseId>>,
-    pack_proofs: Map<u32, ArrayProofs>,
+    pack_proofs: Map<(u32, bool), ArrayProofs>,
     decorated: Map<(UseId, EvidenceId), UseId>,
     /// Each decorated use's undecorated source, and each term-unaliasing copy's
     /// source: uses that project exactly as their source (deferred composition).
     decorated_base: Map<UseId, UseId>,
+    closed_projectors: Map<UseId, ()>,
+    closed_pack_projectors: Map<UsePackId, ()>,
+    pack_view_visits: std::cell::Cell<u64>,
     pub evidence_steps: u64,
     pub environment_steps: u64,
     pub pack_evidence_steps: u64,
@@ -163,6 +172,9 @@ impl Default for Uses {
             pack_proofs: map(),
             decorated: map(),
             decorated_base: map(),
+            closed_projectors: map(),
+            closed_pack_projectors: map(),
+            pack_view_visits: std::cell::Cell::new(0),
             evidence_steps: 0,
             environment_steps: 0,
             pack_evidence_steps: 0,
@@ -375,8 +387,36 @@ impl Uses {
         result
     }
 
+    pub(super) fn certify_closed_projector(&mut self, argument: UseId) {
+        self.closed_projectors.insert(argument, ());
+    }
+    pub(super) fn closed_projector(&self, argument: UseId) -> bool {
+        self.closed_projectors.contains_key(&argument)
+    }
     pub(super) fn record_base(&mut self, argument: UseId, base: UseId) {
-        self.decorated_base.insert(argument, base);
+        let a = self.get(argument);
+        let b = self.get(base);
+        if self.closed_projector(base)
+            && a.term == b.term
+            && a.environment == b.environment
+            && a.pack == b.pack
+            && a.family == b.family
+            && a.target == b.target
+            && super::rules::ALL_FACETS
+                .iter()
+                .all(|f| f.project(&a) == self.closed)
+        {
+            self.certify_closed_projector(argument);
+        }
+
+        if a.term == b.term
+            && a.environment == b.environment
+            && a.pack == b.pack
+            && a.family == b.family
+            && a.target == b.target
+        {
+            self.decorated_base.insert(argument, base);
+        }
     }
 
     /// Strip probe decorations and term-unaliasing copies back to their source.
@@ -510,26 +550,131 @@ impl Uses {
         self.arguments[id.0 as usize]
     }
     pub fn pack(&mut self, arguments: impl IntoIterator<Item = UseId>) -> UsePackId {
+        let arguments: Vec<_> = arguments.into_iter().collect();
+        let closed = arguments.iter().all(|&id| self.closed_projector(id));
         let raw = self
             .packs
             .pack(arguments.into_iter().map(|id| id.0).collect());
-        UsePackId(
+        let id = UsePackId(
             self.pack_views
                 .intern(UsePack {
                     source: PackSource::Raw(raw),
                     decoration: self.closed,
                 })
                 .0,
-        )
+        );
+        if closed {
+            self.closed_pack_projectors.insert(id, ());
+        }
+        id
+    }
+    pub(super) fn closed_pack_projector(&self, pack: UsePackId) -> bool {
+        self.closed_pack_projectors.contains_key(&pack)
+    }
+    pub(super) fn certify_closed_pack_projector(&mut self, pack: UsePackId) {
+        self.closed_pack_projectors.insert(pack, ());
+    }
+    fn pack_height(&self, pack: UsePackId) -> u32 {
+        self.pack_view_visits.set(self.pack_view_visits.get() + 1);
+        match self.pack_views.get(pack.0).source {
+            PackSource::Concat { height, .. } => height,
+            _ => 1,
+        }
+    }
+    pub(super) fn pack_parts(&mut self, pack: UsePackId) -> Option<(UsePackId, UsePackId)> {
+        self.pack_view_visits.set(self.pack_view_visits.get() + 1);
+        let view = *self.pack_views.get(pack.0);
+        let PackSource::Concat { left, right, .. } = view.source else {
+            return None;
+        };
+        Some((
+            self.decorate_pack(left, view.decoration),
+            self.decorate_pack(right, view.decoration),
+        ))
+    }
+    pub fn concat(&mut self, left: UsePackId, right: UsePackId) -> UsePackId {
+        if self.len(left) == 0 {
+            return right;
+        }
+        if self.len(right) == 0 {
+            return left;
+        }
+        if self.pack_height(left) > self.pack_height(right) + 1 {
+            let (a, b) = self.pack_parts(left).unwrap();
+            let b = self.concat(b, right);
+            return self.pack_balance(a, b);
+        }
+        if self.pack_height(right) > self.pack_height(left) + 1 {
+            let (a, b) = self.pack_parts(right).unwrap();
+            let a = self.concat(left, a);
+            return self.pack_balance(a, b);
+        }
+        self.pack_branch(left, right)
+    }
+    fn pack_branch(&mut self, left: UsePackId, right: UsePackId) -> UsePackId {
+        let length = self
+            .len(left)
+            .checked_add(self.len(right))
+            .expect("use pack capacity exhausted");
+        let height = self.pack_height(left).max(self.pack_height(right)) + 1;
+        let id = UsePackId(
+            self.pack_views
+                .intern(UsePack {
+                    source: PackSource::Concat {
+                        left,
+                        right,
+                        length,
+                        height,
+                    },
+                    decoration: self.closed,
+                })
+                .0,
+        );
+        if self.closed_pack_projector(left) && self.closed_pack_projector(right) {
+            self.certify_closed_pack_projector(id);
+        }
+        id
+    }
+    fn pack_balance(&mut self, left: UsePackId, right: UsePackId) -> UsePackId {
+        if self.pack_height(left) > self.pack_height(right) + 1 {
+            let (a, b) = self.pack_parts(left).unwrap();
+            if self.pack_height(a) >= self.pack_height(b) {
+                let r = self.pack_branch(b, right);
+                self.pack_branch(a, r)
+            } else {
+                let (c, d) = self.pack_parts(b).unwrap();
+                let l = self.pack_branch(a, c);
+                let r = self.pack_branch(d, right);
+                self.pack_branch(l, r)
+            }
+        } else if self.pack_height(right) > self.pack_height(left) + 1 {
+            let (a, b) = self.pack_parts(right).unwrap();
+            if self.pack_height(b) >= self.pack_height(a) {
+                let l = self.pack_branch(left, a);
+                self.pack_branch(l, b)
+            } else {
+                let (c, d) = self.pack_parts(a).unwrap();
+                let l = self.pack_branch(left, c);
+                let r = self.pack_branch(d, b);
+                self.pack_branch(l, r)
+            }
+        } else {
+            self.pack_branch(left, right)
+        }
     }
     pub fn decorate_pack(&mut self, pack: UsePackId, decoration: EvidenceId) -> UsePackId {
         let view = *self.pack_views.get(pack.0);
         let decoration = self.join(view.decoration, decoration);
-        UsePackId(self.pack_views.intern(UsePack { decoration, ..view }).0)
+        let id = UsePackId(self.pack_views.intern(UsePack { decoration, ..view }).0);
+        if decoration == self.closed && self.closed_pack_projector(pack) {
+            self.certify_closed_pack_projector(id);
+        }
+        id
     }
     pub fn len(&self, pack: UsePackId) -> usize {
         match self.pack_views.get(pack.0).source {
             PackSource::Raw(raw) => self.packs.len(raw) as usize,
+            PackSource::Concat { length, .. } => length,
             PackSource::Projected { start, end, .. } => end - start,
         }
     }
@@ -553,7 +698,7 @@ impl Uses {
     ) -> Option<(u32, usize, usize, EvidenceId)> {
         let view = *self.pack_views.get(pack.0);
         match view.source {
-            PackSource::Raw(_) => None,
+            PackSource::Raw(_) | PackSource::Concat { .. } => None,
             PackSource::Projected { source, start, end } => {
                 Some((source, start, end, view.decoration))
             }
@@ -565,7 +710,20 @@ impl Uses {
     pub fn slice(&mut self, pack: UsePackId, start: usize, end: usize) -> UsePackId {
         assert!(start <= end && end <= self.len(pack));
         let view = *self.pack_views.get(pack.0);
+        if let Some((left, right)) = self.pack_parts(pack) {
+            let split = self.len(left);
+            return if end <= split {
+                self.slice(left, start, end)
+            } else if start >= split {
+                self.slice(right, start - split, end - split)
+            } else {
+                let a = self.slice(left, start, split);
+                let b = self.slice(right, 0, end - split);
+                self.concat(a, b)
+            };
+        }
         let source = match view.source {
+            PackSource::Concat { .. } => unreachable!(),
             PackSource::Raw(raw) => PackSource::Raw(self.packs.sub(raw, start as u32, end as u32)),
             PackSource::Projected {
                 source,
@@ -577,16 +735,40 @@ impl Uses {
                 end: offset + end,
             },
         };
-        UsePackId(self.pack_views.intern(UsePack { source, ..view }).0)
+        let id = UsePackId(self.pack_views.intern(UsePack { source, ..view }).0);
+        if view.decoration == self.closed && self.closed_pack_projector(pack) {
+            self.certify_closed_pack_projector(id);
+        }
+        id
     }
     pub fn element(&mut self, pack: UsePackId, index: usize) -> Option<UseId> {
         let view = *self.pack_views.get(pack.0);
         let PackSource::Raw(raw) = view.source else {
             return None;
         };
-        let argument = UseId(*self.packs.elements(raw).get(index)?);
+        let argument = UseId(self.packs.element(raw, index)?);
         Some(self.decorate_argument(argument, view.decoration))
     }
+    pub fn pack_work(&self) -> crate::packs::PackWork {
+        let mut work = self.packs.work();
+        work.node_visits += self.pack_view_visits.get();
+        work.structural_storage += self.pack_views.len() as u64;
+        work
+    }
+    pub fn retained_records(&self) -> u64 {
+        (self.arguments.len()
+            + self.pack_views.len()
+            + self.evidence.len()
+            + self.membership.len()
+            + self.environments.len()
+            + self.bindings.len()
+            + self.pack_proofs.len()
+            + self.decorated.len()
+            + self.decorated_base.len()
+            + self.closed_projectors.len()
+            + self.closed_pack_projectors.len()) as u64
+    }
+
     pub fn pack_comparisons(&self) -> u64 {
         self.packs.comparisons
     }
@@ -601,6 +783,12 @@ impl Uses {
         self.raw_pack_evidence(pack)
     }
     pub(super) fn raw_pack_evidence(&mut self, pack: UsePackId) -> Result<EvidenceId> {
+        self.raw_pack_facet(pack, false)
+    }
+    pub(super) fn raw_pack_validity(&mut self, pack: UsePackId) -> Result<EvidenceId> {
+        self.raw_pack_facet(pack, true)
+    }
+    fn raw_pack_facet(&mut self, pack: UsePackId, validity: bool) -> Result<EvidenceId> {
         let view = *self.pack_views.get(pack.0);
         let PackSource::Raw(raw) = view.source else {
             return Err(Failure::new(
@@ -608,15 +796,43 @@ impl Uses {
                 "projected pack needs its session proof source",
             ));
         };
+        if let crate::packs::PackNode::Concat { left, right } = self.packs.node(raw) {
+            let left = UsePackId(
+                self.pack_views
+                    .intern(UsePack {
+                        source: PackSource::Raw(left),
+                        decoration: self.closed,
+                    })
+                    .0,
+            );
+            let right = UsePackId(
+                self.pack_views
+                    .intern(UsePack {
+                        source: PackSource::Raw(right),
+                        decoration: self.closed,
+                    })
+                    .0,
+            );
+            let a = self.raw_pack_facet(left, validity)?;
+            let b = self.raw_pack_facet(right, validity)?;
+            let result = self.join(a, b);
+            return Ok(self.join(result, view.decoration));
+        }
         let (array, start, end) = self.packs.layout(raw);
-        if !self.pack_proofs.contains_key(&array) {
-            let elements = self.packs.array(array).to_vec();
-            let mut leaves = Vec::with_capacity(elements.len());
-            let mut prefix = Vec::with_capacity(elements.len() + 1);
+        if !self.pack_proofs.contains_key(&(array, validity)) {
+            let length = self.packs.array_len(array);
+            let mut leaves = Vec::with_capacity(length);
+            let mut prefix = Vec::with_capacity(length + 1);
             prefix.push(self.closed);
-            for element in elements {
+            for index in 0..length {
+                let element = self.packs.array_element(array, index);
                 self.pack_evidence_steps += 1;
-                let evidence = self.get(UseId(element)).evidence;
+                let value = self.get(UseId(element));
+                let evidence = if validity {
+                    value.validity_evidence
+                } else {
+                    value.evidence
+                };
                 self.pack_union_steps += 1;
                 prefix.push(self.join(*prefix.last().unwrap(), evidence));
                 leaves.push(evidence);
@@ -634,7 +850,7 @@ impl Uses {
                 tree[index] = self.join(tree[index * 2], tree[index * 2 + 1]);
             }
             self.pack_proofs.insert(
-                array,
+                (array, validity),
                 ArrayProofs {
                     prefix,
                     suffix,
@@ -647,23 +863,23 @@ impl Uses {
             return Ok(self.closed);
         }
         let base = if start == 0 {
-            self.pack_proofs[&array].prefix[end as usize]
-        } else if end as usize + 1 == self.pack_proofs[&array].suffix.len() {
-            self.pack_proofs[&array].suffix[start as usize]
+            self.pack_proofs[&(array, validity)].prefix[end as usize]
+        } else if end as usize + 1 == self.pack_proofs[&(array, validity)].suffix.len() {
+            self.pack_proofs[&(array, validity)].suffix[start as usize]
         } else {
-            let width = self.pack_proofs[&array].width;
+            let width = self.pack_proofs[&(array, validity)].width;
             let (mut left, mut right) = (start as usize + width, end as usize + width);
             let mut proof = self.closed;
             while left < right {
                 if left % 2 == 1 {
-                    let part = self.pack_proofs[&array].tree[left];
+                    let part = self.pack_proofs[&(array, validity)].tree[left];
                     self.pack_union_steps += 1;
                     proof = self.join(proof, part);
                     left += 1;
                 }
                 if right % 2 == 1 {
                     right -= 1;
-                    let part = self.pack_proofs[&array].tree[right];
+                    let part = self.pack_proofs[&(array, validity)].tree[right];
                     self.pack_union_steps += 1;
                     proof = self.join(proof, part);
                 }

@@ -82,6 +82,7 @@ struct Plan<'a> {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Operation {
+    Source(source_task::Source),
     Selection,
     Concept,
     /// M1: the value of a public member alias of the selected body.
@@ -106,6 +107,8 @@ struct Key {
     operation: Operation,
 }
 enum Output {
+    Use(std::result::Result<uses::UseId, super::reference_uses::UseFailure>),
+    Term(Answer<TermId>),
     Stage(Answer<()>),
     Check(Answer<RetainedStage>),
     Candidate(Answer<Rc<RetainedCandidate>>),
@@ -120,8 +123,17 @@ fn failed_output(
     operation: Operation,
     error: Diagnostic,
     closed: super::guard_proofs::RecipeId,
+    closed_evidence: super::uses::EvidenceId,
 ) -> Output {
     match operation {
+        Operation::Source(source_task::Source::Causal(_)) => {
+            Output::Use(Err(super::reference_uses::UseFailure {
+                diagnostic: error,
+                evidence: closed_evidence,
+            }))
+        }
+        Operation::Source(source_task::Source::Signature(_, _)) => Output::Signature(Err(error)),
+        Operation::Source(_) => Output::Term(Err(error)),
         Operation::Selection => Output::Selection(Err(error)),
         Operation::Candidate(_) => Output::Candidate(Err(error)),
         Operation::Formal(_, _) => Output::Stage(Err(error)),
@@ -160,12 +172,21 @@ struct Job<'a> {
 }
 type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
+mod source_patterns;
+mod source_task;
+mod source_uses;
+pub(super) use source_task::SourceKey;
+mod argument_task;
 mod call_task;
 mod completion;
 mod cycle_projection;
-mod argument_task;
 mod member_task;
 mod scalar_task;
+mod source_binding_task;
+mod source_index;
+mod source_registration;
+mod source_scalar;
+mod source_signature;
 mod support_task;
 mod tasks;
 mod value_task;
@@ -513,19 +534,44 @@ impl<'a> Session<'a> {
         job: Rc<Job<'a>>,
         operation: Operation,
     ) -> Rc<Output> {
+        if self.source_active {
+            let error = self.diagnostic(
+                Failure::new(
+                    "E_SCHEDULER_UNSUPPORTED",
+                    "nested scheduler driver is not migrated",
+                ),
+                job.plan.at,
+                job.plan.scope,
+            );
+            return Rc::new(failed_output(
+                operation,
+                error,
+                self.guard_proofs.closed_recipe(),
+                self.uses.closed(),
+            ));
+        }
         let environment = job.plan.environment;
         let primary = job.plan.primary;
         let jobs = Rc::new(RefCell::new(crate::intern::map()));
-        jobs.borrow_mut().insert(term, job);
+        jobs.borrow_mut().insert(term, job.clone());
         self.store.counters.retained_runs += 1;
-        self.route_selections
-            .entry(primary)
-            .or_default()
-            .0 += 1;
+        self.route_selections.entry(primary).or_default().0 += 1;
         if self.retained_active > 0 {
             // A run started inside a running job is a nested driver: visible.
-            self.legacy_route("nested-run");
+            self.legacy_route("nested-run", job.plan.at, job.plan.scope)
+                .expect("source entry rejected above");
         }
+        self.run_graph(
+            Key {
+                application: term,
+                environment,
+                operation,
+            },
+            jobs,
+        )
+    }
+
+    fn run_graph(&mut self, root_key: Key, jobs: Jobs<'a>) -> Rc<Output> {
         // A run may start while legacy resolution certifies another family;
         // execution-time planning must never see that preflight's context.
         let preflight = (
@@ -544,14 +590,34 @@ impl<'a> Session<'a> {
             let mut runtime = Runtime::new(move |context, key| {
                 task(context, key, factory_host.clone(), factory_jobs.clone())
             });
-            let root = runtime.demand(Key {
-                application: term,
-                environment,
-                operation,
-            });
+            let root = runtime.demand(root_key);
             let mut cycle_contexts = crate::intern::map();
             let mut cycle_visits = 0;
+            let mut source_cycles = crate::intern::map();
             let retirement = runtime.run_closed_selective(|key, cause| {
+                if let StallCause::Cycle(members) = &cause {
+                    let identity = Rc::as_ptr(members) as *const Key as usize;
+                    let (_, error) = source_cycles.entry(identity).or_insert_with(|| {
+                        let error = source_task::cycle_error(
+                            &host.borrow(),
+                            &jobs.borrow(),
+                            members,
+                            &mut cycle_visits,
+                        );
+                        (members.clone(), error)
+                    });
+                    if let Some(error) = error {
+                        return Some(failed_output(
+                            key.operation,
+                            error.clone(),
+                            host.borrow().guard_proofs.closed_recipe(),
+                            host.borrow().uses.closed(),
+                        ));
+                    }
+                }
+                if let Operation::Source(source) = key.operation {
+                    return Some(source_task::stalled(&host.borrow(), source, cause));
+                }
                 let failed_job = jobs.borrow()[&key.application].clone();
                 let (failure, origin, scope, contextual, cycle_origin) = match cause {
                     StallCause::Cycle(members) => {
@@ -580,6 +646,7 @@ impl<'a> Session<'a> {
                                     failed_job.plan.scope,
                                 ),
                                 host.borrow().guard_proofs.closed_recipe(),
+                                host.borrow().uses.closed(),
                             ));
                         };
                         let (source, scope, _) = cycle_projection::origin(
@@ -638,7 +705,12 @@ impl<'a> Session<'a> {
                 let mut error = host.borrow().diagnostic(failure, origin, scope);
                 error.cycle_origin = cycle_origin;
                 let closed = host.borrow().guard_proofs.closed_recipe();
-                let mut output = failed_output(key.operation, error.clone(), closed);
+                let mut output = failed_output(
+                    key.operation,
+                    error.clone(),
+                    closed,
+                    host.borrow().uses.closed(),
+                );
                 match &mut output {
                     Output::Value(value) => {
                         Rc::get_mut(&mut Rc::get_mut(value).unwrap().canonical)
@@ -667,6 +739,13 @@ impl<'a> Session<'a> {
                 // to cut one is a runtime/adapter invariant fault, not a reason
                 // to retry legacy evaluation or leave a live closed-run stall.
                 runtime.run_closed(|key, _| {
+                    if let Operation::Source(source) = key.operation {
+                        return source_task::stalled(
+                            &host.borrow(),
+                            source,
+                            StallCause::SchedulerInvariant,
+                        );
+                    }
                     let failed_job = jobs.borrow()[&key.application].clone();
                     let error = host.borrow().diagnostic(
                         Failure::new(
@@ -677,7 +756,7 @@ impl<'a> Session<'a> {
                         failed_job.plan.scope,
                     );
                     let closed = host.borrow().guard_proofs.closed_recipe();
-                    failed_output(key.operation, error, closed)
+                    failed_output(key.operation, error, closed, host.borrow().uses.closed())
                 });
             }
             debug_assert_eq!(runtime.lifecycle(), Default::default());

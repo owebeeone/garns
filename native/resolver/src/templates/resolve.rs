@@ -27,6 +27,7 @@ pub struct RouteAudit {
     pub root: std::collections::BTreeMap<&'static str, u64>,
     pub in_task: std::collections::BTreeMap<&'static str, u64>,
     /// M3: bounded synchronous checks and lookups (not escapes).
+    pub scheduler: std::collections::BTreeMap<&'static str, u64>,
     pub helpers: std::collections::BTreeMap<&'static str, u64>,
 }
 
@@ -37,7 +38,7 @@ pub struct Session<'a> {
     pub store: Store,
     pub uses: uses::Uses,
     pub(super) substitution: uses::Substitution,
-    signatures: Map<(SymbolId, EnvironmentId), Memo<SignatureId>>,
+    pub(super) signatures: Map<(SymbolId, EnvironmentId), Memo<SignatureId>>,
     aliases: Map<(SymbolId, EnvironmentId), Memo<TermId>>,
     members: Map<(TermId, String), Memo<TermId>>,
     queries: Map<(usize, ScopeId, EnvironmentId), Memo<TermId>>,
@@ -96,7 +97,10 @@ pub struct Session<'a> {
     >,
     pub(super) retained_member_reads: Map<
         (SymbolId, EnvironmentId, u32),
-        (std::rc::Rc<[u32]>, std::rc::Rc<[(SymbolId, EnvironmentId, u32)]>),
+        (
+            std::rc::Rc<[u32]>,
+            std::rc::Rc<[(SymbolId, EnvironmentId, u32)]>,
+        ),
     >,
     /// M1b: the deferred root selection of `X[args].Name`, keyed by the
     /// bracket syntax node it belongs to.
@@ -124,8 +128,7 @@ pub struct Session<'a> {
     pub retained_member_route: bool,
     /// Per canonical pack array: prefix counts of elements that are not atomic,
     /// not retained pack elements, and not retained application arguments.
-    pub(super) retained_pack_certificates:
-        std::cell::RefCell<Map<u32, std::rc::Rc<[[u32; 3]]>>>,
+    pub(super) retained_pack_certificates: std::cell::RefCell<Map<u32, std::rc::Rc<[[u32; 3]]>>>,
     pub(super) alias_uses:
         Map<(SymbolId, EnvironmentId, uses::Token, uses::UseEnvironmentId), Memo<uses::UseId>>,
     pub(super) active_alias_uses: Map<(SymbolId, EnvironmentId), ()>,
@@ -139,6 +142,11 @@ pub struct Session<'a> {
         ),
         Memo<std::result::Result<uses::UseId, super::reference_uses::UseFailure>>,
     >,
+    pub(super) source_active: bool,
+    pub(super) source_anchor: Option<TermId>,
+    pub(super) source_sites: Map<(usize, ScopeId), u32>,
+    pub(super) source_results: Map<super::retained_selection::SourceKey, TermId>,
+    pub(super) source_depths: Map<super::retained_selection::SourceKey, usize>,
     active_frames: usize,
     pub(super) evaluator: garns_values::Evaluator<'a>,
     pub(super) validity: garns_values::validity::Validity<'a>,
@@ -274,6 +282,11 @@ impl<'a> Session<'a> {
             alias_uses: map(),
             active_alias_uses: map(),
             use_queries: map(),
+            source_active: false,
+            source_anchor: None,
+            source_sites: map(),
+            source_results: map(),
+            source_depths: map(),
             active_frames: 0,
             evaluator,
             validity,
@@ -356,8 +369,13 @@ impl<'a> Session<'a> {
     ) -> Answer<TermId> {
         if let Ok(Some(reference)) = spine(self.core.grammar(), node)
             && reference.steps.is_empty()
-            && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
-            && matches!(self.core.symbol(symbol).entity, Entity::Builtin(Kind::BuiltinType))
+            && let Some(symbol) = reference
+                .name
+                .and_then(|name| self.core.lookup(name, scope))
+            && matches!(
+                self.core.symbol(symbol).entity,
+                Entity::Builtin(Kind::BuiltinType)
+            )
         {
             self.bounded_helper("builtin-constraint");
             return self.symbol_term(symbol, environment, node, scope, depth);
@@ -372,19 +390,36 @@ impl<'a> Session<'a> {
     }
 
     /// M0: count one uncached legacy transition at a named entry point.
-    pub(super) fn legacy_route(&mut self, entry: &'static str) {
+    pub(super) fn legacy_route(
+        &mut self,
+        entry: &'static str,
+        at: &Value,
+        scope: ScopeId,
+    ) -> Answer<()> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                format!("recursive {entry} dependency is not migrated"),
+                at,
+                scope,
+            );
+        }
         let table = if self.retained_active > 0 {
             &mut self.route_audit.in_task
         } else {
             &mut self.route_audit.root
         };
         *table.entry(entry).or_default() += 1;
+        Ok(())
     }
 
     /// Observation only: uncached root selections of a primary so far,
     /// as (retained route, existing route).
     pub fn route_selections(&self, primary: SymbolId) -> (u64, u64) {
-        self.route_selections.get(&primary).copied().unwrap_or_default()
+        self.route_selections
+            .get(&primary)
+            .copied()
+            .unwrap_or_default()
     }
 
     pub fn resolve(
@@ -404,6 +439,14 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<TermId> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive source dependency is not migrated",
+                at,
+                scope,
+            );
+        }
         self.budget(depth, at, scope)?;
         let key = (at as *const Value as usize, scope, environment);
         match self.queries.get(&key) {
@@ -435,7 +478,7 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<TermId> {
-        self.legacy_route("reference");
+        self.legacy_route("reference", at, scope)?;
         let g = self.core.grammar();
         let view = spine(g, at).map_err(|failure| {
             self.diagnostic(
@@ -640,12 +683,12 @@ impl<'a> Session<'a> {
             }
             None => {}
         }
-        self.signatures.insert(key, Memo::Busy);
         // Only the signature a graph node requested is uncounted; a nested
         // signature computed inside its algorithm still counts.
         if !std::mem::replace(&mut self.signature_in_graph, false) {
-            self.legacy_route("signature");
+            self.legacy_route("signature", at, scope)?;
         }
+        self.signatures.insert(key, Memo::Busy);
         let result = self.make_signature(symbol, environment, at, scope, depth);
         match &result {
             Ok(signature) => {
@@ -749,6 +792,14 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive semantic dependency is not migrated",
+                at,
+                scope,
+            );
+        }
         self.budget(depth, at, scope)?;
         let key = (symbol, environment);
         match self.aliases.get(&key) {
@@ -763,7 +814,7 @@ impl<'a> Session<'a> {
         let (rhs, members) = self.alias_target(symbol, at, scope)?;
         self.enter(at, scope)?;
         self.aliases.insert(key, Memo::Busy);
-        self.legacy_route("alias");
+        self.legacy_route("alias", at, scope)?;
         let result = self.resolve_at(rhs, members, environment, depth + 1);
         self.leave();
         match &result {
@@ -870,6 +921,14 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive semantic dependency is not migrated",
+                at,
+                scope,
+            );
+        }
         let receiver = self.store.unalias(receiver);
         let (base, surface) = match self.store.term(receiver) {
             Term::Surface(inner) => (*inner, true),
@@ -888,7 +947,11 @@ impl<'a> Session<'a> {
             && let Some(&input) = self.application_environments.get(&base)
             && self.retained_member_eligible(primary, base, input, name)?
         {
-            let site = self.deferred_selection_sites.get(&base).copied().unwrap_or(at);
+            let site = self
+                .deferred_selection_sites
+                .get(&base)
+                .copied()
+                .unwrap_or(at);
             let value = self.retained_member_value(base, primary, input, name, site, scope)?;
             if let Some(error) = &value.failure {
                 // A shared selection failure is reported at this read's own
@@ -1023,7 +1086,7 @@ impl<'a> Session<'a> {
             None => {}
         }
         self.members.insert(key.clone(), Memo::Busy);
-        self.legacy_route("member");
+        self.legacy_route("member", at, scope)?;
         let result = self.symbol_term(found, environment, at, scope, depth + 1);
         match &result {
             Ok(term) => {
@@ -1057,6 +1120,14 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
+        if self.source_active {
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "recursive semantic dependency is not migrated",
+                at,
+                scope,
+            );
+        }
         self.budget(depth, at, scope)?;
         let receiver = self.store.unalias(receiver);
         if let Term::PackBuiltin(builtin) = *self.store.term(receiver) {
@@ -1214,7 +1285,7 @@ impl<'a> Session<'a> {
             category,
         });
         self.application_environments.insert(term, bound);
-        self.legacy_route("application");
+        self.legacy_route("application", at, scope)?;
         // M1b: the member read that follows this bracket selects the
         // application inside its own graph; nothing is selected here.
         if let Some((node, name)) = self.deferred_member_bracket.clone()
@@ -1546,6 +1617,9 @@ impl<'a> Session<'a> {
         let mut pending = roots;
         let mut packs = map();
         while let Some(node) = pending.pop() {
+            if self.source_active {
+                self.retained_preflight_node();
+            }
             if g.is(node, "pack_expansion") {
                 continue;
             }

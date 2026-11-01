@@ -1,0 +1,907 @@
+warning: constant `UNICODE_VERSION` is never used
+ --> values\src\nfc_tables.rs:4:11
+  |
+4 | pub const UNICODE_VERSION: &str = "15.1.0";
+  |           ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECK_SINGLE` is never used
+   --> values\src\nfc_tables.rs:352:11
+    |
+352 | pub const CHECK_SINGLE: u64 = 0x0420AF2407615D53;
+    |           ^^^^^^^^^^^^
+
+warning: constant `CHECK_PAIRS` is never used
+   --> values\src\nfc_tables.rs:353:11
+    |
+353 | pub const CHECK_PAIRS: u64 = 0x57110619EDE5F63B;
+    |           ^^^^^^^^^^^
+
+warning: constant `CHECK_REORDER` is never used
+   --> values\src\nfc_tables.rs:354:11
+    |
+354 | pub const CHECK_REORDER: u64 = 0xB4D00599F286C1CB;
+    |           ^^^^^^^^^^^^^
+
+warning: constant `CHECK_HANGUL` is never used
+   --> values\src\nfc_tables.rs:355:11
+    |
+355 | pub const CHECK_HANGUL: u64 = 0xB2AE403A7651C327;
+    |           ^^^^^^^^^^^^
+
+warning: field `name_tokens` is never read
+  --> values\src\syntax.rs:45:9
+   |
+12 | pub(crate) struct Kinds {
+   |                   ----- field in this struct
+...
+45 |     pub name_tokens: [usize; 4],
+   |         ^^^^^^^^^^^
+
+warning: function `native_reference` is never used
+   --> values\src\syntax.rs:324:8
+    |
+324 | pub fn native_reference<'a>(kinds: &Kinds, node: &'a Value) -> Result<Option<Spine<'a>>, EvalError> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `segment_names` is never used
+   --> values\src\syntax.rs:339:8
+    |
+339 | pub fn segment_names<'a>(kinds: &Kinds, node: &'a Value, strict: bool) -> Result<Vec<&'a str>, EvalError> {
+    |        ^^^^^^^^^^^^^
+
+warning: `garns_values` (lib) generated 8 warnings
+   Compiling garns_resolver v0.1.0 (D:\projects\limbo\garns-wz\garns\native\resolver)
+warning: associated items `from_index` and `index` are never used
+  --> resolver\src\templates\guard_proofs.rs:41:19
+   |
+40 | impl RecipeId {
+   | ------------- associated items in this implementation
+41 |     pub(super) fn from_index(index: u32) -> Self {
+   |                   ^^^^^^^^^^
+...
+44 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `index` is never used
+  --> resolver\src\templates\recipe_sets.rs:11:19
+   |
+10 | impl SetId {
+   | ---------- method in this implementation
+11 |     pub(super) fn index(self) -> u32 {
+   |                   ^^^^^
+
+warning: field `0` is never read
+  --> resolver\src\templates\execution.rs:39:11
+   |
+39 |     Cycle(Rc<[K]>),
+   |     ----- ^^^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `UnretiredStall` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+39 -     Cycle(Rc<[K]>),
+39 +     Cycle(()),
+   |
+
+warning: field `captures` is never read
+   --> resolver\src\templates\retained_candidate.rs:118:9
+    |
+114 | pub(super) struct RetainedCandidate {
+    |                   ----------------- field in this struct
+...
+118 |     pub captures: Captures,
+    |         ^^^^^^^^
+    |
+    = note: `RetainedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `len` is never used
+  --> resolver\src\templates\retained_expression_plan.rs:80:19
+   |
+73 | impl<'a> ExpressionPlans<'a> {
+   | ---------------------------- method in this implementation
+...
+80 |     pub(super) fn len(&self) -> usize {
+   |                   ^^^
+
+warning: method `retained_requirement_evaluate` is never used
+  --> resolver\src\templates\retained_requirements.rs:70:19
+   |
+43 | impl<'a> Session<'a> {
+   | -------------------- method in this implementation
+...
+70 |     pub(super) fn retained_requirement_evaluate(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `family` and `arguments` are never read
+  --> resolver\src\templates\retained_support.rs:32:9
+   |
+29 | pub(super) struct PreparedSupport<'a> {
+   |                   --------------- fields in this struct
+...
+32 |     pub family: TermId,
+   |         ^^^^^^
+33 |     pub arguments: PackId,
+   |         ^^^^^^^^^
+   |
+   = note: `PreparedSupport` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `garns_resolver` (lib) generated 7 warnings
+warning: function `reference` is never used
+  --> resolver\tests\support\mod.rs:39:8
+   |
+39 | pub fn reference(
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `resolve` is never used
+  --> resolver\tests\support\mod.rs:55:8
+   |
+55 | pub fn resolve(
+   |        ^^^^^^^
+
+warning: `garns_resolver` (test "scheduler_growth") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 18.36s
+     Running tests\scheduler_growth.rs (target\release\deps\scheduler_growth-0691f7a8d1387c1a.exe)
+
+running 7 tests
+test expanded_proof_reporting_growth_gate ... ignored, OPEN X-17: exact expanded reporting still needs a growth bound
+test small_prefix_tail_composition_matches_the_exact_definition ... ok
+test proof_reporting_is_exact_and_history_independent ... ok
+peel bindings: 65 -> 257
+peel causal_arrays: 131 -> 515
+peel causal_hash_ranges: 132 -> 516
+peel causal_hashing: 129 -> 513
+peel causal_node_visits: 708 -> 2820
+peel causal_power_steps: 196 -> 772
+peel causal_slices: 68 -> 260
+peel causal_storage: 129 -> 513
+peel causal_structural_storage: 788 -> 3092
+peel causal_traversal: 130 -> 514
+peel core_ancestry: 1 -> 1
+peel core_bindings: 59 -> 59
+peel core_files_linked: 1 -> 1
+peel core_lookups: 30 -> 30
+peel core_pack_lookups: 6 -> 6
+peel core_provenance: 518 -> 2054
+peel core_specialization_nodes: 736 -> 2272
+peel environment_steps: 3545 -> 14105
+peel environments: 326 -> 1286
+peel frames: 3152 -> 12368
+peel normalization_steps: 16 -> 16
+peel pack_elements: 137 -> 521
+peel pack_summary_nodes: 137 -> 521
+peel pattern_steps: 388 -> 1540
+peel projection_path_steps: 258 -> 1026
+peel recipe_abstractions: 1154 -> 4610
+peel recipe_instantiations: 640 -> 2560
+peel reporting_output_nodes: 2 -> 2
+peel retained_admissions: 128 -> 512
+peel retained_join_slots: 1209 -> 4665
+peel retained_markers: 1542 -> 6150
+peel retained_notifications: 1144 -> 4408
+peel retained_peak_live_tasks: 264 -> 1032
+peel retained_plan_entries: 65 -> 257
+peel retained_plan_lookups: 453 -> 1797
+peel retained_polls: 2355 -> 9075
+peel retained_preflight_nodes: 64 -> 256
+peel retained_publication_rows: 130 -> 514
+peel retained_requests: 1272 -> 4920
+peel retained_runs: 2 -> 2
+peel retained_signature_nodes: 4 -> 4
+peel retained_slot_nodes: 128 -> 512
+peel retained_tasks: 1211 -> 4667
+peel selection_candidates: 130 -> 514
+peel selection_causes: 194 -> 770
+peel selection_paths: 66 -> 258
+peel selection_projections: 258 -> 1026
+peel selection_records: 65 -> 257
+peel semantic_arrays: 145 -> 529
+peel semantic_comparisons: 1 -> 1
+peel semantic_hash_ranges: 208 -> 784
+peel semantic_hashing: 137 -> 521
+peel semantic_node_visits: 71 -> 263
+peel semantic_power_steps: 272 -> 1040
+peel semantic_slices: 137 -> 521
+peel semantic_storage: 137 -> 521
+peel semantic_structural_storage: 611 -> 2339
+peel source_cache_entries: 474 -> 1818
+peel source_peak_dependency_keys: 754 -> 2866
+peel source_syntax_entries: 88 -> 280
+peel terms: 347 -> 1307
+peel uses_environment_steps: 2442 -> 9738
+peel uses_lookup_records: 901 -> 3589
+peel uses_pack_evidence_steps: 64 -> 256
+peel uses_pack_union_steps: 193 -> 769
+peel uses_retained_records: 5862 -> 23334
+peel value_arrays: 145 -> 529
+peel value_comparisons: 1 -> 1
+peel value_hash_ranges: 209 -> 785
+peel value_hashing: 137 -> 521
+peel value_node_visits: 603 -> 2331
+peel value_power_steps: 273 -> 1041
+peel value_slices: 137 -> 521
+peel value_storage: 137 -> 521
+peel value_structural_storage: 613 -> 2341
+peel value_traversal: 531 -> 2067
+x15_failure bindings: 130 -> 514
+x15_failure causal_arrays: 326 -> 1286
+x15_failure causal_hash_ranges: 326 -> 1286
+x15_failure causal_hashing: 322 -> 1282
+x15_failure causal_node_visits: 1535 -> 6143
+x15_failure causal_power_steps: 390 -> 1542
+x15_failure causal_slices: 197 -> 773
+x15_failure causal_storage: 322 -> 1282
+x15_failure causal_structural_storage: 1624 -> 6424
+x15_failure causal_traversal: 322 -> 1282
+x15_failure causal_value_nodes: 193 -> 769
+x15_failure composition_root_visits: 73 -> 73
+x15_failure core_ancestry: 1 -> 1
+x15_failure core_bindings: 48 -> 48
+x15_failure core_files_linked: 1 -> 1
+x15_failure core_lookups: 19 -> 19
+x15_failure core_pack_lookups: 4 -> 4
+x15_failure core_provenance: 1036 -> 4108
+x15_failure core_specialization_nodes: 264 -> 648
+x15_failure environment_steps: 5327 -> 21263
+x15_failure environments: 581 -> 2309
+x15_failure frames: 4930 -> 19522
+x15_failure normalization_steps: 10 -> 10
+x15_failure pack_elements: 327 -> 1287
+x15_failure pack_summary_nodes: 263 -> 1031
+x15_failure pattern_steps: 644 -> 2564
+x15_failure projection_path_steps: 707 -> 2819
+x15_failure recipe_abstractions: 1738 -> 6922
+x15_failure recipe_instantiations: 2 -> 2
+x15_failure retained_admissions: 256 -> 1024
+x15_failure retained_child_requests: 128 -> 512
+x15_failure retained_expression_tasks: 129 -> 513
+x15_failure retained_failure_recipe_visits: 194 -> 770
+x15_failure retained_guards: 129 -> 513
+x15_failure retained_join_slots: 2026 -> 7978
+x15_failure retained_markers: 2688 -> 10752
+x15_failure retained_max_depth: 130 -> 514
+x15_failure retained_notifications: 1961 -> 7721
+x15_failure retained_peak_live_tasks: 713 -> 2825
+x15_failure retained_plan_entries: 129 -> 513
+x15_failure retained_plan_lookups: 1479 -> 5895
+x15_failure retained_polls: 3989 -> 15701
+x15_failure retained_preflight_nodes: 648 -> 2568
+x15_failure retained_publication_rows: 194 -> 770
+x15_failure retained_requests: 2026 -> 7978
+x15_failure retained_runs: 2 -> 2
+x15_failure retained_set_conversions: 1152 -> 4608
+x15_failure retained_set_lookups: 1792 -> 7168
+x15_failure retained_set_node_visits: 73370 -> 292634
+x15_failure retained_set_nodes: 72 -> 72
+x15_failure retained_set_unions: 576 -> 2304
+x15_failure retained_signature_nodes: 3 -> 3
+x15_failure retained_slot_nodes: 256 -> 1024
+x15_failure retained_supports: 128 -> 512
+x15_failure retained_tasks: 2028 -> 7980
+x15_failure selection_candidates: 194 -> 770
+x15_failure selection_causes: 322 -> 1282
+x15_failure selection_paths: 132 -> 516
+x15_failure selection_projections: 2 -> 2
+x15_failure selection_records: 129 -> 513
+x15_failure semantic_arrays: 336 -> 1296
+x15_failure semantic_comparisons: 128 -> 512
+x15_failure semantic_concat_nodes: 63 -> 255
+x15_failure semantic_hash_ranges: 399 -> 1551
+x15_failure semantic_hashing: 327 -> 1287
+x15_failure semantic_node_visits: 199 -> 775
+x15_failure semantic_power_steps: 526 -> 2062
+x15_failure semantic_slices: 263 -> 1031
+x15_failure semantic_storage: 327 -> 1287
+x15_failure semantic_structural_storage: 1117 -> 4381
+x15_failure source_cache_entries: 265 -> 1033
+x15_failure source_peak_dependency_keys: 542 -> 2078
+x15_failure source_syntax_entries: 149 -> 533
+x15_failure support_formation_slots: 128 -> 512
+x15_failure support_rebase_slots: 1536 -> 6144
+x15_failure terms: 468 -> 1812
+x15_failure uses_environment_steps: 7692 -> 30732
+x15_failure uses_evidence_steps: 897 -> 3585
+x15_failure uses_lookup_records: 3012 -> 12036
+x15_failure uses_pack_evidence_steps: 192 -> 768
+x15_failure uses_pack_union_steps: 576 -> 2304
+x15_failure uses_retained_records: 11997 -> 47901
+x15_failure validity_nodes: 193 -> 769
+x15_failure value_arrays: 336 -> 1296
+x15_failure value_comparisons: 128 -> 512
+x15_failure value_concat_nodes: 63 -> 255
+x15_failure value_hash_ranges: 401 -> 1553
+x15_failure value_hashing: 327 -> 1287
+x15_failure value_node_visits: 1109 -> 4373
+x15_failure value_power_steps: 528 -> 2064
+x15_failure value_slices: 263 -> 1031
+x15_failure value_storage: 327 -> 1287
+x15_failure value_structural_storage: 1184 -> 4640
+x15_failure value_traversal: 782 -> 3086
+test shared_prefix_tail_failures_keep_linear_semantic_work ... ok
+mixed bindings: 258 -> 1026
+mixed causal_arrays: 129 -> 513
+mixed causal_hash_ranges: 129 -> 513
+mixed causal_hashing: 258 -> 1026
+mixed causal_node_visits: 516 -> 2052
+mixed causal_power_steps: 131 -> 515
+mixed causal_slices: 129 -> 513
+mixed causal_storage: 258 -> 1026
+mixed causal_structural_storage: 520 -> 2056
+mixed causal_traversal: 258 -> 1026
+mixed core_ancestry: 1 -> 1
+mixed core_bindings: 932 -> 3620
+mixed core_files_linked: 1 -> 1
+mixed core_lookups: 1094 -> 4358
+mixed core_provenance: 709 -> 2821
+mixed core_specialization_nodes: 3436 -> 13612
+mixed environment_steps: 7676 -> 30524
+mixed environments: 578 -> 2306
+mixed frames: 3421 -> 13597
+mixed normalization_steps: 192 -> 768
+mixed pack_elements: 386 -> 1538
+mixed pack_summary_nodes: 130 -> 514
+mixed pattern_steps: 192 -> 768
+mixed projection_path_steps: 128 -> 512
+mixed recipe_instantiations: 1 -> 1
+mixed retained_admissions: 64 -> 256
+mixed retained_join_slots: 2395 -> 9499
+mixed retained_notifications: 2395 -> 9499
+mixed retained_peak_live_tasks: 520 -> 2056
+mixed retained_plan_entries: 64 -> 256
+mixed retained_plan_lookups: 384 -> 1536
+mixed retained_polls: 5301 -> 21045
+mixed retained_requests: 3034 -> 12058
+mixed retained_runs: 2 -> 2
+mixed retained_signature_nodes: 322 -> 1282
+mixed retained_slot_nodes: 128 -> 512
+mixed retained_stall_graph_visits: 7225 -> 28729
+mixed retained_stall_passes: 1 -> 1
+mixed retained_tasks: 2907 -> 11547
+mixed selection_candidates: 64 -> 256
+mixed selection_causes: 192 -> 768
+mixed selection_paths: 128 -> 512
+mixed selection_projections: 1 -> 1
+mixed selection_records: 1 -> 1
+mixed semantic_arrays: 197 -> 773
+mixed semantic_comparisons: 128 -> 512
+mixed semantic_hash_ranges: 197 -> 773
+mixed semantic_hashing: 386 -> 1538
+mixed semantic_node_visits: 67 -> 259
+mixed semantic_power_steps: 199 -> 775
+mixed semantic_slices: 130 -> 514
+mixed semantic_storage: 386 -> 1538
+mixed semantic_structural_storage: 461 -> 1805
+mixed source_cache_entries: 457 -> 1801
+mixed source_peak_dependency_keys: 2517 -> 10005
+mixed source_syntax_entries: 518 -> 2054
+mixed terms: 454 -> 1798
+mixed uses_environment_steps: 3415 -> 13591
+mixed uses_lookup_records: 1419 -> 5643
+mixed uses_retained_records: 3727 -> 14863
+mixed value_arrays: 197 -> 773
+mixed value_comparisons: 128 -> 512
+mixed value_hash_ranges: 197 -> 773
+mixed value_hashing: 386 -> 1538
+mixed value_node_visits: 579 -> 2307
+mixed value_power_steps: 199 -> 775
+mixed value_slices: 130 -> 514
+mixed value_storage: 386 -> 1538
+mixed value_structural_storage: 461 -> 1805
+mixed value_traversal: 512 -> 2048
+test mixed_cycles_share_one_linear_source_aware_retirement_pass ... ok
+forward bindings: 2 -> 2
+forward causal_arrays: 7 -> 7
+forward causal_hash_ranges: 7 -> 7
+forward causal_hashing: 68 -> 260
+forward causal_node_visits: 42 -> 42
+forward causal_power_steps: 71 -> 263
+forward causal_slices: 6 -> 6
+forward causal_storage: 68 -> 260
+forward causal_structural_storage: 97 -> 289
+forward causal_traversal: 68 -> 260
+forward core_ancestry: 1 -> 1
+forward core_bindings: 59 -> 59
+forward core_files_linked: 1 -> 1
+forward core_lookups: 32 -> 32
+forward core_pack_lookups: 6 -> 6
+forward core_provenance: 76 -> 268
+forward core_specialization_nodes: 736 -> 2272
+forward environment_steps: 31 -> 31
+forward environments: 6 -> 6
+forward frames: 333 -> 1101
+forward normalization_steps: 16 -> 16
+forward pack_elements: 76 -> 268
+forward pack_summary_nodes: 17 -> 17
+forward reporting_output_nodes: 264 -> 1032
+forward retained_join_slots: 317 -> 1085
+forward retained_notifications: 317 -> 1085
+forward retained_peak_live_tasks: 12 -> 12
+forward retained_plan_entries: 2 -> 2
+forward retained_plan_lookups: 2 -> 2
+forward retained_polls: 636 -> 2172
+forward retained_preflight_nodes: 2 -> 2
+forward retained_requests: 317 -> 1085
+forward retained_runs: 2 -> 2
+forward retained_signature_nodes: 5 -> 5
+forward retained_tasks: 319 -> 1087
+forward selection_records: 2 -> 2
+forward semantic_arrays: 21 -> 21
+forward semantic_comparisons: 1 -> 1
+forward semantic_concat_nodes: 4 -> 4
+forward semantic_hash_ranges: 21 -> 21
+forward semantic_hashing: 76 -> 268
+forward semantic_node_visits: 8 -> 8
+forward semantic_power_steps: 95 -> 289
+forward semantic_slices: 17 -> 17
+forward semantic_storage: 76 -> 268
+forward semantic_structural_storage: 131 -> 325
+forward source_cache_entries: 90 -> 282
+forward source_peak_dependency_keys: 313 -> 1081
+forward source_syntax_entries: 87 -> 279
+forward terms: 31 -> 31
+forward uses_environment_steps: 7 -> 7
+forward uses_lookup_records: 4 -> 4
+forward uses_pack_evidence_steps: 66 -> 258
+forward uses_pack_union_steps: 198 -> 774
+forward uses_retained_records: 174 -> 558
+forward value_arrays: 21 -> 21
+forward value_comparisons: 1 -> 1
+forward value_concat_nodes: 4 -> 4
+forward value_hash_ranges: 21 -> 21
+forward value_hashing: 76 -> 268
+forward value_node_visits: 572 -> 2108
+forward value_power_steps: 95 -> 289
+forward value_slices: 17 -> 17
+forward value_storage: 76 -> 268
+forward value_structural_storage: 131 -> 325
+forward value_traversal: 540 -> 2076
+x14 bindings: 193 -> 769
+x14 causal_arrays: 195 -> 771
+x14 causal_hash_ranges: 195 -> 771
+x14 causal_hashing: 257 -> 1025
+x14 causal_node_visits: 515 -> 2051
+x14 causal_power_steps: 259 -> 1027
+x14 causal_slices: 195 -> 771
+x14 causal_storage: 257 -> 1025
+x14 causal_structural_storage: 975 -> 3855
+x14 causal_traversal: 257 -> 1025
+x14 causal_value_nodes: 192 -> 768
+x14 composition_deferred: 128 -> 512
+x14 composition_root_visits: 388 -> 1540
+x14 composition_summary_steps: 768 -> 3072
+x14 core_ancestry: 1 -> 1
+x14 core_bindings: 998 -> 3878
+x14 core_files_linked: 1 -> 1
+x14 core_lookups: 1035 -> 4107
+x14 core_provenance: 1157 -> 4613
+x14 core_specialization_nodes: 7599 -> 30255
+x14 environment_steps: 8793 -> 34567
+x14 environments: 520 -> 2056
+x14 frames: 8799 -> 35103
+x14 normalization_steps: 324 -> 1284
+x14 pack_elements: 451 -> 1795
+x14 pack_summary_nodes: 135 -> 519
+x14 pattern_steps: 324 -> 1284
+x14 projection_path_steps: 2439 -> 9735
+x14 recipe_abstractions: 3079 -> 12295
+x14 recipe_instantiations: 256 -> 1024
+x14 retained_admissions: 128 -> 512
+x14 retained_child_requests: 64 -> 256
+x14 retained_expression_tasks: 128 -> 512
+x14 retained_guards: 128 -> 512
+x14 retained_join_slots: 4687 -> 18703
+x14 retained_markers: 2322 -> 9234
+x14 retained_max_depth: 7 -> 7
+x14 retained_notifications: 4687 -> 18703
+x14 retained_peak_live_tasks: 21 -> 21
+x14 retained_plan_entries: 130 -> 514
+x14 retained_plan_lookups: 900 -> 3588
+x14 retained_polls: 9502 -> 37918
+x14 retained_preflight_nodes: 512 -> 2048
+x14 retained_publication_rows: 129 -> 513
+x14 retained_requests: 4687 -> 18703
+x14 retained_runs: 128 -> 512
+x14 retained_set_conversions: 323 -> 1283
+x14 retained_set_node_visits: 11574 -> 45364
+x14 retained_set_nodes: 4386 -> 17248
+x14 retained_set_unions: 4085 -> 16177
+x14 retained_signature_nodes: 131 -> 515
+x14 retained_slot_nodes: 128 -> 512
+x14 retained_supports: 64 -> 256
+x14 retained_tasks: 4815 -> 19215
+x14 selection_candidates: 129 -> 513
+x14 selection_causes: 194 -> 770
+x14 selection_paths: 195 -> 771
+x14 selection_projections: 256 -> 1024
+x14 selection_records: 130 -> 514
+x14 semantic_arrays: 582 -> 2310
+x14 semantic_comparisons: 254 -> 1022
+x14 semantic_hash_ranges: 582 -> 2310
+x14 semantic_hashing: 451 -> 1795
+x14 semantic_node_visits: 447 -> 1791
+x14 semantic_power_steps: 646 -> 2566
+x14 semantic_slices: 135 -> 519
+x14 semantic_storage: 451 -> 1795
+x14 semantic_structural_storage: 918 -> 3606
+x14 source_cache_entries: 1225 -> 4873
+x14 source_peak_dependency_keys: 1140 -> 4404
+x14 source_syntax_entries: 1542 -> 6150
+x14 support_formation_slots: 64 -> 256
+x14 support_interface_visits: 3 -> 3
+x14 support_structural_atoms: 128 -> 512
+x14 terms: 723 -> 2835
+x14 uses_environment_steps: 9067 -> 36139
+x14 uses_evidence_steps: 896 -> 3584
+x14 uses_lookup_records: 3715 -> 14851
+x14 uses_pack_evidence_steps: 64 -> 256
+x14 uses_pack_union_steps: 192 -> 768
+x14 uses_retained_records: 13505 -> 53825
+x14 validity_nodes: 192 -> 768
+x14 value_arrays: 582 -> 2310
+x14 value_comparisons: 254 -> 1022
+x14 value_hash_ranges: 582 -> 2310
+x14 value_hashing: 451 -> 1795
+x14 value_node_visits: 1352 -> 5384
+x14 value_power_steps: 646 -> 2566
+x14 value_slices: 135 -> 519
+x14 value_storage: 451 -> 1795
+x14 value_structural_storage: 918 -> 3606
+x14 value_traversal: 905 -> 3593
+fanout bindings: 65 -> 257
+fanout causal_arrays: 131 -> 515
+fanout causal_hash_ranges: 132 -> 516
+fanout causal_hashing: 129 -> 513
+fanout causal_node_visits: 708 -> 2820
+fanout causal_power_steps: 196 -> 772
+fanout causal_slices: 68 -> 260
+fanout causal_storage: 129 -> 513
+fanout causal_structural_storage: 788 -> 3092
+fanout causal_traversal: 130 -> 514
+fanout core_ancestry: 1 -> 1
+fanout core_bindings: 123 -> 315
+fanout core_files_linked: 1 -> 1
+fanout core_lookups: 93 -> 285
+fanout core_pack_lookups: 6 -> 6
+fanout core_provenance: 518 -> 2054
+fanout core_specialization_nodes: 1376 -> 4832
+fanout environment_steps: 3545 -> 13849
+fanout environments: 326 -> 1286
+fanout frames: 4034 -> 15938
+fanout normalization_steps: 16 -> 16
+fanout pack_elements: 137 -> 521
+fanout pack_summary_nodes: 137 -> 521
+fanout pattern_steps: 388 -> 1540
+fanout projection_path_steps: 258 -> 1026
+fanout recipe_abstractions: 1154 -> 4610
+fanout recipe_instantiations: 640 -> 2560
+fanout reporting_output_nodes: 128 -> 512
+fanout retained_admissions: 128 -> 512
+fanout retained_join_slots: 1965 -> 7725
+fanout retained_markers: 1542 -> 6150
+fanout retained_notifications: 1900 -> 7468
+fanout retained_peak_live_tasks: 264 -> 1032
+fanout retained_plan_entries: 65 -> 257
+fanout retained_plan_lookups: 453 -> 1797
+fanout retained_polls: 3993 -> 15705
+fanout retained_preflight_nodes: 64 -> 256
+fanout retained_publication_rows: 130 -> 514
+fanout retained_requests: 2028 -> 7980
+fanout retained_runs: 128 -> 512
+fanout retained_signature_nodes: 4 -> 4
+fanout retained_slot_nodes: 128 -> 512
+fanout retained_tasks: 2093 -> 8237
+fanout selection_candidates: 130 -> 514
+fanout selection_causes: 194 -> 770
+fanout selection_paths: 66 -> 258
+fanout selection_projections: 258 -> 1026
+fanout selection_records: 65 -> 257
+fanout semantic_arrays: 397 -> 1549
+fanout semantic_comparisons: 1 -> 1
+fanout semantic_hash_ranges: 460 -> 1804
+fanout semantic_hashing: 137 -> 521
+fanout semantic_node_visits: 323 -> 1283
+fanout semantic_power_steps: 524 -> 2060
+fanout semantic_slices: 137 -> 521
+fanout semantic_storage: 137 -> 521
+fanout semantic_structural_storage: 863 -> 3359
+fanout source_cache_entries: 789 -> 3093
+fanout source_peak_dependency_keys: 754 -> 2866
+fanout source_syntax_entries: 214 -> 790
+fanout terms: 347 -> 1307
+fanout uses_environment_steps: 2442 -> 9738
+fanout uses_lookup_records: 901 -> 3589
+fanout uses_pack_evidence_steps: 64 -> 256
+fanout uses_pack_union_steps: 193 -> 769
+fanout uses_retained_records: 5862 -> 23334
+fanout value_arrays: 397 -> 1549
+fanout value_comparisons: 1 -> 1
+fanout value_hash_ranges: 461 -> 1805
+fanout value_hashing: 137 -> 521
+fanout value_node_visits: 855 -> 3351
+fanout value_power_steps: 525 -> 2061
+fanout value_slices: 137 -> 521
+fanout value_storage: 137 -> 521
+fanout value_structural_storage: 865 -> 3361
+fanout value_traversal: 531 -> 2067
+constructor bindings: 130 -> 514
+constructor causal_arrays: 196 -> 772
+constructor causal_hash_ranges: 197 -> 773
+constructor causal_hashing: 194 -> 770
+constructor causal_node_visits: 1029 -> 4101
+constructor causal_power_steps: 261 -> 1029
+constructor causal_slices: 133 -> 517
+constructor causal_storage: 194 -> 770
+constructor causal_structural_storage: 985 -> 3865
+constructor causal_traversal: 196 -> 772
+constructor causal_value_nodes: 321 -> 1281
+constructor core_ancestry: 1 -> 1
+constructor core_bindings: 59 -> 59
+constructor core_files_linked: 1 -> 1
+constructor core_lookups: 25 -> 25
+constructor core_pack_lookups: 6 -> 6
+constructor core_provenance: 779 -> 3083
+constructor core_specialization_nodes: 736 -> 2272
+constructor environment_steps: 4771 -> 18979
+constructor environments: 521 -> 2057
+constructor frames: 5348 -> 21092
+constructor normalization_steps: 16 -> 16
+constructor pack_elements: 202 -> 778
+constructor pack_summary_nodes: 202 -> 778
+constructor pattern_steps: 648 -> 2568
+constructor projection_path_steps: 453 -> 1797
+constructor recipe_abstractions: 1670 -> 6662
+constructor recipe_instantiations: 898 -> 3586
+constructor reporting_output_nodes: 2 -> 2
+constructor retained_admissions: 128 -> 512
+constructor retained_join_slots: 1855 -> 7231
+constructor retained_markers: 2712 -> 10776
+constructor retained_notifications: 1790 -> 6974
+constructor retained_operator_lookups: 256 -> 1024
+constructor retained_operator_nodes: 384 -> 1536
+constructor retained_peak_live_tasks: 456 -> 1800
+constructor retained_plan_entries: 130 -> 514
+constructor retained_plan_lookups: 518 -> 2054
+constructor retained_polls: 3647 -> 14207
+constructor retained_preflight_nodes: 64 -> 256
+constructor retained_publication_rows: 130 -> 514
+constructor retained_requests: 1981 -> 7741
+constructor retained_runs: 2 -> 2
+constructor retained_scalar_operators: 64 -> 256
+constructor retained_signature_nodes: 4 -> 4
+constructor retained_slot_nodes: 128 -> 512
+constructor retained_tasks: 1857 -> 7233
+constructor selection_candidates: 130 -> 514
+constructor selection_causes: 259 -> 1027
+constructor selection_paths: 68 -> 260
+constructor selection_projections: 258 -> 1026
+constructor selection_records: 130 -> 514
+constructor semantic_arrays: 210 -> 786
+constructor semantic_comparisons: 1 -> 1
+constructor semantic_hash_ranges: 273 -> 1041
+constructor semantic_hashing: 202 -> 778
+constructor semantic_node_visits: 71 -> 263
+constructor semantic_power_steps: 337 -> 1297
+constructor semantic_slices: 202 -> 778
+constructor semantic_storage: 202 -> 778
+constructor semantic_structural_storage: 806 -> 3110
+constructor source_cache_entries: 279 -> 1047
+constructor source_peak_dependency_keys: 1335 -> 5175
+constructor source_syntax_entries: 160 -> 544
+constructor terms: 411 -> 1563
+constructor uses_environment_steps: 6998 -> 28118
+constructor uses_evidence_steps: 2 -> 2
+constructor uses_lookup_records: 2420 -> 9716
+constructor uses_pack_evidence_steps: 64 -> 256
+constructor uses_pack_union_steps: 194 -> 770
+constructor uses_retained_records: 9761 -> 38753
+constructor validity_nodes: 321 -> 1281
+constructor value_arrays: 210 -> 786
+constructor value_comparisons: 1 -> 1
+constructor value_hash_ranges: 274 -> 1042
+constructor value_hashing: 202 -> 778
+constructor value_node_visits: 1120 -> 4384
+constructor value_power_steps: 338 -> 1298
+constructor value_slices: 202 -> 778
+constructor value_storage: 202 -> 778
+constructor value_structural_storage: 808 -> 3112
+constructor value_traversal: 1048 -> 4120
+test scheduler_peeling_forwarding_and_shared_fanout_growth ... ok
+x14_failure bindings: 193 -> 769
+x14_failure causal_arrays: 195 -> 771
+x14_failure causal_hash_ranges: 195 -> 771
+x14_failure causal_hashing: 257 -> 1025
+x14_failure causal_node_visits: 452 -> 1796
+x14_failure causal_power_steps: 259 -> 1027
+x14_failure causal_slices: 195 -> 771
+x14_failure causal_storage: 257 -> 1025
+x14_failure causal_structural_storage: 975 -> 3855
+x14_failure causal_traversal: 257 -> 1025
+x14_failure causal_value_nodes: 192 -> 768
+x14_failure composition_deferred: 128 -> 512
+x14_failure composition_root_visits: 65 -> 257
+x14_failure composition_summary_steps: 128 -> 512
+x14_failure core_ancestry: 1 -> 1
+x14_failure core_bindings: 998 -> 3878
+x14_failure core_files_linked: 1 -> 1
+x14_failure core_lookups: 1037 -> 4109
+x14_failure core_provenance: 1222 -> 4870
+x14_failure core_specialization_nodes: 7599 -> 30255
+x14_failure environment_steps: 8664 -> 34054
+x14_failure environments: 519 -> 2055
+x14_failure frames: 6812 -> 27164
+x14_failure normalization_steps: 324 -> 1284
+x14_failure pack_elements: 451 -> 1795
+x14_failure pack_summary_nodes: 136 -> 520
+x14_failure pattern_steps: 324 -> 1284
+x14_failure projection_path_steps: 1350 -> 5382
+x14_failure recipe_abstractions: 1347 -> 5379
+x14_failure recipe_instantiations: 128 -> 512
+x14_failure retained_admissions: 128 -> 512
+x14_failure retained_child_requests: 64 -> 256
+x14_failure retained_expression_tasks: 128 -> 512
+x14_failure retained_failure_recipe_visits: 1 -> 1
+x14_failure retained_guards: 128 -> 512
+x14_failure retained_join_slots: 4687 -> 18703
+x14_failure retained_markers: 1554 -> 6162
+x14_failure retained_max_depth: 7 -> 7
+x14_failure retained_notifications: 4687 -> 18703
+x14_failure retained_peak_live_tasks: 21 -> 21
+x14_failure retained_plan_entries: 130 -> 514
+x14_failure retained_plan_lookups: 900 -> 3588
+x14_failure retained_polls: 9502 -> 37918
+x14_failure retained_preflight_nodes: 512 -> 2048
+x14_failure retained_publication_rows: 129 -> 513
+x14_failure retained_requests: 4687 -> 18703
+x14_failure retained_runs: 128 -> 512
+x14_failure retained_set_conversions: 128 -> 512
+x14_failure retained_set_node_visits: 269 -> 653
+x14_failure retained_set_nodes: 36 -> 36
+x14_failure retained_signature_nodes: 131 -> 515
+x14_failure retained_slot_nodes: 128 -> 512
+x14_failure retained_supports: 64 -> 256
+x14_failure retained_tasks: 4815 -> 19215
+x14_failure selection_candidates: 129 -> 513
+x14_failure selection_causes: 129 -> 513
+x14_failure selection_paths: 195 -> 771
+x14_failure selection_projections: 192 -> 768
+x14_failure selection_records: 130 -> 514
+x14_failure semantic_arrays: 582 -> 2310
+x14_failure semantic_comparisons: 190 -> 766
+x14_failure semantic_hash_ranges: 582 -> 2310
+x14_failure semantic_hashing: 451 -> 1795
+x14_failure semantic_node_visits: 446 -> 1790
+x14_failure semantic_power_steps: 646 -> 2566
+x14_failure semantic_slices: 136 -> 520
+x14_failure semantic_storage: 451 -> 1795
+x14_failure semantic_structural_storage: 920 -> 3608
+x14_failure source_cache_entries: 1225 -> 4873
+x14_failure source_peak_dependency_keys: 1140 -> 4404
+x14_failure source_syntax_entries: 1542 -> 6150
+x14_failure support_formation_slots: 64 -> 256
+x14_failure support_structural_atoms: 128 -> 512
+x14_failure terms: 725 -> 2837
+x14_failure uses_environment_steps: 7557 -> 30213
+x14_failure uses_evidence_steps: 512 -> 2048
+x14_failure uses_lookup_records: 3074 -> 12290
+x14_failure uses_pack_evidence_steps: 64 -> 256
+x14_failure uses_pack_union_steps: 192 -> 768
+x14_failure uses_retained_records: 10238 -> 40766
+x14_failure validity_nodes: 192 -> 768
+x14_failure value_arrays: 582 -> 2310
+x14_failure value_comparisons: 190 -> 766
+x14_failure value_hash_ranges: 582 -> 2310
+x14_failure value_hashing: 451 -> 1795
+x14_failure value_node_visits: 1288 -> 5128
+x14_failure value_power_steps: 646 -> 2566
+x14_failure value_slices: 136 -> 520
+x14_failure value_storage: 451 -> 1795
+x14_failure value_structural_storage: 920 -> 3608
+x14_failure value_traversal: 842 -> 3338
+x15 bindings: 129 -> 513
+x15 causal_arrays: 323 -> 1283
+x15 causal_hash_ranges: 324 -> 1284
+x15 causal_hashing: 257 -> 1025
+x15 causal_node_visits: 3426 -> 13794
+x15 causal_power_steps: 388 -> 1540
+x15 causal_slices: 196 -> 772
+x15 causal_storage: 257 -> 1025
+x15 causal_structural_storage: 1868 -> 7436
+x15 causal_traversal: 322 -> 1282
+x15 causal_value_nodes: 128 -> 512
+x15 composition_deferred: 254 -> 1022
+x15 composition_root_visits: 1556 -> 5972
+x15 composition_summary_steps: 2264 -> 9176
+x15 core_ancestry: 1 -> 1
+x15 core_bindings: 48 -> 48
+x15 core_files_linked: 1 -> 1
+x15 core_lookups: 21 -> 21
+x15 core_pack_lookups: 4 -> 4
+x15 core_provenance: 710 -> 2822
+x15 core_specialization_nodes: 259 -> 643
+x15 environment_steps: 5340 -> 21276
+x15 environments: 581 -> 2309
+x15 frames: 11882 -> 47594
+x15 normalization_steps: 10 -> 10
+x15 pack_elements: 262 -> 1030
+x15 pack_summary_nodes: 263 -> 1031
+x15 pattern_steps: 644 -> 2564
+x15 projection_path_steps: 5625 -> 22713
+x15 recipe_abstractions: 9942 -> 40086
+x15 recipe_instantiations: 16 -> 16
+x15 retained_admissions: 256 -> 1024
+x15 retained_child_requests: 128 -> 512
+x15 retained_expression_tasks: 128 -> 512
+x15 retained_guards: 128 -> 512
+x15 retained_join_slots: 1897 -> 7465
+x15 retained_markers: 4188 -> 16860
+x15 retained_max_depth: 130 -> 514
+x15 retained_notifications: 1832 -> 7208
+x15 retained_peak_live_tasks: 712 -> 2824
+x15 retained_plan_entries: 129 -> 513
+x15 retained_plan_lookups: 1477 -> 5893
+x15 retained_polls: 3731 -> 14675
+x15 retained_preflight_nodes: 640 -> 2560
+x15 retained_publication_rows: 194 -> 770
+x15 retained_requests: 1897 -> 7465
+x15 retained_runs: 2 -> 2
+x15 retained_set_conversions: 26 -> 26
+x15 retained_set_lookups: 14 -> 14
+x15 retained_set_node_visits: 1572 -> 1572
+x15 retained_set_nodes: 208 -> 208
+x15 retained_set_unions: 318 -> 318
+x15 retained_signature_nodes: 3 -> 3
+x15 retained_slot_nodes: 256 -> 1024
+x15 retained_supports: 128 -> 512
+x15 retained_tasks: 1899 -> 7467
+x15 selection_candidates: 194 -> 770
+x15 selection_causes: 322 -> 1282
+x15 selection_paths: 132 -> 516
+x15 selection_projections: 4 -> 4
+x15 selection_records: 129 -> 513
+x15 semantic_arrays: 333 -> 1293
+x15 semantic_comparisons: 63 -> 255
+x15 semantic_concat_nodes: 63 -> 255
+x15 semantic_hash_ranges: 396 -> 1548
+x15 semantic_hashing: 262 -> 1030
+x15 semantic_node_visits: 196 -> 772
+x15 semantic_power_steps: 523 -> 2059
+x15 semantic_slices: 263 -> 1031
+x15 semantic_storage: 262 -> 1030
+x15 semantic_structural_storage: 1114 -> 4378
+x15 source_cache_entries: 272 -> 1040
+x15 source_peak_dependency_keys: 546 -> 2082
+x15 source_syntax_entries: 150 -> 534
+x15 support_formation_slots: 128 -> 512
+x15 support_interface_visits: 448 -> 1792
+x15 support_rebase_slots: 12 -> 12
+x15 support_structural_atoms: 250 -> 1018
+x15 terms: 468 -> 1812
+x15 uses_environment_steps: 7895 -> 31511
+x15 uses_evidence_steps: 2089 -> 8425
+x15 uses_lookup_records: 3020 -> 12044
+x15 uses_pack_evidence_steps: 128 -> 512
+x15 uses_pack_union_steps: 385 -> 1537
+x15 uses_retained_records: 18807 -> 75639
+x15 validity_nodes: 128 -> 512
+x15 value_arrays: 333 -> 1293
+x15 value_comparisons: 63 -> 255
+x15 value_concat_nodes: 63 -> 255
+x15 value_hash_ranges: 398 -> 1550
+x15 value_hashing: 262 -> 1030
+x15 value_node_visits: 1294 -> 5134
+x15 value_power_steps: 525 -> 2061
+x15 value_slices: 263 -> 1031
+x15 value_storage: 262 -> 1030
+x15 value_structural_storage: 1181 -> 4637
+x15 value_traversal: 970 -> 3850
+test causal_variadic_growth ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.63s
+

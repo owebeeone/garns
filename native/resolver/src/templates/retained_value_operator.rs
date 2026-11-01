@@ -14,6 +14,7 @@ pub(super) struct OperatorOperand {
 }
 
 pub(super) enum OperatorSyntax<'a> {
+    List,
     Unary {
         operand: &'a Value,
     },
@@ -46,7 +47,7 @@ pub(super) struct OperatorResult {
 
 struct OperatorHost<'s, D, J> {
     slots: &'s [OperatorOperand],
-    visited: [bool; 2],
+    visited: Vec<bool>,
     can_defer: D,
     join: J,
     work: OperatorWork,
@@ -142,6 +143,28 @@ fn make_view(
         }))
     };
     let (children, arity, tokens) = match syntax {
+        OperatorSyntax::List => {
+            if parser.symbol(original.kind) != "list_literal" {
+                return Err(invalid("list view requires authored list"));
+            }
+            let mut children = Vec::new();
+            let mut arity = 0;
+            let mut tokens = 1;
+            for child in &original.children {
+                match child {
+                    Value::Token(t) => {
+                        children.push(Value::Token(t.clone()));
+                        tokens += 1;
+                    }
+                    Value::Tree(_) => {
+                        children.push(leaf(child, arity)?);
+                        arity += 1;
+                        tokens += 1;
+                    }
+                }
+            }
+            (children, arity, tokens)
+        }
         OperatorSyntax::Binary { left, token, right } => {
             if !matches!(
                 parser.symbol(original.kind),
@@ -212,7 +235,7 @@ pub(super) fn combine_operator(
     }
     let mut host = OperatorHost {
         slots: operands,
-        visited: [false; 2],
+        visited: vec![false; arity],
         can_defer,
         join: join_proof,
         work: OperatorWork {

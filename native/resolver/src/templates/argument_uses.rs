@@ -18,7 +18,24 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
-        self.legacy_route("use-argument");
+        if self.source_active {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_SCHEDULER_UNSUPPORTED",
+                        "causal argument dependency is not migrated",
+                    ),
+                    node,
+                    scope,
+                ),
+                evidence: self.uses.closed(),
+            });
+        }
+        self.legacy_route("use-argument", node, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: self.uses.closed(),
+            })?;
         let closed = self.uses.closed();
         let expected = match slot {
             Some(Slot::Fixed {
@@ -234,7 +251,24 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
-        self.legacy_route("use-application");
+        if self.source_active {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_SCHEDULER_UNSUPPORTED",
+                        "causal application completion is not migrated",
+                    ),
+                    at,
+                    scope,
+                ),
+                evidence: self.uses.closed(),
+            });
+        }
+        self.legacy_route("use-application", at, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: self.uses.closed(),
+            })?;
         let closed = self.uses.closed();
         let Binding::Bound {
             arguments,

@@ -1,0 +1,472 @@
+//! Outcome-1 goldens enter at the authored RHS. Every dependency must execute
+//! in the existing scheduler, including registration and type-valued aliases.
+mod support;
+use garns_resolver::cst::after_token;
+use garns_resolver::declarations::model::ScopeId;
+use garns_resolver::templates::{Session, TermId};
+
+fn scheduled(s: &mut Session<'_>, scope: ScopeId, name: &str) -> TermId {
+    let view = s.core.symbol(s.core.names(scope).get(name).unwrap());
+    let rhs = after_token(view.origin.node().unwrap(), "=").unwrap();
+    let term = s
+        .resolve_scheduled(rhs, view.members().unwrap(), s.store.empty_environment())
+        .unwrap();
+    s.store.unalias(term)
+}
+
+#[test]
+fn peeling_enters_and_finishes_in_the_scheduler() {
+    let source = include_str!("data/templates/peeling.garns");
+    golden(source, include_str!("data/templates/peeling.expected"));
+    for reverse in [false, true] {
+        support::program(source, move |s, scope| {
+            let names = if reverse {
+                ["many", "empty"]
+            } else {
+                ["empty", "many"]
+            };
+            let expected = s.core.lookup("Integer", scope).unwrap();
+            for _ in 0..2 {
+                for name in names {
+                    let value = scheduled(s, scope, name);
+                    assert!(
+                        matches!(s.store.term(value), garns_resolver::templates::Term::Nominal { symbol, .. } if *symbol == expected)
+                    );
+                }
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+            for node in [
+                "entry",
+                "registration",
+                "reference",
+                "symbol",
+                "alias",
+                "signature",
+                "application",
+                "member",
+                "pattern-arguments",
+            ] {
+                assert!(
+                    s.route_audit
+                        .scheduler
+                        .get(node)
+                        .copied()
+                        .unwrap_or_default()
+                        > 0,
+                    "missing {node}"
+                );
+            }
+            assert!(s.store.counters.retained_tasks > 0);
+            assert!(s.store.counters.retained_admissions > 0);
+            assert_eq!(
+                s.store.counters.retained_runs, 4,
+                "exactly one runtime per authored demand"
+            );
+        });
+    }
+}
+
+fn rendered(s: &Session<'_>, term: TermId) -> String {
+    use garns_resolver::templates::Term;
+    match s.store.term(s.store.unalias(term)) {
+        Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } | Term::Family { symbol, .. } => {
+            s.core.symbol(*symbol).name.clone()
+        }
+        Term::FamilyView { family, .. } => rendered(s, *family),
+        Term::Declared { reference, .. } => rendered(s, *reference),
+        Term::Application {
+            family, arguments, ..
+        } => {
+            let mut values = Vec::new();
+            for value in s.store.elements(*arguments) {
+                if let Term::Pack(pack) = *s.store.term(value) {
+                    values.extend(s.store.elements(pack).map(|value| rendered(s, value)));
+                } else {
+                    values.push(rendered(s, value));
+                }
+            }
+            format!("{}[{}]", rendered(s, *family), values.join(", "))
+        }
+        Term::Constant { .. } => match s.constant_value(term).unwrap() {
+            garns_values::Constant::Integer(value) => value.to_string(),
+            garns_values::Constant::Boolean(value) => value.to_string(),
+            garns_values::Constant::Text(value) => serde_json::to_string(value.as_str()).unwrap(),
+            other => panic!("unmigrated report value {other:?}"),
+        },
+        other => panic!("golden needs a closed result {other:?}"),
+    }
+}
+
+fn golden(source: &str, expected: &str) {
+    for reverse in [false, true] {
+        support::program(source, move |s, scope| {
+            let mut rows: Vec<_> = expected
+                .lines()
+                .filter(|line| !line.is_empty())
+                .map(|line| line.split_once(" = ").unwrap())
+                .collect();
+            if reverse {
+                rows.reverse();
+            }
+            for _ in 0..2 {
+                for &(name, rhs) in &rows {
+                    let result = answer(s, scope, name);
+                    if let Some(code) = rhs.strip_prefix("error ") {
+                        let error = result.unwrap_err();
+                        assert_eq!(error.code, code, "{name}: {error:?}");
+                    } else {
+                        let value = result.unwrap_or_else(|error| panic!("{name}: {error:?}"));
+                        assert_eq!(rendered(s, value), rhs, "{name}");
+                    }
+                }
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        });
+    }
+}
+
+#[test]
+fn forwarding_and_zip_enter_and_finish_in_the_scheduler() {
+    golden(
+        include_str!("data/templates/expansions.garns"),
+        include_str!("data/templates/expansions.expected"),
+    );
+}
+
+#[test]
+fn early_review_regressions_are_scheduler_only() {
+    support::program(
+        "module F[type T = Integer] {} module Test[type T] { public alias A = T.Member; public alias B = F[]; public alias C = F[Text] }",
+        |s, scope| {
+            let a = scheduled(s, scope, "A");
+            assert!(matches!(
+                s.store.term(a),
+                garns_resolver::templates::Term::Member { .. }
+            ));
+            scheduled(s, scope, "B");
+            scheduled(s, scope, "C");
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+    support::program(include_str!("data/templates/peeling.garns"), |s, scope| {
+        scheduled(s, scope, "many");
+        let before = support::counters(s);
+        scheduled(s, scope, "many");
+        let after = support::counters(s);
+        for name in [
+            "selection_candidates",
+            "retained_admissions",
+            "retained_defaults",
+            "retained_guards",
+            "retained_publication_rows",
+            "pattern_steps",
+            "ordering_pairs",
+            "retained_bindings",
+        ] {
+            let before = before.iter().find(|(n, _)| *n == name).unwrap().1;
+            let after = after.iter().find(|(n, _)| *n == name).unwrap().1;
+            assert_eq!(before, after, "warm semantic work: {name}");
+        }
+        assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+        assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+    });
+}
+
+#[test]
+fn pack_builtins_indices_and_type_defaults_are_scheduler_dependencies() {
+    golden(
+        "module Tuple[...Xs] {} module Pair[type A, type B] {} module Select[...Xs] { public alias First = Xs...[0]; public alias Last = Xs...[2]; public alias Count = pack_length[Xs...]; public alias At = pack_element[1, Xs...]; public alias Project = Pair[Xs, Boolean]...[1] } module Default[type T, type U = T] { public alias Result = Pair[T, U] } module Test { public alias first = Select[Text, Integer, Boolean].First; public alias last = Select[Text, Integer, Boolean].Last; public alias length = Select[Text, Integer, Boolean].Count; public alias element = Select[Text, Integer, Boolean].At; public alias projection = Select[Text, Integer, Boolean].Project; public alias defaults = Default[Text].Result }",
+        "first = Text\nlast = Boolean\nlength = 3\nelement = Integer\nprojection = Pair[Integer, Boolean]\ndefaults = Pair[Text, Text]",
+    );
+}
+
+fn answer(
+    s: &mut Session<'_>,
+    scope: ScopeId,
+    name: &str,
+) -> Result<TermId, garns_resolver::declarations::model::Diagnostic> {
+    let view = s.core.symbol(s.core.names(scope).get(name).unwrap());
+    let rhs = after_token(view.origin.node().unwrap(), "=").unwrap();
+    s.resolve_scheduled(rhs, view.members().unwrap(), s.store.empty_environment())
+        .map(|term| s.store.unalias(term))
+}
+
+#[test]
+fn variadic_failures_never_execute_the_old_route() {
+    support::program(
+        "module Tuple[...Xs] {} module Pair[type A, type B] {} module Outer[...Ks] { public module Inner[...Vs] { public alias Result = Tuple[Pair[Ks, Vs]...] } } module Index[...Xs] { public alias Far = Xs...[4294967296]; public alias Negative = Xs...[-1]; public alias Empty = Xs...[0] } module Test { public alias mismatch = Outer[Text].Inner[Integer, Boolean].Result; public alias far = Index[Text].Far; public alias negative = Index[Text].Negative; public alias empty = Index[].Empty; public alias missing = Tuple[Missing]; public alias closed_list = [1] }",
+        |s, scope| {
+            for _ in 0..2 {
+                for (name, code) in [
+                    ("mismatch", "E_PACK_LENGTH_MISMATCH"),
+                    ("far", "E_PACK_INDEX"),
+                    ("negative", "E_PACK_INDEX"),
+                    ("empty", "E_PACK_INDEX"),
+                    ("missing", "E_NAME"),
+                ] {
+                    assert_eq!(answer(s, scope, name).unwrap_err().code, code, "{name}");
+                }
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+}
+
+#[test]
+fn source_cycles_and_limits_leave_a_reusable_session() {
+    support::program(
+        "module Test { public alias A = B; public alias B = A; public alias Good = Integer }",
+        |s, scope| {
+            for _ in 0..2 {
+                assert_eq!(answer(s, scope, "A").unwrap_err().code, "E_ALIAS_CYCLE");
+            }
+            scheduled(s, scope, "Good");
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+    support::program_with_depth(
+        "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = Integer; public alias Good = Integer }",
+        5,
+        |s, scope| {
+            assert_eq!(answer(s, scope, "A").unwrap_err().code, "E_ALIAS_LIMIT");
+            scheduled(s, scope, "Good");
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+}
+
+#[test]
+fn concept_warm_reads_reuse_completed_semantic_work() {
+    support::program(
+        "concept Yes[value N:Integer] = evaluate(N > 0) module Test { public alias A = Yes[1] }",
+        |s, scope| {
+            let value = scheduled(s, scope, "A");
+            assert_eq!(
+                s.constant_value(value),
+                Some(&garns_values::Constant::Boolean(true))
+            );
+            let before = support::counters(s);
+            scheduled(s, scope, "A");
+            let after = support::counters(s);
+            for name in [
+                "retained_concept_bodies",
+                "selection_candidates",
+                "retained_admissions",
+                "retained_defaults",
+                "retained_guards",
+                "retained_publication_rows",
+                "pattern_steps",
+                "ordering_pairs",
+            ] {
+                assert_eq!(
+                    before.iter().find(|(n, _)| *n == name).unwrap().1,
+                    after.iter().find(|(n, _)| *n == name).unwrap().1,
+                    "{name}"
+                );
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+}
+
+#[test]
+fn formal_dependent_constraints_and_closed_failures_use_graph_dependencies() {
+    support::program(
+        "module F[type T, value N:T] {} module Bad[type T = Missing] {} module Test { public alias Good = F[Integer, 1]; public alias Wrong = F[Text, 1]; public alias Unsupported = Bad[] }",
+        |s, scope| {
+            for _ in 0..2 {
+                scheduled(s, scope, "Good");
+                assert_eq!(
+                    answer(s, scope, "Wrong").unwrap_err().code,
+                    "E_CONSTANT_OPERAND_TYPE"
+                );
+                assert_eq!(answer(s, scope, "Unsupported").unwrap_err().code, "E_NAME");
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+}
+
+#[test]
+fn recursive_written_constructors_reach_the_result_in_one_scheduler() {
+    golden(
+        "module Tuple[...Items] {} module Len[module X]; specialize module Len[Tuple[]] { public alias Result = 0 } specialize[value H:Integer, ...T] module Len[Tuple[H, T...]] { public alias Result = Len[Tuple[T...]].Result + 1 } module Test { public alias Empty = Len[Tuple[]].Result; public alias Many = Len[Tuple[1,2,3,4]].Result }",
+        "Empty = 0\nMany = 4",
+    );
+}
+#[test]
+fn family_defaults_and_forwarding_keep_the_authored_contract() {
+    golden(
+        include_str!("data/templates/defaults.garns"),
+        include_str!("data/templates/defaults.expected"),
+    );
+}
+
+#[test]
+fn family_pack_patterns_are_scheduler_selections() {
+    golden(
+        include_str!("data/templates/family_patterns.garns"),
+        include_str!("data/templates/family_patterns.expected"),
+    );
+}
+#[test]
+fn forwarding_alias_templates_and_public_formals_keep_identity() {
+    golden(
+        "module Tuple[...Xs] {} alias Forward[...Xs] = Tuple[Boolean, Xs..., Integer] module Count[public type A, ...Xs]; specialize[type H, ...T] module Count[H,T...] {} module Test { public alias A = Forward[Text]; public alias B = Count[Text, Integer].A }",
+        "A = Tuple[Boolean, Text, Integer]\nB = Text",
+    );
+}
+#[test]
+fn alias_patterns_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/alias_patterns.garns"),
+        include_str!("data/templates/alias_patterns.expected"),
+    );
+}
+#[test]
+fn alias_probes_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/alias_probes.garns"),
+        include_str!("data/templates/alias_probes.expected"),
+    );
+}
+#[test]
+fn argument_probes_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/argument_probes.garns"),
+        include_str!("data/templates/argument_probes.expected"),
+    );
+}
+#[test]
+fn index_probes_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/index_probes.garns"),
+        include_str!("data/templates/index_probes.expected"),
+    );
+}
+#[test]
+fn family_probes_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/family_probes.garns"),
+        include_str!("data/templates/family_probes.expected"),
+    );
+}
+#[test]
+fn nested_probes_are_scheduler_only() {
+    golden(
+        include_str!("data/templates/nested_probes.garns"),
+        include_str!("data/templates/nested_probes.expected"),
+    );
+}
+
+#[test]
+fn written_module_families_auto_apply_but_captured_families_do_not() {
+    golden(
+        "module M[...Xs] {} module N[type T = Integer] {} alias ReturnFamily[type T] = M module Take[module X] {} module Default[module X = M] { public alias Result = Take[X] } module Forward[...Xs] { public alias Result = Take[Xs...] } module Test { public alias A = Take[M]; public alias B = Take[M[]]; public alias C = Take[N]; public alias D = Forward[M].Result; public alias E = Default[].Result; public alias F = Take[ReturnFamily[Text]] }",
+        "A = Take[M[]]\nB = Take[M[]]\nC = Take[N[Integer]]\nD = error E_ARGUMENT_KIND\nE = Take[M[]]\nF = Take[M[]]",
+    );
+}
+
+#[test]
+fn mixed_source_selection_cycles_are_typed_and_leave_the_session_reusable() {
+    let source = "module Base {} module Some[module T = Base] {} module M[type X, module F[module T]]; specialize[type X, module F[module T = M[X, Some]]] module M[X, F] { public alias R = Integer } module Test { public alias A = M[Integer, Some].R; public alias Good = Integer }";
+    for reverse in [false, true] {
+        support::program(source, move |s, scope| {
+            for _ in 0..2 {
+                if reverse {
+                    scheduled(s, scope, "Good");
+                }
+                assert_eq!(answer(s, scope, "A").unwrap_err().code, "E_ALIAS_CYCLE");
+                scheduled(s, scope, "Good");
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        });
+    }
+}
+
+#[test]
+fn constructed_replay_and_nested_family_forwarding_preserve_causes() {
+    golden(
+        "module Box[value N:Integer] {} alias Wrap[value N:Integer] = Box[N] module Pick[value N:Integer,module X] {public alias Result = Integer} specialize[value N:Integer] module Pick[N,Wrap[N]] {public alias Result = Text} module Base {} module Other {} module P[module X = Other] {} alias Inner[module F[module X = Base]] = F[] alias Outer[module G[module X = Base]] = Inner[G] module Test {public alias yes=Pick[1,Box[1]].Result;public alias no=Pick[2,Box[1]].Result;public alias forwarded=Outer[P];public alias supplied_default=P[]}",
+        "yes = Text\nno = Integer\nforwarded = P[Base]\nsupplied_default = P[Other]",
+    );
+}
+#[test]
+fn alias_replay_does_not_hide_later_independent_comparison_failures() {
+    golden(
+        "alias Chain[value N:Integer] = 0 < [1][N] < [1][2] alias Reversed[value N:Integer] = 0 < [1][2] < [1][N] module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Chain[N]) {public alias Result=Text} module Other[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Other[N] requires supports(Reversed[N]) {public alias Result=Text} module Test {public alias soft_first=Pick[2].Result;public alias hard_first=Other[2].Result;public alias good=Integer}",
+        "soft_first = error E_CONSTANT_INVALID_VALUE\nhard_first = error E_CONSTANT_INVALID_VALUE\ngood = Integer",
+    );
+}
+
+#[test]
+fn pending_scalar_identity_preserves_the_same_expression_in_distinct_bindings() {
+    support::program(
+        "module Test[value A:Integer,value B:Integer] {public alias E=A+1}",
+        |s, scope| {
+            use garns_resolver::templates::{Category, Domain, Term};
+            let owner = s
+                .core
+                .lookup("Test", s.core.file_scopes().next().unwrap().1)
+                .unwrap();
+            let formals = s.core.symbol(owner).formals.clone();
+            let a = s.store.intern(Term::Variable {
+                symbol: formals[0],
+                domain: Domain::only(Category::Value),
+            });
+            let b = s.store.intern(Term::Variable {
+                symbol: formals[1],
+                domain: Domain::only(Category::Value),
+            });
+            let empty = s.store.empty_environment();
+            let left = s
+                .store
+                .owned_environment(empty, owner, vec![(formals[0], a)]);
+            let right = s
+                .store
+                .owned_environment(empty, owner, vec![(formals[0], b)]);
+            let symbol = s.core.names(scope).get("E").unwrap();
+            let view = s.core.symbol(symbol);
+            let rhs = after_token(view.origin.node().unwrap(), "=").unwrap();
+            let local = view.members().unwrap();
+            for _ in 0..2 {
+                let l = s.resolve_scheduled(rhs, local, left).unwrap();
+                let r = s.resolve_scheduled(rhs, local, right).unwrap();
+                assert_ne!(l, r);
+                assert!(
+                    matches!(s.store.term(l),Term::PendingValue{environment,..} if *environment==left)
+                );
+                assert!(
+                    matches!(s.store.term(r),Term::PendingValue{environment,..} if *environment==right)
+                );
+            }
+            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        },
+    );
+}
+
+#[test]
+fn independent_written_arguments_survive_a_soft_earlier_failure() {
+    golden(
+        "module Missing {} module Need[module X,value N:Integer] {} module Pick[module M]{public alias Result=Integer} specialize[module M] module Pick[M] requires supports(Need[M.Absent,1+true]) {public alias Result=Text} module Test {public alias A=Pick[Missing].Result;public alias Good=Integer}",
+        "A = error E_CONSTANT_OPERAND_TYPE\nGood = Integer",
+    );
+}
+
+#[test]
+fn failed_prefix_formation_precedes_tail_construction() {
+    golden(
+        "module Rest[value H:Integer,...T] {public alias Result=Integer} module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Rest[[1][N],2].Result) {public alias Result=Text} module Hard[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Hard[N] requires supports(Rest[[1][2],N].Result) {public alias Result=Text} module Test {public alias soft=Pick[2].Result;public alias good=Pick[0].Result;public alias hard=Hard[2].Result}",
+        "soft = Integer\ngood = Text\nhard = error E_CONSTANT_INVALID_VALUE",
+    );
+}

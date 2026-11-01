@@ -7,7 +7,7 @@ use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Memo;
 use super::uses::{ArgumentUse, Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
 use super::*;
-use crate::declarations::model::{Diagnostic, Id, SymbolId};
+use crate::declarations::model::{Diagnostic, SymbolId};
 use crate::intern::{Interner, Map, map};
 use garns_syntax::Value;
 
@@ -38,7 +38,9 @@ impl Facet {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) struct RecipeId(u32);
 impl RecipeId {
-    pub(super) fn from_index(index: u32) -> Self { Self(index) }
+    pub(super) fn from_index(index: u32) -> Self {
+        Self(index)
+    }
     pub(super) fn index(self) -> u32 {
         self.0
     }
@@ -68,6 +70,9 @@ pub(super) struct Composition {
 }
 
 pub(super) struct GuardProofs {
+    pub(super) exact_maps: super::retained_support_composition::exact::State,
+    pub(super) summary_steps: std::cell::Cell<u64>,
+    pub(super) path_steps: std::cell::Cell<u64>,
     nodes: Interner<Recipe>,
     sets: RecipeSets,
     input_sets: Map<RecipeId, SetId>,
@@ -88,6 +93,7 @@ pub(super) struct GuardProofs {
     pub(super) eligible_arrays: Map<u32, Vec<usize>>,
     pub(super) element_terms: Map<(TermId, usize), TermId>,
     pub(super) guard_sites: Map<SymbolId, Map<usize, ()>>,
+    pub(super) pack_validity: Map<super::uses::UsePackId, EvidenceId>,
     pub(super) fallback_arguments: Map<(TermId, SiteId, EvidenceId), UseId>,
     pub(super) condition_proofs: Map<
         (usize, crate::declarations::model::ScopeId, EnvironmentId),
@@ -99,6 +105,9 @@ impl Default for GuardProofs {
         let mut nodes = Interner::default();
         nodes.intern(Recipe::Closed);
         Self {
+            exact_maps: Default::default(),
+            summary_steps: std::cell::Cell::new(0),
+            path_steps: std::cell::Cell::new(0),
             nodes,
             sets: RecipeSets::default(),
             input_sets: map(),
@@ -119,6 +128,7 @@ impl Default for GuardProofs {
             eligible_arrays: map(),
             element_terms: map(),
             guard_sites: map(),
+            pack_validity: map(),
             fallback_arguments: map(),
             condition_proofs: map(),
         }
@@ -187,6 +197,15 @@ impl GuardProofs {
     }
     /// Certify the composition boundary without scanning a shared suffix again
     /// for each parent. General recipes remain valid outside this fast path.
+    pub(super) fn union_sets(&mut self, a: SetId, b: SetId) -> SetId {
+        self.sets.union(a, b)
+    }
+    pub(super) fn atom_set(&mut self, atom: Atom) -> SetId {
+        self.sets.singleton(atom)
+    }
+    pub(super) fn empty_set(&self) -> SetId {
+        self.sets.empty()
+    }
     /// Every atom of a set, in cursor order.
     pub(super) fn set_atoms(&mut self, set: SetId) -> Vec<Atom> {
         let mut atoms = Vec::new();
@@ -200,6 +219,7 @@ impl GuardProofs {
     pub(super) fn path_root(&self, mut path: u32) -> (SymbolId, bool) {
         let mut structural = false;
         loop {
+            self.path_steps.set(self.path_steps.get() + 1);
             match *self.paths.get(path) {
                 InputPath::Root(symbol) => {
                     return (symbol, structural);
@@ -216,6 +236,120 @@ impl GuardProofs {
                     path = parent;
                 }
             }
+        }
+    }
+    fn path_parent(&self, path: u32) -> Option<u32> {
+        match *self.paths.get(path) {
+            InputPath::Root(_) => None,
+            InputPath::Binding(p, _)
+            | InputPath::Element(p, _)
+            | InputPath::Slice(p, _, _)
+            | InputPath::Argument(p, _)
+            | InputPath::Family(p)
+            | InputPath::Target(p)
+            | InputPath::Reference(p)
+            | InputPath::Surface(p) => Some(p),
+        }
+    }
+    pub(super) fn intern_path(&mut self, mut path: InputPath) -> (u32, bool) {
+        loop {
+            self.path_steps.set(self.path_steps.get() + 1);
+            let next = match path {
+                InputPath::Element(parent, index) => match *self.paths.get(parent) {
+                    InputPath::Slice(base, start, _) => Some(InputPath::Element(
+                        base,
+                        start.checked_add(index).expect("checked projection offset"),
+                    )),
+                    _ => None,
+                },
+                InputPath::Slice(parent, start, end) => match *self.paths.get(parent) {
+                    InputPath::Slice(base, offset, _) => Some(InputPath::Slice(
+                        base,
+                        offset
+                            .checked_add(start)
+                            .expect("checked projection offset"),
+                        offset.checked_add(end).expect("checked projection offset"),
+                    )),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let Some(next) = next else {
+                return self.paths.intern(path);
+            };
+            path = next;
+        }
+    }
+    pub(super) fn compact_summary(&self, summary: &mut Summary) {
+        // Coverage anchors are conservative. Remove contained intervals only;
+        // adjacent/overlapping regions are not assumed to share provenance.
+        self.summary_steps.set(
+            self.summary_steps.get() + (summary.roots.len() + summary.structural.len()) as u64,
+        );
+        let mut ranges = std::collections::BTreeMap::<u32, Vec<(usize, usize, u32, Atom)>>::new();
+        let mut other = Vec::new();
+        for &(anchor, atom) in &summary.structural {
+            match *self.paths.get(anchor) {
+                InputPath::Slice(parent, start, end) => ranges
+                    .entry(parent)
+                    .or_default()
+                    .push((start, end, anchor, atom)),
+                InputPath::Element(parent, index) => {
+                    ranges
+                        .entry(parent)
+                        .or_default()
+                        .push((index, index + 1, anchor, atom))
+                }
+                _ => other.push((anchor, atom)),
+            }
+        }
+        for (_, mut group) in ranges {
+            group.sort_unstable_by_key(|&(start, end, anchor, _)| {
+                (start, std::cmp::Reverse(end), anchor)
+            });
+            let mut covered = 0;
+            let mut seen = false;
+            for (_start, end, anchor, atom) in group {
+                if seen && end <= covered {
+                    continue;
+                }
+                covered = end;
+                seen = true;
+                other.push((anchor, atom));
+            }
+        }
+        summary.structural = other;
+    }
+    pub(super) fn path_region(&self, mut path: u32) -> u32 {
+        while let Some(parent) = self.path_parent(path) {
+            if matches!(self.paths.get(parent), InputPath::Root(_)) {
+                break;
+            }
+            path = parent;
+        }
+        path
+    }
+    pub(super) fn path_covers(&self, anchor: u32, mut path: u32) -> bool {
+        loop {
+            self.path_steps.set(self.path_steps.get() + 1);
+            if path == anchor {
+                return true;
+            }
+            if let InputPath::Slice(parent, start, end) = *self.paths.get(anchor) {
+                match *self.paths.get(path) {
+                    InputPath::Element(p, i) if p == parent && i >= start && i < end => {
+                        return true;
+                    }
+                    InputPath::Slice(p, a, b) if p == parent && a >= start && b <= end => {
+                        return true;
+                    }
+                    _ => {}
+                }
+            }
+            let Some(parent) = self.path_parent(path) else {
+                return false;
+            };
+            path = parent;
         }
     }
     pub(super) fn recipe_root_only(&mut self, recipe: RecipeId) -> bool {
@@ -326,16 +460,17 @@ impl GuardProofs {
                     self.set_summaries[&left].merge(&self.set_summaries[&right])
                 }
             };
-            self.set_summaries.insert(current, std::rc::Rc::new(summary));
+            self.set_summaries
+                .insert(current, std::rc::Rc::new(summary));
         }
         self.set_summaries[&set].clone()
     }
     pub(super) fn atom_summary(&self, atom: Atom) -> Summary {
-        let (root, structural) = self.path_root(atom.path);
-        if structural {
+        let (_root, structural) = self.path_root(atom.path);
+        if structural && self.path_region(atom.path) != atom.path {
             Summary {
                 roots: Vec::new(),
-                structural: vec![(root, atom)],
+                structural: vec![(self.path_region(atom.path), atom)],
             }
         } else {
             Summary {
@@ -374,6 +509,8 @@ impl GuardProofs {
 impl<'a> Session<'a> {
     pub(super) fn sync_retained_set_metrics(&mut self) {
         let metrics = self.guard_proofs.set_metrics();
+        self.store.counters.projection_path_steps = self.guard_proofs.path_steps.get();
+        self.store.counters.composition_summary_steps = self.guard_proofs.summary_steps.get();
         self.store.counters.retained_set_node_visits = metrics.node_visits;
         self.store.counters.retained_set_nodes = metrics.nodes_allocated;
         self.store.counters.retained_set_unions = metrics.unions;
@@ -533,6 +670,38 @@ impl<'a> Session<'a> {
             return Ok(proof);
         }
         self.store.frame(depth)?;
+        if matches!(
+            self.guard_proofs.recipe_node(recipe),
+            Recipe::Composed(_) | Recipe::Set(_)
+        ) {
+            let summary = self.retained_recipe_summary(recipe)?;
+            let mut closed = true;
+            for &(anchor, _) in &summary.structural {
+                let root = self.guard_proofs.path_root(anchor).0;
+                let Some(argument) = self.use_binding(caller.context.environment, root) else {
+                    closed = false;
+                    break;
+                };
+                if !self.uses.closed_projector(argument) {
+                    closed = false;
+                    break;
+                }
+            }
+            if closed {
+                for atom in &summary.roots {
+                    let argument = self.guard_projected_input(atom.path, caller, depth + 1)?;
+                    if atom.facet.project(&self.uses.get(argument)) != self.uses.closed() {
+                        closed = false;
+                        break;
+                    }
+                }
+            }
+            if closed {
+                let result = self.uses.closed();
+                visited.insert(recipe, result);
+                return Ok(result);
+            }
+        }
         let proof = match *self.guard_proofs.nodes.get(recipe.0) {
             Recipe::Closed => self.uses.closed(),
             Recipe::Input(path, facet) => {
@@ -570,14 +739,14 @@ impl<'a> Session<'a> {
     }
 }
 
-/// What composition needs to know about a recipe without enumerating it: its
-/// atoms whose path is exactly a Root (at most formals x facets), and for each
-/// root symbol with structural atoms one representative atom. All structural
-/// atoms under a root bound to a projected argument project uniformly.
+/// Exact atoms (including aggregate facets at structural anchors) remain
+/// separate from strict-descendant coverage. A coverage entry carries a whole
+/// provenance anchor and one actual descendant; only certified uniform
+/// descendants may use that representative for transient permission.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Summary {
     pub roots: Vec<Atom>,
-    pub structural: Vec<(SymbolId, Atom)>,
+    pub structural: Vec<(u32, Atom)>,
 }
 
 impl Summary {
@@ -585,10 +754,153 @@ impl Summary {
         let mut roots: Vec<Atom> = self.roots.iter().chain(&other.roots).copied().collect();
         roots.sort_unstable_by_key(|atom| (atom.path, atom.facet as u8));
         roots.dedup();
-        let mut structural: Vec<(SymbolId, Atom)> =
-            self.structural.iter().chain(&other.structural).copied().collect();
-        structural.sort_unstable_by_key(|(symbol, atom)| (symbol.index(), atom.path, atom.facet as u8));
+        let mut structural: Vec<(u32, Atom)> = self
+            .structural
+            .iter()
+            .chain(&other.structural)
+            .copied()
+            .collect();
+        structural.sort_unstable_by_key(|(symbol, atom)| (*symbol, atom.path, atom.facet as u8));
         structural.dedup_by_key(|(symbol, _)| *symbol);
         Summary { roots, structural }
+    }
+}
+
+#[cfg(test)]
+mod regional_tests {
+    use super::*;
+    #[test]
+    fn closed_slice_shape_cannot_discard_projected_element_value() {
+        crate::stack::run(8192, || {
+            let parser = garns_syntax::Parser::embedded().unwrap();
+            let (root, _) = parser
+                .parse("module Parent[...Ts]{} module Child[...Xs]{} module Test{}")
+                .unwrap_or_else(|_| panic!("synthetic program must parse"));
+            let docs = vec![("/p/test.garns".into(), root)];
+            let mut core = crate::declarations::Core::new(&parser, &docs).unwrap();
+            core.link_all();
+            let file = core.file_scopes().next().unwrap().1;
+            let parent = core.lookup("Parent", file).unwrap();
+            let child = core.lookup("Child", file).unwrap();
+            let ts = core.symbol(parent).formals[0];
+            let xs = core.symbol(child).formals[0];
+            let at = core.symbol(child).origin.node().unwrap();
+            let mut s = Session::new(core, 4096).unwrap();
+            let integer = s.core.intrinsic("Integer").unwrap();
+            let integer = s.store.intern(Term::Nominal {
+                symbol: integer,
+                category: Category::Type,
+            });
+            let values = s.store.pack([integer, integer]);
+            let term = s.store.intern(Term::Pack(values));
+            let env =
+                s.store
+                    .owned_environment(s.store.empty_environment(), parent, vec![(ts, term)]);
+            let frame = s.retained_evaluation_frame(env, at, file, None);
+            let input = s.use_binding(frame.context.environment, ts).unwrap();
+            let input = s.uses.get(input);
+            let inner = s.substitution.fresh_token();
+            let decoration = s.uses.token(inner);
+            let pack = s.uses.decorate_pack(input.pack.unwrap(), decoration);
+            let closed = s.uses.closed();
+            let input = s.uses.derived(ArgumentUse {
+                pack: Some(pack),
+                shape_evidence: closed,
+                ..input
+            });
+            let use_env = s
+                .uses
+                .extend_environment(s.uses.empty_environment(), vec![(xs, input)]);
+            let semantic =
+                s.store
+                    .owned_environment(s.store.empty_environment(), child, vec![(xs, term)]);
+            let root = s.guard_proofs.intern_path(InputPath::Root(xs)).0;
+            let slice = s.guard_proofs.intern_path(InputPath::Slice(root, 0, 2)).0;
+            let element = s.guard_proofs.intern_path(InputPath::Element(slice, 1)).0;
+            let a = RecipeId(
+                s.guard_proofs
+                    .nodes
+                    .intern(Recipe::Input(slice, Facet::Shape))
+                    .0,
+            );
+            let b = RecipeId(
+                s.guard_proofs
+                    .nodes
+                    .intern(Recipe::Input(element, Facet::Value))
+                    .0,
+            );
+            let recipe = s.guard_proofs.join(a, b);
+            let composition = Composition {
+                inner: recipe,
+                primary: child,
+                token: inner,
+                environment: use_env,
+                semantic,
+                site: s.use_site(at, file),
+                parent_seed: frame.seed,
+            };
+            s.verify_deferred_composition = true;
+            let (_, dependent) = s
+                .retained_compose(composition, 0, frame.context.token)
+                .unwrap();
+            assert!(dependent, "closed shape must not hide projected payload");
+        })
+        .unwrap();
+    }
+    #[test]
+    fn scheduler_pack_admission_does_not_borrow_payload_kind() {
+        crate::stack::run(8192,||{
+            let parser=garns_syntax::Parser::embedded().unwrap();let(root,_)=parser.parse("module Pick[...Xs]{} specialize[...Ys] module Pick[Ys...]{} module Test{public alias A=Pick[1,2]}").unwrap_or_else(|_|panic!("synthetic program must parse"));let docs=vec![("/p/test.garns".into(),root)];let mut core=crate::declarations::Core::new(&parser,&docs).unwrap();core.link_all();let file=core.file_scopes().next().unwrap().1;let owner=core.lookup("Test",file).unwrap();let scope=core.symbol(owner).members().unwrap();let symbol=core.lookup("A",scope).unwrap();let view=core.symbol(symbol);let rhs=crate::cst::after_token(view.origin.node().unwrap(),"=").unwrap();let local=view.members().unwrap();let mut s=Session::new(core,4096).unwrap();let app=s.resolve_scheduled(rhs,local,s.store.empty_environment()).unwrap();let record=s.retained_selections[&app].clone();let recipe=record.candidates[0].cause;let set=s.retained_materialize(recipe).unwrap();assert!(s.guard_proofs.set_atoms(set).iter().all(|a|a.facet!=Facet::Kind),"pack-slot admission must not read payload Kind");assert!(s.route_audit.root.is_empty());assert!(s.route_audit.in_task.is_empty());
+        }).unwrap();
+    }
+
+    #[test]
+    fn structural_origin_copies_reject_changed_environments_and_links() {
+        let mut uses = super::super::uses::Uses::default();
+        let site = uses.site(super::super::uses::Site {
+            file: "/p/test.garns".into(),
+            line: 1,
+            column: 1,
+        });
+        let closed = uses.closed();
+        let id = uses.argument(TermId(0), site, closed);
+        uses.certify_closed_projector(id);
+        let original = uses.get(id);
+        let copy = uses.derived(original);
+        uses.record_base(copy, id);
+        assert_eq!(uses.undecorated(copy), id);
+        assert!(uses.closed_projector(copy));
+        let mut substitution = super::super::uses::Substitution::default();
+        let (_, token) = substitution.interface();
+        let evidence = uses.token(token);
+        let environment = uses.decorate_environment(uses.empty_environment(), evidence);
+        let changed = uses.derived(ArgumentUse {
+            environment,
+            ..original
+        });
+        uses.record_base(changed, id);
+        assert_eq!(uses.undecorated(changed), changed);
+        assert!(!uses.closed_projector(changed));
+        let child = uses.argument(TermId(1), site, evidence);
+        let link = uses.link(child);
+        for target in [false, true] {
+            let changed = uses.derived(ArgumentUse {
+                family: (!target).then_some(link),
+                target: target.then_some(link),
+                ..original
+            });
+            uses.record_base(changed, id);
+            assert_eq!(uses.undecorated(changed), changed);
+            assert!(!uses.closed_projector(changed));
+        }
+        let decorated = uses.decorate_argument(id, evidence);
+        assert_eq!(uses.undecorated(decorated), id);
+        assert!(!uses.closed_projector(decorated));
+        let raw = uses.pack([id, child]);
+        assert!(!uses.closed_pack_projector(raw));
+        let good = uses.pack([id, copy]);
+        assert!(uses.closed_pack_projector(good));
+        let mixed = uses.concat(good, raw);
+        assert!(!uses.closed_pack_projector(mixed));
     }
 }

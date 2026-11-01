@@ -7,7 +7,7 @@ use super::*;
 use crate::declarations::model::SymbolId;
 use crate::intern::{Map, map};
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(super) enum InputPath {
     Root(SymbolId),
     Binding(u32, SymbolId),
@@ -88,7 +88,7 @@ impl<'a> Session<'a> {
             Some(parent) => InputPath::Binding(parent, symbol),
             None => InputPath::Root(symbol),
         };
-        let path = self.guard_proofs.paths.intern(path).0;
+        let path = self.guard_proofs.intern_path(path).0;
         let argument = self.projected_argument(term, path, source.seed);
         let argument = self.uses.decorate_argument(argument, decoration);
         self.uses.cache_binding(environment, symbol, argument);
@@ -191,7 +191,7 @@ impl<'a> Session<'a> {
         if let Some((source, decoration)) = self.uses.projection(parent.environment) {
             let source = *self.guard_proofs.projections.get(source);
             if let Some(path) = source.parent {
-                let path = self.guard_proofs.paths.intern(step(path)).0;
+                let path = self.guard_proofs.intern_path(step(path)).0;
                 let argument = self.projected_argument(term, path, source.seed);
                 return self.uses.decorate_argument(argument, decoration);
             }
@@ -290,7 +290,10 @@ impl<'a> Session<'a> {
                 };
                 let terms = self.store.slice(terms, start, end);
                 let term = self.store.intern(Term::Pack(terms));
-                let pack = parent.pack.map(|pack| self.uses.slice(pack, start, end));
+                let pack = parent.pack.map(|pack| {
+                    let pack = self.uses.slice(pack, start, end);
+                    self.reanchor_projected_slice(pack, term)
+                });
                 let evidence = if let Some(pack) = pack {
                     self.use_pack_evidence(pack)?
                 } else {
@@ -301,6 +304,8 @@ impl<'a> Session<'a> {
                 let argument = self.uses.get(argument);
                 Some(self.uses.derived(ArgumentUse {
                     pack,
+                    kind_evidence: parent.kind_evidence,
+                    validity_evidence: parent.validity_evidence,
                     shape_evidence: parent.shape_evidence,
                     ..argument
                 }))
@@ -358,7 +363,7 @@ impl<'a> Session<'a> {
                     if let Some((source, decoration)) = self.uses.projection(parent.environment) {
                         let source = *self.guard_proofs.projections.get(source);
                         if let Some(path) = source.parent {
-                            let path = self.guard_proofs.paths.intern(step(path)).0;
+                            let path = self.guard_proofs.intern_path(step(path)).0;
                             let environment = self.guard_projection_environment(
                                 source.environment,
                                 Some(path),

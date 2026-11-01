@@ -384,6 +384,9 @@ pub struct Counters {
     pub bindings: u64,
     pub expansion_elements: u64,
     pub pack_elements: u64,
+    pub source_cache_entries: u64,
+    pub source_syntax_entries: u64,
+    pub source_peak_dependency_keys: u64,
     pub pattern_steps: u64,
     /// Authoritative selection work, separate from ordinary matching and ordering.
     pub selection_records: u64,
@@ -446,8 +449,21 @@ pub struct Counters {
     pub composition_root_visits: u64,
     /// Deferred compositions materialized by a consumer that needs atoms.
     pub composition_materializations: u64,
+    pub projection_path_steps: u64,
+    pub composition_summary_steps: u64,
+    pub pack_summary_nodes: u64,
+    pub reporting_roots: u64,
+    pub reporting_nodes: std::cell::Cell<u64>,
+    pub reporting_path_steps: std::cell::Cell<u64>,
     /// Child atoms enumerated while materializing deferred compositions.
     pub composition_materialized_atoms: u64,
+    pub composition_map_steps: u64,
+    pub composition_map_hashing: u64,
+    pub composition_map_comparisons: u64,
+    pub composition_map_descriptors: u64,
+    pub composition_map_segments: u64,
+    pub composition_map_hits: u64,
+    pub composition_map_entries: u64,
     pub support_interface_visits: u64,
     pub retained_publication_rows: u64,
     pub retained_polls: u64,
@@ -507,6 +523,7 @@ pub struct Store {
     /// Slice dependence is O(1), including every tail in recursive peeling.
     pack_dependence: Vec<Vec<usize>>,
     pack_replay: Vec<Vec<usize>>,
+    pack_flags: Vec<[bool; 2]>,
     environments: Interner<Environment>,
     layers: LayerIndex<TermId>,
     binding_cache: RefCell<Map<(EnvironmentId, SymbolId), Option<TermId>>>,
@@ -555,6 +572,7 @@ impl Store {
             packs: Packs::new(),
             pack_dependence: Vec::new(),
             pack_replay: Vec::new(),
+            pack_flags: Vec::new(),
             environments,
             layers,
             instances: Interner::default(),
@@ -635,7 +653,7 @@ impl Store {
                 _ => TermId(id),
             });
             self.semantic
-                .record(&self.terms.get(id).clone(), TermId(id), &self.packs);
+                .record(self.terms.get(id), TermId(id), &self.packs);
         }
         TermId(id)
     }
@@ -675,21 +693,51 @@ impl Store {
         self.pack_replay.push(replay);
         self.semantic.add_array(&elements);
         self.counters.pack_elements += elements.len() as u64;
-        PackId(self.packs.pack(elements))
+        let id = PackId(self.packs.pack(elements));
+        self.sync_pack_flags();
+        id
     }
 
+    fn sync_pack_flags(&mut self) {
+        use crate::packs::PackNode::*;
+        while self.pack_flags.len() < self.packs.count() {
+            self.counters.pack_summary_nodes += 1;
+            let id = self.pack_flags.len() as u32;
+            let flags = match self.packs.node(id) {
+                Leaf { array, start, end } => {
+                    let a = &self.pack_dependence[array as usize];
+                    let b = &self.pack_replay[array as usize];
+                    [
+                        a[start as usize] != a[end as usize],
+                        b[start as usize] != b[end as usize],
+                    ]
+                }
+                Concat { left, right } => {
+                    let a = self.pack_flags[left as usize];
+                    let b = self.pack_flags[right as usize];
+                    [a[0] || b[0], a[1] || b[1]]
+                }
+            };
+            self.pack_flags.push(flags);
+        }
+    }
     fn pack_is_dependent(&self, pack: PackId) -> bool {
-        let (array, start, end) = self.packs.layout(pack.0);
-        let prefix = &self.pack_dependence[array as usize];
-        prefix[end as usize] != prefix[start as usize]
+        self.pack_flags[pack.0 as usize][0]
     }
-
     fn pack_requires_replay(&self, pack: PackId) -> bool {
-        let (array, start, end) = self.packs.layout(pack.0);
-        let prefix = &self.pack_replay[array as usize];
-        prefix[end as usize] != prefix[start as usize]
+        self.pack_flags[pack.0 as usize][1]
     }
-
+    pub fn concat(&mut self, left: PackId, right: PackId) -> PackId {
+        let id = PackId(self.packs.concat(left.0, right.0));
+        self.sync_pack_flags();
+        id
+    }
+    pub(super) fn pack_parts(&self, pack: PackId) -> Option<(PackId, PackId)> {
+        match self.packs.node(pack.0) {
+            crate::packs::PackNode::Concat { left, right } => Some((PackId(left), PackId(right))),
+            _ => None,
+        }
+    }
     pub fn len(&self, pack: PackId) -> usize {
         self.packs.len(pack.0) as usize
     }
@@ -697,29 +745,38 @@ impl Store {
         let (array, start, end) = self.packs.layout(pack.0);
         (array, start as usize, end as usize)
     }
-    pub(super) fn pack_array(&self, array: u32) -> Vec<TermId> {
-        self.packs
-            .array(array)
-            .iter()
-            .copied()
-            .map(TermId)
-            .collect()
+    pub(super) fn pack_array_len(&self, array: u32) -> usize {
+        self.packs.array_len(array)
+    }
+    pub(super) fn pack_array_element(&self, array: u32, index: usize) -> TermId {
+        TermId(self.packs.array_element(array, index))
     }
 
     pub fn elements(
         &self,
         pack: PackId,
     ) -> impl ExactSizeIterator<Item = TermId> + DoubleEndedIterator + '_ {
-        self.packs.elements(pack.0).iter().copied().map(TermId)
+        self.packs.iter(pack.0).map(TermId)
     }
-
     pub fn element(&self, pack: PackId, index: usize) -> Option<TermId> {
-        self.packs.elements(pack.0).get(index).copied().map(TermId)
+        self.packs.element(pack.0, index).map(TermId)
     }
-
     pub fn slice(&mut self, pack: PackId, start: usize, end: usize) -> PackId {
         assert!(start <= end && end <= self.len(pack));
-        PackId(self.packs.sub(pack.0, start as u32, end as u32))
+        let id = PackId(self.packs.sub(
+            pack.0,
+            u32::try_from(start).expect("checked pack bound"),
+            u32::try_from(end).expect("checked pack bound"),
+        ));
+        self.sync_pack_flags();
+        id
+    }
+
+    pub fn pack_work(&self) -> crate::packs::PackWork {
+        self.packs.work()
+    }
+    pub fn semantic_pack_work(&self) -> crate::packs::PackWork {
+        self.semantic.pack_work()
     }
 
     pub fn pack_comparisons(&self) -> u64 {

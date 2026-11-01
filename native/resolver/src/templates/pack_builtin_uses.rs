@@ -33,7 +33,6 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
-        let closed = self.uses.closed();
         let mut segments = Vec::new();
         let mut fixed = Vec::new();
         for &node in arguments {
@@ -72,6 +71,17 @@ impl<'a> Session<'a> {
         if !fixed.is_empty() {
             segments.push(self.fixed_use_segment(&mut fixed));
         }
+        self.pack_builtin_formed_use(builtin, &segments, at, scope, depth)
+    }
+    pub(super) fn pack_builtin_formed_use(
+        &mut self,
+        builtin: PackBuiltin,
+        segments: &[ExpansionUse],
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<UseId, UseFailure> {
+        let closed = self.uses.closed();
         let packs = segments
             .iter()
             .map(|segment| Some(segment.terms))
@@ -81,7 +91,7 @@ impl<'a> Session<'a> {
             .find_map(|segment| self.use_element(segment.uses, 0))
             .map(|argument| self.uses.get(argument));
         let mut shape = closed;
-        for segment in &segments {
+        for segment in segments {
             shape = self.uses.join(shape, segment.shape);
         }
         let result = self

@@ -74,6 +74,48 @@ pub(super) async fn prepare<'run, 'a: 'run>(
             diagnostic,
             evidence: closed,
         })?;
+        if host.borrow().source_active {
+            let bracket = {
+                let s = host.borrow();
+                crate::declarations::references::spine(s.core.grammar(), source)
+                    .ok()
+                    .flatten()
+                    .and_then(|v| {
+                        v.steps.iter().find_map(|step| match step {
+                            crate::declarations::references::Step::Bracket { at, .. } => Some(*at),
+                            _ => None,
+                        })
+                    })
+                    .unwrap_or(source)
+            };
+            let site = host.borrow_mut().source_site(bracket, scope);
+            let bound = source_uses::application::bind(
+                context,
+                Key {
+                    environment: caller.environment,
+                    ..key
+                },
+                host,
+                signature,
+                outer,
+                bind_context,
+                bind_context,
+                site,
+                0,
+                None,
+            )
+            .await?;
+            return host.borrow_mut().retained_support_bound(
+                primary,
+                outer,
+                signature,
+                bound,
+                source,
+                scope,
+                caller.environment,
+                caller.seed,
+            );
+        }
         let boundary = bounded(host);
         let begun = host.borrow_mut().retained_support_begin(
             primary,
@@ -185,23 +227,21 @@ async fn drive<'run, 'a: 'run>(
                         )
                         .await,
                     )),
-                    None if constructors && !pack => {
-                        Box::pin(form_constructor(
-                            context,
-                            key,
-                            host,
-                            job,
-                            caller,
-                            node,
-                            scope,
-                            state.depth(),
-                            bind_context,
-                            decoration,
-                            token,
-                        ))
-                        .await
-                        .map(|formed| (node, scope, None, formed))
-                    }
+                    None if constructors && !pack => Box::pin(form_constructor(
+                        context,
+                        key,
+                        host,
+                        job,
+                        caller,
+                        node,
+                        scope,
+                        state.depth(),
+                        bind_context,
+                        decoration,
+                        token,
+                    ))
+                    .await
+                    .map(|formed| (node, scope, None, formed)),
                     None => None,
                 }
             }
@@ -244,7 +284,9 @@ async fn drive<'run, 'a: 'run>(
                     (Ok(formed), Some(formal)) => {
                         session.source_binding_supply_default(state, formal, formed)
                     }
-                    (Ok(formed), None) => session.source_binding_supply_written(state, node, formed),
+                    (Ok(formed), None) => {
+                        session.source_binding_supply_written(state, node, formed)
+                    }
                     (Err(failure), _) => session.source_binding_fail(state, node, scope, failure),
                 }
             }
@@ -327,7 +369,10 @@ async fn form_constructor<'run, 'a: 'run>(
         Ok(signature) => signature,
         Err(diagnostic) => {
             let evidence = host.borrow().uses.closed();
-            return Some(Err(UseFailure { diagnostic, evidence }));
+            return Some(Err(UseFailure {
+                diagnostic,
+                evidence,
+            }));
         }
     };
     let boundary = enter(host);
@@ -358,9 +403,9 @@ async fn form_constructor<'run, 'a: 'run>(
     )
     .await;
     let boundary = enter(host);
-    let formed = host
-        .borrow_mut()
-        .written_constructor_finish(head, signature, state, scope, depth + 3);
+    let formed =
+        host.borrow_mut()
+            .written_constructor_finish(head, signature, state, scope, depth + 3);
     leave(host, boundary);
     Some(formed)
 }

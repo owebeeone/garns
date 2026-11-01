@@ -192,6 +192,12 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                 } else {
                     session.resolve_at(node, scope, session.store.empty_environment(), 0)
                 };
+                let preparation_before = observe.then(|| retained::work(&session));
+                let preparation_error = if observe {
+                    session.materialize_retained_report().err()
+                } else {
+                    None
+                };
                 let work_before = observe.then(|| retained::work(&session));
                 let (mut row, outcome) = match resolved {
                     Ok(term) => {
@@ -264,6 +270,8 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                         "decisions": decisions,
                         "retained": retained,
                         "work": work_after,
+                        "report_preparation":{"before":preparation_before,"after":work_before,"error":preparation_error.map(|failure|json!({"code":failure.code,"message":failure.message}))},
+                        "reporting_work":{"roots":session.store.counters.reporting_roots,"nodes":session.store.counters.reporting_nodes.get(),"path_steps":session.store.counters.reporting_path_steps.get()},
                         "observer_work_unchanged": work_before.as_ref() == Some(&work_after),
                     });
                     if let Some(entry) = historical {
@@ -409,6 +417,11 @@ fn observed_identity(session: &Session<'_>, term: TermId, uids: &Map<SymbolId, S
 fn input_path(session: &Session<'_>, mut path: u32, uids: &Map<SymbolId, String>) -> Json {
     let mut steps = Vec::new();
     for _ in 0..256 {
+        session
+            .store
+            .counters
+            .reporting_path_steps
+            .set(session.store.counters.reporting_path_steps.get() + 1);
         let (parent, step) = match *session.guard_proofs.paths.get(path) {
             InputPath::Root(symbol) => {
                 steps.push(json!(["root", uids[&symbol]]));

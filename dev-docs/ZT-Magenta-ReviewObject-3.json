@@ -1,0 +1,30 @@
+{
+  "status": "final uncommitted object: corrected reviewed code plus baseline LF restoration only in retained_selection.rs",
+  "workspace": "c7d5eabed00d56ec742dadc9158df97ed16e1a36",
+  "garns": "eb38b3fed1be357dd6d41d8b67e8fd8117d23f5e",
+  "files": {
+    "native/resolver/src/packs.rs": "f9df6d9194cef5efec3d58abace0b59206f80969f6b76aebd6d2c887aaa2e095",
+    "native/resolver/src/templates/argument_uses.rs": "a52e433ea843347e6b6e771a7887338f77456830786af324b2057771faf34248",
+    "native/resolver/src/templates/condition_proofs.rs": "c7f9d837fb203b74766e0937daaf9ac27c918c922b1ab1b3df16e95c56e32e1a",
+    "native/resolver/src/templates/conditions.rs": "de9dcfabcd21f7649599117b088e46f59bf272de475270336c5b54bd147bd5ea",
+    "native/resolver/src/templates/constants.rs": "88aa95673720543fc90cec81ef99cd5dc261329336c353411ba1e558acc9a1f8",
+    "native/resolver/src/templates/guard_uses.rs": "28784f7d224fb227b81a42e16ca0a709579fbde8ba8cf68b735e5eceef4c5b37",
+    "native/resolver/src/templates/model.rs": "1fd2cf93e5a21795f8a4a192dc23450d3bf5088b2643b730b96d87bf5fab413d",
+    "native/resolver/src/templates/reference_uses.rs": "504720d27a45959ebe2328d4929880e65092a0072efd367d934f1c6d3e995903",
+    "native/resolver/src/templates/resolve.rs": "7ac85c81213d24958c3204664e3e4e7e4d62598f1c984d2bc76093800c5f3a9b",
+    "native/resolver/src/templates/retained_selection.rs": "d171ae3f99693bf2d6a455261805d9411ec249e323704934c9f25d3290da0580",
+    "native/resolver/src/templates/retained_selection/source_binding_task.rs": "85d3d897640ec19b43914ff76b9d5acad6d17a9461c2ed55f06692203fcf0a1d",
+    "native/resolver/src/templates/retained_selection/source_index.rs": "5ee11a88fb9d9617216e6152bf87e0a3c513ca4a8404425ad5cf3eee42b4fc62",
+    "native/resolver/src/templates/retained_selection/source_registration.rs": "5ac1498b127e7483ec0ea4dc056551527c4c2ff8001361e62a7698212ff1b99f",
+    "native/resolver/src/templates/retained_selection/source_scalar.rs": "808ab310bd11945e266188ab574a1c6ca2df7061953bd723f02090554d5569e1",
+    "native/resolver/src/templates/retained_selection/source_signature.rs": "539bb7c071e8be1341b325468015eb20adb4cbc58449d273c8e5daaa7eadcfcb",
+    "native/resolver/src/templates/retained_selection/source_task.rs": "954a1e29928d0240fac427763698e9bdbcc7ac0ea27660fc979c4ec9df945ee2",
+    "native/resolver/src/templates/retained_selection/tasks.rs": "aca22413babfa98c52dac8b713570553e9f11a679d55d894f1de7f6d3c0e200c",
+    "native/resolver/src/templates/semantic.rs": "9da92ea4f6c8035c08d0eda9f7b659b53b330f9e7fe7425667585121d1db27d7",
+    "native/resolver/src/templates/source_binding.rs": "dee46cd492dec735e3b19d100680ca52fcf2d76e2d7b82fd27d0724f2e94edca",
+    "native/resolver/src/templates/specializations.rs": "9b01028cb59c01a989e34d71511ccdf4453533c9cf88f02ff51cd99f6960aa8e",
+    "native/resolver/src/templates/uses.rs": "99a8df341dcca67ff020bd5df826dd14f94a3fd8add6bb7e845d0d6230d57410",
+    "native/resolver/tests/scheduler_growth.rs": "a2b97c4522b3e40b28a0738bc4c2a2442d6125f882ffc136d4467fcf2d839392",
+    "native/resolver/tests/scheduler_variadics.rs": "04fbc258ee67847a73fb3e6bddce45b5630a83657ca6447852544ad212dabdb0"
+  }
+}

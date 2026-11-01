@@ -275,3 +275,109 @@ operator's call; the order above is unchanged.
 - E9 `declaration_environment` inside preflight: not traced.
 - Whether any production-mode path still reaches `prototype.rs`: only through the PyO3 prototype functions, not through `check`/`analyze`.
 - LOC figures are guesses from file sizes; none were measured.
+
+
+## Outcome-one continuation status — 2 November 2026
+
+Operator continuation authorizes resolver implementation and continuation/backlog
+updates under the existing one-implementer/one-reviewer delivery policy. This does
+not authorize grammar/parser/dependency changes, general resolver switchover,
+commits or pushes.
+
+Candidate ZT-Magenta object .4 adds scheduler-only coverage of all six remaining
+fixture groups. All ten original source/expected groups (140 unchanged expected
+rows) are active; both orders/warm repeats assert root and nested routing. The
+strict entry now drives alias/type patterns, replay, probes, typed operands,
+index/list dependencies, required candidate defaults and family forwarding through
+the existing scheduler. Plain graph scalar/application duplicate drivers are
+retired. Existing non-scheduler production routes remain under outcome two.
+
+This is **not outcome-one acceptance**. Keep X-14, X-15 and X-17 open. Named
+semantic/storage/proof growth passes 64 -> 256 at <=4.5x per counter, including
+shared failures, but exact expanded reporting still grows quadratically
+(12,288 -> 196,608 materialized atoms). A newly added ignored scheduler-only
+reporting gate records that failure rather than hiding it. Four existing Stage 6
+semantic ignores (P3-046, two P3-089 cases, P3-175) and the load-sensitive timing
+ignore are unchanged; their inventory is in the continuation draft.
+
+Final .4 review is in progress. Its canonical-flat-suffix AVL imbalance and two
+structural-work instrumentation regression assertions require remediation before
+checkpoint acceptance. No acceptance row/denominator is closed by this entry.
+See `ZT-Magenta-Outcome1-Draft.md`, `ZT-Magenta-ReviewObject-4.json`,
+`ZT-Magenta-Validation-4.json` and the continuation log for evidence and limits.
+M4C-W1 stash stays untouched; no commit/push.
+
+## ZT-Magenta corrected outcome-one checkpoint — 2 November 2026 (.6)
+
+Supersedes the pending .4 remediation status above. All ten original fixture
+source/expected groups pass strictly through the scheduler: 140 unchanged rows,
+both caller orders and warm repeats, empty root AND nested legacy-route audits.
+All six previously pending groups are active. No new old-evaluator test was added.
+The final scheduler acceptance target has 25 active tests.
+
+F3 structural-work accounting is corrected and the three unchanged regressions
+pass. F4 canonical-content / AVL-structure interference is corrected by distinct
+physical-node interning and public content publication; all eight storage
+primitives, including seeded prefix/suffix/slice/mirror histories, pass. No
+segment cap or unchecked usize index narrowing was reused. Store term cloning
+and backing-array Vec copies were removed from the affected consumers.
+
+Exact reporting now maps reusable element-only set subtrees; root/slice/nested
+causes remain exact and outside global cached images. Length, changed-context,
+decoration, empty and excluded-child validity controls pass. Raw child validity,
+opaque projected formation validity, payload and shape remain separate, with
+scheduler hard/soft prefix-formation tests. No permission result is cached.
+Descriptor hashing/comparisons, segment search, map traversal/hits and all retained
+cache descriptor/segment/image storage are measured.
+
+Validation: frozen .6 66 library + 25 scheduler acceptance + 7 growth = 98 pass,
+0 fail/ignore. Release growth 7 pass,0 fail/ignore. Broader regression 432 pass,
+0 fail,5 existing ignored across 47 target result records. That broader run
+spanned the correction window; final affected targets were rerun against the
+frozen .6 tree. No duplicate full verification is claimed. See
+ZT-Magenta-Validation-6.json and ZT-Magenta-Outcome1-Draft-6.md.
+
+Named source evaluation counters retain the 4.5x bound at 64->256. Exact reporting
+actual atom work 508->1020->2044, map steps 24903->52110->108597, emitted DAG
+nodes 6830->13932->28394 and set nodes 41757->86638->178465. The original all-field
+4.5x reporting gate failed and is preserved as evidence. The now-active gate
+explicitly allows 6x for NEW cache image storage 752->1647->3566 and cache-hit
+counts 555->1258->2793; all other measured fields retain 4.5x. Cache hits are also
+charged in map steps. This is measured progress, not all-storage 4.5x or a global
+asymptotic proof. Seeded AVL primitive structural work uses its explicit 8x bound.
+
+No new scheduler test is ignored. Five existing ignored checks remain: P3-046
+known zip mismatch before a pending source; two P3-089 pending-index decisions;
+P3-175 typed candidate keys; and the load-sensitive environment clock check.
+Family result constraints still decline; omitted family defaults in alias
+specialization-pattern bodies and recursive formed-family forwarding growth
+remain unproved. Mixed/unsupported proof transforms can still use exact eager
+work. General production switchover/retirement remains outcome two.
+
+**Outcome one, X-14, X-15 and X-17 remain OPEN.** Full old-evaluator removal,
+general migration, grammar/parser/dependencies, Python and graph/application
+production were not added to this batch. The storage/projection/report changes
+are documented variadic prerequisites, not unrelated scope expansion.
+
+Frozen object ZT-Magenta-ReviewObject-6.json SHA256
+2c452d9115887dbe68bc5352832f8353b49d4e9bd75418057d9d7bee9db1783b:
+48 Rust files, 20 unchanged fixture hashes. Independent affected-remediation
+review: GO for this incomplete uncommitted checkpoint; F3/F4 closed, no new blocking findings (ZT-Magenta-ReviewCode-6.md). Outcome-one/full completion remains NO-GO. Original stash stash_unix_ms_1793532795602,
+member 2ec29ccf17701a60a1d959c9bd6862c63145416c, remains untouched. Committed heads
+remain workspace c7d5eab / GARNS eb38b3f. Nothing staged, committed or pushed.
+
+## Operator approval and local remediation handoff - 2 November 2026
+
+The operator approved the explicit 6x bound for the two exact-reporting cache
+counters (composition_map_entries and composition_map_hits) at 64 -> 256 inputs.
+All other named reporting fields retain their existing 4.5x gates. This approval
+does not approve the separate 8x primitive structural-work bound, establish a
+global complexity guarantee, or close outcome one / X-14 / X-15 / X-17.
+
+Authorized delivery: commit and push the reviewed .6 checkpoint, pull both repos
+into the Mac root workspace, then remedy remaining outcome-one issues locally.
+Editable for remediation: native/resolver and its tests, continuation/backlog and
+focused evidence. Grammar/parser, syntax/values, Python and other dependencies
+remain reference-only; general production switchover stays outcome two. Preserve
+existing golden sources/answers and strict root/nested scheduler route assertions.
+The original M4C-W1 stash remains untouched.

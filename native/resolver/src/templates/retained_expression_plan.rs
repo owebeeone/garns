@@ -33,6 +33,9 @@ pub(super) struct CallSpec<'a> {
 }
 
 pub(super) enum ExpressionKind<'a> {
+    SourceUse {
+        probe: bool,
+    },
     Scalar {
         calls: Vec<CallSpec<'a>>,
     },
@@ -51,7 +54,7 @@ pub(super) struct ExpressionPlan<'a> {
     pub kind: ExpressionKind<'a>,
 }
 
-type PlanKey = (usize, ScopeId, EnvironmentId, bool, bool);
+type PlanKey = (usize, ScopeId, EnvironmentId, bool, bool, bool);
 
 pub(super) struct ExpressionPlans<'a> {
     entries: Vec<Rc<ExpressionPlan<'a>>>,
@@ -103,6 +106,7 @@ impl<'a> Session<'a> {
         condition: bool,
     ) -> Answer<Option<ExprId>> {
         let members = self.retained_member_calls.get();
+        let source_graph = self.source_active;
         let key = |node: &Value, mode| {
             (
                 node as *const Value as usize,
@@ -110,6 +114,7 @@ impl<'a> Session<'a> {
                 environment,
                 mode,
                 members,
+                source_graph,
             )
         };
         let root_key = key(source, condition);
@@ -265,6 +270,17 @@ impl<'a> Session<'a> {
                 return None;
             }
             let source = *parts.first()?;
+            if self.source_active {
+                if let Some(call) = self.retained_call_spec(source, scope, true) {
+                    if !matches!(
+                        self.core.symbol(call.primary).entity,
+                        crate::declarations::model::Entity::Formal(_)
+                    ) {
+                        return Some(Draft::Ready(ExpressionKind::Support(call)));
+                    }
+                }
+                return Some(Draft::Ready(ExpressionKind::SourceUse { probe: true }));
+            }
             let call = self.retained_call_spec(source, scope, true)?;
             if !self.retained_call_arguments(&call, scope, environment, true) {
                 return None;
@@ -273,6 +289,9 @@ impl<'a> Session<'a> {
         }
         if condition {
             return None;
+        }
+        if self.source_active {
+            return Some(Draft::Ready(ExpressionKind::SourceUse { probe: false }));
         }
         if let Some(call) = self.retained_call_spec(node, scope, false) {
             if !self.retained_call_arguments(&call, scope, environment, false) {
@@ -380,7 +399,8 @@ impl<'a> Session<'a> {
         // plan key never depends on which of the two planned it first.
         let admitted = match self.store.binding(environment, formal) {
             None => {
-                self.retained_preflight_family.get().is_some() && self.retained_family_formal(formal)
+                self.retained_preflight_family.get().is_some()
+                    && self.retained_family_formal(formal)
             }
             Some(term) => matches!(
                 self.store.term(self.store.unalias(term)),
@@ -423,7 +443,13 @@ impl<'a> Session<'a> {
         constructors: bool,
     ) -> bool {
         let constructors = constructors && self.retained_constructor_route;
-        self.retained_applied_arguments(call.primary, &call.arguments, scope, environment, constructors)
+        self.retained_applied_arguments(
+            call.primary,
+            &call.arguments,
+            scope,
+            environment,
+            constructors,
+        )
     }
 
     /// The arguments of an application of `primary`. M4b: a constructor is
@@ -518,7 +544,10 @@ impl<'a> Session<'a> {
         let [Step::Bracket { arguments, .. }] = reference.steps.as_slice() else {
             return false;
         };
-        let Some(family) = reference.name.and_then(|name| self.core.lookup(name, scope)) else {
+        let Some(family) = reference
+            .name
+            .and_then(|name| self.core.lookup(name, scope))
+        else {
             return false;
         };
         if !self.retained_plain_constructor(family) {
@@ -601,9 +630,9 @@ impl<'a> Session<'a> {
                             .store
                             .binding(environment, symbol)
                             // A bound formal holds any admitted argument term (I6b constructor
-                        // applications included), so planning with the binding
-                        // agrees with preflight planning without it.
-                        .is_some_and(|term| !self.retained_argument_term(term))
+                            // applications included), so planning with the binding
+                            // agrees with preflight planning without it.
+                            .is_some_and(|term| !self.retained_argument_term(term))
                         {
                             return None;
                         }

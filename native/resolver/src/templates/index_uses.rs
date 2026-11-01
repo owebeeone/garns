@@ -102,8 +102,21 @@ impl<'a> Session<'a> {
                 return Err(error);
             }
         };
+        self.index_formed_use(receiver, index, arguments[0], at, scope, depth)
+    }
+    /// Shared bounded policy over operands completed by the caller.
+    pub(super) fn index_formed_use(
+        &mut self,
+        receiver: ArgumentUse,
+        index: UseId,
+        index_at: &'a Value,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<UseId, UseFailure> {
+        let closed = self.uses.closed();
         let index = self.uses.get(index);
-        let selected = self.constant_index_terms(receiver.term, index.term, arguments[0], at, scope, depth + 1)
+        let selected = self.constant_index_terms(receiver.term, index.term, index_at, at, scope, depth + 1)
             .map_err(|diagnostic| {
                 let negative = || self.constant_value(index.term).is_some_and(|value| matches!(value, Constant::Integer(value) if value < &Default::default()));
                 let mut evidence = closed;

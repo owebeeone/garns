@@ -84,7 +84,7 @@ impl<'a> Session<'a> {
         expected: Option<ConstantType>,
         depth: usize,
     ) -> Answer<TermId> {
-        self.legacy_route("constant");
+        self.legacy_route("constant", node, scope)?;
         self.budget(depth, node, scope)?;
         let evaluator = self.evaluator.clone();
         let mut host = ConstantHost {
