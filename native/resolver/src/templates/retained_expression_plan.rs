@@ -24,6 +24,9 @@ pub(super) struct CallSpec<'a> {
     pub primary: SymbolId,
     pub arguments: Vec<&'a Value>,
     pub source: &'a Value,
+    /// M1: a member-of-application call `F[args].Name` names the member. Such
+    /// calls are planned only inside member-alias bodies.
+    pub member: Option<&'a str>,
 }
 
 pub(super) enum ExpressionKind<'a> {
@@ -45,7 +48,7 @@ pub(super) struct ExpressionPlan<'a> {
     pub kind: ExpressionKind<'a>,
 }
 
-type PlanKey = (usize, ScopeId, EnvironmentId, bool);
+type PlanKey = (usize, ScopeId, EnvironmentId, bool, bool);
 
 pub(super) struct ExpressionPlans<'a> {
     entries: Vec<Rc<ExpressionPlan<'a>>>,
@@ -96,7 +99,16 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         condition: bool,
     ) -> Answer<Option<ExprId>> {
-        let key = |node: &Value, mode| (node as *const Value as usize, scope, environment, mode);
+        let members = self.retained_member_calls.get();
+        let key = |node: &Value, mode| {
+            (
+                node as *const Value as usize,
+                scope,
+                environment,
+                mode,
+                members,
+            )
+        };
         let root_key = key(source, condition);
         if let Some(&found) = self.retained_expression_plans.cache.get(&root_key) {
             return Ok(found);
@@ -300,7 +312,48 @@ impl<'a> Session<'a> {
             primary,
             arguments,
             source,
+            member: None,
         })
+    }
+
+    /// A member-of-application call admitted while planning a member body.
+    fn retained_member_call(
+        &self,
+        node: &'a Value,
+        reference: &crate::declarations::references::Spine<'a>,
+        scope: ScopeId,
+    ) -> Option<CallSpec<'a>> {
+        if !self.retained_member_calls.get() {
+            return None;
+        }
+        let [Step::Bracket { arguments, .. }, Step::Member { name, .. }] =
+            reference.steps.as_slice()
+        else {
+            return None;
+        };
+        let primary = self.core.lookup(reference.name?, scope)?;
+        if self.core.symbol(primary).kind() != Kind::Module {
+            return None;
+        }
+        Some(CallSpec {
+            primary,
+            arguments: arguments.clone(),
+            source: node,
+            member: Some(name),
+        })
+    }
+
+    /// M1: plan a member alias's right-hand side, admitting member calls.
+    pub(super) fn retained_member_plan(
+        &mut self,
+        source: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<Option<ExprId>> {
+        let previous = self.retained_member_calls.replace(true);
+        let result = self.retained_expression_plan(source, scope, environment, false);
+        self.retained_member_calls.set(previous);
+        result
     }
 
     fn retained_call_arguments(
@@ -309,9 +362,16 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         environment: EnvironmentId,
     ) -> bool {
-        call.arguments
-            .iter()
-            .all(|argument| self.retained_scalar_syntax(argument, scope, environment))
+        call.arguments.iter().all(|&argument| {
+            // I7: an expansion of an admitted pack formal forms through the
+            // shared source binder; its child atoms compose structurally.
+            let inner = self.retained_scalar_child(argument).unwrap_or(argument);
+            if self.core.grammar().is(inner, "pack_expansion") {
+                self.retained_pack_expansion(inner, scope, environment)
+            } else {
+                self.retained_scalar_syntax(argument, scope, environment)
+            }
+        })
     }
 
     fn retained_scalar_calls(
@@ -348,6 +408,22 @@ impl<'a> Session<'a> {
                 return None;
             }
             if let Some(reference) = spine(self.core.grammar(), node).ok()? {
+                // I7: pack builtins and pack indexing over an admitted pack formal.
+                if !reference.steps.is_empty()
+                    && let Some(children) =
+                        self.retained_pack_reference(&reference, scope, environment)
+                {
+                    pending.extend(children);
+                    continue;
+                }
+                // M1: `F[args].Name` on a module family, in a member-alias body.
+                if let Some(call) = self.retained_member_call(node, &reference, scope) {
+                    if !self.retained_call_arguments(&call, scope, environment) {
+                        return None;
+                    }
+                    calls.push(call);
+                    continue;
+                }
                 if let Some(name) = reference.name {
                     if let Some(symbol) = self.core.lookup(name, scope) {
                         if self.core.symbol(symbol).kind() == Kind::Concept {
@@ -364,7 +440,10 @@ impl<'a> Session<'a> {
                         ) || self
                             .store
                             .binding(environment, symbol)
-                            .is_some_and(|term| !self.retained_atomic_term(term))
+                            // A bound formal holds any admitted argument term (I6b constructor
+                        // applications included), so planning with the binding
+                        // agrees with preflight planning without it.
+                        .is_some_and(|term| !self.retained_argument_term(term))
                         {
                             return None;
                         }

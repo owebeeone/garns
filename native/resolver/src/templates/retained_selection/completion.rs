@@ -248,7 +248,7 @@ pub(super) async fn concept_task<'run, 'a: 'run>(
 }
 
 impl<'a> Session<'a> {
-    fn retained_concept_choice_recipe(
+    pub(super) fn retained_concept_choice_recipe(
         &mut self,
         application: TermId,
     ) -> super::super::guard_proofs::RecipeId {

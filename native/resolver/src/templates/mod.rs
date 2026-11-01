@@ -55,5 +55,5 @@ pub mod uses;
 pub use binding::{ArgumentList, Binding, Expansion, Formal, PackIndex, Segment, Signature, Slot};
 pub use matching::{Candidate, Captures, Deduction, PatternKey, Registry, Selection};
 pub use model::*;
-pub use resolve::Session;
+pub use resolve::{RouteAudit, Session};
 pub use parity::replay_plain;

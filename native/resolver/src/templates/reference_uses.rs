@@ -291,6 +291,7 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
+        self.legacy_route("use-reference");
         let closed = self.uses.closed();
         let view = spine(self.core.grammar(), node).map_err(|error| UseFailure {
             diagnostic: self.diagnostic(Failure::new("E_INTERNAL", error.message), error.at, scope),
@@ -444,8 +445,9 @@ impl<'a> Session<'a> {
                     previous.map_or(evidence, |argument| self.uses.get(argument).member_evidence)
                 };
                 if let Some(argument) = previous {
+                    let source = argument;
                     let previous = self.uses.get(argument);
-                    self.uses.derived(uses::ArgumentUse {
+                    let copy = self.uses.derived(uses::ArgumentUse {
                         term,
                         site,
                         type_evidence,
@@ -457,7 +459,11 @@ impl<'a> Session<'a> {
                             closed
                         },
                         ..previous
-                    })
+                    });
+                    // Structural fields (environment, pack, links) are the
+                    // binding's own, so structural children project as its do.
+                    self.uses.record_base(copy, source);
+                    copy
                 } else {
                     let argument = self.uses.argument(term, site, evidence);
                     if formal.is_some() {
@@ -756,6 +762,7 @@ impl<'a> Session<'a> {
             evidence: closed,
         })?;
         self.alias_uses.insert(key, Memo::Busy);
+        self.legacy_route("use-alias");
         self.active_alias_uses.insert((symbol, environment), ());
         let result = (|| {
             let reference = spine(self.core.grammar(), rhs).map_err(|error| UseFailure {

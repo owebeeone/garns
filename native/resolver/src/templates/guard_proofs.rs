@@ -7,7 +7,7 @@ use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Memo;
 use super::uses::{ArgumentUse, Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
 use super::*;
-use crate::declarations::model::{Diagnostic, SymbolId};
+use crate::declarations::model::{Diagnostic, Id, SymbolId};
 use crate::intern::{Interner, Map, map};
 use garns_syntax::Value;
 
@@ -49,6 +49,22 @@ pub(super) enum Recipe {
     Input(u32, Facet),
     Join(RecipeId, RecipeId),
     Set(SetId),
+    /// A deferred support composition: the shared child recipe and the context
+    /// it is composed in. It denotes exactly what eager composition returns.
+    Composed(u32),
+}
+
+/// The prepared-support context of a deferred composition. Ids only; every
+/// referenced table is append-only, so the context stays valid.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct Composition {
+    pub inner: RecipeId,
+    pub primary: SymbolId,
+    pub token: Token,
+    pub environment: UseEnvironmentId,
+    pub semantic: EnvironmentId,
+    pub site: SiteId,
+    pub parent_seed: u32,
 }
 
 pub(super) struct GuardProofs {
@@ -56,6 +72,10 @@ pub(super) struct GuardProofs {
     sets: RecipeSets,
     input_sets: Map<RecipeId, SetId>,
     root_sets: Map<SetId, bool>,
+    pub(super) compositions: Interner<Composition>,
+    lazy: Map<RecipeId, bool>,
+    pub(super) set_summaries: Map<SetId, std::rc::Rc<Summary>>,
+    pub(super) recipe_summaries: Map<RecipeId, std::rc::Rc<Summary>>,
     cache: Map<(SymbolId, EnvironmentId), Memo<RecipeId>>,
     pub(super) paths: Interner<InputPath>,
     pub(super) projections: Interner<ProjectionEnvironment>,
@@ -83,6 +103,10 @@ impl Default for GuardProofs {
             sets: RecipeSets::default(),
             input_sets: map(),
             root_sets: map(),
+            compositions: Interner::default(),
+            lazy: map(),
+            set_summaries: map(),
+            recipe_summaries: map(),
             cache: map(),
             paths: Interner::default(),
             projections: Interner::default(),
@@ -143,6 +167,9 @@ impl GuardProofs {
                 Recipe::Closed => self.sets.empty(),
                 Recipe::Input(path, facet) => self.sets.singleton(Atom { path, facet }),
                 Recipe::Set(set) => set,
+                Recipe::Composed(_) => {
+                    unreachable!("deferred composition is materialized before set conversion")
+                }
                 Recipe::Join(left, right) => {
                     if !ready {
                         pending.push((current, true));
@@ -160,7 +187,41 @@ impl GuardProofs {
     }
     /// Certify the composition boundary without scanning a shared suffix again
     /// for each parent. General recipes remain valid outside this fast path.
+    /// Every atom of a set, in cursor order.
+    pub(super) fn set_atoms(&mut self, set: SetId) -> Vec<Atom> {
+        let mut atoms = Vec::new();
+        let mut cursor = self.sets.cursor(set);
+        while let Some(atom) = self.sets.next(&mut cursor) {
+            atoms.push(atom);
+        }
+        atoms
+    }
+    /// The root symbol of a path, and whether any structural step lies above it.
+    pub(super) fn path_root(&self, mut path: u32) -> (SymbolId, bool) {
+        let mut structural = false;
+        loop {
+            match *self.paths.get(path) {
+                InputPath::Root(symbol) => {
+                    return (symbol, structural);
+                }
+                InputPath::Binding(parent, _)
+                | InputPath::Element(parent, _)
+                | InputPath::Slice(parent, _, _)
+                | InputPath::Argument(parent, _)
+                | InputPath::Family(parent)
+                | InputPath::Target(parent)
+                | InputPath::Reference(parent)
+                | InputPath::Surface(parent) => {
+                    structural = true;
+                    path = parent;
+                }
+            }
+        }
+    }
     pub(super) fn recipe_root_only(&mut self, recipe: RecipeId) -> bool {
+        if self.contains_deferred(recipe) {
+            return false;
+        }
         let set = self.recipe_set(recipe);
         let mut pending = vec![(set, false)];
         while let Some((current, ready)) = pending.pop() {
@@ -206,6 +267,83 @@ impl GuardProofs {
         let set = self.sets.union(remainder, replacements);
         self.recipe_from_set(set)
     }
+    /// Whether the recipe DAG holds a deferred composition (memoized per node).
+    pub(super) fn contains_deferred(&mut self, recipe: RecipeId) -> bool {
+        let mut pending = vec![(recipe, false)];
+        while let Some((current, ready)) = pending.pop() {
+            if self.lazy.contains_key(&current) {
+                continue;
+            }
+            let lazy = match self.recipe_node(current) {
+                Recipe::Closed | Recipe::Input(..) | Recipe::Set(_) => false,
+                Recipe::Composed(_) => true,
+                Recipe::Join(left, right) => {
+                    if !ready {
+                        pending.push((current, true));
+                        pending.push((right, false));
+                        pending.push((left, false));
+                        continue;
+                    }
+                    self.lazy[&left] || self.lazy[&right]
+                }
+            };
+            self.lazy.insert(current, lazy);
+        }
+        self.lazy[&recipe]
+    }
+    pub(super) fn composed(&mut self, composition: Composition) -> RecipeId {
+        let id = self.compositions.intern(composition).0;
+        RecipeId(self.nodes.intern(Recipe::Composed(id)).0)
+    }
+    pub(super) fn composition(&self, id: u32) -> Composition {
+        *self.compositions.get(id)
+    }
+    /// Record a deferred composition's materialized set.
+    pub(super) fn materialized(&mut self, recipe: RecipeId, set: SetId) {
+        self.input_sets.insert(recipe, set);
+    }
+    pub(super) fn materialized_set(&self, recipe: RecipeId) -> Option<SetId> {
+        self.input_sets.get(&recipe).copied()
+    }
+    /// A set's composition summary, memoized per shared set node.
+    pub(super) fn set_summary(&mut self, set: SetId, visits: &mut u64) -> std::rc::Rc<Summary> {
+        let mut pending = vec![(set, false)];
+        while let Some((current, ready)) = pending.pop() {
+            if self.set_summaries.contains_key(&current) {
+                continue;
+            }
+            *visits += 1;
+            let summary = match self.sets.node(current) {
+                SetNode::Empty => Summary::default(),
+                SetNode::Atom(atom) => self.atom_summary(atom),
+                SetNode::Branch { left, right, .. } => {
+                    if !ready {
+                        pending.push((current, true));
+                        pending.push((right, false));
+                        pending.push((left, false));
+                        continue;
+                    }
+                    self.set_summaries[&left].merge(&self.set_summaries[&right])
+                }
+            };
+            self.set_summaries.insert(current, std::rc::Rc::new(summary));
+        }
+        self.set_summaries[&set].clone()
+    }
+    pub(super) fn atom_summary(&self, atom: Atom) -> Summary {
+        let (root, structural) = self.path_root(atom.path);
+        if structural {
+            Summary {
+                roots: Vec::new(),
+                structural: vec![(root, atom)],
+            }
+        } else {
+            Summary {
+                roots: vec![atom],
+                structural: Vec::new(),
+            }
+        }
+    }
     pub(super) fn join(&mut self, left: RecipeId, right: RecipeId) -> RecipeId {
         if left.0 == 0 {
             return right;
@@ -213,8 +351,11 @@ impl GuardProofs {
         if right.0 == 0 || left == right {
             return left;
         }
-        if matches!(self.recipe_node(left), Recipe::Set(_))
-            || matches!(self.recipe_node(right), Recipe::Set(_))
+        // Never convert a deferred composition into a set merely to join it.
+        if (matches!(self.recipe_node(left), Recipe::Set(_))
+            || matches!(self.recipe_node(right), Recipe::Set(_)))
+            && !self.contains_deferred(left)
+            && !self.contains_deferred(right)
         {
             let left = self.recipe_set(left);
             let right = self.recipe_set(right);
@@ -403,7 +544,11 @@ impl<'a> Session<'a> {
                 let right = self.instantiate_guard_proof(right, caller, visited, depth + 1)?;
                 self.uses.join(left, right)
             }
-            Recipe::Set(set) => {
+            Recipe::Composed(_) | Recipe::Set(_) => {
+                let set = match *self.guard_proofs.nodes.get(recipe.0) {
+                    Recipe::Set(set) => set,
+                    _ => self.retained_materialize(recipe)?,
+                };
                 let result = (|| {
                     let mut cursor = self.guard_proofs.sets.cursor(set);
                     let mut proof = self.uses.closed();
@@ -422,5 +567,28 @@ impl<'a> Session<'a> {
         };
         visited.insert(recipe, proof);
         Ok(proof)
+    }
+}
+
+/// What composition needs to know about a recipe without enumerating it: its
+/// atoms whose path is exactly a Root (at most formals x facets), and for each
+/// root symbol with structural atoms one representative atom. All structural
+/// atoms under a root bound to a projected argument project uniformly.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(super) struct Summary {
+    pub roots: Vec<Atom>,
+    pub structural: Vec<(SymbolId, Atom)>,
+}
+
+impl Summary {
+    pub(super) fn merge(&self, other: &Summary) -> Summary {
+        let mut roots: Vec<Atom> = self.roots.iter().chain(&other.roots).copied().collect();
+        roots.sort_unstable_by_key(|atom| (atom.path, atom.facet as u8));
+        roots.dedup();
+        let mut structural: Vec<(SymbolId, Atom)> =
+            self.structural.iter().chain(&other.structural).copied().collect();
+        structural.sort_unstable_by_key(|(symbol, atom)| (symbol.index(), atom.path, atom.facet as u8));
+        structural.dedup_by_key(|(symbol, _)| *symbol);
+        Summary { roots, structural }
     }
 }

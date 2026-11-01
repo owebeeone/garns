@@ -123,6 +123,9 @@ pub struct Uses {
     bindings: Map<(UseEnvironmentId, SymbolId), Option<UseId>>,
     pack_proofs: Map<u32, ArrayProofs>,
     decorated: Map<(UseId, EvidenceId), UseId>,
+    /// Each decorated use's undecorated source, and each term-unaliasing copy's
+    /// source: uses that project exactly as their source (deferred composition).
+    decorated_base: Map<UseId, UseId>,
     pub evidence_steps: u64,
     pub environment_steps: u64,
     pub pack_evidence_steps: u64,
@@ -159,6 +162,7 @@ impl Default for Uses {
             bindings: map(),
             pack_proofs: map(),
             decorated: map(),
+            decorated_base: map(),
             evidence_steps: 0,
             environment_steps: 0,
             pack_evidence_steps: 0,
@@ -367,7 +371,20 @@ impl Uses {
             ..value
         });
         self.decorated.insert((argument, decoration), result);
+        self.decorated_base.insert(result, argument);
         result
+    }
+
+    pub(super) fn record_base(&mut self, argument: UseId, base: UseId) {
+        self.decorated_base.insert(argument, base);
+    }
+
+    /// Strip probe decorations and term-unaliasing copies back to their source.
+    pub(super) fn undecorated(&self, mut argument: UseId) -> UseId {
+        while let Some(&base) = self.decorated_base.get(&argument) {
+            argument = base;
+        }
+        argument
     }
     pub fn extend_environment(
         &mut self,

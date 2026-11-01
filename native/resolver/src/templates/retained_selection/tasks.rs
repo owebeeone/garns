@@ -14,6 +14,7 @@ pub(super) fn task<'run, 'a: 'run>(
     Box::pin(async move {
         match key.operation {
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
+            Operation::Member(name) => member_task::run(context, key, host, jobs, job, name).await,
             Operation::Expression(owner, expression) => {
                 value_task::run(context, key, host, jobs, job, owner, expression).await
             }
@@ -255,6 +256,7 @@ pub(super) fn task<'run, 'a: 'run>(
                         scope: spec.scope,
                         expected: Some(garns_values::ConstantType::BOOLEAN),
                         root_expr: None,
+                        member: false,
                     })
                 };
                 let value = evaluate(
@@ -329,7 +331,12 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
 ) -> Rc<ValueUse> {
     let expression = {
         let mut session = host.borrow_mut();
-        match session.retained_expression_plan(frame.source, frame.scope, frame.environment, true) {
+        let plan = if frame.member {
+            session.retained_member_plan(frame.source, frame.scope, frame.environment)
+        } else {
+            session.retained_expression_plan(frame.source, frame.scope, frame.environment, true)
+        };
+        match plan {
             Ok(Some(expression)) => expression,
             result => {
                 let error = match result {

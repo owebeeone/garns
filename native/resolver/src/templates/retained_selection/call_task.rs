@@ -30,14 +30,18 @@ pub(super) async fn run<'run, 'a: 'run>(
     }
     // Bracket application is the authored concept demand site. Keep operand
     // formation origins separate from this application/requirement anchor.
-    let call_at = if concept {
+    // A member call `F[args].Name` is demanded at its bracket, as legacy
+    // member reads report the application's failures there.
+    let call_at = if concept || call.member.is_some() {
         let session = host.borrow();
         crate::declarations::references::spine(session.core.grammar(), call.source)
             .ok()
             .flatten()
-            .and_then(|reference| match reference.steps.last() {
-                Some(crate::declarations::references::Step::Bracket { at, .. }) => Some(*at),
-                _ => None,
+            .and_then(|reference| {
+                reference.steps.iter().rev().find_map(|step| match step {
+                    crate::declarations::references::Step::Bracket { at, .. } => Some(*at),
+                    _ => None,
+                })
             })
             .unwrap_or(call.source)
     } else {
@@ -83,6 +87,20 @@ pub(super) async fn run<'run, 'a: 'run>(
             Err(error) => return failure(&session, error.diagnostic, true),
         }
     };
+    if let Some(member) = call.member {
+        return member_task::call(
+            &context,
+            key,
+            &host,
+            &jobs,
+            &job,
+            &frame,
+            prepared,
+            member,
+            expression_plan.scope,
+        )
+        .await;
+    }
     if probe {
         host.borrow_mut().store.counters.retained_child_requests += 1;
     }

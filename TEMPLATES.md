@@ -278,3 +278,9 @@ Only one clause of each kind is permitted at its attachment site.
 GARNS validates module binding, not database naming policy. Backend support,
 prefix/postfix/schema composition, final names and collision rejection are
 separate work; the retained PostgreSQL probe does not yet interpret these clauses.
+
+For library-defined variadic option packs, see the
+[target metadata examples](dev-docs/examples/target-metadata/README.md). They
+compare string-key normalization with concept-based member extraction, including
+defaults, duplicate rejection and compact use sites. These examples illustrate
+ordinary module contracts; they do not add attachment syntax or backend behavior.

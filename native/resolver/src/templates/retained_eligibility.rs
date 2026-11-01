@@ -9,6 +9,13 @@ use crate::declarations::references::spine;
 use crate::intern::{Map, map};
 use garns_syntax::Value;
 
+#[derive(Clone, Copy)]
+struct PackCertificate {
+    atomic: bool,
+    elements: bool,
+    arguments: bool,
+}
+
 type EligibilityKey = (SymbolId, EnvironmentId, bool);
 
 struct FamilyNode {
@@ -151,6 +158,17 @@ impl<'a> Session<'a> {
         primary: SymbolId,
         environment: EnvironmentId,
     ) -> Answer<Option<Vec<(SymbolId, EnvironmentId)>>> {
+        let previous = self.retained_preflight_family.replace(Some(primary));
+        let result = self.retained_family_dependencies_leaf(primary, environment);
+        self.retained_preflight_family.set(previous);
+        result
+    }
+
+    fn retained_family_dependencies_leaf(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+    ) -> Answer<Option<Vec<(SymbolId, EnvironmentId)>>> {
         self.store.counters.retained_preflight_headers += 1;
         let mut dependencies = Vec::new();
         let kind = self.core.symbol(primary).kind();
@@ -196,6 +214,11 @@ impl<'a> Session<'a> {
                     // I6: an unconstrained, undefaulted pack formal captures already
                     // formed atomic elements; nothing is formed or admitted per element.
                     FormalRole::Pack if view.default.is_none() && view.constraint.is_none() => {
+                        continue;
+                    }
+                    // I6b: an unconstrained, undefaulted module formal admits by
+                    // kind only; nested constructor patterns deduce through it.
+                    FormalRole::Module if view.default.is_none() && view.constraint.is_none() => {
                         continue;
                     }
                     _ => {
@@ -327,6 +350,13 @@ impl<'a> Session<'a> {
                             }
                         }
                     }
+                    // I6b: a nested constructor pattern of a lexical module family.
+                    // Matching records its Family and Argument paths.
+                    Term::Application {
+                        family, arguments, ..
+                    } if self.retained_module_family(*family) => {
+                        pending.extend(self.store.elements(*arguments));
+                    }
                     Term::Variable { .. } => {}
                     Term::Nominal { .. } | Term::Constant { .. }
                         if self.retained_atomic_term(term) => {}
@@ -376,9 +406,6 @@ impl<'a> Session<'a> {
                 // I6: retained support and concept proofs compose atomic Root paths
                 // only. A callee with a pack formal yields Element/Slice paths, so
                 // its caller keeps the existing route before any task starts.
-                if self.retained_has_pack_formal(call.primary) {
-                    return false;
-                }
                 if forbidden_owner.is_some_and(|owner| {
                     self.core.scope(self.core.symbol(call.primary).scope).role
                         == crate::declarations::model::ScopeRole::Owned(owner)
@@ -445,38 +472,77 @@ impl<'a> Session<'a> {
         })
     }
 
-    /// Whether the family or any registered candidate declares a pack formal.
-    fn retained_has_pack_formal(&self, primary: SymbolId) -> bool {
-        let candidates = self
-            .registries
-            .get(&primary)
-            .map(|registry| registry.candidates())
-            .unwrap_or_default();
-        std::iter::once(primary)
-            .chain(
-                candidates
-                    .iter()
-                    .map(|c| SymbolId::from_index(c.id as usize)),
-            )
-            .any(|symbol| {
-                self.core.symbol(symbol).formals.iter().any(|&formal| {
-                    matches!(
-                        &self.core.symbol(formal).entity,
-                        Entity::Formal(view) if view.role == FormalRole::Pack
-                    )
-                })
-            })
+    /// Every element of a formed pack is atomic.
+    fn retained_atomic_pack(&self, pack: PackId) -> bool {
+        self.retained_pack_certificate(pack).atomic
     }
 
     /// I6: an application argument is atomic, or one already formed pack of
     /// atomic elements bound to a pack formal. Nested packs stay on the old route.
-    fn retained_argument_term(&self, term: TermId) -> bool {
+    /// I6b: or an already formed application of a lexical module family whose
+    /// own arguments are admitted argument terms (a nested constructor).
+    /// I7: packs are certified once per canonical array (`retained_pack_certificate`).
+    pub(super) fn retained_argument_term(&self, term: TermId) -> bool {
         match self.store.term(term) {
-            Term::Pack(pack) => self
-                .store
-                .elements(*pack)
-                .all(|element| self.retained_atomic_term(element)),
+            Term::Pack(pack) => self.retained_pack_certificate(*pack).elements,
+            _ => self.retained_argument_element(term),
+        }
+    }
+
+    /// A pack element: atomic, or a nested constructor application.
+    fn retained_argument_element(&self, term: TermId) -> bool {
+        match self.store.term(term) {
+            Term::Application {
+                family, arguments, ..
+            } if self.retained_module_family(*family) => {
+                self.retained_pack_certificate(*arguments).arguments
+            }
             _ => self.retained_atomic_term(term),
+        }
+    }
+
+    /// Whether every element of a pack is atomic, a pack element, or an
+    /// application argument. Each immutable canonical array is certified once,
+    /// counting one preflight node per element; any slice then reads two
+    /// prefix entries, as `Store` does for pack dependence. Element shapes are
+    /// context-free, so the array id is a sound key.
+    fn retained_pack_certificate(&self, pack: PackId) -> PackCertificate {
+        let (array, start, end) = self.store.pack_layout(pack);
+        let cached = self.retained_pack_certificates.borrow().get(&array).cloned();
+        let prefix = cached.unwrap_or_else(|| {
+            let mut prefix = vec![[0u32; 3]];
+            for element in self.store.pack_array(array) {
+                self.retained_preflight_node();
+                let atomic = self.retained_atomic_term(element);
+                let member = atomic || self.retained_argument_element(element);
+                let argument = member
+                    || matches!(self.store.term(element), Term::Pack(inner) if self.retained_pack_certificate(*inner).elements);
+                let last = *prefix.last().unwrap();
+                prefix.push([
+                    last[0] + u32::from(!atomic),
+                    last[1] + u32::from(!member),
+                    last[2] + u32::from(!argument),
+                ]);
+            }
+            let prefix: std::rc::Rc<[[u32; 3]]> = prefix.into();
+            self.retained_pack_certificates
+                .borrow_mut()
+                .insert(array, prefix.clone());
+            prefix
+        });
+        let (low, high) = (prefix[start], prefix[end]);
+        PackCertificate {
+            atomic: low[0] == high[0],
+            elements: low[1] == high[1],
+            arguments: low[2] == high[2],
+        }
+    }
+
+    /// A module family term; family formals (variables) stay on the old route.
+    fn retained_module_family(&self, family: TermId) -> bool {
+        match self.store.term(family) {
+            Term::Family { symbol, .. } => self.core.symbol(*symbol).kind() == Kind::Module,
+            _ => false,
         }
     }
 
@@ -506,6 +572,332 @@ impl<'a> Session<'a> {
         }
     }
 
+    /// M1: whether `F[args].name` runs as one retained member node, with every
+    /// nested member call joining the same graph. Certified before any task
+    /// starts: the family is retained-eligible, and every implementing body
+    /// declares `name` as a public, unparameterized alias whose right-hand side
+    /// has a scalar plan, recursively for the member calls it makes.
+    pub(super) fn retained_member_eligible(
+        &mut self,
+        primary: SymbolId,
+        application: TermId,
+        environment: EnvironmentId,
+        name: &str,
+    ) -> Answer<bool> {
+        if self.core.symbol(primary).kind() != Kind::Module
+            || !self.retained_selection_eligible(primary, application, environment)?
+        {
+            return Ok(false);
+        }
+        let name = self.retained_member_names.intern(name.to_owned()).0;
+        self.retained_member_family_eligible(primary, environment, name)
+    }
+
+    pub(super) fn retained_member_family_eligible(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        name: u32,
+    ) -> Answer<bool> {
+        let root = (primary, environment, name);
+        if let Some(&eligible) = self.retained_member_eligibility.get(&root) {
+            return Ok(eligible);
+        }
+        // Optimistic over cycles: a node in progress is assumed eligible. Any
+        // failure makes the root ineligible; only a fully certified graph is
+        // recorded as eligible.
+        let mut visited: Map<(SymbolId, EnvironmentId, u32), ()> = map();
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            if visited.insert(node, ()).is_some() {
+                continue;
+            }
+            match self.retained_member_eligibility.get(&node) {
+                Some(true) => continue,
+                Some(false) => {
+                    self.retained_member_eligibility.insert(root, false);
+                    return Ok(false);
+                }
+                None => {}
+            }
+            self.retained_preflight_node();
+            match self.retained_member_dependencies(node.0, node.1, node.2)? {
+                Some(dependencies) => pending.extend(dependencies),
+                None => {
+                    self.retained_member_eligibility.insert(node, false);
+                    self.retained_member_eligibility.insert(root, false);
+                    return Ok(false);
+                }
+            }
+        }
+        for node in visited.into_keys() {
+            self.retained_member_eligibility.insert(node, true);
+        }
+        Ok(true)
+    }
+
+    fn retained_member_dependencies(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        name: u32,
+    ) -> Answer<Option<Vec<(SymbolId, EnvironmentId, u32)>>> {
+        // Body formals are captured by this family's selection, as for guards.
+        let previous = self.retained_preflight_family.replace(Some(primary));
+        let result = self.retained_member_dependencies_leaf(primary, environment, name);
+        self.retained_preflight_family.set(previous);
+        result
+    }
+
+    fn retained_member_dependencies_leaf(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        name: u32,
+    ) -> Answer<Option<Vec<(SymbolId, EnvironmentId, u32)>>> {
+        if !self.retained_family_eligible(primary, environment)? {
+            return Ok(None);
+        }
+        let name = self.retained_member_names.get(name).clone();
+        let mut bodies: Vec<SymbolId> = self
+            .registries
+            .get(&primary)
+            .map(|registry| {
+                registry
+                    .candidates()
+                    .iter()
+                    .map(|candidate| SymbolId::from_index(candidate.id as usize))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !self
+            .core
+            .symbol(primary)
+            .declaration()
+            .is_some_and(|view| view.declaration_only)
+        {
+            bodies.push(primary);
+        }
+        let mut dependencies = Vec::new();
+        for body in bodies {
+            self.retained_preflight_node();
+            let Some(member) = self.retained_member_alias(body, &name) else {
+                return Ok(None);
+            };
+            let view = self.core.symbol(member);
+            let Some(node) = view.origin.node() else {
+                return Ok(None);
+            };
+            let (rhs, scope) = self.alias_target(member, node, view.scope)?;
+            let Some(plan) = self.retained_member_plan(rhs, scope, environment)? else {
+                return Ok(None);
+            };
+            let plan = self.retained_expression_plans.shared(plan);
+            let ExpressionKind::Scalar { calls } = &plan.kind else {
+                return Ok(None);
+            };
+            // Retained values are constants: a type-valued member stays on
+            // the existing route.
+            if !self.retained_constant_syntax(rhs, scope, calls) {
+                return Ok(None);
+            }
+            for call in calls {
+                self.store.counters.retained_preflight_edges += 1;
+                // A family declared inside a body is formed in the selected
+                // body's environment, unknown before selection: keep the route.
+                if matches!(
+                    self.core.scope(self.core.symbol(call.primary).scope).role,
+                    crate::declarations::model::ScopeRole::Owned(_)
+                ) {
+                    return Ok(None);
+                }
+                let outer = self.retained_proof_environment(call.primary, environment);
+                match call.member {
+                    Some(member) => {
+                        let member = self.retained_member_names.intern(member.to_owned()).0;
+                        dependencies.push((call.primary, outer, member));
+                    }
+                    None => {
+                        if !self.retained_family_eligible(call.primary, outer)? {
+                            return Ok(None);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(Some(dependencies))
+    }
+
+    /// Outside its member calls, a member body names only value formals,
+    /// pack formals (through admitted pack forms) and non-type builtins.
+    fn retained_constant_syntax(
+        &self,
+        source: &'a Value,
+        scope: ScopeId,
+        calls: &[super::retained_expression_plan::CallSpec<'a>],
+    ) -> bool {
+        let skip: Map<usize, ()> = calls
+            .iter()
+            .map(|call| (call.source as *const Value as usize, ()))
+            .collect();
+        let mut pending = vec![source];
+        while let Some(node) = pending.pop() {
+            self.retained_preflight_node();
+            if skip.contains_key(&(node as *const Value as usize)) {
+                continue;
+            }
+            if let Ok(Some(reference)) = spine(self.core.grammar(), node)
+                && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
+            {
+                let value = match &self.core.symbol(symbol).entity {
+                    Entity::Formal(view) => matches!(
+                        view.role,
+                        FormalRole::Tagged(ParameterKind::Value) | FormalRole::Pack
+                    ),
+                    Entity::Builtin(kind) => *kind != Kind::BuiltinType,
+                    _ => false,
+                };
+                if !value {
+                    return false;
+                }
+            }
+            pending.extend(crate::cst::nodes(node));
+        }
+        true
+    }
+
+    /// The public, unparameterized alias `name` declared directly in a body.
+    pub(super) fn retained_member_alias(&self, body: SymbolId, name: &str) -> Option<SymbolId> {
+        let members = self.core.symbol(body).members()?;
+        let member = self.core.names(members).get(name)?;
+        let view = self.core.symbol(member);
+        (view.kind() == Kind::NameAlias
+            && view.visibility == crate::declarations::kinds::Visibility::Public
+            && view.formals.is_empty())
+        .then_some(member)
+    }
+
+    /// I7: `pack_length[...]` and `pack_element[i, ...]` whose arguments are
+    /// scalar or expansions of an admitted pack formal, and `Xs...[i]`. Returns
+    /// the scalar sub-expressions still to certify, or None to keep the route.
+    pub(super) fn retained_pack_reference(
+        &self,
+        reference: &crate::declarations::references::Spine<'a>,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Option<Vec<&'a Value>> {
+        use crate::declarations::references::Step;
+        let symbol = self.core.lookup(reference.name?, scope)?;
+        let [step] = reference.steps.as_slice() else {
+            return None;
+        };
+        match step {
+            Step::PackIndex { index, .. } => (self.retained_pack_formal(symbol, environment)
+                && self.retained_index_known(index, scope, environment))
+            .then(|| vec![*index]),
+            Step::Bracket { arguments, .. }
+                if ["pack_length", "pack_element"]
+                    .iter()
+                    .any(|name| self.core.intrinsic(name) == Some(symbol)) =>
+            {
+                let mut scalars = Vec::new();
+                for &argument in arguments {
+                    let argument = self.retained_scalar_child(argument).unwrap_or(argument);
+                    if self.core.grammar().is(argument, "pack_expansion") {
+                        if !self.retained_pack_expansion(argument, scope, environment) {
+                            return None;
+                        }
+                    } else {
+                        // A pending index needs symbolic use selection, which the
+                        // retained evaluator does not provide (I7 review P2-2).
+                        if !self.retained_index_known(argument, scope, environment) {
+                            return None;
+                        }
+                        scalars.push(argument);
+                    }
+                }
+                Some(scalars)
+            }
+            _ => None,
+        }
+    }
+
+    /// I7: `Xs...` where `Xs` names an admitted pack formal.
+    pub(super) fn retained_pack_expansion(
+        &self,
+        node: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> bool {
+        let Some(operand) = crate::cst::nodes(node).next() else {
+            return false;
+        };
+        let Ok(Some(operand)) = spine(self.core.grammar(), operand) else {
+            return false;
+        };
+        operand.steps.is_empty()
+            && operand
+                .name
+                .and_then(|name| self.core.lookup(name, scope))
+                .is_some_and(|formal| self.retained_pack_formal(formal, environment))
+    }
+
+    /// An unconstrained, undefaulted pack formal, unbound or bound to a formed
+    /// pack of atomic elements.
+    fn retained_pack_formal(&self, symbol: SymbolId, environment: EnvironmentId) -> bool {
+        let Entity::Formal(view) = &self.core.symbol(symbol).entity else {
+            return false;
+        };
+        if view.role != FormalRole::Pack || view.default.is_some() || view.constraint.is_some() {
+            return false;
+        }
+        // Unbound: only the certified family's own formal, which selection
+        // captures. An unbound outer pack is pending and cannot be expanded by
+        // retained execution (I7 review P2-1); a DependentPack likewise.
+        match self.store.binding(environment, symbol) {
+            None => self.retained_family_formal(symbol),
+            Some(term) => match self.store.term(term) {
+                Term::Pack(pack) => self.retained_atomic_pack(*pack),
+                _ => false,
+            },
+        }
+    }
+
+    /// A formal of the family being certified: its primary or a registered
+    /// candidate declares it.
+    fn retained_family_formal(&self, symbol: SymbolId) -> bool {
+        let Some(primary) = self.retained_preflight_family.get() else {
+            return false;
+        };
+        let declares = |owner: SymbolId| self.core.symbol(owner).formals.contains(&symbol);
+        declares(primary)
+            || self.registries.get(&primary).is_some_and(|registry| {
+                registry
+                    .candidates()
+                    .iter()
+                    .any(|candidate| declares(SymbolId::from_index(candidate.id as usize)))
+            })
+    }
+
+    /// Every formal an index expression reads is bound or captured by the
+    /// certified family, so the index is known when the guard runs.
+    fn retained_index_known(&self, node: &'a Value, scope: ScopeId, environment: EnvironmentId) -> bool {
+        let mut pending = vec![node];
+        while let Some(node) = pending.pop() {
+            self.retained_preflight_node();
+            if let Ok(Some(reference)) = spine(self.core.grammar(), node)
+                && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
+                && matches!(self.core.symbol(symbol).entity, Entity::Formal(_))
+                && self.store.binding(environment, symbol).is_none()
+                && !self.retained_family_formal(symbol)
+            {
+                return false;
+            }
+            pending.extend(crate::cst::nodes(node));
+        }
+        true
+    }
+
     pub(super) fn retained_scalar_syntax(
         &self,
         node: &'a Value,
@@ -521,7 +913,16 @@ impl<'a> Session<'a> {
             }
             if let Ok(Some(reference)) = spine(self.core.grammar(), node) {
                 if !reference.steps.is_empty() {
-                    return false;
+                    // I7: pack builtins and pack indexing over a pack formal.
+                    match self.retained_pack_reference(&reference, scope, environment) {
+                        Some(children) => {
+                            pending.extend(children);
+                            continue;
+                        }
+                        None => {
+                            return false;
+                        }
+                    }
                 }
                 if let Some(symbol) = reference
                     .name
@@ -538,7 +939,10 @@ impl<'a> Session<'a> {
                     if self
                         .store
                         .binding(environment, symbol)
-                        .is_some_and(|term| !self.retained_atomic_term(term))
+                        // A bound formal holds any admitted argument term (I6b constructor
+                        // applications included), so planning with the binding
+                        // agrees with preflight planning without it.
+                        .is_some_and(|term| !self.retained_argument_term(term))
                     {
                         return false;
                     }

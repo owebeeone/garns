@@ -1,0 +1,97 @@
+// Options are identified by their public member, without a string tag.
+module Schema[value V:Text] { public alias Schema = V }
+module Prefix[value V:Text] { public alias Prefix = V }
+module Postfix[value V:Text] { public alias Postfix = V }
+module Name[value V:Text] { public alias Name = V }
+module RenameFrom[value V:Text] { public alias RenameFrom = V }
+module Migration[value V:Boolean = true] { public alias IsMigration = V }
+
+concept HasSchema[module M] = supports(M.Schema)
+concept HasPrefix[module M] = supports(M.Prefix)
+concept HasPostfix[module M] = supports(M.Postfix)
+concept HasName[module M] = supports(M.Name)
+concept HasRenameFrom[module M] = supports(M.RenameFrom)
+concept HasMigration[module M] = supports(M.IsMigration)
+
+// Extracted entries must satisfy the backend's payload types.
+module TextEntry[value V:Text] { public alias Value = V }
+module BooleanEntry[value V:Boolean] { public alias Value = V }
+
+// A selector is a module family with one module parameter.
+module SchemaEntry[module M] { public alias Present = HasSchema[M]; public alias Value = TextEntry[M.Schema].Value }
+module PrefixEntry[module M] { public alias Present = HasPrefix[M]; public alias Value = TextEntry[M.Prefix].Value }
+module PostfixEntry[module M] { public alias Present = HasPostfix[M]; public alias Value = TextEntry[M.Postfix].Value }
+module NameEntry[module M] { public alias Present = HasName[M]; public alias Value = TextEntry[M.Name].Value }
+module RenameEntry[module M] { public alias Present = HasRenameFrom[M]; public alias Value = TextEntry[M.RenameFrom].Value }
+module MigrationEntry[module M] { public alias Present = HasMigration[M]; public alias Value = BooleanEntry[M.IsMigration].Value }
+
+concept HasKnownMember[module M] =
+    evaluate(HasSchema[M]) or evaluate(HasPrefix[M]) or
+    evaluate(HasPostfix[M]) or evaluate(HasName[M]) or
+    evaluate(HasRenameFrom[M]) or evaluate(HasMigration[M])
+module UnknownEntry[module M] { public alias Present = not HasKnownMember[M]; public alias Value = true }
+
+// One shared algorithm, parameterized by a selector family.
+module ReadMember[module Entry[module M], value Default, ...Options];
+specialize[module Entry[module M], value Default]
+module ReadMember[Entry, Default] {
+    public alias Count = 0
+    public alias Value = Default
+}
+specialize[module Entry[module M], value Default, module Head, ...Tail]
+module ReadMember[Entry, Default, Head, Tail...]
+requires evaluate(Entry[Head].Present) {
+    public alias Count = 1 + ReadMember[Entry, Default, Tail...].Count
+    public alias Value = Entry[Head].Value
+}
+specialize[module Entry[module M], value Default, module Head, ...Tail]
+module ReadMember[Entry, Default, Head, Tail...]
+requires not evaluate(Entry[Head].Present) {
+    public alias Count = ReadMember[Entry, Default, Tail...].Count
+    public alias Value = ReadMember[Entry, Default, Tail...].Value
+}
+
+module NoDuplicateSchema[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+module NoDuplicatePrefix[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+module NoDuplicatePostfix[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+module NoDuplicateName[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+module NoDuplicateRenameFrom[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+module NoDuplicateMigration[value N:Integer] requires evaluate(N <= 1) { public alias Valid = true }
+
+concept KnownMembers[...Options] = evaluate(ReadMember[UnknownEntry, false, Options...].Count == 0)
+concept UniqueMembers[...Options] =
+    evaluate(NoDuplicateSchema[ReadMember[SchemaEntry, "", Options...].Count].Valid) and
+    evaluate(NoDuplicatePrefix[ReadMember[PrefixEntry, "", Options...].Count].Valid) and
+    evaluate(NoDuplicatePostfix[ReadMember[PostfixEntry, "", Options...].Count].Valid) and
+    evaluate(NoDuplicateName[ReadMember[NameEntry, "", Options...].Count].Valid) and
+    evaluate(NoDuplicateRenameFrom[ReadMember[RenameEntry, "", Options...].Count].Valid) and
+    evaluate(NoDuplicateMigration[ReadMember[MigrationEntry, false, Options...].Count].Valid)
+
+module TargetMembers[...Options]
+requires evaluate(KnownMembers[Options...]) and evaluate(UniqueMembers[Options...]) {
+    public alias Schema = ReadMember[SchemaEntry, "", Options...].Value
+    public alias Prefix = ReadMember[PrefixEntry, "", Options...].Value
+    public alias Postfix = ReadMember[PostfixEntry, "", Options...].Value
+    public alias Name = ReadMember[NameEntry, "", Options...].Value
+    public alias RenameFrom = ReadMember[RenameEntry, "", Options...].Value
+    public alias IsMigration = ReadMember[MigrationEntry, false, Options...].Value
+}
+
+module Example {
+    public alias Data = TargetMembers[
+        Migration[], Schema["sales"], Prefix["app_"],
+        Postfix["_v2"], Name["orders"], RenameFrom["old_orders"]
+    ]
+    public alias SchemaName = Data.Schema
+    public alias Migrating = Data.IsMigration
+}
+
+// One module may contribute several entries.
+module NamingBundle {
+    public alias Schema = "sales"
+    public alias Prefix = "app_"
+}
+module GroupedExample {
+    public alias Data = TargetMembers[NamingBundle, Migration[]]
+    public alias SchemaName = Data.Schema
+}

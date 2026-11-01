@@ -422,6 +422,20 @@ pub struct Counters {
     pub retained_supports: u64,
     pub support_formation_slots: u64,
     pub support_rebase_slots: u64,
+    /// I6b: child atoms with structural paths rebased into a composing parent.
+    pub support_structural_atoms: u64,
+    /// Deferred compositions created (one O(1) node per composing probe).
+    pub composition_deferred: u64,
+    /// M1: member-of-application calls evaluated inside a retained graph.
+    pub retained_member_calls: u64,
+    /// M1: root member reads run as one retained graph.
+    pub retained_member_roots: u64,
+    /// Root-summary nodes visited; each recipe and set node is summarized once.
+    pub composition_root_visits: u64,
+    /// Deferred compositions materialized by a consumer that needs atoms.
+    pub composition_materializations: u64,
+    /// Child atoms enumerated while materializing deferred compositions.
+    pub composition_materialized_atoms: u64,
     pub support_interface_visits: u64,
     pub retained_publication_rows: u64,
     pub retained_polls: u64,

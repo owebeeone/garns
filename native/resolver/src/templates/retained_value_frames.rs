@@ -43,6 +43,7 @@ impl<'a> Session<'a> {
             scope,
             expected,
             root_expr: None,
+            member: false,
         })
     }
 

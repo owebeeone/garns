@@ -38,6 +38,17 @@ impl Recipes {
                     self.ids.insert(current, index);
                     continue;
                 }
+                // A deferred composition is observed through its materialized
+                // set; an unmaterialized one is reported as deferred, never
+                // materialized by this read-only observer.
+                Recipe::Composed(_) => match session.guard_proofs.materialized_set(current) {
+                    Some(set) => {
+                        let index = self.insert_set(session, set, uids);
+                        self.ids.insert(current, index);
+                        continue;
+                    }
+                    None => json!({"kind": "deferred"}),
+                },
                 Recipe::Closed => json!({"kind": "closed"}),
                 Recipe::Input(path, facet) => {
                     json!({"kind": "input", "path": input_path(session, path, uids), "facet": format!("{facet:?}").to_lowercase()})

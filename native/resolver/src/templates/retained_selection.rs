@@ -84,6 +84,8 @@ struct Plan<'a> {
 enum Operation {
     Selection,
     Concept,
+    /// M1: the value of a public member alias of the selected body.
+    Member(u32),
     Expression(EvaluationOwner, ExprId),
     Call(EvaluationOwner, ExprId, usize),
     EntryRequirement,
@@ -121,7 +123,10 @@ fn failed_output(
             Output::Requirement(Err(error))
         }
         Operation::Replay(_, _) | Operation::Guard(_) => Output::Check(Err(error)),
-        Operation::Concept | Operation::Expression(_, _) | Operation::Call(_, _, _) => {
+        Operation::Concept
+        | Operation::Member(_)
+        | Operation::Expression(_, _)
+        | Operation::Call(_, _, _) => {
             let mut value = RetainedValue::failed(closed, error);
             value.execution_complete = false;
             Output::Value(Rc::new(ValueUse::closed(value)))
@@ -150,6 +155,7 @@ type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 mod call_task;
 mod completion;
 mod cycle_projection;
+mod member_task;
 mod scalar_task;
 mod support_task;
 mod tasks;
@@ -461,6 +467,37 @@ impl<'a> Session<'a> {
         })
     }
 
+    /// M1 root entry: the value of `name` on a selected module application,
+    /// evaluated as one retained job whose nested member calls join its graph.
+    pub(super) fn retained_member_value(
+        &mut self,
+        term: TermId,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        name: &str,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<Rc<RetainedValue>> {
+        let name = self.retained_member_names.intern(name.to_owned()).0;
+        if let Some(value) = self.retained_members.get(&(term, name)) {
+            return Ok(value.clone());
+        }
+        let job = self.retained_job(
+            term,
+            primary,
+            environment,
+            at,
+            scope,
+            self.retained_depth().saturating_sub(1),
+        )?;
+        self.store.counters.retained_member_roots += 1;
+        let output = self.run_retained_job(term, job, Operation::Member(name));
+        match output.as_ref() {
+            Output::Value(value) => Ok(value.canonical.clone()),
+            _ => unreachable!("a member root produces a value"),
+        }
+    }
+
     fn run_retained_job(
         &mut self,
         term: TermId,
@@ -468,9 +505,15 @@ impl<'a> Session<'a> {
         operation: Operation,
     ) -> Rc<Output> {
         let environment = job.plan.environment;
+        let primary = job.plan.primary;
         let jobs = Rc::new(RefCell::new(crate::intern::map()));
         jobs.borrow_mut().insert(term, job);
         self.store.counters.retained_runs += 1;
+        self.route_selections
+            .entry(primary)
+            .or_default()
+            .0 += 1;
+        self.retained_active += 1;
         let (results, metrics, cycle_visits) = {
             let host = Rc::new(RefCell::new(&mut *self));
             let factory_host = host.clone();
@@ -620,6 +663,7 @@ impl<'a> Session<'a> {
                 .expect("closed selection has an outcome");
             (result, runtime.metrics(), cycle_visits)
         };
+        self.retained_active -= 1;
         self.store.counters.retained_tasks += metrics.unique_tasks;
         self.store.counters.retained_polls += metrics.polls;
         self.store.counters.retained_requests += metrics.requests;

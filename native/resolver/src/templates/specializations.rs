@@ -616,6 +616,8 @@ impl<'a> Session<'a> {
         if self.retained_selection_eligible(primary, term, environment)? {
             return self.select_body_retained(term, primary, environment, at, scope, decision);
         }
+        self.route_selections.entry(primary).or_default().1 += 1;
+        self.legacy_route("selection");
         self.require_clause(primary, environment, true, at, scope)?;
         let Some(registry) = self.registries.get(&primary) else {
             if self

@@ -32,6 +32,8 @@ pub(super) struct ProjectionSeed {
     site: SiteId,
     pub markers: Map<Token, (u32, Facet)>,
     arguments: Map<u32, UseId>,
+    /// Reverse of `arguments`: the path each projected argument stands for.
+    pub origins: Map<UseId, u32>,
 }
 
 #[derive(Clone, Copy)]
@@ -47,6 +49,7 @@ impl ProjectionSeed {
             site,
             markers: map(),
             arguments: map(),
+            origins: map(),
         }
     }
 }
@@ -125,6 +128,9 @@ impl<'a> Session<'a> {
             self.guard_proofs.seeds[seed as usize]
                 .arguments
                 .insert(path, argument);
+            self.guard_proofs.seeds[seed as usize]
+                .origins
+                .insert(argument, path);
             argument
         }
     }

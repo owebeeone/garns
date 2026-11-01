@@ -28,6 +28,9 @@ pub fn program_with_depth(
             .members()
             .unwrap();
         let mut session = Session::new(core, max_depth).unwrap();
+        // Differential evidence for X-12: every deferred composition is also
+        // composed eagerly and compared when this variable is set.
+        session.verify_deferred_composition = std::env::var_os("G6AU_VERIFY_COMPOSITION").is_some();
         work(&mut session, scope);
     })
     .unwrap();

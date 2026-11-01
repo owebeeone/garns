@@ -326,3 +326,60 @@ module Test { public alias B = Use["x"].Result }
 | Question | Options | Recommendation and reason | Affected rows |
 |---|---|---|---|
 | The captured `K = "x"` reaches `Sum["x", 1]`, whose only candidate rejects the captured element at `H:Integer` admission, so `Sum` has no implementation. Does that failure reject `Use`'s candidate (Text), or stay hard? At `47cf400` the legacy route selects the child and reports hard E_NO_SPECIALIZATION. With I6 the child `Sum[...]` is selected by the retained route as its own root, while `Use` stays legacy because its guard has a pack callee. The legacy support probe then consumes the child's decision and rejects the candidate: Text. The scalar analogue, `supports(One[K, 1])` with two fixed Integer formals, gives Text on both routes. The same class reaches further up: the I6 reviewer found that a second legacy parent, `Outer[K] requires supports(Use[K])`, changes from hard E_NO_SPECIALIZATION to Integer for `Outer["x"]`, because `Use["x"]` now resolves. The I6 test pins both depths. The Python reference cannot decide: it reports E_ARITY for every pack application in these programs (it has no variadic packs). | (a) Accept Text. A failure caused by a substituted argument rejects the candidate, the same as the scalar analogue. (b) Keep hard E_NO_SPECIALIZATION for pack children until retained support composition handles Element/Slice input paths, by excluding pack families from retained roots reached inside a legacy probe. | (a). It is the causal principle the contract applies to the scalar form, and the legacy hard result comes from the pack element path that the old route cannot classify, not from a rule. The I6 test asserts (a) and cites this request; (b) would need an extra exclusion and a test change. | Closure case 4 (captured versus written element); P3-001 (capture causes); T-S21 (containment of uncaptured fallbacks) |
+
+**I6b amendment to the D-29 exclusion, 1 November 2026.** I6 kept any parent whose support or concept callee declares a pack formal on the existing route (`retained_has_pack_formal`). I6b removes that exclusion only for the forms it implements and verifies: retained support and concept proof composition now rebases child atoms over `Element`, `Slice`, `Argument` and `Family` paths. The covered forms are pack callees with written or captured scalar arguments, and nested-constructor callees reached through a captured unconstrained module formal. Pack expansions in guards, and written constructor arguments in support calls, stay excluded before any task starts.
+
+The approved option (a) now also applies on the retained route to `Argument`/`Element` paths under a module formal: `Use[Tuple["x"]]` with `requires supports(Len[M])` rejects softly (Text). The pre-I6b route reported hard E_NO_SPECIALIZATION. The same holds when a legacy parent probe consumes a retained nested-constructor child. Both are pinned as the listed differences in `tests/retained_structural_paths.rs`. This applies the operator's decision; it does not reopen it.
+
+**D-29 extension confirmed, 1 November 2026.** Asked whether D-29(a) also covers nested-constructor paths, the operator answered "Yes, confirm". A failure caused by a substituted argument rejects the candidate softly. This applies to captured elements reached through `Argument` and `Element` paths under a module formal, and to nested packs, exactly as for pack children and the scalar analogue. The I6b pinned differences and the reviewer's order-stable observations of the same class are therefore approved behaviour. The independent-sibling E_MEMBER and the two-level `supports(Use[M])` results follow from the same rule. Module-formal captured failures that remain hard on the existing route are unchanged and unmigrated; this confirmation does not change that route. No acceptance row changes by this confirmation.
+
+## D-30 Stage 3 slice 2 (condition-cache unification), 1 November 2026
+
+**Decided by the operator after the slice 2 assessment:** "Drop slice 2 as a mandatory refactor. Preserve outcome/cause consistency requirements and existing checks. Record possible duplicated legacy evaluation as a separate performance concern, and proceed to I7."
+
+| Item | Effect |
+|---|---|
+| Slice 2 | No longer a mandatory Stage 3 refactor. Revision 2 already allowed the contract to drop it if no row needs it. The assessment found no reachable path where the condition-result and condition-proof caches disagree. Both caches are legacy-only. `condition_proofs` stores the outcome and recipe from one evaluation, and a state mismatch fails closed (`capture_uses.rs` 318–336). Retained execution evaluates conditions uncached. |
+| Requirements kept | Outcomes and causes come from the same evaluation, on every route. The existing fail-closed checks stay, including the record/proof state comparison. Cold/warm and order controls stay. Any later change to either cache must show the same consistency with tests. |
+| Separate concern | The legacy route may evaluate the same condition key twice, once for each cache. This is recorded as performance finding X-13, with no correctness claim and no authorized change. |
+| Rows | No acceptance row or denominator changes. Rows that cited slice 2 as their closing slice are closed by slice 3 or by their own evidence. |
+
+## D-31 One production resolver (architecture completion requirement), 1 November 2026
+
+**Operator requirement, binding.** It is recorded verbatim in substance in [the work order's architecture section](RustResolver-ContinuationInstructions-PROPOSED-2026-11-01-R2.md#architecture-completion-requirement-operator-1-november-2026), with acceptance rows ARCH-1 to ARCH-6. In summary: one Rust production resolver on the existing scheduler; complete migration with legacy routes treated as debt; outcomes and causes from one execution; end-to-end parsed-source-to-graph acceptance; and Python only for orchestration, reference comparison and tests.
+
+**Reconciliation with existing decisions and exclusions:**
+
+| Earlier item | Status under D-31 |
+|---|---|
+| D-28 (retained execution; old route as differential oracle during migration) | Consistent. The old route's role narrows to an isolated migration oracle. It is no longer a permanent production alternative, and each migrated operation's legacy duplicate becomes a removal item. |
+| Increment exclusions in I1–I7 (forms kept on "the existing route before any task starts") | Reclassified as **unfinished migration**, each with a backlog entry in RustResolver-MigrationBacklog.md. Preflight exclusion stays the correct *interim* mechanism, because it never starts and then restarts a resolution, but it is not a permanent fallback. |
+| D-29 (a) and its I6b extension | Unchanged. These are semantic rules for the single resolver. |
+| D-30 (slice 2 dropped as a mandatory refactor) | Unchanged as a refactor decision. The legacy condition caches (`condition_results`, `condition_proofs`) become removal items once their legacy consumers migrate, and X-13 is subsumed by that removal. |
+| X-12 (structural fan-out) | Required for ARCH-5. The repair is in I7's amended scope, and the earlier recorded exception does not satisfy D-31 because the old route shared the cost. |
+| X-7 (pairwise ranking) | Stays a separate recorded cost. D-31 does not authorize ranking repair. |
+| Gate A and the phase authorizations | Unchanged as checkpoints. No gate verdict establishes overall completion while an ARCH row is open. |
+| Python reference (`garns/frontend`) | Reference comparison and tests only, with no production semantics. Already the case for the Rust path, and stated here as a requirement. |
+
+No acceptance row other than the added ARCH rows changes. ARCH-1 to ARCH-6 are open.
+
+## D-32 and D-33 requests filed from the D-31 inventory, 1 November 2026
+
+| ID | Question | Options | Recommendation and reason | Affected rows |
+|---|---|---|---|---|
+| D-32 | What exactly does ARCH-6's "resolved GARNS graph … and explicit generic dependencies" output contain? The only existing graph contract is the Python ABC set in `garns/resolved_graph/api.py` (worlds, declarations, resources, callables, requirements, concepts, types and expressions). No artifact named "generic dependencies" exists; the closest are semantic pending outcomes (`PendingApplication`/`PendingValue`), retained obligations, and Python's `--require-complete` unresolved template obligations. | (a) The Rust graph mirrors `resolved_graph/api.py`, and generic dependencies are the open template obligations and pending applications with their symbolic inputs, origins and the declarations that depend on them. (b) A new Rust-first contract, with the Python ABCs adapted to it. (c) Another definition the operator states. | (a). It keeps the public contract the application already consumes, and gives "generic dependencies" a definition grounded in existing pending/obligation semantics, which the retained resolver already produces. | ARCH-6; backlog G1, G5, P1, P2, A1 |
+| D-33 | In what order and scope are the Python-only semantic areas ported to Rust? These are creations, instances and targets, module policies and structures, collections, associations, composition, inheritance, renamers, protocols, and concepts outside templates; the frontend is about 10.6k lines. | (a) Port per area as backlog G3/G4 steps after the selection and resolution unification (M1–M5), each area against the Python frontend as an isolated oracle with its existing tests. (b) Port in parallel with M-series work from the start. (c) Narrow the first production target to a named subset of areas. | (a). The M-series establishes the single driver and node kinds the ports must use, and porting first would add more legacy-style recursion to migrate later. | ARCH-1, ARCH-6; backlog G3, G4, P2 |
+
+**D-32 and D-33 decided, 1 November 2026.** The operator chose option (a) on both.
+
+- **D-32 (a).** Rust owns the resolved graph and preserves the existing public graph contract (`garns/resolved_graph/api.py`) without copying Python's implementation structure. Explicit generic dependencies include pending applications, symbolic inputs and bindings, origins, and the declarations that depend on them.
+- **D-33 (a).** The remaining production resolver semantics are ported to Rust by area, after the shared scheduler foundation is established. The overall scope remains the entire resolver.
+
+Restated final architecture: one production Rust resolver driven by the shared scheduler, in which parsed GARNS source produces a resolved graph owned by Rust. Legacy and Python semantic fallbacks are migration debt.
+
+Follow-ups kept open, as explicit work rather than scope for the first driver increment:
+- **X-14:** close it by migrating the legacy consumer onto shared result and cause handling.
+- **X-15:** close it through the common pack-view and proof-composition machinery, preserving offsets and sharing for written prefixes with captured tails.
+- **X-17:** make deferred-composition eligibility structurally safe or cheaply checked in production, with no eager verification in production. Observer output must be deterministic and must not hide projection or materialization cost.
+
+The examples in `dev-docs/examples/target-metadata/` are the concrete integration cases for concepts, option composition and member resolution. Inheritance remains a recorded implementation gap.

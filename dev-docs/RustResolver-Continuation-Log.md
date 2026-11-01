@@ -632,3 +632,373 @@ The 20 concept differences are unchanged from I5-C1 and remain without an approv
    No commit or push is part of this checkpoint.
 
 **D-29 decided, 1 November 2026.** The operator accepted option (a): the soft rejection pinned by `g6au_retained_packs.rs` at depths 1 and 2 is the approved behaviour. D-29 no longer blocks closure case 4, P3-001 or T-S21; those rows keep their existing states until their own evidence closes them.
+
+## Checkpoint G6AU-D28-I6b-S — structural support paths and nested constructor patterns, scope, 1 November 2026
+
+**Status: scope recorded before editing. No implementation evidence yet.** Authority: the operator's I6b instruction, which asks for one implementer and one reviewer. Starting object: workspace `349db35`, member `e5881d5`, with a clean working tree in both.
+
+1. **Deliverables:**
+   - Retained support and concept proof composition accepts child recipes whose atoms use structural input paths (`Element`, `Slice`, `Argument`, and the `Family` step that nested constructor matching records with `Argument`), rooted at a child formal. Each atom is rebased through the same `guard_projected_input` projection that candidate projection uses. The `Root`-only fast path stays for recipes that use no structural path.
+   - The I6 exclusion `retained_has_pack_formal` is replaced only for the forms below.
+   - Nested constructor patterns move onto the retained route.
+   - Focused tests, growth measurements, records, and the D-29 amendment note.
+2. **Source forms covered:**
+   - **(F1)** `supports(F[...])` guards and concept checks where the callee `F` (primary or candidate) declares an unconstrained, undefaulted pack formal. Arguments are fixed atomic values, written or captured scalar formals; there is no `...` expansion.
+   - **(F2)** Candidate patterns containing nested module-family constructor applications. Their arguments are admitted pattern forms: variables, atomic constants, and sequences with one trailing pack formal. Example: `Pair[Tuple[A...], Tuple[T, B...]]`.
+   - **(F3)** The application arguments that F2 needs: module applications whose own arguments are admitted argument terms. This is included only if preflight can certify them without entering a body.
+3. **Excluded, and kept on the existing route before any task starts:**
+   - Pack expansions or pack-dependent expressions in guards, defaults and requirements. These belong to I7, closure case 5.
+   - Typed, defaulted or constrained packs.
+   - Nested packs.
+   - Declared, surface and reference argument wrappers.
+   - Any form not named above.
+4. **Components that may change:** `native/resolver` (template eligibility, retained support composition and its callers), `native/resolver/tests`, observation tools if needed, and these dev-docs.
+5. **Reference-only:** grammar, parser, dependencies and Python resolver semantics.
+6. **Not part of this increment:** I7, condition-cache implementation (slice 2) and formatting cleanup (X-9).
+7. **Review:** one Sonnet reviewer, first on the slice 1 review and the slice 2 assessment (read-only), then a final review of I6b.
+
+## Checkpoint G6AU-D28-I6b — structural support paths and nested constructor patterns, 1 November 2026
+
+**Status: I6b implemented and reviewed. One independent Sonnet reviewer found no P0 or P1; its P2 and P3 items are dispositioned below. No acceptance row, ledger state or denominator changes. Closure case 4 is not declared closed.** Scope as recorded at G6AU-D28-I6b-S. Starting object: member `e5881d5`. Uncommitted and unpushed.
+
+1. **Implemented coverage:**
+   - `retained_support_composition.rs`: a child recipe that is not Root-only goes to `retained_support_compose_structural`. It enumerates the child's atom set once (`GuardProofs::set_atoms`), finds each atom's root (`GuardProofs::path_root`), and rebases atoms rooted at a child formal:
+     - Structural atoms (`Element`, `Slice`, `Argument`, `Family`, and the other projection steps) go through `guard_projected_input`, the projector candidate projection already uses.
+     - Root atoms go through `use_binding`, as before.
+     - Atoms rooted elsewhere are ambient and pass through unchanged.
+
+     The dependence test, the ambient count and the single simultaneous rebase are as in the Root path. After the review, structural atoms also require the child formal's binding, so neither kind can fall back to a probe token. The Root-only fast path is unchanged; the old E_INTERNAL "atomic support proof contains a structural input path" is gone.
+   - `retained_eligibility.rs`:
+     - The I6 exclusion `retained_has_pack_formal` is removed.
+     - Unconstrained, undefaulted `module` formals are admitted.
+     - Candidate patterns may contain `Term::Application` of a module-family term (nested constructors).
+     - Application arguments may be already formed module-family applications whose own arguments are admitted, with no pack nested inside a pack.
+   - Observation only:
+     - Counter `support_structural_atoms`.
+     - `Session::route_selections(primary)`: uncached root selections as (retained, existing route), counted at `run_retained_job` and at the existing-route branch of `select_body_uncached`. The test route evidence is exact per family; retained runs alone also count children.
+2. **Still excluded, and kept on the existing route before any task starts:**
+   - Pack expansions or pack-dependent expressions in guards, defaults and requirements (I7).
+   - Typed, defaulted or constrained packs.
+   - Written constructor arguments inside support calls (`supports(Len[Tuple[K, 2]])`): the parent stays on the existing route, and the child may be retained as its own root.
+   - Plain nominal or member module arguments, family formals, defaulted module formals, and declared or surface wrappers.
+3. **Tests.** New `native/resolver/tests/retained_structural_paths.rs`, with six tests and 25 table checks; `g6au_retained_packs.rs` is updated.
+   - `structural_forms_are_retained_with_the_existing_outcomes` and `caller_order_and_warm_repeats_reuse_completed_structural_work` cover:
+     - Captured versus written pack elements in a support child.
+     - Empty, one-element and many-element type packs.
+     - A pending captured element under an owned family, with its concrete rebinding.
+     - A concept body over a pack child.
+     - Nested constructor captures with empty, single and many elements.
+     - Written versus captured nested elements, captured admission rejection, E_SPECIALIZATION_AMBIGUOUS and E_ARGUMENT_KIND.
+     - A captured module formal passed to a nested-constructor support child.
+     - The excluded written-constructor support form.
+
+     Each first cold query asserts its family's route, and whether structural composition ran. Both caller orders give the same outcomes, and a warm pass adds no runs, tasks, records, admissions or composition work.
+   - **Legacy oracle.** `G6AU_LEGACY_ORACLE=1` with the `e5881d5` eligibility file runs the same table against the existing route and fails on any difference not listed in `LEGACY_DIFFERENCES`. That run passed. The three listed differences are:
+     - Two D-29(a)-class soft rejections (`Bad`) where the legacy route gave hard E_NO_SPECIALIZATION.
+     - One legacy E_INTERNAL that becomes pending (X-10).
+   - `g6au_retained_packs.rs` renames two tests to `nested_constructor_patterns_use_the_retained_route` and `pack_callee_of_a_support_guard_is_composed_on_the_retained_route`. The D-29 depth-1 and depth-2 outcomes are unchanged, and the parent route is now asserted as retained.
+4. **Growth** (release build, every Store counter, 256 versus 1,024, existing 4.5x bound):
+
+| Generator | Result |
+|---|---|
+| Written pack support child, `supports(Count[K, Integer × (n−1)])` | Pass. Only `pack_elements` grows (3.98x); composition counters are constant (3 rebase slots, 2 structural atoms) |
+| Captured constructor support child, `Use[Tuple[1..n]]` with `supports(Len[M])` | Pass. `terms` 3.91x, `pack_elements` 3.97x, `frames` 3.55x; composition constant (5 atoms) |
+| Nested-constructor shared tail, `Len[Tuple[1..n]]` | Pass. Every growing counter is 3.95–4.00x: runs, tasks, polls, joins, records, causes, markers, recipe abstractions, frames |
+| Shared-child fan-out, m = n parents of one constructor child | **Recorded exception X-12:** m(n+2) structural atoms (288 / 4,224 at 16 / 64), the same count as the existing route's projections. Pinned by `shared_constructor_child_fanout_is_a_recorded_exception`. Not a regression, and not bounded |
+
+   I6's flat `Count` shared tail still passes. The ranking exception X-7 is unchanged. No global linearity is claimed.
+5. **Regressions:**
+   - Debug native suite (`garns_resolver`, `garns_values`, `garns_syntax`): **43 targets, 365 passed, 0 failed, 5 ignored** (I6: 42 targets, 360 passed). This ran before the review's binding-check change and the file rename.
+   - After both: library plus every `g6au_*`, `retained_*`, `template*`, `selection_records`, `containment` and `reproductions` target, **29 targets, 292 passed, 0 failed, 4 ignored**.
+   - Contextual controls and the 458 historical records were refreshed with the I6b observer (`template_parity` SHA-256 `24f4abfa9b5b335526b8164ee3b04b4100a6f2dc68d97287c48dae4bd51bb39f`; summary `stage5-contextual/i6b/integrated-controls/refresh.json`, SHA-256 `802565b7a566b003ed213ea1f981425750e09c0ffe3acd38f90330d74b60bf21`). All six populations' results and comparisons are byte-identical to I6, including concepts: primary 140 + 24, supports 56 + 8, retained 24 + 8, source 27/27, concepts 64 + 20 Python differences, historical 9 matched and 449 unavailable of 458. None contains a pack or nested-constructor program, so this shows that nothing else moved, including the module-formal admission; it is not coverage of the new forms.
+   - Evidence folder: `target/rust-takeover-01a19126/stage5-contextual/i6b/`, `SHA256SUMS.txt` SHA-256 `fa6597efb593be50f0da5203731513a42b6fdbb362901f8e627cf55271c000d0`.
+6. **Review**, one reviewer, read-only, in its own scratch copy:
+   - **Slice 1 matching recorder** (outstanding since G6AU-S3-1): no P0 or P1. The obligations are met.
+     - Causes come from the authoritative `match_at` recorder, and `capture_patterns.rs` is gone.
+     - Caller projection goes through a fresh `ProjectionCaller`.
+     - The D-12 restoration holds: F1, D3, P13A, P17b, R1 and program 451 run un-ignored, P17 exists, the multi-candidate containment is gone, and T-S21 is evidenced in `containment.rs`.
+     - Growth is shown on the candidate-count and argument-count axes.
+     - P2: a separate legacy fail-closed path remains, recorded as X-11 for I7.
+     - P3: test gaps for caller-position variety, nesting depth and many callers sharing one record.
+   - **Slice 2 assessment: recommend DROP.**
+     - Both caches are legacy-only. Retained execution evaluates conditions uncached and touches neither.
+     - `condition_proofs` stores the outcome and recipe from one evaluation, and a state mismatch fails closed.
+     - Eleven guard shapes, three orders, and cold and warm runs found no disagreement.
+     - A residual could at most be narrowed to measuring the legacy route's doubled evaluation. This is a recommendation for the operator, not a decision.
+   - **I6b final review:** no P0 or P1.
+     - (a) Rebasing is causally sound. The P3 token-fallback inconsistency is fixed as described in item 1.
+     - (b) Preflight rejects unsupported forms, and 21 programs in two orders, cold and warm, gave no mid-execution E_INTERNAL.
+     - (c) Beyond the three pinned differences, the reviewer found more of the same class, each order-stable:
+       - Nested packs and a concept over `Tuple["x"]` reject softly instead of a hard E_NO_SPECIALIZATION.
+       - An independent sibling `Box.Missing` now surfaces as E_MEMBER instead of a hard E_NO_SPECIALIZATION.
+       - A two-level `supports(Use[M])` gives Integer instead of E_CONSTANT_UNSUPPORTED or a hard error.
+
+       None is a wrong success. Plain module-formal captured failures still stay hard on the existing route, as before.
+     - (d) Growth P2: X-12 above.
+7. **Decision note.** The D-29 amendment in RustResolver-DecisionRequests.md records the exclusion removed for the covered forms. Applying D-29(a) to nested-constructor `Argument`/`Element` paths and to nested packs follows the same causal principle, a failure caused by a substituted argument, but D-29's text names pack children. **The operator should confirm that extension.** Until then the pinned tests show the behaviour; they do not count as acceptance.
+8. **Acceptance.** No row changes. Closure case 4 now has retained-route evidence for its listed shapes, but these remain open:
+   - Pack expansions in guards (I7).
+   - Typed or defaulted packs.
+   - Written constructor arguments in support calls.
+   - X-12 fan-out.
+   - The D-29 extension, pending confirmation.
+   - The frozen 458 population has no pack records to compare.
+
+   P3-001, T-S21 and the case 4 rows keep their states.
+9. **Next bounded step: I7, closure case 5.** It covers:
+   - Pack expansions and pack-dependent expressions in guards, defaults and requirements.
+   - Indexing and pack builtins.
+   - Non-deduced pack patterns rechecked when concrete.
+   - The X-11 non-deduced replay fail-closed path, moved onto retained replay.
+
+   Before it, two operator calls: confirm the D-29 extension, and keep, narrow or drop slice 2. Not started here: I7, condition caches, formatting (X-9) and X-12's representation change.
+
+**D-29 extension confirmed, 1 November 2026.** The operator confirmed that D-29(a) covers nested-constructor and nested-pack paths ("Yes, confirm"); the details are in RustResolver-DecisionRequests.md. Item 7 of G6AU-D28-I6b is resolved. The slice 2 keep, narrow or drop call is still open. No ledger state changes.
+
+**D-30, 1 November 2026.** The operator dropped Stage 3 slice 2 as a mandatory refactor. Outcome/cause consistency and the existing checks are preserved, and the possible duplicated legacy evaluation is recorded as X-13. Direction: proceed to I7.
+
+## Checkpoint G6AU-D28-I7-S — closure case 5 pack forms, scope, 1 November 2026
+
+**Status: scope recorded before editing.** Authority: "proceed to I7" (D-30 instruction). Starting object: member `e5881d5` plus the uncommitted, reviewed I6b change. I7 builds on I6b in the same working tree. One implementer and one reviewer, as before.
+
+1. **Deliverables:**
+   - Retained preflight and execution for the pack-dependent forms below.
+   - Focused tests covering non-deduced success, mismatch, pending result and hard body failure, together with deferred applications, expansions, family completion and indexing rechecked when concrete.
+   - A legacy-oracle comparison.
+   - Growth on the D-28 generator of 256 versus 1,024 non-deduced patterns, plus pack-length generators for the new forms.
+   - Records.
+2. **Source forms targeted:**
+   - **(G1)** Scalar guards, requirements and defaults (`evaluate(...)`) whose expressions use `pack_length[Xs...]`, `pack_element[i, Xs...]` or `Xs...[i]` over an unconstrained pack formal.
+   - **(G2)** `supports(F[..., Xs..., ...])` and concept calls whose arguments expand a pack formal next to atomic arguments, composed through `Slice`/`Element` paths. Written expansions such as `supports(Count[Xs...].Result + 1)` count only where the plan already admits that shape.
+   - **(G3)** Non-deduced pack-dependent pattern elements (for example a trailing `pack_length[Xs...]`), replayed by the existing retained non-deduced replay and rechecked when concrete.
+   - **(G4)** X-11's legacy fail-closed replay path, only if it falls inside these forms. Its known example goes through a member access (`.Key`) on a legacy outer probe, a general member route that is a migration exclusion, so it is expected to stay recorded rather than fixed.
+3. **Still excluded:**
+   - Typed, defaulted or constrained packs.
+   - Nested packs inside expansions.
+   - Member or qualified uses (`Selected[Xs...].Key`, `Xs...[0].Key`).
+   - Family-formal completion, unless a narrow case is demonstrated.
+   - Any form not named above. Each stays on the existing route before any task starts.
+4. **Components that may change:** `native/resolver` (eligibility, retained execution, plans and composition), its tests and observation tools, and these dev-docs.
+5. **Reference-only:** grammar, parser, dependencies and Python resolver semantics.
+6. **Not part of I7:** condition-cache changes (D-30 and X-13), formatting (X-9), X-12's representation change, and Phases 4–7.
+
+## Checkpoint G6AU-D28-I7-X12 — scope amendment and bounded design, 1 November 2026
+
+**Authority.** The operator amended I7: "Explicitly amend the task scope to include the bounded X-12 structural-proof sharing repair", using the existing scheduler, dependency graph, canonical results and proof machinery. Preflight follows the same principle. One implementer and one reviewer. Editable scope is unchanged; grammar, parser, dependencies and Python semantics stay reference-only.
+
+**I7 so far** (uncommitted, on top of I6b):
+- Pack forms G1 and G2 are implemented, with 32 table checks and four pinned legacy differences.
+- The reviewer's two P2 preflight gaps are closed:
+  - An unbound pack formal is admitted only when it is the certified family's own formal (`retained_preflight_family`).
+  - Index expressions must read only bound or captured formals (`retained_index_known`).
+- Debug suite before those fixes: 44 targets, 373 passed, 0 failed, 5 ignored.
+
+**New evidence (confirmed defect).** `retained_preflight_nodes` and `environment_steps` are `Cell` counters, and the I6b/I7 growth lists omitted them. With element visits counted, the guarded shared-tail generator does 74,777 versus 1,085,465 preflight node visits at 256 versus 1,024 (14.5x). Each level re-certifies its pack slice element by element (`retained_argument_term`, `retained_pack_formal`). The same uncounted scan exists in I6's flat `Count` shared tail.
+
+**Existing abstractions reused:**
+- `Store` packs are shared arrays with `(array, start, end)` slices and per-array prefix sums (`pack_dependence`, `pack_replay`).
+- `GuardProofs` recipes are an interned DAG (`Closed`, `Input`, `Join`, `Set`) over persistent shared `RecipeSets`, with memoized set conversion.
+- The canonical path interner `InputPath`.
+- The single projector `guard_projected_input`, whose projected arguments map a structural step under a projected parent path to the same step under the parent's path (`projected_argument`, `projected_structural_child`, `guard_pack_projection`).
+- `abstract_guard_proof`, which maps projected evidence back to parent `Input(path, facet)` atoms.
+
+**Design A, preflight.** Certify each pack array once:
+- A session cache maps array id to a prefix count of elements that are not retained argument elements.
+- A slice is certified in O(1) from two prefix entries, exactly like `pack_dependence`.
+- The key is the immutable canonical array. Atomicity is context-free: a term's own shape, never an environment.
+- The one-time build counts one preflight node per element.
+- Nested constructor arguments recurse through the same cache, so each array is certified once.
+
+**Design B, X-12.** Add one recipe node, `Recipe::Rebased(base set, root map)`:
+- The interned root map sends each child formal root `F` to an image path `P` in the parent's path space.
+- It denotes `base` with every atom rooted at `F` re-rooted at `P` (`Root(F)` becomes `P`, `Step(...Root(F))` becomes `Step(...P)`). Facets are unchanged, and atoms rooted elsewhere (ambient) are unchanged.
+
+It is the common composition model for `Root`, `Element`, `Slice`, `Argument` and `Family`. `Root` is the empty-suffix case, so the semantic rule has one owner.
+
+A root is *prefix-pure* in a composition when its binding's projected facets all abstract, through the existing `abstract_guard_proof`, to `Input(P, facet)` for one path `P`. That is the captured-formal case, and structural projection then follows `P` by construction. Pure roots go into the map; other roots (written or mixed formed values) keep today's eager per-atom projection, joined beside the `Rebased` node.
+
+Composition works on the recipe DAG, memoized per call:
+- A `Rebased` child composes by composing maps. The image path is re-rooted, which is O(path length), bounded by pattern nesting and not by n.
+- Dependence and the ambient check use a memoized per-recipe summary of root symbols, never an atom scan.
+
+Consumers that need concrete atoms (caller projection `instantiate_guard_proof`, observers, set conversion) materialize lazily, memoized per recipe and counted separately as consumer or output work. `join` does not convert a recipe containing `Rebased` into a set.
+
+A test-only `verify_rebase` session flag recomputes the eager composition and checks set equality after materialization across the focused tables. That is the differential evidence that one semantics owns both paths.
+
+**Acceptance plan:**
+- Fan-out with growing child width and parent count (m = n, 256 versus 1,024 where feasible).
+- Deep chains and shared tails with distinct witnesses.
+- Repeated certification of one pack.
+- Written versus captured inputs, independent hard errors, caller order, distinct contexts and warm reuse.
+- Every Store counter, including the `Cell` counters, plus new materialization and storage counters, within 4.5x.
+- X-7 ranking stays separate.
+
+**Design B revised before implementation (same day).** Reading the projector showed that a syntactic re-rooting map is unsound:
+- A child `Argument(Root X, i)` projects through a parent's projected application to `Binding(P, formal_i)`.
+- An element of a projected pack *view* projects to `Element(base, start + i)`, not `Element(Slice(...), i)` (`guard_pack_projection.rs`).
+
+Re-rooting paths would therefore produce different canonical causes from today's composition. The revised design keeps the existing eager composition as the **single owner** of the semantics and makes it *deferred and shared*:
+
+- **`Recipe::Composed(id)`.** The id points to a session record holding the child recipe (shared, never copied) and the composition context from the prepared support: the child primary's formals, the prepared use context and environment, the parent seed, and a site.
+- **Denotation.** It denotes exactly what the existing eager composition (`retained_support_compose_structural`) returns for that context.
+- **Materialization.** Only consumers that need concrete atoms materialize it: caller projection, observers, and composition through an impure root. They run that same function bottom-up, memoized per node, through an explicit worklist rather than Rust recursion, and count the work separately (`composition_materializations`, `composition_materialized_atoms`).
+- **Permission dependence without enumeration.** It is computed from memoized per-recipe root summaries (`roots_of`):
+  - An ambient root is dependent, as before.
+  - A child formal whose binding use is a decoration of a projected argument of the parent seed is dependent when present. Every projected structural sub-use joins that seed's token, so this matches the eager rule.
+  - Any other (impure: written or formed) root is evaluated eagerly over the atoms of that root only (`restrict`, memoized per set and root and shared across parents).
+- **Joins and chains.** `join` never converts a recipe that contains a deferred node into a set. A chain level composes its child's cause by wrapping, O(1).
+- **Verification.** A test-only session flag recomputes the eager composition for every composition. It checks equal dependence and equal materialized sets across the focused tables.
+- **Remaining limit, recorded in advance.** Impure roots keep per-parent work proportional to that root's child atoms. Formed constructor arguments in guards are the source. If caller projection materializes per parent in a measured generator, it will be reported rather than hidden.
+
+## Checkpoint G6AU-D28-I7-C — pack expressions, preflight certification and X-12 sharing, 1 November 2026
+
+**Status: implemented and reviewed. One reviewer found no P0 or P1 in I7 or X-12; its P2/P3 findings are fixed or recorded (X-14 to X-17). Uncommitted and unpushed on top of `e5881d5`; the lane diff is 20 files, +1,191/−92. No acceptance row, ledger state or denominator changes, and closure cases 4 and 5 are not declared closed. D-31 (one production resolver) was recorded during this increment; this checkpoint is a step toward it, not its completion.**
+
+1. **Pack expressions (I7 G1/G2).** These now run on the retained route:
+   - `pack_length[...]`, `pack_element[i, ...]` and `Xs...[i]` over admitted pack formals in guards and entry requirements.
+   - `Xs...` expansions in support and concept call arguments, composed through the I6b structural path.
+
+   Preflight admits an unbound pack only as the certified family's own formal, and indices must read only bound or captured formals (both from the I7 review). Pack patterns such as `Sized[Tuple[Xs...], pack_length[Xs...]]` fail registration with E_SPECIALIZATION_PATTERN, so G3 stays with P3-086/P3-088. G4 (X-11) goes through a member route and stays recorded.
+
+   `tests/retained_pack_expressions.rs` holds 36 table checks covering:
+   - success, rejection, captured admission and kind failure, a hard written error and a hard closed index;
+   - pending against an outer value;
+   - an entry requirement;
+   - support expansions, both empty and mixed;
+   - a non-deduced scalar beside a pack, with mismatch, pending and bound cases;
+   - existing-route controls for unbound outer packs and pending indices.
+
+   Every table query asserts its route, and both caller orders and warm reuse are checked. The legacy oracle (`G6AU_LEGACY_ORACLE=1`, or `=list` to report every difference) passes with four pinned differences:
+   - Two dependent out-of-range indices soften from hard E_PACK_INDEX, per P3-083.
+   - One captured operand-type failure softens, as its retained scalar analogue does.
+   - One legacy concrete winner under an unresolved guard becomes pending, per D-20.
+2. **Preflight certification (design A).**
+   - The `Cell` counters `retained_preflight_nodes` and `environment_steps` were missing from the growth lists. With them counted, re-certifying pack slices element by element was quadratic: the guarded tail did 14.5x the work for 4x input.
+   - Each canonical pack array is now certified once, as prefix counts (`retained_pack_certificate`), and any slice reads two entries. The cache is keyed by the immutable array, which is sound because element shapes are context-free.
+   - The guarded tail is now 3.99x. The repeated-certification control is 3.93x, and 14.7x without the cache.
+3. **X-12 structural-proof sharing (design B, revised).** A syntactic re-rooting design was found unsound before coding (`Argument` steps project to `Binding`, and pack views add an offset). The implemented design keeps eager composition as the single owner of the semantics:
+   - **`Recipe::Composed`** is a deferred, interned composition (shared child recipe plus prepared-support context ids). It denotes exactly the eager result.
+   - **Summaries.** Per set node and recipe, the composition summary holds the root atoms plus one representative per structural root.
+   - **When composition defers.** It defers when every structural child-formal root is *projected*: the binding, seen through decorations and two recorded copy kinds, is a projected argument of the parent seed, or its pack is a projection view from that seed. Root atoms are composed exactly. One representative per root is projected through `guard_projected_input` and supplies permission and image summary.
+   - **Otherwise** composition is eager, and the eager path is also how consumers materialize, counted in `composition_materializations` and `composition_materialized_atoms`.
+   - **Joins** never convert a deferred recipe to a set.
+   - **Verification.** `verify_deferred_composition`, enabled in tests by `G6AU_VERIFY_COMPOSITION=1`, recomputes eagerly. It requires an equal materialized set, an equal permission, equal root atoms and structural symbols, and representatives that are members. The whole resolver suite passes under it (38 targets, 318 passed, 0 failed, 4 ignored; growth tests skipped because the recheck is itself eager), and so does `deferred_compositions_equal_eager_on_the_generators`. The reviewer ran 19 further programs, 12 of them deferred, with no counterexample.
+4. **Growth** (release build, 64 versus 256 or 256 versus 1,024, every Store counter including the `Cell` counters, 4.5x bound). Every generator passes:
+
+| Generator | Largest ratio |
+|---|---|
+| X-12 fan-out, m = n parents of one n-element constructor child | 4.00 (`retained_runs`); `composition_deferred` 64/256, no materialization |
+| Rejecting fan-out (every parent's guard fails) | 4.00; zero materializations, instantiations and projections |
+| Depth-n support chain over one captured constructor | 4.00 |
+| Support recursion over expansions, with a distinct head witness per level (`Walk`) | 4.05 (`support_structural_atoms` 63/255) |
+| Guarded shared tail; last-element guard; expansion support; non-deduced beside a pack; repeated certification | 4.01 or less |
+| I6b written, captured and nested-tail generators | 4.00 or less |
+
+   **Remaining quadratic generators, found by the reviewer and recorded rather than claimed fixed:**
+   - X-14: projection of each parent by a legacy outer consumer, about 15x.
+   - X-15: impure recursion with a written prefix in an expansion, about 15x.
+
+   X-7 ranking stays separate. No global linearity is claimed.
+5. **Regression fixed: X-16.** A guard admitted by preflight could fail after the run began, because execution re-planned with a captured constructor binding. Fixed by one bound-term predicate (`retained_argument_term`) in both planners. The regression test pins one D-29(a) constructor-path difference.
+6. **Regressions:**
+   - Debug native suite: **44 targets, 378 passed, 0 failed, 5 ignored.**
+   - Contextual populations, refreshed with observer `template_parity` SHA-256 `941ddd23d4b66325b32cb632eb91787833884c300a37620c31b9a06fd267f7e7` (summary `stage5-contextual/i7-final/integrated-controls/refresh.json`, SHA-256 `1bff8e71481c79027979c72454a2d6c5a673c08b296e95613d0489a430bf26ab`). The six comparison summaries are identical to I6b, and semantic fields are equal row by row. Only work counters (`retained_preflight_nodes`) and build provenance differ.
+   - Historical Gate A remains 9 matched and 449 unavailable of 458.
+   - Evidence folder `stage5-contextual/i7-final/`, `SHA256SUMS.txt` SHA-256 `06891f69c6bf608b53ab58b6f8cc48d34599c4026ec5a92ca9bd3a416e09f208`, holding the growth log, both reviews, both suite logs and the lane diff.
+7. **D-31 work in this increment:**
+   - The requirement is recorded in the work order with rows ARCH-1 to ARCH-6.
+   - D-31 reconciles the earlier decisions and exclusions as migration debt.
+   - The legacy inventory and ordered backlog are in [RustResolver-MigrationBacklog.md](RustResolver-MigrationBacklog.md), steps M0–M10, G1–G5, P1–P3 and A1–A3.
+   - D-32 (the ARCH-6 output contract) and D-33 (port scope and order) are filed.
+   - Key fact: the retained scheduler is currently a leaf of the legacy recursive resolver, and the production CLI runs the Python frontend, so ARCH-1 to ARCH-6 are all open.
+8. **Remaining in this area:**
+   - X-14 and X-15 (ARCH-5).
+   - X-17: the production-time uniformity premise, and observer determinism for deferred nodes.
+   - X-11 non-deduced replay through member routes.
+   - P3-086/088 pattern-position indexing.
+   - Typed, defaulted or nested packs.
+   - Written constructor arguments in guards (backlog M4).
+9. **Next bounded step.** Backlog **M0, the route audit**: per-entry route counters and a strict test mode that counts every legacy branch. This is the foundation for ARCH-1/ARCH-3 measurement and is independent of D-32/D-33. Alternatively, X-14 (deferred projection for legacy consumers) if ARCH-5 comes first. D-32 and D-33 need operator answers before the G-series starts.
+
+## Checkpoint G6AU-D31-M01-S — route audit and first shared-driver increment, scope, 1 November 2026
+
+**Status: scope recorded before editing.** Authority: the operator's decisions D-32 (a) and D-33 (a), and the instruction to implement M0, then a bounded first M1 increment. Starting object: member `e5881d5` plus the uncommitted, reviewed I6b, I7 and X-12 work. The lane also has an operator-side edit to `TEMPLATES.md` and the new `dev-docs/examples/target-metadata/`; this increment does not touch either.
+
+1. **M0, route audit.** This is the smallest extension of the existing `route_selections` instrumentation:
+   - Each legacy entry point (legacy selection, legacy concept evaluation, value-mode conditions, legacy alias, member, bracket and reference resolution, and use-evaluator twins) counts its uncached transitions by name.
+   - A strict test mode records every legacy transition that occurs while a retained job is running, plus root transitions, so tests can assert the exact remaining set.
+2. **M1, first bounded increment.** The scheduler becomes the shared driver for one resolution operation above selection, with genuine dependency requests and resumption:
+   - Root and nested requests of that operation join one graph (one `Runtime`), instead of each nested selection building its own runtime.
+   - Canonical context identity, and outcomes with their causes, are preserved.
+   - The operation is fixed by the design recorded before its edits; the design states the covered forms and every remaining legacy transition.
+3. **Kept open as explicit follow-ups:** X-14, X-15 and X-17, each with its direction under D-32/D-33.
+4. **Components that may change:** native resolver, focused tests and route observations, and dev-docs.
+5. **Reference-only:** grammar, parser, dependencies and Python frontend semantics.
+6. **Process:** one implementer and one reviewer, with no new inventory. The backlog is refined only where implementation establishes a correction.
+
+**Design recorded before the M0 and M1 edits (same day).**
+
+*M0, route audit.* A `RouteAudit` on `Session` holds per-entry counts of uncached legacy transitions, split into *root* transitions and transitions *inside a running retained job* (`retained_active > 0`). The entry points are:
+- legacy selection (`select_body_uncached` past the eligibility test);
+- legacy concept evaluation;
+- value-mode conditions;
+- reference, alias, member and application resolution;
+- signatures;
+- the use-evaluator twins (`reference_use`, `alias_use`, `evaluated_condition_use`, `form_actual_use`).
+
+Strict tests read the audit and assert the exact set of remaining legacy transitions, so every transition stays visible. This extends the existing `route_selections` observation and adds no new mechanism.
+
+*M1, first bounded increment: module member values as graph nodes.* Today `X[args].Name` selects `X[args]` (a retained run when eligible), then resolves the selected body's `Name` alias through legacy recursion. Every nested `Y[...].Name` in that alias starts another retained run, so `Count[1..n].Result` takes n + 1 runs. The increment changes this:
+- **Graph node.** A new scheduler operation `Member(name)` on the existing `Key { application, environment, operation }`. It *requests* the application's `Selection` node, publishes the choice (`publish_retained_child`), finds the selected body's `Name` alias, and evaluates its right-hand side as a retained expression (`EvaluationOwner::Member`) in a frame built by `retained_concept_frame`.
+- **Member calls.** Expression plans gain member calls `F[args].Name`: a `CallSpec` with a member name, admitted only in member-alias bodies. `call_task` prepares the child application with the existing preparation, creates or joins its job in the *same* runtime, and requests the child's `Member` node. The child's value facets compose through the existing `retained_support_compose_token`, as concept values do. Nested requests therefore join one graph: one run per root query, with dependency requests and resumption through the scheduler.
+- **Root entry.** In legacy `member`, a non-dependent module application whose `(family, environment, name)` passes member preflight runs one retained job rooted at `Member(name)`. A constant becomes a term through `intern_constant`, and a pending value through `defer_constant`.
+- **Preflight.** It certifies, before any task starts, that the family is retained-eligible and that every implementing body (each candidate, plus the primary unless declaration-only) declares `Name` as an alias with a scalar plan. Nested member calls are certified recursively over `(family, environment, name)`, using the same worklist and propagation shape as family eligibility.
+- **Semantics.** A failure in a selected body stays hard (the body barrier). The value's dependence joins the selection choice recipe, as concept values do.
+- **Scope.** Constant-valued member aliases only. Type-valued members, member access on non-application receivers, and member calls in guards stay on the legacy route, as visible audit transitions.
+
+## Checkpoint G6AU-D31-M01-C — route audit and first shared-driver increment, 1 November 2026
+
+**Status: implemented and reviewed. One reviewer, 35 differential programs plus guarded variants, found no P0 or P1. Its P2 is fixed; its P3 items are recorded as X-18. Uncommitted and unpushed on top of `e5881d5`; native changes since `e5881d5` total 30 files, about +3,040/−98, including the earlier I6b/I7/X-12 work. The one-resolver requirement (D-31) is not complete: this increment migrates one operation and makes every remaining legacy transition visible.**
+
+1. **M0, route audit.** `Session::route_audit` (`RouteAudit { root, in_task }`) counts uncached legacy transitions by entry point. The counted entries are:
+   - `selection`, `concept`, `condition`, `reference`, `alias`, `member` and `signature`;
+   - the use-evaluator entries `use-reference`, `use-alias`, `use-condition` and `use-argument`.
+
+   `in_task` counts escapes made while a retained job runs (`retained_active`). `tests/route_audit.rs` pins the exact maps for both documented examples, which resolve to their documented results: `TargetOptions` gives the expected `TargetData[...]`, and `TargetMembers` gives `Schema`, `IsMigration` and the grouped bundle. Their remaining legacy work is visible there. For example, `TargetOptions` still makes 52 legacy selections and 484 legacy references at root, and 12 in-graph `use-reference` escapes. `ReadOption` stays legacy because its guards read members of module formals (`Head.Key`).
+2. **M1, first increment: module member values as graph nodes.**
+   - **Graph node.** `X[args].Name` for a certified, constant-valued member now runs as one retained job. The new `Member(name)` operation *requests* the application's `Selection` node, publishes it, and evaluates the selected body's public alias as a retained expression (`EvaluationOwner::Member`).
+   - **Nested calls.** Member calls `F[args].Name` inside it (`CallSpec.member`) create or join the child job in the same runtime, request its `Member` node, suspend and resume through the scheduler, and compose the child's facets with the existing support composition.
+   - **Preflight.** Before any task: the family is eligible, and every implementing body declares a public, unparameterized, constant-valued alias. Recursive over nested member calls, optimistic over cycles, and type-valued bodies are rejected.
+   - **Root entry.** At the top of `Session::member`.
+   - **Warm values.** Reusable complete values are cached per (application, name).
+   - **Errors.** Failures inside a selected body stay hard. Cycles report E_ALIAS_CYCLE through the existing cycle retirement. Shared child failures are reported at each caller's own bracket site, which is the reviewer's P2, fixed.
+3. **Evidence:**
+   - **`tests/retained_member_values.rs`.** 17 table queries across shared-tail recursion, value chains, several families, guard-selected bodies, a nested hard failure, a shared failing child, cycles, and existing-route controls. Each cold M1 query asserts one member root, at most two retained runs, and its **exact in-graph legacy escapes**: `reference` is a value formal's constraint resolved by legacy `slot_for` (E1, M3), `use-reference` is a scalar leaf through the use evaluator (E4, M5), and `use-argument` is failure projection. Type-only chains have none.
+   - **Oracle.** `G6AU_LEGACY_ORACLE=1` (`retained_member_route = false`) passes, and diagnostic code, position and message are identical in both query orders.
+   - **Growth.** `Count` and `Sum` member chains at depth 256 versus 1,024: one member root and 256 versus 1,024 member calls, with **2 retained runs at both depths** (before: n + 1). Every counter is within 4.5x.
+   - **Updated I6 test.** `shared_tail_recursion_grows_linearly` in `g6au_retained_packs.rs` now asserts this stronger claim (2 runs, one member call per suffix) instead of one run per suffix.
+4. **Regressions:**
+   - Debug native suite before the P2 fix: 46 targets, 384 passed, 0 failed, 5 ignored. After the fix, 21 affected targets pass, and a final full run is recorded below.
+   - Verified suite (`G6AU_VERIFY_COMPOSITION=1`): 40 targets, 322 passed, 0 failed, 4 ignored.
+   - Contextual populations, observer `template_parity` SHA-256 `4727293988657cfb801c664b0574bb1a64a35cb84ef9da988ef9ae9207a076fd` (summary `stage5-contextual/m01/integrated-controls/refresh.json`, SHA-256 `b690a71fab35cf3b878541a8101befcc2cf55c0d68193389062d698f22ed56d1`). The six comparison summaries are identical to I7, and every differing field is under `/observation/work` (counters only). Historical 9 matched and 449 unavailable of 458.
+5. **Backlog corrections established by implementation** (applied in RustResolver-MigrationBacklog.md):
+   - M0 is done for the listed entries; the remaining entries are X-18.
+   - M1 is started, not done: member values join one graph. Still separate:
+     - the legacy bracket's own root selection, the second run;
+     - type-valued members;
+     - members of non-application receivers;
+     - member calls in guards;
+     - families whose guards read members of formals (the `ReadOption` case).
+   - E1 (`slot_for` constraint resolution) is confirmed as a per-level in-graph escape for value formals.
+6. **What migrated:** constant-valued module member reads and their nested member calls. **What stays legacy and is visible in the audit:**
+   - the bracket's root selection;
+   - alias, member and reference resolution outside certified member bodies;
+   - signatures and constraints (E1);
+   - scalar leaves through the use evaluator (E4);
+   - conditions and concepts outside retained families;
+   - every non-template declaration kind.
+
+   X-14, X-15 and X-17 remain open, as directed.
+7. **Next bounded step: M1b.** Make the root bracket's selection and member reads of formal-bound module applications (`Head.Key`) graph requests. That moves `ReadOption` and the `TargetOptions` example onto one graph, and the route audit measures the change. Then M3 (signatures, slots and admission as nodes) removes the E1 escapes.
+
+Final full debug native suite after the P2 fix: **46 targets, 384 passed, 0 failed, 5 ignored.**

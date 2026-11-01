@@ -19,6 +19,15 @@ pub(super) enum Memo<T> {
     Done(T),
 }
 
+/// M0 route audit: uncached legacy (recursive or use-evaluator) transitions by
+/// entry point, split into root transitions and nested escapes made while a
+/// retained job is running. Strict tests assert the exact remaining sets.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RouteAudit {
+    pub root: std::collections::BTreeMap<&'static str, u64>,
+    pub in_task: std::collections::BTreeMap<&'static str, u64>,
+}
+
 /// A session borrows immutable parser trees through the collected core. Run it on
 /// `stack::run` with room for `max_depth` and the parser's CST depth (R4).
 pub struct Session<'a> {
@@ -58,6 +67,33 @@ pub struct Session<'a> {
     pub(super) candidate_environments: Map<(TermId, SymbolId), Option<EnvironmentId>>,
     pub(super) retained_selections:
         Map<TermId, std::rc::Rc<super::retained_selection::RetainedSelection>>,
+    /// Observation only: uncached root selections per primary, (retained, existing route).
+    pub(super) route_selections: Map<SymbolId, (u64, u64)>,
+    /// M0 route audit: uncached legacy transitions by entry point.
+    pub route_audit: RouteAudit,
+    /// Retained jobs currently running; legacy transitions inside one are
+    /// nested escapes from the shared graph.
+    pub(super) retained_active: usize,
+    /// The family whose header preflight is certifying; its own formals are
+    /// bound by selection, while other unbound formals are pending inputs.
+    pub(super) retained_preflight_family: std::cell::Cell<Option<SymbolId>>,
+    /// M1: member-of-application calls are admitted while planning member bodies.
+    pub(super) retained_member_calls: std::cell::Cell<bool>,
+    /// M1: interned member names for scheduler keys, and reusable member values.
+    pub(super) retained_member_names: crate::intern::Interner<String>,
+    pub(super) retained_members:
+        Map<(TermId, u32), std::rc::Rc<super::retained_values::RetainedValue>>,
+    pub(super) retained_member_eligibility: Map<(SymbolId, EnvironmentId, u32), bool>,
+    /// Test control: recompute every deferred composition eagerly and fail on
+    /// any difference in materialized causes or permission dependence.
+    pub verify_deferred_composition: bool,
+    /// Test control (migration oracle): when false, member reads of module
+    /// applications take the legacy route even where M1 would run them.
+    pub retained_member_route: bool,
+    /// Per canonical pack array: prefix counts of elements that are not atomic,
+    /// not retained pack elements, and not retained application arguments.
+    pub(super) retained_pack_certificates:
+        std::cell::RefCell<Map<u32, std::rc::Rc<[[u32; 3]]>>>,
     pub(super) alias_uses:
         Map<(SymbolId, EnvironmentId, uses::Token, uses::UseEnvironmentId), Memo<uses::UseId>>,
     pub(super) active_alias_uses: Map<(SymbolId, EnvironmentId), ()>,
@@ -179,6 +215,17 @@ impl<'a> Session<'a> {
             selection_decisions: map(),
             candidate_environments: map(),
             retained_selections: map(),
+            route_selections: map(),
+            route_audit: RouteAudit::default(),
+            retained_active: 0,
+            retained_preflight_family: std::cell::Cell::new(None),
+            retained_member_calls: std::cell::Cell::new(false),
+            retained_member_names: crate::intern::Interner::default(),
+            retained_members: map(),
+            retained_member_eligibility: map(),
+            verify_deferred_composition: false,
+            retained_member_route: true,
+            retained_pack_certificates: std::cell::RefCell::new(map()),
             alias_uses: map(),
             active_alias_uses: map(),
             use_queries: map(),
@@ -233,6 +280,22 @@ impl<'a> Session<'a> {
         self.active_frames
     }
 
+    /// M0: count one uncached legacy transition at a named entry point.
+    pub(super) fn legacy_route(&mut self, entry: &'static str) {
+        let table = if self.retained_active > 0 {
+            &mut self.route_audit.in_task
+        } else {
+            &mut self.route_audit.root
+        };
+        *table.entry(entry).or_default() += 1;
+    }
+
+    /// Observation only: uncached root selections of a primary so far,
+    /// as (retained route, existing route).
+    pub fn route_selections(&self, primary: SymbolId) -> (u64, u64) {
+        self.route_selections.get(&primary).copied().unwrap_or_default()
+    }
+
     pub fn resolve(
         &mut self,
         at: &'a Value,
@@ -281,6 +344,7 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<TermId> {
+        self.legacy_route("reference");
         let g = self.core.grammar();
         let view = spine(g, at).map_err(|failure| {
             self.diagnostic(
@@ -486,6 +550,7 @@ impl<'a> Session<'a> {
             None => {}
         }
         self.signatures.insert(key, Memo::Busy);
+        self.legacy_route("signature");
         let result = self.make_signature(symbol, environment, at, scope, depth);
         match &result {
             Ok(signature) => {
@@ -599,6 +664,7 @@ impl<'a> Session<'a> {
         let (rhs, members) = self.alias_target(symbol, at, scope)?;
         self.enter(at, scope)?;
         self.aliases.insert(key, Memo::Busy);
+        self.legacy_route("alias");
         let result = self.resolve_at(rhs, members, environment, depth + 1);
         self.leave();
         match &result {
@@ -710,6 +776,28 @@ impl<'a> Session<'a> {
             Term::Surface(inner) => (*inner, true),
             _ => (receiver, false),
         };
+        // M1: a certified member of a concrete module application is one
+        // retained graph: selection, the member body and every nested member
+        // call it makes. Certification precedes any task.
+        if !surface
+            && self.retained_member_route
+            && let Term::Application { family, .. } = *self.store.term(base)
+            && let Term::Family {
+                symbol: primary, ..
+            } = *self.store.term(family)
+            && !self.store.contains_dependent(base)
+            && let Some(&input) = self.application_environments.get(&base)
+            && self.retained_member_eligible(primary, base, input, name)?
+        {
+            let value = self.retained_member_value(base, primary, input, name, at, scope)?;
+            if let Some(error) = &value.failure {
+                return Err(error.clone());
+            }
+            return match &value.value {
+                Some(constant) => self.intern_constant(constant.clone(), at, scope, depth),
+                None => Ok(self.defer_constant(at, scope, input)),
+            };
+        }
         let Some((symbol, environment)) = self.application_context(base, at, scope)? else {
             return Ok(self.store.intern(Term::Member {
                 receiver,
@@ -812,6 +900,7 @@ impl<'a> Session<'a> {
             None => {}
         }
         self.members.insert(key.clone(), Memo::Busy);
+        self.legacy_route("member");
         let result = self.symbol_term(found, environment, at, scope, depth + 1);
         match &result {
             Ok(term) => {

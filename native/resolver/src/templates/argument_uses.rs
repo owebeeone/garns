@@ -18,6 +18,7 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
+        self.legacy_route("use-argument");
         let closed = self.uses.closed();
         let expected = match slot {
             Some(Slot::Fixed {
@@ -41,7 +42,11 @@ impl<'a> Session<'a> {
         };
         let value = self.uses.get(argument);
         let term = self.store.unalias(value.term);
+        let source = argument;
         argument = self.uses.derived(ArgumentUse { term, ..value });
+        // Only the term is unaliased; every projection step unaliases its parent
+        // term, so this copy projects exactly as its source does.
+        self.uses.record_base(argument, source);
         if matches!(
             self.store.term(term),
             Term::Pack(_) | Term::DependentPack(_)

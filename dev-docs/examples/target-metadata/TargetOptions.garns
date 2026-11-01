@@ -1,0 +1,81 @@
+// Each option provides a key and a typed payload.
+module Schema[value V:Text] { public alias Key = "schema"; public alias Value = V }
+module Prefix[value V:Text] { public alias Key = "prefix"; public alias Value = V }
+module Postfix[value V:Text] { public alias Key = "postfix"; public alias Value = V }
+module Name[value V:Text] { public alias Key = "name"; public alias Value = V }
+module RenameFrom[value V:Text] { public alias Key = "rename_from"; public alias Value = V }
+module Migration[value V:Boolean = true] { public alias Key = "migration"; public alias Value = V }
+
+// One generic lookup; Count prevents first-match behaviour hiding duplicates.
+module ReadOption[value Key:Text, value Default, ...Options];
+specialize[value Key:Text, value Default] module ReadOption[Key, Default] {
+    public alias Count = 0
+    public alias Value = Default
+}
+specialize[value Key:Text, value Default, module Head, ...Tail]
+module ReadOption[Key, Default, Head, Tail...] requires evaluate(Head.Key == Key) {
+    public alias Count = 1 + ReadOption[Key, Default, Tail...].Count
+    public alias Value = Head.Value
+}
+specialize[value Key:Text, value Default, module Head, ...Tail]
+module ReadOption[Key, Default, Head, Tail...] requires evaluate(Head.Key != Key) {
+    public alias Count = ReadOption[Key, Default, Tail...].Count
+    public alias Value = ReadOption[Key, Default, Tail...].Value
+}
+
+concept KnownOptions[...Options] = evaluate(
+        ReadOption["schema", "", Options...].Count +
+        ReadOption["prefix", "", Options...].Count +
+        ReadOption["postfix", "", Options...].Count +
+        ReadOption["name", "", Options...].Count +
+        ReadOption["rename_from", "", Options...].Count +
+        ReadOption["migration", false, Options...].Count == pack_length[Options...])
+
+// Named constraints identify the duplicated option in the diagnostic.
+module NoDuplicateSchema[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+module NoDuplicatePrefix[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+module NoDuplicatePostfix[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+module NoDuplicateName[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+module NoDuplicateRenameFrom[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+module NoDuplicateMigration[value Count:Integer] requires evaluate(Count <= 1) { public alias Valid = true }
+
+concept UniqueOptions[...Options] =
+    evaluate(NoDuplicateSchema[ReadOption["schema", "", Options...].Count].Valid) and
+    evaluate(NoDuplicatePrefix[ReadOption["prefix", "", Options...].Count].Valid) and
+    evaluate(NoDuplicatePostfix[ReadOption["postfix", "", Options...].Count].Valid) and
+    evaluate(NoDuplicateName[ReadOption["name", "", Options...].Count].Valid) and
+    evaluate(NoDuplicateRenameFrom[ReadOption["rename_from", "", Options...].Count].Valid) and
+    evaluate(NoDuplicateMigration[ReadOption["migration", false, Options...].Count].Valid)
+
+// The backend-facing module has a fixed, named surface.
+module TargetData[value S:Text, value P:Text, value Q:Text, value N:Text, value R:Text, value M:Boolean] {
+    public alias Schema = S
+    public alias Prefix = P
+    public alias Postfix = Q
+    public alias Name = N
+    public alias RenameFrom = R
+    public alias IsMigration = M
+}
+
+module TargetOptions[...Options]
+requires evaluate(KnownOptions[Options...]) and evaluate(UniqueOptions[Options...]) {
+    public alias Result = TargetData[
+        ReadOption["schema", "", Options...].Value,
+        ReadOption["prefix", "", Options...].Value,
+        ReadOption["postfix", "", Options...].Value,
+        ReadOption["name", "", Options...].Value,
+        ReadOption["rename_from", "", Options...].Value,
+        ReadOption["migration", false, Options...].Value
+    ]
+}
+
+module Example {
+    public alias Data = TargetOptions[
+        RenameFrom["old_orders"],
+        Prefix["app_"],
+        Migration[],
+        Schema["sales"],
+        Postfix["_v2"],
+        Name["orders"]
+    ].Result
+}

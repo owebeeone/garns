@@ -104,6 +104,7 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<Option<bool>> {
+        self.legacy_route("condition");
         let evaluator = self.evaluator.clone();
         let result = match evaluator.validate_condition_modes(node) {
             Err(error) => Err(error),
@@ -323,6 +324,7 @@ impl<'a> Session<'a> {
             error
         })?;
         self.concepts.insert(key, Memo::Busy);
+        self.legacy_route("concept");
         let result = self
             .require_clause(symbol, environment, true, at, scope)
             .and_then(|()| self.require_clause(symbol, environment, false, at, scope))

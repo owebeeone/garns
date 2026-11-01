@@ -2,8 +2,9 @@
 //! Admitted: unconstrained, undefaulted pack formals; patterns of fixed atomic
 //! elements with one trailing pack formal; applications whose arguments are
 //! atomic or one already formed pack of atomic elements. Excluded and kept on
-//! the existing route: nested constructor patterns, nested or typed packs,
-//! pack-dependent guards, and pack callees of retained support/concept proofs.
+//! the existing route: nested or typed packs and pack-dependent guards.
+//! I6b moved nested constructor patterns and pack callees of retained
+//! support/concept proofs onto the retained route; see retained_structural_paths.rs.
 mod support;
 
 use garns_resolver::templates::Session;
@@ -207,33 +208,32 @@ fn shared_tail_ranking_records_one_entry_per_candidate() {
     });
 }
 
-/// Nested constructor patterns remain on the existing route with its diagnostic.
+/// I6b: nested constructor patterns now use the retained route.
 #[test]
-fn nested_constructor_patterns_keep_the_existing_route() {
+fn nested_constructor_patterns_use_the_retained_route() {
     program(
         "module Tuple[...Items] {}
         module Pair[module X, module Y] { public alias Result = Text }
         specialize[...A, type T, ...B] module Pair[Tuple[A...], Tuple[T, B...]] { public alias Result = T }
-        module Test { public alias A = Pair[Tuple[Integer], Tuple[Boolean, Text]].Result }",
+        module Test { public alias A = Pair[Tuple[Integer], Tuple[Boolean, Text]].Result; public alias B = Boolean }",
         |s, scope| {
-            let before = s.store.counters.retained_runs;
-            let _ = resolve(s, scope, "A");
-            assert_eq!(s.store.counters.retained_runs, before);
+            let pair = s.core.lookup("Pair", scope).unwrap();
+            assert_eq!(resolve(s, scope, "A").unwrap(), resolve(s, scope, "B").unwrap());
+            assert_eq!(s.route_selections(pair), (1, 0));
         },
     );
 }
 
-/// A pack callee of a retained support proof would need Element/Slice path
-/// composition, so the parent keeps the existing route. The child may still be
-/// selected by the retained route as its own root.
+/// I6b: a pack callee of a support guard no longer keeps its parent on the
+/// existing route; the child's Element/Slice atoms are composed structurally.
 ///
-/// Decision request D-29: with the child retained, a captured `K = "x"` that
-/// makes `Sum[K, 1]` fail rejects the parent candidate (Text), as the accepted
-/// scalar analogue does. The existing route reported hard E_NO_SPECIALIZATION.
+/// D-29, decided (a): a captured `K = "x"` that makes `Sum[K, 1]` fail rejects
+/// the parent candidate (Text), as the accepted scalar analogue does, at
+/// depth 1 and depth 2. The pre-I6 existing route reported E_NO_SPECIALIZATION.
 #[test]
-fn pack_callee_of_a_support_guard_keeps_the_parent_on_the_existing_route() {
-    for child in [SUM.to_owned(), "module Sum[value H:Integer, value J:Integer];
-        specialize[value H:Integer, value J:Integer] module Sum[H, J] { public alias Result = H + J }".to_owned()] {
+fn pack_callee_of_a_support_guard_is_composed_on_the_retained_route() {
+    for (pack, child) in [(true, SUM.to_owned()), (false, "module Sum[value H:Integer, value J:Integer];
+        specialize[value H:Integer, value J:Integer] module Sum[H, J] { public alias Result = H + J }".to_owned())] {
         program(
             &format!("{child}
             module Use[value K] {{ public alias Result = Text }}
@@ -243,12 +243,15 @@ fn pack_callee_of_a_support_guard_keeps_the_parent_on_the_existing_route() {
             module Test {{ public alias A = Use[2].Result; public alias I = Integer; public alias T = Text; public alias B = Use[\"x\"].Result;
                 public alias Deep = Outer[\"x\"].Result }}"),
             |s, scope| {
+                let used = s.core.lookup("Use", scope).unwrap();
                 for _ in 0..2 {
                     assert_eq!(resolve(s, scope, "A").unwrap(), resolve(s, scope, "I").unwrap());
                     assert_eq!(resolve(s, scope, "B").unwrap(), resolve(s, scope, "T").unwrap());
                     // Depth 2: Use["x"] resolves (to Text), so Outer's support holds.
                     assert_eq!(resolve(s, scope, "Deep").unwrap(), resolve(s, scope, "I").unwrap());
                 }
+                assert_eq!(s.route_selections(used), (2, 0));
+                assert_eq!(s.store.counters.support_structural_atoms > 0, pack);
             },
         );
     }
@@ -265,10 +268,14 @@ fn count_work(size: usize) -> Vec<(&'static str, u64)> {
         let expected = resolve(s, scope, "Expected").unwrap();
         assert_eq!(resolve(s, scope, "Cold").unwrap(), expected);
         let c = &s.store.counters;
+        // M1: the member read is one retained graph (plus the bracket's own
+        // root selection), with one member call per suffix, instead of one
+        // retained run per suffix.
+        assert_eq!(c.retained_runs - start.retained_runs, 2, "one member graph");
         assert_eq!(
-            c.retained_runs - start.retained_runs,
-            size as u64 + 1,
-            "one retained selection per suffix"
+            c.retained_member_calls - start.retained_member_calls,
+            size as u64,
+            "one member call per suffix"
         );
         work = vec![
             ("runs", c.retained_runs - start.retained_runs),

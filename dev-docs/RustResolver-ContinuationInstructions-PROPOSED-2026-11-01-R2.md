@@ -6,6 +6,47 @@ Status: **PROPOSED for operator adoption.** This is revision 2 of [the original 
 
 **Current execution record (1 November 2026):** revision 2 was adopted and Checkpoint 1 closed as recorded in RustResolver-DecisionRequests.md. Development now continues in `/Volumes/projects/limbo/garns-wz-G6AU` under the dated D-12 through D-28 rulings. D-28 replaces slice 3's production seeded re-run with retained async/contextual-frame execution and retains differential checks during migration. I2/I3/I4 retain their bounded GO decisions; I4-C1 records three reconstructed historical records with 455 unavailable. The operator has now authorized I5 concept migration and further reconstruction of the fixed 458 contexts in parallel, with autonomous continuation. G6AU-D28-I5 records the clean committed I4 base and new task boundary; I5 implementation/evidence and acceptance remain pending. Full slice 3 and Gate A remain open. The proposal and historical starting-point text below remain for provenance; the dated operator decisions control conflicts.
 
+## Architecture completion requirement (operator, 1 November 2026)
+
+**Binding user requirement, recorded as D-31 in RustResolver-DecisionRequests.md. It controls conflicts with every earlier statement in this work order.** The completed system has **one production resolver**, implemented in Rust and driven by the existing dependency scheduler. Parsed GARNS sources enter that resolver and produce a resolved GARNS graph built and owned by Rust. This is a completion requirement for the overall work, not an optional later integration milestone.
+
+1. **One execution mechanism.**
+   - Every production resolution entry point, nested requests included, uses the shared scheduler and the canonical dependency and result machinery.
+   - Nested resolution joins the existing graph. It never creates a recursive resolver or an independent nested driver.
+   - Bounded helpers (arithmetic, matching, indexing) may run synchronously inside tasks, but each semantic operation has exactly one implementation.
+2. **Complete the migration.**
+   - Legacy routes are temporary migration debt. Each entry point, its remaining source forms and its dependencies are inventoried, and each gets a bounded migration and removal step ([RustResolver-MigrationBacklog.md](RustResolver-MigrationBacklog.md)).
+   - An increment's exclusion means unfinished coverage. It never authorizes a permanent fallback.
+   - Once an operation is migrated and verified, its duplicate production implementation and its obsolete caches and adapters are retired.
+   - Retained execution never begins a resolution and then restarts it through the legacy route.
+   - Final production execution has no hidden legacy or Python semantic fallback.
+3. **Authoritative results and causes.**
+   - Evaluation produces its outcome and causal record together. Explanations consume those records and never replay resolution.
+   - Binding-context identity, caller-specific failure permission, diagnostic origins, symbolic dependencies and existing semantic boundaries are preserved.
+   - Structural-proof sharing uses the existing proof machinery or its smallest coherent extension, with no separate structural proof evaluator and no per-parent expansion of a whole shared child proof.
+   - Final projection and reporting count in performance accounting.
+4. **End-to-end acceptance.**
+   - Parsed source enters the scheduler-based Rust resolver and produces the expected graph, diagnostics and explicit generic dependencies.
+   - Root and nested operations are shown to use that path.
+   - Semantic execution, preflight, proof processing, projection and storage are all counted.
+   - Correctness and growth obligations hold. Intermediate milestones or unsupported errors do not establish complete coverage.
+   - Python may remain for orchestration, reference comparison and tests, and contributes no production resolver semantics. The old resolver may serve only as an isolated migration oracle.
+5. **Working boundary.**
+   - Increments continue (I7 onward) toward this architecture, with an explicit migration and application-integration backlog.
+   - Grammar, parser and external dependencies stay reference-only unless a demonstrated necessary change is separately scoped.
+   - One implementer, one reviewer, focused checks, and no duplicate verification.
+
+**Completion acceptance criteria.** These are added to the acceptance ledger as architecture rows. Added rows are not progress. Gate A remains the operator's checkpoint for authorizing further phases, but no gate or increment verdict establishes overall completion while any of these rows is open.
+
+| Row | Criterion | Closing evidence |
+|---|---|---|
+| ARCH-1 | Every production resolution entry point, root and nested, runs on the shared scheduler and the canonical result graph | The entry-point inventory shows no production path outside the scheduler; route instrumentation on root and nested operations in the end-to-end suite |
+| ARCH-2 | Each semantic operation has one production implementation; legacy duplicates, their caches and their adapters are retired | Every backlog item is closed or removed; legacy code is deleted or confined to an isolated oracle build that is not reachable from production |
+| ARCH-3 | No retained execution restarts through the legacy route, and no hidden legacy or Python semantic fallback exists | A route audit test fails on any production fallback; the Python resolver is absent from the production path |
+| ARCH-4 | Outcomes and causes come from the same execution, and explanations consume records without replay | The decision-record and projection tests across all migrated forms; no explanation path calls resolution |
+| ARCH-5 | Shared proofs are not expanded per parent; projection and reporting are counted | Growth generators for fan-out, chains and shared tails within 4.5x on every counter, including projection, reporting and storage |
+| ARCH-6 | Parsed GARNS sources produce the resolved graph, diagnostics and explicit generic dependencies end to end through the Rust resolver | An end-to-end suite from parsed source to graph, comparing graph, diagnostics and dependencies with the expected results |
+
 ## Assessment
 
 The operator asked whether the implementation is taking too long, whether there is a design flaw, and whether the plan will converge. The answers rest on the two filed reviews ([targeted review](RustResolver-ConvergenceReview-2026-11-01.md), [second review](RustResolver-ConvergenceReview-20261101.md)) and on the review record.

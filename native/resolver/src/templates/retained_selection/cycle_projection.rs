@@ -65,6 +65,7 @@ pub(super) fn origin<'a>(
         EvaluationOwner::Fallback => (2, 0),
         EvaluationOwner::ConceptEntry => (3, 0),
         EvaluationOwner::Concept => (4, 0),
+        EvaluationOwner::Member(name) => (5, name as usize),
     };
     let (line, column) = crate::cst::position(source);
     let at = crate::declarations::references::spine(session.core.grammar(), source)

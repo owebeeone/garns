@@ -74,6 +74,16 @@ impl<'a> Session<'a> {
         Some(self.uses.projected_pack(source, length))
     }
 
+    /// The seed a pack view projects its elements and slices from, when it is
+    /// a view over a projected input rather than a formed or uniform pack.
+    pub(super) fn projected_pack_seed(&self, pack: UsePackId) -> Option<u32> {
+        let (source, _, _, _) = self.uses.pack_projection(pack)?;
+        match self.guard_proofs.projected_packs.get(source).origin {
+            ProjectionOrigin::Input { seed, .. } => Some(seed),
+            ProjectionOrigin::Uniform(_) => None,
+        }
+    }
+
     pub(super) fn use_element(&mut self, pack: UsePackId, index: usize) -> Option<UseId> {
         if let Some(argument) = self.uses.element(pack, index) {
             return Some(argument);

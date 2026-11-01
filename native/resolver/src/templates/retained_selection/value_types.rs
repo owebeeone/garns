@@ -10,6 +10,8 @@ pub(in super::super) enum EvaluationOwner {
     Candidate(usize),
     Concept,
     ConceptEntry,
+    /// M1: a member alias's right-hand side in the selected body.
+    Member(u32),
 }
 
 pub(in super::super) struct EvaluationFrame<'a> {
@@ -20,4 +22,6 @@ pub(in super::super) struct EvaluationFrame<'a> {
     pub scope: ScopeId,
     pub expected: Option<ConstantType>,
     pub root_expr: Option<super::super::retained_expression_plan::ExprId>,
+    /// M1: plan the source as a member body (member calls admitted).
+    pub member: bool,
 }
