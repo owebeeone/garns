@@ -1237,3 +1237,153 @@ verdict. The ignored member `target/` evidence was backed up outside the workspa
 at `/Volumes/projects/limbo/garns-checkpoint-evidence/G6AU-M4-20261101/ignored-member-target.tar`
 (2,647 archive entries). Build products under `native/target/` are reproducible
 and are not part of the portable handoff.
+
+## Checkpoint M4B-S — arguments and defaults, first outcome-1 batch, scope, 1 November 2026
+
+**Status: scope recorded before editing.** Authority: the operator's continuation
+instruction to the receiving agent (outcome 1, starting with the remaining
+argument/default work). Starting object: workspace `777ef9d`, garns `e9dbbc5`.
+Editable: `native/resolver` sources and tests, dev-docs. Reference-only: grammar,
+parser, `native/syntax`, `native/values`, external dependencies, the Python
+frontend (used only as the reference oracle), examples. Not in this batch: M5a–d,
+inheritance (G4i-1), assertions, typed nulls, G/P series.
+
+**Observable results:**
+1. **Signature defaults are not evaluated at signature time.** `make_signature`
+   records a value-domain default as an unevaluated deferred value; the binder
+   forms it only when the formal is omitted (graph value on the retained route,
+   the binder's own formation otherwise). Signature contract kept: domain,
+   constraint, family signature and default presence. Expected behaviour change,
+   matching the Python reference (probed): a supplied formal whose default would
+   fail no longer fails. Every other difference the M4 comparison switch exposes
+   is recorded, not grandfathered.
+2. **Written constructor arguments in guards.** A written module-family
+   application argument of a `supports`/concept call (`supports(Len[Tuple[K, 2]])`)
+   is admitted to the retained route and formed as a graph request through the
+   resumable binder, reusing the existing selection and value nodes. The
+   remaining binder formation (E5) for other type/module arguments stays visible.
+3. **Pack-gap reconciliation.** The handoff's variadic coverage list
+   (typed/constrained/defaulted packs, nested packs in expansion positions,
+   pack-dependent specialization patterns, non-deduced member-route checks)
+   checked against current tests, separating scheduler coverage, older-route
+   behaviour and confirmed unsupported semantics. No speculative rule.
+
+**Evidence required:** focused comparison tests against the legacy and pre-M4
+routes (both orders, warm repeats); route-audit pins with each change attributed
+to migration; growth at 4x input within 4.5x on every counter, including
+preflight, projection and storage; the debug suite and composition
+verification on the final tree; one early architecture check on item 2's first
+working path (a new argument-formation mechanism) and one final batch review.
+X-14, X-15 and X-17 stay open unless this batch's evidence closes them.
+
+## Checkpoint M4B-C — arguments and defaults, reviewed handoff, 1 November 2026
+
+**Status: implemented; early architecture check and final batch review done
+(one reviewer); regression green. Not committed, not pushed.** Starting object:
+workspace `777ef9d`, garns `e9dbbc5`. Grammar, parser, `native/syntax`,
+`native/values`, dependencies, the Python frontend and examples were not changed.
+No acceptance row is closed; this supplies subcase evidence for outcome 1.
+
+**1. Signature-time default evaluation removed (value defaults).**
+- `make_signature` records a value-role default unevaluated (`defer_constant`).
+  The binder forms it only when the formal is omitted: a graph value on the
+  retained route (M4), its own formation elsewhere. The stored term is used only
+  for presence and identity (reviewer-traced: `binder.rs` `host.default`;
+  `SourceBinding::default` re-forms from syntax; `FormedBinding` is reached only
+  by `Store::bind` with pending lists; proofs read `defaulted`).
+- **Behaviour change, matching the Python reference (probed):** a supplied formal
+  whose default would fail is now clean on every route (`Div[3]` with `= 1 / 0`,
+  `Bad[3]` with `= 1 + "x"`). Before, every Rust route failed it at signature
+  time. Omitted formals keep exactly the old code, position and message.
+  `tests/retained_signature_defaults.rs`, three routes, both orders, warm.
+- **Pins, all attributed to migration:**
+  - `route_audit.rs`: root `constant` -1 in each of the four maps (217→216,
+    70→69, 237→236, 228→227); every other count identical.
+  - `retained_formal_members.rs`: in-graph `{constant: 2, reference: 2,
+    use-reference: 52}` → `{use-reference: 56}`. The signature-default escape is
+    gone. `Bad`'s failing `N / 0` is now formed by its graph default request,
+    whose `N` read is an E4 scalar leaf (+4); outcomes byte-identical to HEAD.
+  - `g6au_retained_concept_resources.rs`: the pending `Leaf` child that the
+    signature-time evaluation of `B = Leaf[N]` started is gone (1 → 0).
+- Type, module and other non-value defaults are still resolved at signature
+  time (visible; with the type/module argument work).
+
+**2. Written constructor arguments in guards.**
+- **Admission:** a written application of a plain lexical module family (formals,
+  no specializations, no requirement clauses: `retained_plain_constructor`) as an
+  argument of a `supports(...)` guard, where the receiving formal is an
+  unconstrained, undefaulted `module` formal or the pack, and not after an
+  expansion. Member-call positions stay excluded: admitting
+  `Len[Tuple[T...]].Result` made `nested_constructor_shared_tail_grows_linearly`
+  quadratic (`support_structural_atoms` 195,333 → 3,140,613). Concept calls stay
+  excluded.
+- **Formation in the graph** (`constructor_uses.rs`, `argument_task.rs`): the
+  constructor's signature is a graph `Signature` node; its arguments are bound by
+  the one resumable binder (`drive`, shared with M4 preparation) with graph
+  values; then the existing `complete_application_use` completes it.
+- **Binding prerequisites** (`source_binding.rs`): written value elements of a
+  pack slot are graph values (forward-only `pack_cursor`; the first declined
+  element ends graph requests so failures keep source order). A soft rejection's
+  independent-argument check reuses each graph-formed input or failure instead of
+  forming it again (`preformed`, `graph_failures`). This also removes M4's
+  fixed-value re-formation on rejection.
+- **Audit** (representative `supports(Len[Tuple[K, 2]])`, two queries):
+  in-graph `use-argument` 6 → 0, `use-reference` 4 → 2. Still visible and owned
+  by M5b: `application`, `selection`, `use-application` (2 each), and one
+  `signature` for a value-formal constructor (`VN[value A]`, same on the binder
+  route). The structural-paths program moves from the existing route to the
+  retained route with the same outcomes (Good `I`, Bad `T`).
+- **Oracle:** test control `Session::retained_constructor_route` (false = the
+  pre-M4b preflight). `tests/retained_written_constructors.rs` compares four modes
+  (graph, binder, legacy member route, pre-M4b), both orders, warm: identical
+  outcomes and diagnostics, including failing elements and arguments, arity and
+  signature errors, and defaults inside constructors.
+
+**3. Variadic coverage reconciliation** (`tests/variadic_coverage_reconciliation.rs`):
+
+| Item | Finding |
+|---|---|
+| Typed, constrained, defaulted pack formals | No syntax (`[public] ...Name` only; D-10). The preflight's exclusion for them is unreachable. Confirmed by design, not a gap. |
+| Nested packs in expansion positions | `Any[Tuple[T...], T...]` in a guard: retained. Elementwise `Any[Box[T]...]` and `Modules[Box[T]...]`: existing route (older-route behaviour, correct outcomes). |
+| Pack-dependent specialization patterns | One pack in two sequences and per-sequence packs: retained, D4 outcomes. |
+| Non-deduced member-route checks | `P[V + 1, Xs...]` beside a pack capture: retained, correct hit and miss. |
+
+**Review** (reports in the session scratchpad):
+- **Early check:** P1 graph pack element failing before an earlier declined
+  element; P1 constructor evaluated in a value slot; P2 three-mode tests unable
+  to see pre-M4b differences; P2 rejection re-forming graph inputs; P3 missing
+  budget check, token boundaries, a dead branch, an unattributed `signature=1`.
+  All fixed with regression tests (`review_regressions_keep_pre_m4b_outcomes`,
+  `value_formal_constructor_completion_is_the_only_signature_escape`).
+- **Final batch review:** no P0–P2. P3 depth off-by-one: fixed and re-verified.
+  P3 `source_binding.rs` size: follow-up below.
+
+**Regressions** (`-p garns_resolver`; 43 test files plus unit and doc tests):
+- Debug suite: 45 targets, 391 passed, 0 failed, 5 ignored.
+- `G6AU_VERIFY_COMPOSITION=1 ... -- --skip grows`: 374 passed, 0 failed. The
+  member growth tests run past 5 minutes under composition verification at HEAD
+  too (measured), so they are skipped there.
+- `G6AU_LEGACY_ORACLE=1` (member values, structural paths, pack expressions,
+  packs): 28 passed. Release `template_parity` example: builds.
+- Growth: `written_constructor_work_grows_linearly` (64 → 256 elements, every
+  counter including the Cell counters) and every existing growth suite pass.
+
+**Remaining limitations:**
+1. Non-value defaults are still evaluated at signature time.
+2. Written constructors in member and concept call positions, after an
+   expansion, or into value/constrained formals keep the existing route.
+   Elementwise expansions in guard arguments keep the existing route.
+3. Application completion of a formed constructor is legacy (M5b): visible
+   `application`, `selection`, `use-application`, `signature`.
+4. Binder formation stays visible for type and module arguments and declined
+   pack elements; top-level applications bind in the root shell.
+5. A probe and a call still form equal arguments separately (linear).
+6. X-14, X-15 and X-17 untouched and open.
+7. Existing difference, not from this batch (reviewer, HEAD-confirmed):
+   `Count[K + "x", K / 0]` in a member call reports the first element on the
+   legacy route and the second on graph/binder. M5d-class; not yet pinned.
+
+**Follow-ups:** split `source_binding.rs` (1,269 lines; it was 1,194 at HEAD and
+already over the 1,000-line rule) as its own relocation with rust-split. Next
+batch per the backlog: M5a, or written constructors in member/concept positions
+once their structural composition is linear.

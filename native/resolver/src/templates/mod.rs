@@ -17,6 +17,7 @@ mod indexing;
 mod reference_uses;
 mod value_uses;
 mod argument_uses;
+mod constructor_uses;
 mod expansion_uses;
 mod index_uses;
 mod failed_uses;

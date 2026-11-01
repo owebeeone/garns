@@ -440,6 +440,8 @@ pub struct Counters {
     /// M4: argument and default values formed by graph requests.
     pub retained_argument_values: u64,
     pub retained_default_values: u64,
+    /// M4b: written constructor arguments bound by graph requests.
+    pub retained_constructor_values: u64,
     /// Root-summary nodes visited; each recipe and set node is summarized once.
     pub composition_root_visits: u64,
     /// Deferred compositions materialized by a consumer that needs atoms.

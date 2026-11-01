@@ -76,6 +76,20 @@ pub(super) struct SourceBindingState<'a> {
     progress: Option<BindProgress>,
     failed: Option<Diagnostic>,
     outer_context: UseContext,
+    /// M4b: the next input a pack slot's graph requests inspect. It only moves
+    /// forward, so requesting every written element is linear.
+    pack_cursor: usize,
+    /// M4b: a written input whose graph formation failed. A rejection's
+    /// independent-argument check reads this failure instead of forming the
+    /// input again.
+    graph_failures: Map<usize, UseFailure>,
+}
+
+impl SourceBindingState<'_> {
+    /// The resolution depth this binding forms its inputs at.
+    pub(super) fn depth(&self) -> usize {
+        self.depth
+    }
 }
 
 /// M4: the next binder input a graph driver forms.
@@ -153,6 +167,14 @@ impl<'a> SourceBinding<'_, 'a> {
         }
         while let Some(element) = self.next() {
             let (value, argument) = match element {
+                Element::Written(node)
+                    if let Some(&(term, argument)) =
+                        self.preformed.get(&(node as *const Value as usize)) =>
+                {
+                    // M4b: formed by a graph request in the caller's frame.
+                    self.formed_at = Some((node, self.scope));
+                    (term, argument)
+                }
                 Element::Written(node) => {
                     let value = self
                         .form(node, None, self.scope, self.caller, false)
@@ -329,6 +351,12 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
         while let Some(element) = self.next() {
             result.push(match element {
                 Element::Captured(term, _) => term,
+                Element::Written(node)
+                    if let Some(&(term, _)) =
+                        self.preformed.get(&(node as *const Value as usize)) =>
+                {
+                    term
+                }
                 Element::Written(node) => self
                     .session
                     .form_actual(node, None, self.scope, self.caller, self.depth + 1)
@@ -611,6 +639,8 @@ impl<'a> Session<'a> {
             progress: None,
             failed: None,
             outer_context,
+            pack_cursor: 0,
+            graph_failures: Map::default(),
         };
         let signature = state.signature.clone();
         let mut host = SourceBinding::resume(self, &mut state);
@@ -652,7 +682,7 @@ impl<'a> Session<'a> {
     /// with the binding so far: earlier parameters only).
     pub(super) fn source_binding_request(
         &self,
-        state: &SourceBindingState<'a>,
+        state: &mut SourceBindingState<'a>,
     ) -> Option<BindingRequest<'a>> {
         if state.failed.is_some() {
             return None;
@@ -660,6 +690,23 @@ impl<'a> Session<'a> {
         let progress = state.progress.as_ref()?;
         let formal = state.signature.formals.get(progress.index())?;
         if matches!(formal.slot, Slot::Pack) {
+            // M4b: each written element of the remaining inputs, in order, before
+            // the step that captures them. The driver decides which it forms.
+            // The cursor passes captured and already formed inputs; a declined
+            // element is passed by `source_binding_decline`.
+            state.pack_cursor = state.pack_cursor.max(state.segment);
+            while let Some(&input) = state.inputs.get(state.pack_cursor) {
+                if let Input::Written(node) = input
+                    && !state.preformed.contains_key(&(node as *const Value as usize))
+                {
+                    return Some(BindingRequest::Written {
+                        node,
+                        scope: state.scope,
+                        slot: Slot::Pack,
+                    });
+                }
+                state.pack_cursor += 1;
+            }
             return None;
         }
         if progress.index() < state.length {
@@ -687,6 +734,15 @@ impl<'a> Session<'a> {
         state.preformed.insert(node as *const Value as usize, formed);
     }
 
+    /// M4b: the driver leaves the requested pack element to the binder's own
+    /// formation (a type or another non-value element). The binder forms it and
+    /// every later element in source order when the pack is captured, so no
+    /// later element is requested: a graph failure can never precede an earlier
+    /// element's own failure.
+    pub(super) fn source_binding_decline(&self, state: &mut SourceBindingState<'a>) {
+        state.pack_cursor = state.inputs.len();
+    }
+
     /// M4: a graph-formed argument or default failed. The binder fails at this
     /// step exactly as it does when its own formation fails.
     pub(super) fn source_binding_fail(
@@ -700,6 +756,9 @@ impl<'a> Session<'a> {
         if let Some(causal) = &mut state.causal {
             causal.failure = failure.evidence;
         }
+        state
+            .graph_failures
+            .insert(node as *const Value as usize, failure.clone());
         state.failed = Some(failure.diagnostic);
     }
 
@@ -775,6 +834,8 @@ impl<'a> Session<'a> {
                 self.check_independent_arguments(
                     &signature,
                     &inputs,
+                    &state.preformed,
+                    &state.graph_failures,
                     caller,
                     context,
                     at,
@@ -813,6 +874,8 @@ impl<'a> Session<'a> {
         &mut self,
         signature: &Signature,
         inputs: &[Input<'a>],
+        preformed: &Map<usize, (TermId, UseId)>,
+        graph_failures: &Map<usize, UseFailure>,
         caller: EnvironmentId,
         context: UseContext,
         at: &'a Value,
@@ -842,6 +905,18 @@ impl<'a> Session<'a> {
                 at
             };
             let formed = match element {
+                // M4b: an input formed by a graph request is checked as formed;
+                // only the binder's own inputs are formed here.
+                Element::Written(node)
+                    if let Some(&(_, argument)) = preformed.get(&(node as *const Value as usize)) =>
+                {
+                    Ok(argument)
+                }
+                Element::Written(node)
+                    if let Some(failure) = graph_failures.get(&(node as *const Value as usize)) =>
+                {
+                    Err(failure.clone())
+                }
                 Element::Written(node) => {
                     self.form_actual_use(node, slot, scope, caller, context, depth + 1)
                 }

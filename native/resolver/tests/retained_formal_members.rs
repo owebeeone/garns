@@ -244,15 +244,16 @@ fn signature_and_slot_requests_agree_with_the_legacy_route() {
         for alias in ["A", "B", "D", "E"] {
             let _ = resolve(s, scope, alias);
         }
-        // Exact remaining escapes inside the graphs: the callees' defaults
-        // (`M = N + 1`, `M = N / 0`) are evaluated by the legacy constant
-        // evaluator inside the signature algorithm (`constant` and the
-        // `reference` to `N` it resolves: the signature-default escape) and
-        // scalar leaves (E4). Since M4 value arguments and required defaults
-        // are graph value requests (no `use-argument`). No `signature` or
+        // Exact remaining escapes inside the graphs: scalar leaves (E4) only.
+        // M4 made value arguments and required defaults graph value requests
+        // (no `use-argument`). M4b removed the signature-default escape: the
+        // signature records `M = N + 1` and `M = N / 0` unevaluated (formerly
+        // `constant` 2 and `reference` 2). `Bad`'s failing default is now formed
+        // by its graph default request, whose `N` read is a scalar leaf (+4
+        // `use-reference`); its diagnostic is unchanged. No `signature` or
         // `admission` transition remains in a graph.
         let expected: std::collections::BTreeMap<&str, u64> =
-            [("constant", 2), ("reference", 2), ("use-reference", 52)]
+            [("use-reference", 56)]
                 .into_iter()
                 .collect();
         assert_eq!(s.route_audit.in_task, expected);

@@ -74,15 +74,19 @@ fn members() -> String {
 /// a constraint naming an earlier formal keeps the binder's slot path. The
 /// disabled maps also changed in M3:
 /// the bounded builtin lookup serves the legacy route too (fewer `reference`).
+/// M4b: signatures record value defaults without evaluating them, so each
+/// example loses exactly one root `constant` transition (the signature-time
+/// evaluation of a default the binder also formed) in both maps; no other
+/// count changes.
 #[test]
 fn target_options_example_routes_are_pinned() {
     let checks = [("A", "E")];
     audit(&options(), &checks, false, 0, &[
-        ("alias", 83), ("application", 86), ("concept", 2), ("condition", 75), ("constant", 217),
+        ("alias", 83), ("application", 86), ("concept", 2), ("condition", 75), ("constant", 216),
         ("member", 83), ("reference", 388), ("registration", 1), ("selection", 52), ("signature", 17),
     ], &[("use-reference", 12)], &[("admission", 462), ("builtin-constraint", 283)]);
     audit(&options(), &checks, true, 18, &[
-        ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3), ("constant", 70),
+        ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3), ("constant", 69),
         ("member", 2), ("reference", 55), ("registration", 1), ("selection", 10), ("signature", 17),
     ], &[("use-reference", 321)], &[("admission", 462), ("builtin-constraint", 232)]);
 }
@@ -94,12 +98,12 @@ fn target_options_example_routes_are_pinned() {
 fn target_members_example_routes_are_pinned() {
     let checks = [("A", "E"), ("B", "F"), ("G", "E")];
     audit(&members(), &checks, false, 0, &[
-        ("alias", 153), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 237),
+        ("alias", 153), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 236),
         ("member", 151), ("reference", 683), ("registration", 1), ("selection", 182), ("signature", 162),
         ("use-alias", 8), ("use-reference", 54),
     ], &[("use-reference", 18)], &[("admission", 1172), ("builtin-constraint", 58)]);
     audit(&members(), &checks, true, 17, &[
-        ("alias", 136), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 228),
+        ("alias", 136), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 227),
         ("member", 134), ("reference", 666), ("registration", 1), ("selection", 180), ("signature", 162),
         ("use-alias", 8), ("use-reference", 54),
     ], &[("use-reference", 34)], &[("admission", 1172), ("builtin-constraint", 58)]);

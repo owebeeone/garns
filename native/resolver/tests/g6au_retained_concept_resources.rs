@@ -469,10 +469,13 @@ fn calls_in_actuals_and_defaults_leave_the_parent_on_its_legacy_route() {
             2,
             0,
         ),
+        // M4b: the signature no longer evaluates `B`'s default with `N` unbound,
+        // so the pending `Leaf` child that evaluation started (formerly counted
+        // here as one pending child) is gone; the binder's run is unchanged.
         (
             "concept Parent[value N:Integer,value B:Boolean=Leaf[N]] = evaluate(B)",
             1,
-            1,
+            0,
         ),
         (
             "concept Parent[value N:Integer] = evaluate(false) specialize[value K:Integer,value B:Boolean=Leaf[K]] concept Parent[K] = evaluate(B)",

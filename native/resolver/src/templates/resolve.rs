@@ -111,6 +111,10 @@ pub struct Session<'a> {
     /// Test control (M4 oracle): when false, every argument and default is
     /// formed by the binder's synchronous route, as before M4.
     pub retained_argument_route: bool,
+    /// Test control (M4b oracle): when false, a written constructor argument of
+    /// a support guard excludes its family from the retained route, as before
+    /// M4b.
+    pub retained_constructor_route: bool,
     pub(super) retained_universe_certificates: Map<(u32, u32), std::rc::Rc<[u32]>>,
     /// Test control: recompute every deferred composition eagerly and fail on
     /// any difference in materialized causes or permission dependence.
@@ -262,6 +266,7 @@ impl<'a> Session<'a> {
             signature_in_graph: false,
             retained_argument_owners: 0,
             retained_argument_route: true,
+            retained_constructor_route: true,
             retained_universe_certificates: map(),
             verify_deferred_composition: false,
             retained_member_route: true,
@@ -686,14 +691,18 @@ impl<'a> Session<'a> {
                 let constraint = constraint
                     .map(|node| self.resolve_constraint(node, prefix, environment, depth + 1))
                     .transpose()?;
-                let default = if let Some(node) = default {
-                    let expected = constraint.and_then(|ty| self.constant_type(ty));
-                    let value =
-                        if role == FormalRole::Tagged(ParameterKind::Value) && expected.is_some() {
-                            self.constant(node, prefix, environment, expected, depth + 1)
-                        } else {
-                            self.resolve_at(node, prefix, environment, depth + 1)
-                        };
+                let default = if let Some(node) = default
+                    && role == FormalRole::Tagged(ParameterKind::Value)
+                {
+                    // M4b: a value default is recorded, not evaluated. The binder
+                    // forms it only when its formal is omitted, in the binding so
+                    // far (a graph value on the retained route), so a supplied
+                    // formal never evaluates its default.
+                    Some(self.defer_constant(node, prefix, environment))
+                } else if let Some(node) = default {
+                    // Type, module and other non-value defaults are still resolved
+                    // here (with the type/module argument work, E5).
+                    let value = self.resolve_at(node, prefix, environment, depth + 1);
                     Some(match value {
                         Err(error)
                             if rules::untyped_empty_list(error.code, &error.message)

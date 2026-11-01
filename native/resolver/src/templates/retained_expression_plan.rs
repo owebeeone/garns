@@ -266,7 +266,7 @@ impl<'a> Session<'a> {
             }
             let source = *parts.first()?;
             let call = self.retained_call_spec(source, scope, true)?;
-            if !self.retained_call_arguments(&call, scope, environment) {
+            if !self.retained_call_arguments(&call, scope, environment, true) {
                 return None;
             }
             return Some(Draft::Ready(ExpressionKind::Support(call)));
@@ -275,7 +275,7 @@ impl<'a> Session<'a> {
             return None;
         }
         if let Some(call) = self.retained_call_spec(node, scope, false) {
-            if !self.retained_call_arguments(&call, scope, environment) {
+            if !self.retained_call_arguments(&call, scope, environment, false) {
                 return None;
             }
             return Some(Draft::Ready(ExpressionKind::Concept(call)));
@@ -420,17 +420,111 @@ impl<'a> Session<'a> {
         call: &CallSpec<'a>,
         scope: ScopeId,
         environment: EnvironmentId,
+        constructors: bool,
     ) -> bool {
-        call.arguments.iter().all(|&argument| {
-            // I7: an expansion of an admitted pack formal forms through the
-            // shared source binder; its child atoms compose structurally.
+        let constructors = constructors && self.retained_constructor_route;
+        self.retained_applied_arguments(call.primary, &call.arguments, scope, environment, constructors)
+    }
+
+    /// The arguments of an application of `primary`. M4b: a constructor is
+    /// admitted only where its receiving formal is known and takes a module by
+    /// kind (an unconstrained module formal or the pack); after an expansion the
+    /// receiving position is unknown.
+    fn retained_applied_arguments(
+        &self,
+        primary: SymbolId,
+        arguments: &[&'a Value],
+        scope: ScopeId,
+        environment: EnvironmentId,
+        constructors: bool,
+    ) -> bool {
+        let mut expanded = false;
+        arguments.iter().enumerate().all(|(index, &argument)| {
+            let receiving =
+                constructors && !expanded && self.retained_constructor_slot(primary, index);
             let inner = self.retained_scalar_child(argument).unwrap_or(argument);
-            if self.core.grammar().is(inner, "pack_expansion") {
-                self.retained_pack_expansion(inner, scope, environment)
-            } else {
-                self.retained_scalar_syntax(argument, scope, environment)
-            }
+            expanded |= self.core.grammar().is(inner, "pack_expansion");
+            self.retained_call_argument(argument, scope, environment, receiving)
         })
+    }
+
+    /// Whether the callee's formal at `index` (or its trailing pack) receives a
+    /// module by kind only: an unconstrained, undefaulted module formal or a pack.
+    fn retained_constructor_slot(&self, callee: SymbolId, index: usize) -> bool {
+        let formals = &self.core.symbol(callee).formals;
+        let formal = formals.get(index).copied().or_else(|| {
+            formals.last().copied().filter(|&last| {
+                matches!(&self.core.symbol(last).entity, Entity::Formal(view) if view.role == crate::declarations::model::FormalRole::Pack)
+            })
+        });
+        let Some(formal) = formal else {
+            return false;
+        };
+        let Entity::Formal(view) = &self.core.symbol(formal).entity else {
+            return false;
+        };
+        match view.role {
+            crate::declarations::model::FormalRole::Pack => true,
+            crate::declarations::model::FormalRole::Module => {
+                view.constraint.is_none() && view.default.is_none()
+            }
+            _ => false,
+        }
+    }
+
+    fn retained_call_argument(
+        &self,
+        argument: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+        constructors: bool,
+    ) -> bool {
+        // I7: an expansion of an admitted pack formal forms through the
+        // shared source binder; its child atoms compose structurally.
+        let inner = self.retained_scalar_child(argument).unwrap_or(argument);
+        if self.core.grammar().is(inner, "pack_expansion") {
+            self.retained_pack_expansion(inner, scope, environment)
+        } else {
+            self.retained_scalar_syntax(argument, scope, environment)
+                || (constructors && self.retained_written_constructor(argument, scope, environment))
+        }
+    }
+
+    /// M4b: admitted only in `supports` guard arguments (`constructors`). In a
+    /// member call (`Len[Tuple[T...]].Result` in a recursive body) it would move
+    /// that recursion onto structural composition that grows quadratically;
+    /// member and concept calls keep excluding it.
+    ///
+    /// A written application of a plain lexical module family (no
+    /// specializations, no requirement clauses) whose own arguments are admitted
+    /// call arguments, such as `Tuple[K, 2]` in `supports(Len[Tuple[K, 2]])`. Its
+    /// selection is the family's primary body, so forming it in a graph task
+    /// starts no nested retained run. Its child atoms compose through the same
+    /// structural paths as an already formed constructor (I6b).
+    fn retained_written_constructor(
+        &self,
+        argument: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> bool {
+        let mut node = argument;
+        while let Some(child) = self.retained_scalar_child(node) {
+            node = child;
+        }
+        self.retained_preflight_node();
+        let Ok(Some(reference)) = spine(self.core.grammar(), node) else {
+            return false;
+        };
+        let [Step::Bracket { arguments, .. }] = reference.steps.as_slice() else {
+            return false;
+        };
+        let Some(family) = reference.name.and_then(|name| self.core.lookup(name, scope)) else {
+            return false;
+        };
+        if !self.retained_plain_constructor(family) {
+            return false;
+        }
+        self.retained_applied_arguments(family, arguments, scope, environment, true)
     }
 
     fn retained_scalar_calls(
@@ -484,7 +578,7 @@ impl<'a> Session<'a> {
                 }
                 // M1: `F[args].Name` on a module family, in a member-alias body.
                 if let Some(call) = self.retained_member_call(node, &reference, scope) {
-                    if !self.retained_call_arguments(&call, scope, environment) {
+                    if !self.retained_call_arguments(&call, scope, environment, false) {
                         return None;
                     }
                     calls.push(call);
@@ -494,7 +588,7 @@ impl<'a> Session<'a> {
                     if let Some(symbol) = self.core.lookup(name, scope) {
                         if self.core.symbol(symbol).kind() == Kind::Concept {
                             let call = self.retained_call_spec(node, scope, false)?;
-                            if !self.retained_call_arguments(&call, scope, environment) {
+                            if !self.retained_call_arguments(&call, scope, environment, false) {
                                 return None;
                             }
                             calls.push(call);

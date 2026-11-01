@@ -5,7 +5,7 @@
 //! binder step is replayed. Other inputs keep the binder's own formation.
 use super::super::reference_uses::{UseContext, UseFailure};
 use super::super::retained_support::{PreparedSupport, SupportPreparation};
-use super::super::source_binding::BindingRequest;
+use super::super::source_binding::{BindingRequest, SourceBindingState};
 use super::super::uses::UseId;
 use super::*;
 use garns_values::ConstantType;
@@ -89,94 +89,21 @@ pub(super) async fn prepare<'run, 'a: 'run>(
         );
         leave(host, boundary);
         let mut run = begun?;
-        loop {
-            let request = {
-                let session = host.borrow();
-                if session.retained_argument_route {
-                    session.source_binding_request(&run.state)
-                } else {
-                    None
-                }
-            };
-            let formed = match request {
-                Some(BindingRequest::Written { node, scope, slot }) => {
-                    let expected = host.borrow_mut().retained_value_slot(&slot);
-                    match expected {
-                        Some(expected) => Some((
-                            node,
-                            scope,
-                            None,
-                            form_value(
-                                context,
-                                key,
-                                host,
-                                job,
-                                &caller,
-                                node,
-                                scope,
-                                caller.environment,
-                                bind_context,
-                                expected,
-                                decoration,
-                            )
-                            .await,
-                        )),
-                        None => None,
-                    }
-                }
-                Some(BindingRequest::Default(request)) => {
-                    let expected = host.borrow_mut().retained_value_slot(&request.slot);
-                    match expected {
-                        Some(expected) => {
-                            host.borrow_mut().store.counters.retained_default_values += 1;
-                            Some((
-                                request.node,
-                                request.scope,
-                                Some(request.formal),
-                                form_value(
-                                    context,
-                                    key,
-                                    host,
-                                    job,
-                                    &caller,
-                                    request.node,
-                                    request.scope,
-                                    request.environment,
-                                    request.context,
-                                    expected,
-                                    // A default that reads an earlier parameter
-                                    // reads the probe's decorated binding.
-                                    decoration,
-                                )
-                                .await,
-                            ))
-                        }
-                        None => None,
-                    }
-                }
-                None => None,
-            };
-            if let Some((node, scope, formal, formed)) = formed {
-                let mut session = host.borrow_mut();
-                match (formed, formal) {
-                    (Ok(formed), Some(formal)) => {
-                        session.source_binding_supply_default(&mut run.state, formal, formed)
-                    }
-                    (Ok(formed), None) => {
-                        session.source_binding_supply_written(&mut run.state, node, formed)
-                    }
-                    (Err(failure), _) => {
-                        session.source_binding_fail(&mut run.state, node, scope, failure)
-                    }
-                }
-            }
-            let boundary = bounded(host);
-            let done = host.borrow_mut().source_binding_step(&mut run.state);
-            leave(host, boundary);
-            if done {
-                break;
-            }
-        }
+        drive(
+            context,
+            key,
+            host,
+            job,
+            &caller,
+            &mut run.state,
+            bind_context,
+            decoration,
+            token,
+            // M4b: a written constructor argument is formed in the graph only
+            // where the preflight admits it, a guard's support call.
+            probe,
+        )
+        .await;
         let boundary = bounded(host);
         let ended = host.borrow_mut().retained_support_end(run);
         leave(host, boundary);
@@ -197,6 +124,245 @@ pub(super) async fn prepare<'run, 'a: 'run>(
     } else {
         Prepared::Call(result)
     }
+}
+
+/// The binder's one schedule, a step at a time. Before each step, the input it
+/// consumes is formed by a graph request when the graph forms it: a written
+/// fixed value argument, a required value default, a written value element of
+/// a pack slot (M4b; every one is requested before the step that captures
+/// them), or, where `constructors`, a written constructor argument (M4b).
+/// Anything else keeps the binder's own formation. No step is replayed.
+#[allow(clippy::too_many_arguments)]
+async fn drive<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    job: &Rc<Job<'a>>,
+    caller: &Caller,
+    state: &mut SourceBindingState<'a>,
+    bind_context: UseContext,
+    decoration: super::super::uses::EvidenceId,
+    token: Option<super::super::uses::Token>,
+    constructors: bool,
+) {
+    loop {
+        let request = {
+            let session = host.borrow();
+            if session.retained_argument_route {
+                session.source_binding_request(state)
+            } else {
+                None
+            }
+        };
+        let mut pack = false;
+        let formed = match request {
+            Some(BindingRequest::Written { node, scope, slot }) => {
+                pack = slot == Slot::Pack;
+                let expected = if pack {
+                    host.borrow()
+                        .retained_pack_value_element(node, scope)
+                        .then_some(None)
+                } else {
+                    host.borrow_mut().retained_value_slot(&slot)
+                };
+                match expected {
+                    Some(expected) => Some((
+                        node,
+                        scope,
+                        None,
+                        form_value(
+                            context,
+                            key,
+                            host,
+                            job,
+                            caller,
+                            node,
+                            scope,
+                            caller.environment,
+                            bind_context,
+                            expected,
+                            decoration,
+                        )
+                        .await,
+                    )),
+                    None if constructors && !pack => {
+                        Box::pin(form_constructor(
+                            context,
+                            key,
+                            host,
+                            job,
+                            caller,
+                            node,
+                            scope,
+                            state.depth(),
+                            bind_context,
+                            decoration,
+                            token,
+                        ))
+                        .await
+                        .map(|formed| (node, scope, None, formed))
+                    }
+                    None => None,
+                }
+            }
+            Some(BindingRequest::Default(request)) => {
+                let expected = host.borrow_mut().retained_value_slot(&request.slot);
+                match expected {
+                    Some(expected) => {
+                        host.borrow_mut().store.counters.retained_default_values += 1;
+                        Some((
+                            request.node,
+                            request.scope,
+                            Some(request.formal),
+                            form_value(
+                                context,
+                                key,
+                                host,
+                                job,
+                                caller,
+                                request.node,
+                                request.scope,
+                                request.environment,
+                                request.context,
+                                expected,
+                                // A default that reads an earlier parameter
+                                // reads the probe's decorated binding.
+                                decoration,
+                            )
+                            .await,
+                        ))
+                    }
+                    None => None,
+                }
+            }
+            None => None,
+        };
+        match formed {
+            Some((node, scope, formal, formed)) => {
+                let mut session = host.borrow_mut();
+                match (formed, formal) {
+                    (Ok(formed), Some(formal)) => {
+                        session.source_binding_supply_default(state, formal, formed)
+                    }
+                    (Ok(formed), None) => session.source_binding_supply_written(state, node, formed),
+                    (Err(failure), _) => session.source_binding_fail(state, node, scope, failure),
+                }
+            }
+            None if pack => host.borrow().source_binding_decline(state),
+            None => {}
+        }
+        // A pack slot captures every remaining input in one step: keep forming
+        // its elements until none is left to request.
+        if pack {
+            continue;
+        }
+        let boundary = token.map(|token| host.borrow_mut().substitution.enter_token(token));
+        let done = host.borrow_mut().source_binding_step(state);
+        if let Some(boundary) = boundary {
+            host.borrow_mut().substitution.leave(boundary);
+        }
+        if done {
+            break;
+        }
+    }
+}
+
+/// M4b: a written constructor argument bound through the same schedule: its
+/// signature from a graph signature node, its inputs by `drive` (without
+/// further constructors), then the existing application completion (M5b).
+/// `None` when the argument is not the admitted constructor shape.
+#[allow(clippy::too_many_arguments)]
+async fn form_constructor<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    job: &Rc<Job<'a>>,
+    caller: &Caller,
+    node: &'a Value,
+    scope: ScopeId,
+    depth: usize,
+    bind_context: UseContext,
+    decoration: super::super::uses::EvidenceId,
+    token: Option<super::super::uses::Token>,
+) -> Option<std::result::Result<(TermId, UseId), UseFailure>> {
+    // `depth` is the binding's own; the binder forms an input at depth + 1
+    // (`form_actual_use`), its head at depth + 2 (`reference_use`) and the
+    // bracket's budget and binding at depth + 3 (`bracket_use`). Head, start
+    // and finish run inside the binding's token boundary, as the binder's own
+    // formation does.
+    let enter = |host: &Rc<RefCell<&'run mut Session<'a>>>| {
+        token.map(|token| host.borrow_mut().substitution.enter_token(token))
+    };
+    let leave = |host: &Rc<RefCell<&'run mut Session<'a>>>, boundary| {
+        if let Some(boundary) = boundary {
+            host.borrow_mut().substitution.leave(boundary);
+        }
+    };
+    let boundary = enter(host);
+    let head = host.borrow_mut().written_constructor_head(
+        node,
+        scope,
+        caller.environment,
+        bind_context,
+        depth + 2,
+    );
+    leave(host, boundary);
+    let head = head?;
+    let head = match head {
+        Ok(head) => head,
+        Err(failure) => return Some(Err(failure)),
+    };
+    host.borrow_mut().store.counters.retained_constructor_values += 1;
+    let output = context
+        .request(Key {
+            environment: head.environment,
+            operation: Operation::Signature(head.symbol),
+            ..key
+        })
+        .await;
+    let Output::Signature(signature) = output.as_ref() else {
+        unreachable!()
+    };
+    let signature = match signature.clone() {
+        Ok(signature) => signature,
+        Err(diagnostic) => {
+            let evidence = host.borrow().uses.closed();
+            return Some(Err(UseFailure { diagnostic, evidence }));
+        }
+    };
+    let boundary = enter(host);
+    let started = host.borrow_mut().written_constructor_start(
+        &head,
+        signature,
+        caller.environment,
+        bind_context,
+        scope,
+        depth + 3,
+    );
+    leave(host, boundary);
+    let mut state = match started {
+        Ok(state) => state,
+        Err(failure) => return Some(Err(failure)),
+    };
+    drive(
+        context,
+        key,
+        host,
+        job,
+        caller,
+        &mut state,
+        bind_context,
+        decoration,
+        token,
+        false,
+    )
+    .await;
+    let boundary = enter(host);
+    let formed = host
+        .borrow_mut()
+        .written_constructor_finish(head, signature, state, scope, depth + 3);
+    leave(host, boundary);
+    Some(formed)
 }
 
 /// One argument or default value from a graph request in `environment` and

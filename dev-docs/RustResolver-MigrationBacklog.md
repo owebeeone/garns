@@ -90,6 +90,11 @@ gates. Do not treat the three outcomes as authorization for unbounded work.
 - Still open, folded into M4b: the signature-time default evaluation (the escape above), and written-constructor arguments in guards.
 - E5 remains for type and module arguments, formal-dependent constraints and pack segments.
 
+**M4b (1 November 2026, uncommitted handoff M4B-C):**
+- Value defaults are no longer evaluated at signature time; a supplied formal never evaluates its default (matches the Python reference). The signature-default escape is gone from the pins.
+- Written constructor arguments of `supports` guards are retained and bound in the graph (graph signature node, resumable binder, graph pack elements); application completion stays visible for M5b. Member/concept positions stay excluded (quadratic composition there).
+- The variadic coverage reconciliation is recorded in the M4B-C checkpoint.
+
 **Progress against this backlog:**
 - The X-12 structural-proof sharing repair is in flight in I7 (A2's prerequisite).
 - I6, I6b and I7 migrated selection forms (packs, nested constructors, pack expressions) behind preflight; their exclusions are listed in section 2.

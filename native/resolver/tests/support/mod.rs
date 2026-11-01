@@ -123,6 +123,7 @@ pub fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_signature_nodes", c.retained_signature_nodes),
         ("retained_argument_values", c.retained_argument_values),
         ("retained_default_values", c.retained_default_values),
+        ("retained_constructor_values", c.retained_constructor_values),
         ("composition_root_visits", c.composition_root_visits),
         ("composition_materializations", c.composition_materializations),
         ("composition_materialized_atoms", c.composition_materialized_atoms),

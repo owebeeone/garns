@@ -9,6 +9,10 @@
 //! are rebased through the caller projection. Pack expansions in guards,
 //! typed/defaulted packs and family formals remain on the existing route.
 //!
+//! M4b: a written constructor argument of a support guard (`supports(Len[Tuple[K,
+//! 2]])`) is also retained; its formation is pinned in
+//! retained_written_constructors.rs. In member-call positions it stays excluded.
+//!
 //! Set `G6AU_LEGACY_ORACLE=1` to skip route and path assertions. With the
 //! pre-I6b eligibility (every form here then on the existing route), the same
 //! outcome table passes, so the expected values equal the legacy route's.
@@ -49,7 +53,7 @@ const LEN: &str = "
 ///   route completes it as a semantic pending outcome (finding X-10).
 const LEGACY_DIFFERENCES: &[(&str, &str, &str)] = &[
     ("nested constructor callee of a support guard with a captured module", "Bad", "E_NO_SPECIALIZATION"),
-    ("written constructor argument of a support guard keeps the existing route", "Bad", "E_NO_SPECIALIZATION"),
+    ("written constructor argument of a support guard is retained", "Bad", "E_NO_SPECIALIZATION"),
     ("pending captured element in a pack support child", "Open", "E_INTERNAL"),
     // D-29(a) as extended by the operator to constructor paths.
     ("captured constructor module beside a scalar guard", "Other", "E_NO_SPECIALIZATION"),
@@ -191,13 +195,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             ],
         ),
         (
-            "written constructor argument of a support guard keeps the existing route",
+            "written constructor argument of a support guard is retained",
             format!("{TUPLE}{LEN}
             module Use[value K] {{ public alias Result = Text }}
             specialize[value K] module Use[K] requires supports(Len[Tuple[K, 2]]) {{ public alias Result = Integer }}
             module Test {{ public alias I = Integer; public alias T = Text;
                 public alias Good = Use[1].Result; public alias Bad = Use[\"x\"].Result }}"),
-            vec![("Good", "I", "", "Use", E, false), ("Bad", "T", "", "Use", E, false)],
+            vec![("Good", "I", "", "Use", R, true), ("Bad", "T", "", "Use", R, true)],
         ),
     ]
 }
