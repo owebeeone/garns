@@ -1,7 +1,8 @@
 # First production Rust graph slice
 
 Date: 2 November 2026. Status: first graph and transport slice implemented and
-regression-green; independent review pending. The operator authorized committing
+regression-green; independent review waived by the operator for this checkpoint.
+The operator authorized committing
 and pushing this implementation checkpoint; see the continuation log.
 
 The operator authorized one parsed GARNS record, resolved through the existing
@@ -47,9 +48,9 @@ Import allocates all declaration identities, validates/links their references,
 then publishes the same read-only graph view. It invokes no resolver or parser.
 Canonical imported JSON is retained as a nonsemantic encoding cache to preserve
 external IDs on re-export; `retained_transport_bytes` counts that storage. Runtime
-graph identities remain graph-local; text uses full SHA-256 semantic keys with
+graph identities remain graph-local; text now uses XXH3-64 semantic keys with
 the operator-approved collision suffix rule. For this nongeneric slice keys are
-versioned tuples of kind, logical source and authored declaration path; sequences
+profile-2 versioned tuples of kind, logical source and authored declaration path; sequences
 hash their ordered IDs once. Extending those keys to shared generic packs must
 preserve the no-repeated-tail-work requirement.
 
@@ -102,7 +103,9 @@ stdin/stdout fixture round-trip CLI. Neither route imports Taut or runs a Python
 resolver. Rust `read_records`/`write_records` handle typed transport documents;
 `ResolvedGraph::from_json` additionally validates/links before graph publication.
 
-TODO: independent review of this slice before a reviewed checkpoint. Live PyO3
+The operator subsequently waived independent review of this checkpoint. This
+records a waiver, not a completed independent review or formal graph acceptance.
+The standing review policy for later batches is unchanged. Live PyO3
 graph views, expressions and other full-contract node families are separate
 bounded extensions, not implemented or accepted here. The broader normal-entry
 switchover/old-evaluator retirement remains open.
@@ -111,6 +114,16 @@ External documentation finding (nonblocking): Taut's README says canonical JSON
 is deferred, but its current `wire/jsoncodec.py` and CLI implement it, verified
 with the draft records. This can mislead consumer planning; update the upstream
 README in a separately authorized Taut task. Taut source was not changed here.
+
+## Short identity hash amendment
+
+The operator subsequently selected noncryptographic XXH3-64: 64 bits, rendered
+as 16 hex characters. The graph writer replaces SHA-256 and moves to identity-key
+profile 2; full-key comparison and collision suffixes are unchanged. The reader
+can preserve older IDs as opaque references with no legacy hashing code. The
+fixed source/JSON golden is intentionally refreshed for this authorized change.
+`xxhash-rust` with only its `xxh3` feature supplies the implementation; dependency
+source is not edited. Parser/grammar security fingerprints remain unchanged.
 
 Acceptance: source -> parser/declaration core -> strict scheduler -> owned graph;
 inspect fields and shared type identity through the public API. Verify retained

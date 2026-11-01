@@ -96,3 +96,25 @@ API version 2 requires the dedicated `NativeLimitError` export and depth metadat
 unsafe older binaries are unavailable and cannot be selected. Limit and internal
 failures never cause fallback. Crash regression probes run in isolated children
 with deadlines: `python -m unittest discover -s native/parser/tests -p test_safety.py -v`.
+
+
+## Native resolved graph views
+
+The same extension exposes the bounded Rust graph through
+`garns.resolved_graph.resolve_sources`, `from_graph_json` and `read_graph_json`.
+The first accepts logical source pairs and explicit library root selectors;
+the latter two use the Rust JSON importer. Returned graph/root/type/field
+handles are frozen views retaining the Rust arena, not Python graph copies.
+`graph.roots()` enumerates these library roots. Compare `.identity` values to
+check shared nodes; Python wrapper object identity is not significant.
+
+This currently supports plain records with scalar builtin field types. Worlds,
+expressions, generic bindings and the normal application entry switchover are
+not implemented by this slice. Unsupported forms raise errors without falling
+back to the older resolver. Graph binding compatibility has its own version;
+parser API version 2 and parser behavior are unchanged.
+
+Build/install by the commands above. Normal builds do not require Taut because
+the generated Rust/Python transport sources are checked in. Run the real-wheel
+checks with `python -m unittest discover -s tests -p test_resolved_graph_native.py -v`
+from the member repository. See `dev-docs/ResolvedGraph-PythonViews.md` for scope.

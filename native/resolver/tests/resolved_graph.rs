@@ -253,6 +253,46 @@ fn declaration_hash_ids_survive_unrelated_declarations_and_line_changes() {
 }
 
 #[test]
+fn short_ids_are_emitted_and_long_external_ids_remain_opaque() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let graph = graph(include_str!("data/resolved_graph/shared_type.garns"), &[&["Data", "User"]]).unwrap();
+    let mut document: serde_json::Value = serde_json::from_str(&graph.to_json().unwrap()).unwrap();
+    assert!(document["nodes"].as_object().unwrap().keys().all(|id| id.len() == 18));
+    fn long_ids(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::String(id) if id.starts_with("n-") && id.len() == 18 => {
+                *id = format!("n-{:0>64}", &id[2..]);
+            }
+            serde_json::Value::Array(values) => {
+                for value in values {
+                    long_ids(value);
+                }
+            }
+            serde_json::Value::Object(map) => {
+                let previous = std::mem::take(map);
+                for (key, mut value) in previous {
+                    let key = if key.starts_with("n-") && key.len() == 18 {
+                        format!("n-{:0>64}", &key[2..])
+                    } else {
+                        key
+                    };
+                    long_ids(&mut value);
+                    map.insert(key, value);
+                }
+            }
+            _ => {}
+        }
+    }
+    long_ids(&mut document);
+    let external = serde_json::to_string_pretty(&document).unwrap() + "\n";
+    let restored = ResolvedGraph::from_json(&external).unwrap();
+    assert_eq!(restored.to_json().unwrap(), external);
+    assert!(restored.route_audit().scheduler.is_empty());
+    let fields: Vec<_> = restored.roots().next().unwrap().declaration().fields().unwrap().collect();
+    assert_eq!(fields[0].declared_type().unwrap().identity(), fields[1].declared_type().unwrap().identity());
+}
+
+#[test]
 fn malformed_json_cannot_publish_a_partly_linked_graph() {
     use garns_resolver::resolved_graph::ResolvedGraph;
     let graph = graph(

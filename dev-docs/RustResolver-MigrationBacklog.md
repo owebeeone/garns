@@ -69,13 +69,16 @@ validate/publish reader, malformed-input checks and source-to-graph round-trip
 acceptance. Imported pending/failed results retain their states. The live Python
 interface remains a view over Rust ownership; JSON reload is not required for
 normal live access. This amendment records the implementation task, not a claim
-that either direction exists. Current changes remain documentation-only.
+that the complete contract is implemented. The bounded implementation below
+now supplies both directions for plain records.
 
 ## Delivery and review policy — operator-approved, 1 November 2026
 
 Current graph-first implementation: [first graph/transport slice](ResolvedGraph-FirstSlice.md)
 delivers a real plain-record graph, fixed source-to-JSON golden, Rust import and
-Python generated-record I/O. This is bounded coverage, not full graph/AST,
+Python generated-record I/O. The [native Python view slice](ResolvedGraph-PythonViews.md)
+adds frozen live/imported graph, root, type and field handles without a Python
+graph copy or a JSON reload for live access. This is bounded coverage, not full graph/AST,
 normal-entry migration, old-route retirement or ARCH acceptance. The next graph
 features must extend this same API/transport path rather than another test model.
 

@@ -2019,3 +2019,43 @@ preceding uncommitted/unpushed status. Independent review remains an explicit
 TODO; checkpointing does not claim review completion, full graph coverage,
 old-evaluator retirement or ARCH acceptance. The recorded 472-native/4-Python
 verification covers the unchanged implementation; only checkpoint notes changed.
+
+### Checkpoint review waived — 2 November 2026
+
+After the graph/transport checkpoint was committed and pushed, the operator
+explicitly chose to skip its separate independent review and move on. The
+review TODO for this checkpoint is therefore waived, not marked as reviewed.
+Existing test evidence and scope limits stand; later batch review policy and
+formal acceptance requirements are unchanged. Only these planning/status notes
+changed in response; no new implementation phase has started.
+
+### Short noncryptographic identity hash selected — 2 November 2026
+
+During Python-view implementation the operator explicitly replaced the
+conservative SHA-256 text IDs with XXH3-64: 64 bits rendered as 16 lowercase hex
+characters. The operator chose to proceed without an algorithm benchmark; no
+local speedup factor is claimed. Identity-key profile 2 makes the transition
+explicit. Full-key collision comparison and numbered suffixes are unchanged.
+Only the source-to-JSON golden IDs are intentionally refreshed; semantic answers
+and growth bounds are unchanged. Reader support for earlier long IDs is passive
+reference preservation, with no old hashing writer or evaluation fallback.
+Parser/grammar security fingerprints remain unchanged. The Taut schema needs no
+change because the reference fields are strings. These updates are not committed
+or pushed yet; the preceding checkpoint's review waiver remains recorded.
+
+
+### Python native graph views and focused hash verification
+
+The follow-on exposes frozen Rust-owned graph/root/type/field/identity handles
+to Python for both live resolution and JSON import. Existing ABC registration
+and explicit library roots preserve the consumer boundary; no Python semantic
+graph copy, JSON reload on live access or resolver fallback was added. See
+`ResolvedGraph-PythonViews.md` for the supported subset and development setup.
+
+Focused evidence: 12 Rust graph tests, 7 real-extension Python graph tests and
+4 Python flat-record tests passed. The 9 existing native-parser compatibility
+tests and generated-code drift check also passed. The operator waived further
+broader regression and requested moving on with the focused change; the wider
+resolver run was interrupted, not reported as passing. No benchmark was required.
+The first-slice graph/transport review waiver remains recorded separately.
+These follow-on changes are not committed or pushed.

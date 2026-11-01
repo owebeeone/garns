@@ -161,8 +161,9 @@ command places only the intended output/runtime files into these packages;
 generation is not an ordinary build step. `tools/generate_resolved_graph.py`
 adds mechanical Serde derives to the Taut Rust output for the explicit JSON
 projection, retaining Taut's CBOR methods. Those attributes are generated, not
-hand-maintained per-record definitions. Existing locked Serde and SHA-256
-libraries are direct resolver dependencies; no new versions were introduced.
+hand-maintained per-record definitions. Serde supplies typed JSON handling.
+The operator's later hash amendment replaces the resolver's SHA-256 dependency
+with `xxhash-rust`/XXH3-64; Taut records remain unchanged because IDs are strings.
 
 Validation on this draft:
 

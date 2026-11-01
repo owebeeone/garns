@@ -1,0 +1,368 @@
+//! Python handles retain the same immutable Rust arena. No JSON or Python
+//! dataclass graph is built to expose a live resolution result.
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+use garns_resolver::resolved_graph as graph;
+use garns_resolver::stack;
+use garns_syntax::Parser;
+use pyo3::exceptions::{PyLookupError, PyRuntimeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
+
+fn guarded<T>(work: impl FnOnce() -> PyResult<T>) -> PyResult<T> {
+    stack::guard(work).unwrap_or_else(|message| Err(PyRuntimeError::new_err(message)))
+}
+
+fn freeze<'py>(py: Python<'py>, data: Bound<'py, PyDict>) -> PyResult<Py<PyAny>> {
+    Ok(py
+        .import("types")?
+        .getattr("MappingProxyType")?
+        .call1((data,))?
+        .unbind())
+}
+
+fn origin(py: Python<'_>, value: Option<&graph::Origin>) -> PyResult<Py<PyAny>> {
+    let Some(value) = value else {
+        return Ok(py.None());
+    };
+    let data = PyDict::new(py);
+    data.set_item("file", &value.file)?;
+    data.set_item("line", value.line)?;
+    data.set_item("column", value.column)?;
+    data.set_item("end_line", value.end_line)?;
+    data.set_item("end_column", value.end_column)?;
+    freeze(py, data)
+}
+
+fn graph_error(py: Python<'_>, failure: graph::Error) -> PyErr {
+    let error = if failure.code() == "E_INTERNAL" {
+        PyRuntimeError::new_err(failure.to_string())
+    } else {
+        PyValueError::new_err(failure.to_string())
+    };
+    let attach = || -> PyResult<()> {
+        let value = error.value(py);
+        value.setattr("code", failure.code())?;
+        value.setattr("origin", origin(py, failure.origin())?)?;
+        let mut diagnostics = Vec::new();
+        for diagnostic in failure.diagnostics() {
+            let data = PyDict::new(py);
+            data.set_item("code", diagnostic.code)?;
+            data.set_item("message", &diagnostic.message)?;
+            data.set_item("file", &diagnostic.file)?;
+            data.set_item("line", diagnostic.line)?;
+            data.set_item("column", diagnostic.column)?;
+            let related: Vec<_> = diagnostic
+                .related
+                .iter()
+                .map(|note| {
+                    (
+                        note.file.clone(),
+                        note.line,
+                        note.column,
+                        note.declaration.clone(),
+                    )
+                })
+                .collect();
+            data.set_item("related", PyTuple::new(py, related)?)?;
+            diagnostics.push(freeze(py, data)?);
+        }
+        value.setattr("diagnostics", PyTuple::new(py, diagnostics)?)?;
+        Ok(())
+    };
+    match attach() {
+        Ok(()) => error,
+        Err(error) => error,
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen, eq, hash)]
+#[derive(PartialEq, Hash)]
+pub struct NativeGraphIdentity {
+    inner: graph::Identity,
+}
+
+#[pyclass(module = "_garns_native", frozen, subclass)]
+pub struct NativeGraphDeclaration {
+    inner: graph::Declaration,
+}
+
+#[pymethods]
+impl NativeGraphDeclaration {
+    #[getter]
+    fn identity(&self) -> NativeGraphIdentity {
+        NativeGraphIdentity {
+            inner: self.inner.identity(),
+        }
+    }
+
+    #[getter]
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+
+    #[getter]
+    fn kind(&self) -> &str {
+        self.inner.kind().as_str()
+    }
+
+    #[getter]
+    fn path<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, self.inner.path())
+    }
+
+    #[getter]
+    fn origin(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        origin(py, self.inner.origin())
+    }
+
+    #[getter]
+    fn bindings<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn arguments<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn template_requirements<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn target_scopes<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn alias_target(&self) -> Option<()> {
+        None
+    }
+
+    #[getter]
+    fn constant_value(&self) -> Option<()> {
+        None
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
+pub struct NativeGraphType;
+
+#[pymethods]
+impl NativeGraphType {
+    #[getter]
+    fn base_type(&self) -> Option<()> {
+        None
+    }
+
+    #[getter]
+    fn requires<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    fn fields<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let fields = parent
+            .inner
+            .fields()
+            .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: type view is not a type"))?;
+        let values = fields
+            .map(|field| declaration(py, field))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
+pub struct NativeGraphField;
+
+#[pymethods]
+impl NativeGraphField {
+    #[getter]
+    fn declared_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let parent = this.into_super();
+        let ty = parent
+            .inner
+            .declared_type()
+            .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: field has no declared type"))?;
+        declaration(py, ty)
+    }
+}
+
+fn declaration(py: Python<'_>, value: graph::Declaration) -> PyResult<Py<PyAny>> {
+    if value.fields().is_some() {
+        Ok(Py::new(
+            py,
+            (NativeGraphType, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
+    } else {
+        Ok(Py::new(
+            py,
+            (NativeGraphField, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen)]
+pub struct NativeGraphRoot {
+    inner: graph::RootView,
+}
+
+#[pymethods]
+impl NativeGraphRoot {
+    #[getter]
+    fn role(&self) -> &str {
+        "library"
+    }
+
+    #[getter]
+    fn state(&self) -> &str {
+        "complete"
+    }
+
+    #[getter]
+    fn diagnostics<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn generic_dependencies<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    #[getter]
+    fn file(&self) -> &str {
+        &self.inner.request().file
+    }
+
+    #[getter]
+    fn selector<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, &self.inner.request().selector)
+    }
+
+    #[getter]
+    fn declaration(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(py, self.inner.declaration())
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen)]
+pub struct NativeResolvedGraph {
+    inner: graph::ResolvedGraph,
+}
+
+#[pymethods]
+impl NativeResolvedGraph {
+    fn roots<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(
+            py,
+            self.inner.roots().map(|inner| NativeGraphRoot { inner }),
+        )
+    }
+
+    fn worlds<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        // The Rust producer/importer currently admit library record roots only.
+        PyTuple::empty(py)
+    }
+
+    fn world(&self, name: &str) -> PyResult<()> {
+        Err(PyLookupError::new_err(format!(
+            "expected one world named {name:?}; found 0"
+        )))
+    }
+
+    #[getter]
+    fn node_count(&self) -> usize {
+        self.inner.node_count()
+    }
+
+    fn to_json(&self, py: Python<'_>) -> PyResult<String> {
+        guarded(|| {
+            py.detach(|| self.inner.to_json())
+                .map_err(|e| graph_error(py, e))
+        })
+    }
+
+    fn write_json(&self, py: Python<'_>, path: PathBuf) -> PyResult<()> {
+        guarded(|| {
+            let text = py
+                .detach(|| self.inner.to_json())
+                .map_err(|e| graph_error(py, e))?;
+            py.detach(|| std::fs::write(path, text))?;
+            Ok(())
+        })
+    }
+
+    fn route_audit<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let result = PyDict::new(py);
+        let audit = self.inner.route_audit();
+        result.set_item("root", &audit.root)?;
+        result.set_item("in_task", &audit.in_task)?;
+        result.set_item("scheduler", &audit.scheduler)?;
+        result.set_item("helpers", &audit.helpers)?;
+        Ok(result)
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature = (files, roots, max_depth=128))]
+pub fn resolve_graph_sources(
+    py: Python<'_>,
+    files: Vec<(String, String)>,
+    roots: Vec<(String, Vec<String>)>,
+    max_depth: usize,
+) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        static PARSER: OnceLock<Result<Parser, String>> = OnceLock::new();
+        let parser = PARSER
+            .get_or_init(Parser::embedded)
+            .as_ref()
+            .map_err(|e| PyRuntimeError::new_err(e.clone()))?;
+        let roots: Vec<_> = roots
+            .into_iter()
+            .map(|(file, selector)| graph::RootRequest { file, selector })
+            .collect();
+        let inner = py
+            .detach(|| graph::resolve_program(parser, &files, &roots, max_depth))
+            .map_err(|e| graph_error(py, e))?;
+        Ok(NativeResolvedGraph { inner })
+    })
+}
+
+#[pyfunction]
+pub fn import_graph_json(py: Python<'_>, text: &str) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        let inner = py
+            .detach(|| graph::ResolvedGraph::from_json(text))
+            .map_err(|e| graph_error(py, e))?;
+        Ok(NativeResolvedGraph { inner })
+    })
+}
+
+#[pyfunction]
+pub fn read_graph_json(py: Python<'_>, path: PathBuf) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        let text = py.detach(|| std::fs::read_to_string(path))?;
+        import_graph_json(py, &text)
+    })
+}
+
+pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<NativeGraphIdentity>()?;
+    module.add_class::<NativeGraphDeclaration>()?;
+    module.add_class::<NativeGraphType>()?;
+    module.add_class::<NativeGraphField>()?;
+    module.add_class::<NativeGraphRoot>()?;
+    module.add_class::<NativeResolvedGraph>()?;
+    module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
+    module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
+    module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
+    module.add("RESOLVED_GRAPH_API_VERSION", 1)?;
+    Ok(())
+}

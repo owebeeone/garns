@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
+use xxhash_rust::xxh3::xxh3_64;
 
 use super::generated::api::GraphDocument;
 use super::json_profile::{bad, expand, flatten};
@@ -48,7 +48,7 @@ impl ResolvedGraph {
                     "n",
                     &json!([
                         "garns.graph.identity",
-                        1,
+                        2,
                         "declaration",
                         node.kind.as_str(),
                         node.origin.as_ref().map(|o| &o.file),
@@ -66,13 +66,13 @@ impl ResolvedGraph {
                     origin.file.clone(),
                     ids.assign(
                         "s",
-                        &json!(["garns.graph.identity", 1, "source", origin.file]),
+                        &json!(["garns.graph.identity", 2, "source", origin.file]),
                     )?,
                 );
             }
         }
         let mut nodes = BTreeMap::new();
-        let empty = ids.assign("n", &json!(["garns.graph.identity", 1, "sequence", []]))?;
+        let empty = ids.assign("n", &json!(["garns.graph.identity", 2, "sequence", []]))?;
         nodes.insert(empty.clone(), json!({"tag":"sequence", "sequence":{"length":"0","representation":"items","items":{"items":[]}}}));
         let reference = |id: &str| json!({"node_id":id});
         for (index, node) in self.data.nodes.iter().enumerate() {
@@ -89,7 +89,7 @@ impl ResolvedGraph {
                         empty.clone()
                     } else {
                         let id = ids
-                            .assign("n", &json!(["garns.graph.identity", 1, "sequence", items]))?;
+                            .assign("n", &json!(["garns.graph.identity", 2, "sequence", items]))?;
                         nodes.insert(id.clone(), json!({"tag":"sequence","sequence":{"length":fields.len().to_string(),"representation":"items","items":{"items":items}}}));
                         id
                     };
@@ -124,7 +124,7 @@ struct Ids {
 impl Ids {
     fn assign(&mut self, prefix: &str, key: &Value) -> Result<String, Error> {
         let key = serde_json::to_string(key).map_err(|e| bad(e.to_string()))?;
-        let digest = format!("{prefix}-{:x}", Sha256::digest(key.as_bytes()));
+        let digest = format!("{prefix}-{:016x}", xxh3_64(key.as_bytes()));
         Ok(self.assign_key(digest, key))
     }
 

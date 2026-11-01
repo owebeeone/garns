@@ -44,8 +44,12 @@ scheduler results; two fields of one builtin type share identity. The graph and
 its declaration views survive parser/session destruction. `to_json`/`from_json`
 and generated Taut records support the bounded complete-record transport slice.
 Python `garns.resolved_graph.records` reads/writes those flat records; it is not
-the existing semantic adapter or a new Python graph copy. Existing Python ABC
-wrappers have not yet been bound to this native graph.
+the existing semantic adapter or a new Python graph copy. The native extension
+now exposes frozen graph/root/type/field handles for this subset through the
+existing Python ABCs. `resolve_sources` resolves live source pairs in Rust;
+`from_graph_json` and `read_graph_json` return the same Rust-owned view classes
+after import. Library roots use `graph.roots()`; no world is fabricated.
+See [binding scope and checks](ResolvedGraph-PythonViews.md).
 
 See [scope, layout and limits](ResolvedGraph-FirstSlice.md). The broader accessor
 design below remains the target contract; this slice does not implement it all.

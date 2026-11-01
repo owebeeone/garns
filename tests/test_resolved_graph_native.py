@@ -1,0 +1,148 @@
+"""Actual Rust-owned graph handles; no optional skip or Python resolver oracle."""
+
+import gc
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from garns.resolved_graph import api, native, resolve_sources, from_graph_json, read_graph_json
+
+
+DATA = Path(__file__).resolve().parents[1] / "native/resolver/tests/data/resolved_graph"
+SOURCE = (DATA / "shared_type.garns").read_text(encoding="utf-8")
+GOLDEN = (DATA / "shared_type.resolved.garns.json").read_text(encoding="utf-8")
+
+
+def live():
+    return resolve_sources({"main.garns": SOURCE}, [("main.garns", ("Data", "User"))])
+
+
+class NativeGraphViewsTests(unittest.TestCase):
+    def test_live_and_imported_views_implement_the_consumer_contract(self):
+        for graph in (live(), from_graph_json(GOLDEN)):
+            with self.subTest(imported=not graph.route_audit()["scheduler"]):
+                self.assertIsInstance(graph, api.ResolvedGraph)
+                self.assertEqual(graph.node_count, 4)
+                self.assertEqual(graph.worlds(), ())
+                with self.assertRaises(LookupError):
+                    graph.world("Data")
+                root, = graph.roots()
+                self.assertEqual((root.role, root.state), ("library", "complete"))
+                self.assertEqual(root.selector, ("Data", "User"))
+                self.assertEqual(root.diagnostics, ())
+                self.assertEqual(root.generic_dependencies, ())
+                user = root.declaration
+                self.assertIsInstance(user, api.Type)
+                self.assertIsInstance(user, api.Declaration)
+                self.assertNotIsInstance(user, api.Field)
+                self.assertEqual((user.name, user.kind, user.path), ("User", "record", ("Data", "User")))
+                fields = user.fields()
+                self.assertIsInstance(fields, tuple)
+                self.assertEqual(tuple(f.name for f in fields), ("id", "owner_id"))
+                self.assertTrue(all(isinstance(f, api.Field) for f in fields))
+                self.assertTrue(all(not isinstance(f, api.Type) for f in fields))
+                first, second = (f.declared_type for f in fields)
+                self.assertEqual(first.identity, second.identity)
+                self.assertEqual(hash(first.identity), hash(second.identity))
+                self.assertNotEqual(fields[0].identity, fields[1].identity)
+                self.assertEqual(len({first.identity, second.identity, fields[0].identity}), 2)
+                self.assertEqual(first.name, "Integer")
+                self.assertEqual(first.fields(), ())
+                self.assertIsNone(first.origin)
+                self.assertIsNone(first.base_type)
+                self.assertEqual(user.requires, ())
+                self.assertEqual(user.bindings, ())
+                self.assertEqual(user.arguments, ())
+                self.assertEqual(user.template_requirements, ())
+                self.assertEqual(user.target_scopes, ())
+                self.assertIsNone(user.alias_target)
+                self.assertIsNone(user.constant_value)
+                self.assertEqual(graph.to_json(), GOLDEN)
+
+    def test_handles_keep_the_rust_graph_alive_and_are_read_only(self):
+        for make in (live, lambda: from_graph_json(GOLDEN)):
+            graph = make()
+            root, = graph.roots()
+            user = root.declaration
+            field = user.fields()[0]
+            ty = field.declared_type
+            identity = ty.identity
+            with self.assertRaises(AttributeError):
+                graph.node_count = 99
+            with self.assertRaises(AttributeError):
+                root.selector = ("Other",)
+            with self.assertRaises(AttributeError):
+                field.name = "Other"
+            with self.assertRaises(TypeError):
+                field.origin["line"] = 99
+            del graph, root, user, ty
+            gc.collect()
+            self.assertEqual(field.declared_type.identity, identity)
+            self.assertEqual(field.origin["file"], "main.garns")
+            self.assertEqual(field.origin["line"], 3)
+            self.assertEqual(field.path, ("Data", "User", "id"))
+
+    def test_graph_local_identity_is_not_a_serialized_id(self):
+        first, = live().roots()
+        second, = live().roots()
+        self.assertNotEqual(first.declaration.identity, second.declaration.identity)
+
+    def test_observation_does_not_resolve_and_the_json_round_trip_uses_rust(self):
+        graph = live()
+        before = graph.route_audit()
+        self.assertEqual(before["root"], {})
+        self.assertEqual(before["in_task"], {})
+        self.assertGreater(before["scheduler"]["entry"], 0)
+        for _ in range(3):
+            user = graph.roots()[0].declaration
+            self.assertEqual(user.fields()[1].declared_type.name, "Integer")
+            self.assertEqual(graph.to_json(), GOLDEN)
+        self.assertEqual(graph.route_audit(), before)
+        imported = from_graph_json(graph.to_json())
+        self.assertTrue(all(not counts for counts in imported.route_audit().values()))
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "resolved-graph.garns.json"
+            graph.write_json(path)
+            self.assertEqual(path.read_text(encoding="utf-8"), GOLDEN)
+            self.assertEqual(read_graph_json(path).to_json(), GOLDEN)
+
+    def test_errors_preserve_codes_and_locations_without_legacy_fallback(self):
+        with patch("garns.resolved_graph.from_documents", side_effect=AssertionError("legacy fallback")) as old:
+            with self.assertRaises(ValueError) as caught:
+                resolve_sources({"main.garns": "module Data {record User {id:Missing}}"}, [("main.garns", ("Data", "User"))])
+            self.assertEqual(caught.exception.code, "E_NAME")
+            self.assertEqual(caught.exception.origin["file"], "main.garns")
+            self.assertEqual(caught.exception.diagnostics[0]["code"], "E_NAME")
+            with self.assertRaises(ValueError) as caught:
+                resolve_sources({"main.garns": "module Data {record User {id:Integer optional}}"}, [("main.garns", ("Data", "User"))])
+            self.assertEqual(caught.exception.code, "E_GRAPH_UNSUPPORTED")
+            value = json.loads(GOLDEN)
+            value["roots"][0]["node"] = {"ref": "n-0000000000000000"}
+            with self.assertRaises(ValueError) as caught:
+                from_graph_json(json.dumps(value))
+            self.assertEqual(caught.exception.code, "E_GRAPH_FORMAT")
+            old.assert_not_called()
+
+    def test_input_validation_does_not_guess_dotted_selectors(self):
+        for selector in ("Data.User", (), ("Data", "")):
+            with self.assertRaises((TypeError, ValueError)):
+                resolve_sources({"main.garns": SOURCE}, [("main.garns", selector)])
+        for depth in (0, True, -1):
+            with self.assertRaises(ValueError):
+                resolve_sources({"main.garns": SOURCE}, [("main.garns", ("Data", "User"))], max_depth=depth)
+
+
+class NativeGraphAvailabilityTests(unittest.TestCase):
+    def test_missing_or_incomplete_extension_is_explicit_unavailability(self):
+        for target in (ImportError("missing"), SimpleNamespace(RESOLVED_GRAPH_API_VERSION=0), SimpleNamespace(RESOLVED_GRAPH_API_VERSION=1)):
+            kwargs = {"side_effect": target} if isinstance(target, Exception) else {"return_value": target}
+            with patch.object(native.importlib, "import_module", **kwargs):
+                with self.assertRaises(native.NativeGraphUnavailable):
+                    from_graph_json(GOLDEN)
+
+
+if __name__ == "__main__":
+    unittest.main()

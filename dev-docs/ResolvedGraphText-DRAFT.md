@@ -24,13 +24,14 @@ writing this specification does not claim they already exist.
 
 **Current implementation:** plain record library roots, scalar builtin field
 types and item sequences round-trip through the new Rust graph API/JSON reader,
-with Python generated-record tooling and a source/JSON golden. Expressions,
-worlds/resources, pending/failed graphs, generic bindings, slice/concat views,
-semantic cycles and live Python graph views remain future increments. Original
+with Python generated-record tooling, a source/JSON golden and frozen native
+Python graph views for both live and imported graphs. Expressions,
+worlds/resources, pending/failed graphs, generic bindings, slice/concat views and
+semantic cycles remain future increments. Original
 documentation-only scope statements below describe the drafting task, not a
 claim that the later authorized implementation does not exist.
 
-Current Python graph views are not already a sealed Rust graph: the adapter's
+The older Python adapter is not a sealed Rust graph: its
 `alias_target` can dereference through the Python resolver, and
 `Concept.constant_value` can evaluate a concept. The proposed writer cannot use
 those lazy getters as a semantic fallback. The Rust publication boundary must
@@ -162,8 +163,11 @@ internals to reconstruct semantics missing from the public API.
 
 ### Hash IDs and the accepted collision exception
 
-Portable node IDs use the full lowercase SHA-256 digest of a versioned,
-domain-separated semantic identity key, prefixed with `n-`. The producer supplies
+Portable node IDs use XXH3-64 with the standard seed/secret (seed zero), rendered
+as exactly 16 lowercase hexadecimal characters, prefixed with `n-`. This is a
+noncryptographic identity hash, not an integrity signature. The operator selected
+it to reduce computation and reference text size; no benchmark speedup is claimed.
+The input is a versioned, domain-separated semantic identity key. The producer supplies
 the identity key; the writer does not infer it from allocation handles or resolve
 the node again. The key encoding must be unambiguous and versioned, with explicit
 type tags, lengths and ordered components. Its exact per-node mapping is an
@@ -201,13 +205,21 @@ measurements. Source and diagnostic IDs are separate reference namespaces; this
 node-ID rule does not turn diagnostic messages or source positions into identity.
 
 The first nongeneric record implementation uses compact UTF-8 JSON array keys:
-`["garns.graph.identity",1,"declaration",kind,logical_file_or_null,path_components]`,
-`["garns.graph.identity",1,"source",logical_file]`, and
-`["garns.graph.identity",1,"sequence",ordered_node_id_records]`, with `n-` node
+`["garns.graph.identity",2,"declaration",kind,logical_file_or_null,path_components]`,
+`["garns.graph.identity",2,"source",logical_file]`, and
+`["garns.graph.identity",2,"sequence",ordered_node_id_records]`, with `n-` node
 and `s-` source prefixes. Sequence key entries use the generated
 `{"node_id":id}` record shape. It hashes each supported item sequence once;
 generic bindings, shared slice/concat sequence keys and expression-occurrence
 keys remain implementation work and must not be filled by flattening tails.
+
+Identity-key profile 2 replaces the checkpoint's SHA-256/profile-1 writer. Normal
+new output uses only XXH3-64; the graph envelope version stays 1 because its
+record layout is unchanged. Readers retain earlier 64-hex-character IDs as
+opaque references and preserve them on re-export without recomputing a legacy
+hash. No second hashing writer or resolver path is retained. The documented
+cross-profile change intentionally changes producer IDs; ordinary stability
+checks apply within the chosen identity profile.
 
 Ordered collections use `Sequence` nodes so overlapping packs, arguments,
 bindings and expression children need not be copied into every parent:

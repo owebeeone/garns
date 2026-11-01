@@ -252,7 +252,9 @@ fn valid_id(id: &str, prefix: &str) -> bool {
     let parts: Vec<_> = id.split('-').collect();
     (parts.len() == 2 || parts.len() == 3)
         && parts[0] == prefix
-        && parts[1].len() == 64
+        // External IDs are opaque. Accept the earlier document shape too;
+        // no old hashing algorithm or resolver is invoked to import it.
+        && matches!(parts[1].len(), 16 | 64)
         && parts[1]
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))

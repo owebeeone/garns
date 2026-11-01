@@ -3,22 +3,114 @@
   "format": "garns.resolved-graph",
   "generic_dependencies": [],
   "nodes": {
-    "n-3bd2aaac9631fbecfb6cba9317549f63b8b3949763095bc810687de8b2882aeb": {
+    "n-03108264918d2883": {
       "alias_target": null,
       "arguments": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "bindings": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "constant_value": null,
       "details": {
         "base_type": null,
         "fields": {
-          "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+          "ref": "n-ce94b0f1e51e6807"
         },
         "requires": {
-          "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "User",
+      "origin": {
+        "column": 12,
+        "end_column": 6,
+        "end_line": 5,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "User"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-673a467daf6e701e": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-d87a1187eb6321d2"
+        }
+      },
+      "kind": "field",
+      "name": "id",
+      "origin": {
+        "column": 9,
+        "end_column": 19,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "User",
+        "id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-ce94b0f1e51e6807": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-673a467daf6e701e"
+          },
+          {
+            "ref": "n-f62b0234f9f5a3ba"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-d87a1187eb6321d2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
         }
       },
       "kind": "builtin_type",
@@ -29,14 +121,14 @@
       ],
       "tag": "declaration",
       "target_scopes": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "template_requirements": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "view": "type"
     },
-    "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1": {
+    "n-f1611dea775bc5aa": {
       "length": "0",
       "representation": {
         "items": [],
@@ -44,110 +136,18 @@
       },
       "tag": "sequence"
     },
-    "n-a7afe5678c1b75e6bcd7ed3bc1c9007cbbcc4e0cdf669c4207ae0d6b0e756007": {
-      "length": "2",
-      "representation": {
-        "items": [
-          {
-            "ref": "n-ebc1387d8b5e0e46b3a0606738c4feb8ecd1d37aae33aa82ef2d3b4b4e32013b"
-          },
-          {
-            "ref": "n-f7d59c6dfa54ce1df71adf9a3e7481461a0d52cc8e5f7288529287edeef3c9ff"
-          }
-        ],
-        "kind": "items"
-      },
-      "tag": "sequence"
-    },
-    "n-cd15ab359f6ca503ceb9bfc44d9492bc87d74933791de0b15ab484d69ed53993": {
+    "n-f62b0234f9f5a3ba": {
       "alias_target": null,
       "arguments": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "bindings": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "constant_value": null,
-      "details": {
-        "base_type": null,
-        "fields": {
-          "ref": "n-a7afe5678c1b75e6bcd7ed3bc1c9007cbbcc4e0cdf669c4207ae0d6b0e756007"
-        },
-        "requires": {
-          "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-        }
-      },
-      "kind": "record",
-      "name": "User",
-      "origin": {
-        "column": 12,
-        "end_column": 6,
-        "end_line": 5,
-        "line": 2,
-        "source": "s-e4ba2a392f7bca1ae9c26a086b9755164acd4de3c036eea8527bc3725570e49d"
-      },
-      "path": [
-        "Data",
-        "User"
-      ],
-      "tag": "declaration",
-      "target_scopes": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "template_requirements": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "view": "type"
-    },
-    "n-ebc1387d8b5e0e46b3a0606738c4feb8ecd1d37aae33aa82ef2d3b4b4e32013b": {
-      "alias_target": null,
-      "arguments": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "bindings": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "constant_value": null,
       "details": {
         "declared_type": {
-          "ref": "n-3bd2aaac9631fbecfb6cba9317549f63b8b3949763095bc810687de8b2882aeb"
-        }
-      },
-      "kind": "field",
-      "name": "id",
-      "origin": {
-        "column": 9,
-        "end_column": 19,
-        "end_line": 3,
-        "line": 3,
-        "source": "s-e4ba2a392f7bca1ae9c26a086b9755164acd4de3c036eea8527bc3725570e49d"
-      },
-      "path": [
-        "Data",
-        "User",
-        "id"
-      ],
-      "tag": "declaration",
-      "target_scopes": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "template_requirements": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "view": "field"
-    },
-    "n-f7d59c6dfa54ce1df71adf9a3e7481461a0d52cc8e5f7288529287edeef3c9ff": {
-      "alias_target": null,
-      "arguments": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "bindings": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
-      },
-      "constant_value": null,
-      "details": {
-        "declared_type": {
-          "ref": "n-3bd2aaac9631fbecfb6cba9317549f63b8b3949763095bc810687de8b2882aeb"
+          "ref": "n-d87a1187eb6321d2"
         }
       },
       "kind": "field",
@@ -157,7 +157,7 @@
         "end_column": 25,
         "end_line": 4,
         "line": 4,
-        "source": "s-e4ba2a392f7bca1ae9c26a086b9755164acd4de3c036eea8527bc3725570e49d"
+        "source": "s-39523462b0476d6a"
       },
       "path": [
         "Data",
@@ -166,10 +166,10 @@
       ],
       "tag": "declaration",
       "target_scopes": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "template_requirements": {
-        "ref": "n-7687a1abb97c50cd7f24ef5da5ec4d58d77cf2e02de612720a449770167fd9b1"
+        "ref": "n-f1611dea775bc5aa"
       },
       "view": "field"
     }
@@ -179,7 +179,7 @@
       "diagnostics": [],
       "generic_dependencies": [],
       "node": {
-        "ref": "n-cd15ab359f6ca503ceb9bfc44d9492bc87d74933791de0b15ab484d69ed53993"
+        "ref": "n-03108264918d2883"
       },
       "role": "library",
       "selector": [
@@ -191,7 +191,7 @@
   ],
   "sources": [
     {
-      "id": "s-e4ba2a392f7bca1ae9c26a086b9755164acd4de3c036eea8527bc3725570e49d",
+      "id": "s-39523462b0476d6a",
       "path": "main.garns"
     }
   ],
