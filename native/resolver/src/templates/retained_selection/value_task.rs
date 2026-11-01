@@ -17,12 +17,11 @@ pub(super) async fn run<'run, 'a: 'run>(
     let plan = host.borrow().retained_expression_plans.shared(expression);
     let frame = job.evaluations.borrow()[&owner].clone();
     let value = match &plan.kind {
-        ExpressionKind::SourceUse { probe } => {
-            let source = if *probe {
-                crate::cst::nodes(plan.source).next().unwrap()
-            } else {
-                plan.source
-            };
+        ExpressionKind::SourceUse {
+            probe,
+            operand: source,
+        } => {
+            let source = *source;
             let site = host.borrow_mut().source_site(source, plan.scope);
             let operation = if *probe {
                 source_uses::UseOp::Probe(site)

@@ -11,7 +11,7 @@ pub(in super::super) enum EvaluationOwner {
     Concept,
     ConceptEntry,
     /// M1: a member alias's right-hand side in the selected body.
-    Member(u32),
+    Member(u32, bool),
     /// M4: one argument or default value formed for a call in this job.
     Argument(u32),
 }

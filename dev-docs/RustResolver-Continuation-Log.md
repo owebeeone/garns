@@ -1671,3 +1671,28 @@ focused evidence. Grammar/parser, syntax/values, Python and other dependencies
 remain reference-only; general production switchover stays outcome two. Preserve
 existing golden sources/answers and strict root/nested scheduler route assertions.
 The original M4C-W1 stash remains untouched.
+
+## Local X-14/X-15/X-17 remediation - 2 November 2026
+
+The reviewed Magenta checkpoint is committed/pushed at workspace `1f8bc4a`,
+GARNS `029d8c0`, and has been pulled into the Mac root workspace. The operator
+approved the two named 6x report-cache bounds. Subsequent local, uncommitted
+repairs cover captured-module member-probe fan-out and fixed-parameter pack
+reporting, with context, cache, diagnostic and observation controls.
+
+See `RustResolver-Local-Proof-Remediation.md` for failing-before evidence, exact
+measured improvements, validation provenance and scope limits. Final affected
+debug checks: 103 passed, zero failed/ignored; release growth: nine passed.
+Original fixture sources/answers are unchanged. These local changes have not
+received a new independent review and do not close global findings, ARCH rows
+or production retirement. Legacy consumers and other recorded semantic gaps
+remain separate migration work. No grammar/parser/dependency changes.
+
+## Operator checkpoint instruction: review deferred
+
+The operator explicitly directed committing the tested local X-14/X-15/X-17
+repairs now, without starting independent review. The pending review is a TODO,
+not a prerequisite for this checkpoint commit. See the checklist in
+`RustResolver-Local-Proof-Remediation.md`. No final acceptance, global finding
+closure or production retirement is claimed. No push of this local checkpoint
+was requested. This supersedes the previous uncommitted status for the repairs.

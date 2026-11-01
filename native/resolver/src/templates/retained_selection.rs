@@ -85,8 +85,9 @@ enum Operation {
     Source(source_task::Source),
     Selection,
     Concept,
-    /// M1: the value of a public member alias of the selected body.
-    Member(u32),
+    /// A public member alias: false requests its value, true its support result.
+    /// Both use the same member producer and preserve canonical child causes.
+    Member(u32, bool),
     Expression(EvaluationOwner, ExprId),
     Call(EvaluationOwner, ExprId, usize),
     EntryRequirement,
@@ -144,7 +145,7 @@ fn failed_output(
         }
         Operation::Replay(_, _) | Operation::Guard(_) => Output::Check(Err(error)),
         Operation::Concept
-        | Operation::Member(_)
+        | Operation::Member(_, _)
         | Operation::Expression(_, _)
         | Operation::Call(_, _, _) => {
             let mut value = RetainedValue::failed(closed, error);
@@ -509,7 +510,7 @@ impl<'a> Session<'a> {
         scope: ScopeId,
     ) -> Answer<Rc<RetainedValue>> {
         let name = self.retained_member_names.intern(name.to_owned()).0;
-        if let Some(value) = self.retained_members.get(&(term, name)) {
+        if let Some(value) = self.retained_members.get(&(term, name, false)) {
             return Ok(value.clone());
         }
         let job = self.retained_job(
@@ -521,7 +522,7 @@ impl<'a> Session<'a> {
             self.retained_depth().saturating_sub(1),
         )?;
         self.store.counters.retained_member_roots += 1;
-        let output = self.run_retained_job(term, job, Operation::Member(name));
+        let output = self.run_retained_job(term, job, Operation::Member(name, false));
         match output.as_ref() {
             Output::Value(value) => Ok(value.canonical.clone()),
             _ => unreachable!("a member root produces a value"),

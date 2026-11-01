@@ -257,7 +257,7 @@ impl<'a> Session<'a> {
                     // Explicit captured bindings above always win over fallback.
                     let semantic = self.projected_member_environment(parent.term)?;
                     let term = self.store.binding(semantic, symbol)?;
-                    Some(self.uses.argument(term, parent.site, parent.evidence))
+                    Some(self.fallback_argument(term, parent.site, parent.evidence))
                 })
             }
             InputPath::Element(parent, index) => {

@@ -65,7 +65,8 @@ pub(super) fn origin<'a>(
         EvaluationOwner::Fallback => (2, 0),
         EvaluationOwner::ConceptEntry => (3, 0),
         EvaluationOwner::Concept => (4, 0),
-        EvaluationOwner::Member(name) => (5, name as usize),
+        EvaluationOwner::Member(name, false) => (5, name as usize),
+        EvaluationOwner::Member(name, true) => (7, name as usize),
         EvaluationOwner::Argument(id) => (6, id as usize),
     };
     let (line, column) = crate::cst::position(source);

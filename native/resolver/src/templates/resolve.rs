@@ -82,10 +82,10 @@ pub struct Session<'a> {
     pub(super) retained_preflight_family: std::cell::Cell<Option<SymbolId>>,
     /// M1: member-of-application calls are admitted while planning member bodies.
     pub(super) retained_member_calls: std::cell::Cell<bool>,
-    /// M1: interned member names for scheduler keys, and reusable member values.
+    /// Interned member names; the final key bit separates value and support mode.
     pub(super) retained_member_names: crate::intern::Interner<String>,
     pub(super) retained_members:
-        Map<(TermId, u32), std::rc::Rc<super::retained_values::RetainedValue>>,
+        Map<(TermId, u32, bool), std::rc::Rc<super::retained_values::RetainedValue>>,
     pub(super) retained_member_eligibility: Map<(SymbolId, EnvironmentId, u32), bool>,
     /// M1b: member names read on module formals by each certified family and
     /// member node, with the node's certified edges, for root certification.

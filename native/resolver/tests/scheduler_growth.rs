@@ -201,6 +201,14 @@ fn mixed_cycles_share_one_linear_source_aware_retirement_pass() {
 
 fn causal_source(n: usize, shape: &str) -> (String, Vec<String>) {
     let numbers = (1..=n).map(|i| i.to_string()).collect::<Vec<_>>().join(",");
+    if shape == "x15_fixed" {
+        return (
+            format!(
+                "module Rec[value K:Integer,...Xs]; specialize[value K:Integer] module Rec[K] {{public alias Result=Integer}} specialize[value K:Integer,value H:Integer,...T] module Rec[K,H,T...] requires supports(Aux[K,0,T...]) {{public alias Result=Integer}} module Aux[value K:Integer,...Xs]; specialize[value K:Integer,value Z:Integer,...T] module Aux[K,Z,T...] requires supports(Rec[K,T...]) {{public alias Result=Integer}} module Test {{public alias A=Rec[7,{numbers}].Result}}"
+            ),
+            vec!["A".into()],
+        );
+    }
     if shape == "x15" {
         return (
             format!(
@@ -215,11 +223,17 @@ fn causal_source(n: usize, shape: &str) -> (String, Vec<String>) {
     let mut aliases = String::new();
     let mut names = Vec::new();
     for i in 0..n {
-        source.push_str(&format!("module F{i}[module M] {{public alias Result=Text}} specialize[module M] module F{i}[M] requires supports(Chk[M]) {{public alias Result=Integer}} module G{i}[value K] {{public alias Result=Text}} specialize[value K] module G{i}[K] requires supports(F{i}[Test.TT].Result) {{public alias Result=Integer}} "));
-        aliases.push_str(&format!("public alias A{i}=G{i}[0].Result;"));
+        source.push_str(&format!("module F{i}[module M] {{public alias Result=Text}} specialize[module M] module F{i}[M] requires supports(Chk[M]) {{public alias Result=Integer}} "));
+        if shape.starts_with("x14_projected") {
+            source.push_str(&format!("module G{i}[module M] {{public alias Result=Text}} specialize[module M] module G{i}[M] requires supports(F{i}[M].Result) {{public alias Result=Integer}} "));
+            aliases.push_str(&format!("public alias A{i}=G{i}[TT].Result;"));
+        } else {
+            source.push_str(&format!("module G{i}[value K] {{public alias Result=Text}} specialize[value K] module G{i}[K] requires supports(F{i}[Test.TT].Result) {{public alias Result=Integer}} "));
+            aliases.push_str(&format!("public alias A{i}=G{i}[0].Result;"));
+        }
         names.push(format!("A{i}"));
     }
-    let actual = if shape == "x14_failure" {
+    let actual = if shape.ends_with("failure") {
         (1..=n)
             .map(|i| {
                 if i == n {
@@ -262,7 +276,14 @@ fn causal_work(n: usize, shape: &str) -> BTreeMap<String, u64> {
 }
 #[test]
 fn causal_variadic_growth() {
-    for shape in ["x14", "x14_failure", "x15"] {
+    for shape in [
+        "x14",
+        "x14_failure",
+        "x14_projected",
+        "x14_projected_failure",
+        "x15",
+        "x15_fixed",
+    ] {
         let small = causal_work(64, shape);
         let large = causal_work(256, shape);
         let mut failures = Vec::new();
@@ -282,10 +303,74 @@ fn causal_variadic_growth() {
 #[test]
 fn small_prefix_tail_composition_matches_the_exact_definition() {
     causal_work(4, "x15");
+    causal_work(4, "x15_fixed");
+    causal_work(4, "x14_projected");
+}
+
+#[test]
+fn proof_reports_do_not_depend_on_eager_verification_history() {
+    fn normalized(report: &serde_json::Value) -> Vec<Vec<String>> {
+        // Snapshot-local node numbers and join association are representations;
+        // compare the exact authored witnesses at every published root.
+        let mut nodes: Vec<std::collections::BTreeSet<String>> = Vec::new();
+        for node in report["recipes"].as_array().unwrap() {
+            let atoms = match node["kind"].as_str().unwrap() {
+                "closed" => Default::default(),
+                "input" => [format!("{}:{}", node["path"], node["facet"])]
+                    .into_iter()
+                    .collect(),
+                "join" => {
+                    let mut atoms = nodes[node["left"].as_u64().unwrap() as usize].clone();
+                    atoms.extend(
+                        nodes[node["right"].as_u64().unwrap() as usize]
+                            .iter()
+                            .cloned(),
+                    );
+                    atoms
+                }
+                kind => panic!("unprepared report node: {kind}"),
+            };
+            nodes.push(atoms);
+        }
+        let mut roots: Vec<Vec<String>> = report["roots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| {
+                nodes[id.as_u64().unwrap() as usize]
+                    .iter()
+                    .cloned()
+                    .collect()
+            })
+            .collect();
+        roots.sort();
+        roots
+    }
+    let (source, _) = causal_source(8, "x15_fixed");
+    let mut reports = Vec::new();
+    for verify in [false, true] {
+        support::program_with_depth(&source, 65536, |s, scope| {
+            s.verify_deferred_composition = verify;
+            resolve(s, scope, "A");
+            let semantic_tasks = s.store.counters.retained_tasks;
+            let report = s.report_retained_proofs().unwrap();
+            assert!(!report.to_string().contains("\"kind\":\"deferred\""));
+            assert_eq!(s.store.counters.retained_tasks, semantic_tasks);
+            assert_eq!(s.report_retained_proofs().unwrap(), report);
+            assert!(s.route_audit.root.is_empty());
+            assert!(s.route_audit.in_task.is_empty());
+            reports.push(normalized(&report));
+        });
+    }
+    assert_eq!(reports[0], reports[1]);
 }
 
 fn reporting_work(n: usize) -> BTreeMap<String, u64> {
-    let (source, _) = causal_source(n, "x15");
+    reporting_shape_work(n, "x15")
+}
+
+fn reporting_shape_work(n: usize, shape: &str) -> BTreeMap<String, u64> {
+    let (source, _) = causal_source(n, shape);
     let mut result = BTreeMap::new();
     support::program_with_depth(&source, 65536, |s, scope| {
         resolve(s, scope, "A");
@@ -310,6 +395,38 @@ fn reporting_work(n: usize) -> BTreeMap<String, u64> {
         assert!(s.route_audit.in_task.is_empty());
     });
     result
+}
+
+#[test]
+fn fixed_parameters_do_not_force_eager_tail_reporting() {
+    let small = reporting_shape_work(64, "x15_fixed");
+    let large = reporting_shape_work(256, "x15_fixed");
+    let mut failures = Vec::new();
+    for (name, a) in small {
+        let b = large[&name];
+        if matches!(
+            name.as_str(),
+            "composition_materialized_atoms"
+                | "composition_map_steps"
+                | "composition_map_entries"
+                | "composition_map_hits"
+                | "reporting_nodes"
+        ) {
+            eprintln!("fixed-report {name}: {a} -> {b}");
+        }
+        let limit = if matches!(
+            name.as_str(),
+            "composition_map_entries" | "composition_map_hits"
+        ) {
+            60
+        } else {
+            45
+        };
+        if b * 10 > a.max(1) * limit {
+            failures.push(format!("{name}: {a} -> {b}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
 }
 #[test]
 fn proof_reporting_is_exact_and_history_independent() {

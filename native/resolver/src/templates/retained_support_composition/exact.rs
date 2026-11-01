@@ -105,14 +105,23 @@ impl Session<'_> {
     ) -> Result<Option<(u32, Rc<Transform>, usize)>> {
         self.store.counters.composition_map_steps += 1;
         let formals = &self.core.symbol(composition.primary).formals;
-        if formals.len() != 1 {
-            return Ok(None);
+        // Fixed formals are projected by exact_leaf in the current caller.
+        // Only direct elements of this pack participate in cached images;
+        // mixed ancestors remain nonreusable. A fixed prefix must not force
+        // every shared pack subtree back through eager materialization.
+        let mut pack_formal = None;
+        for &symbol in formals {
+            self.store.counters.composition_map_steps += 1;
+            if matches!(&self.core.symbol(symbol).entity, crate::declarations::model::Entity::Formal(view) if view.role == crate::declarations::model::FormalRole::Pack)
+            {
+                if pack_formal.replace(symbol).is_some() {
+                    return Ok(None);
+                }
+            }
         }
-        let symbol = formals[0];
-        if !matches!(&self.core.symbol(symbol).entity, crate::declarations::model::Entity::Formal(view) if view.role == crate::declarations::model::FormalRole::Pack)
-        {
+        let Some(symbol) = pack_formal else {
             return Ok(None);
-        }
+        };
         let Some(argument) = self.use_binding(composition.environment, symbol) else {
             return Ok(None);
         };
@@ -364,10 +373,19 @@ mod tests {
     use super::*;
     #[test]
     fn exact_element_cache_keeps_root_context_and_validates_shortened_inputs() {
+        check_exact_element_cache(false);
+        check_exact_element_cache(true);
+    }
+
+    fn check_exact_element_cache(fixed: bool) {
         crate::stack::run(8192, || {
             let parser = garns_syntax::Parser::embedded().unwrap();
             let (source, _) = parser
-                .parse("module Parent[...Ts]{} module Child[...Xs]{} module Test{}")
+                .parse(if fixed {
+                    "module Parent[...Ts]{} module Child[value K:Integer,...Xs]{} module Test{}"
+                } else {
+                    "module Parent[...Ts]{} module Child[...Xs]{} module Test{}"
+                })
                 .unwrap_or_else(|_| panic!("parse"));
             let docs = vec![("/p/test.garns".into(), source)];
             let mut core = crate::declarations::Core::new(&parser, &docs).unwrap();
@@ -376,7 +394,8 @@ mod tests {
             let parent = core.lookup("Parent", file).unwrap();
             let child = core.lookup("Child", file).unwrap();
             let ts = core.symbol(parent).formals[0];
-            let xs = core.symbol(child).formals[0];
+            let xs = *core.symbol(child).formals.last().unwrap();
+            let fixed_formal = fixed.then(|| core.symbol(child).formals[0]);
             let at = core.symbol(child).origin.node().unwrap();
             let mut s = Session::new(core, 4096).unwrap();
             let integer = s.core.intrinsic("Integer").unwrap();
@@ -403,7 +422,15 @@ mod tests {
                 path: root,
                 facet: super::super::super::guard_proofs::Facet::Validity,
             });
-            let set = s.guard_proofs.union_sets(a, b);
+            let mut set = s.guard_proofs.union_sets(a, b);
+            if let Some(formal) = fixed_formal {
+                let path = s.guard_proofs.intern_path(InputPath::Root(formal)).0;
+                let atom = s.guard_proofs.atom_set(Atom {
+                    path,
+                    facet: super::super::super::guard_proofs::Facet::Value,
+                });
+                set = s.guard_proofs.union_sets(set, atom);
+            }
             let recipe = s.guard_proofs.recipe_from_set(set);
             let semantic =
                 s.store
@@ -414,9 +441,17 @@ mod tests {
                     validity_evidence,
                     ..view
                 });
+                let mut bindings = vec![(xs, input)];
+                if let Some(formal) = fixed_formal {
+                    let fixed = s.uses.derived(ArgumentUse {
+                        evidence: validity_evidence,
+                        ..view
+                    });
+                    bindings.push((formal, fixed));
+                }
                 let environment = s
                     .uses
-                    .extend_environment(s.uses.empty_environment(), vec![(xs, input)]);
+                    .extend_environment(s.uses.empty_environment(), bindings);
                 let composition = Composition {
                     inner: recipe,
                     primary: child,

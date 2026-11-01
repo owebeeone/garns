@@ -15,7 +15,14 @@ pub(super) async fn run<'run, 'a: 'run>(
     job: Rc<Job<'a>>,
     name: u32,
 ) -> Output {
-    if let Some(value) = host.borrow().retained_members.get(&(key.application, name)) {
+    let Operation::Member(_, probe) = key.operation else {
+        unreachable!()
+    };
+    if let Some(value) = host
+        .borrow()
+        .retained_members
+        .get(&(key.application, name, probe))
+    {
         return Output::Value(Rc::new(ValueUse {
             canonical: value.clone(),
             dependent: [false; 6],
@@ -72,12 +79,19 @@ pub(super) async fn run<'run, 'a: 'run>(
         // An open selection completes as a semantic pending value; its
         // obligations are the selection record's, never copied per caller.
         let mut session = host.borrow_mut();
-        let mut value = RetainedValue::pending(session.guard_proofs.closed_recipe(), ValidType::UNKNOWN);
+        let mut value =
+            RetainedValue::pending(session.guard_proofs.closed_recipe(), ValidType::UNKNOWN);
         let record = session.retained_selections[&key.application].clone();
-        value.obligations.extend(record.entry.obligations.iter().cloned());
-        value.obligations.extend(record.fallback.obligations.iter().cloned());
+        value
+            .obligations
+            .extend(record.entry.obligations.iter().cloned());
+        value
+            .obligations
+            .extend(record.fallback.obligations.iter().cloned());
         for candidate in &record.candidates {
-            value.obligations.extend(candidate.obligations.iter().cloned());
+            value
+                .obligations
+                .extend(candidate.obligations.iter().cloned());
         }
         return finish(&mut session, key, name, value);
     }
@@ -91,18 +105,47 @@ pub(super) async fn run<'run, 'a: 'run>(
             let error = session.diagnostic(
                 Failure::new(
                     "E_MEMBER",
-                    format!("{} has no member {member_name}", session.core.symbol(selected).name),
+                    format!(
+                        "{} has no member {member_name}",
+                        session.core.symbol(selected).name
+                    ),
                 ),
                 plan.at,
                 plan.scope,
             );
             let closed = session.guard_proofs.closed_recipe();
-            return finish(&mut session, key, name, RetainedValue::failed(closed, error));
+            let mut value = RetainedValue::failed(closed, error);
+            if probe {
+                value.facets[0] = session.retained_concept_choice_recipe(key.application);
+                // The ordinary source member interface includes formation of
+                // its receiver. Preserve those exact input facets on absence.
+                for formal in session.core.symbol(plan.primary).formals.clone() {
+                    let path = session
+                        .guard_proofs
+                        .intern_path(super::super::guard_projection::InputPath::Root(formal))
+                        .0;
+                    let set = session
+                        .guard_proofs
+                        .atom_set(super::super::recipe_sets::Atom {
+                            path,
+                            facet: super::super::guard_proofs::Facet::Value,
+                        });
+                    let cause = session.guard_proofs.recipe_from_set(set);
+                    value.facets[0] = session.guard_proofs.join(value.facets[0], cause);
+                }
+            }
+            return finish(&mut session, key, name, value);
         };
         session
             .alias_target(member, plan.at, plan.scope)
             .and_then(|(source, scope)| {
-                session.retained_concept_frame(key.application, selected, environment, source, scope)
+                session.retained_concept_frame(
+                    key.application,
+                    selected,
+                    environment,
+                    source,
+                    scope,
+                )
             })
             .map(|mut frame| {
                 let frame_mut = Rc::get_mut(&mut frame).expect("new member frame has one owner");
@@ -113,7 +156,15 @@ pub(super) async fn run<'run, 'a: 'run>(
     };
     let value = match frame {
         Ok(frame) => {
-            tasks::evaluate(&context, key, &host, &job, EvaluationOwner::Member(name), frame).await
+            tasks::evaluate(
+                &context,
+                key,
+                &host,
+                &job,
+                EvaluationOwner::Member(name, probe),
+                frame,
+            )
+            .await
         }
         Err(error) => Rc::new(ValueUse::closed(RetainedValue::failed(
             host.borrow().guard_proofs.closed_recipe(),
@@ -136,7 +187,12 @@ pub(super) async fn run<'run, 'a: 'run>(
 fn finish(session: &mut Session<'_>, key: Key, name: u32, value: RetainedValue) -> Output {
     let value = Rc::new(value);
     if value.reusable && value.execution_complete {
-        session.retained_members.insert((key.application, name), value.clone());
+        let Operation::Member(_, probe) = key.operation else {
+            unreachable!()
+        };
+        session
+            .retained_members
+            .insert((key.application, name, probe), value.clone());
     }
     Output::Value(Rc::new(ValueUse {
         canonical: value,
@@ -157,13 +213,19 @@ pub(super) async fn call<'run, 'a: 'run>(
     prepared: PreparedSupport<'a>,
     member: &str,
     scope: ScopeId,
+    probe_site: Option<&'a Value>,
 ) -> Output {
-    let name = host.borrow_mut().retained_member_names.intern(member.to_owned()).0;
+    let probe = probe_site.is_some();
+    let name = host
+        .borrow_mut()
+        .retained_member_names
+        .intern(member.to_owned())
+        .0;
     host.borrow_mut().store.counters.retained_member_calls += 1;
     let cached = host
         .borrow()
         .retained_members
-        .get(&(prepared.application, name))
+        .get(&(prepared.application, name, probe))
         .cloned();
     let value = if let Some(value) = cached {
         value
@@ -204,7 +266,7 @@ pub(super) async fn call<'run, 'a: 'run>(
             .request(Key {
                 application: prepared.application,
                 environment: prepared.environment,
-                operation: Operation::Member(name),
+                operation: Operation::Member(name, probe),
             })
             .await;
         let Output::Value(value) = output.as_ref() else {
@@ -214,6 +276,46 @@ pub(super) async fn call<'run, 'a: 'run>(
     };
     let mut session = host.borrow_mut();
     if value.failure.is_some() {
+        if probe && super::super::rules::permits_rejection(value.failure.as_ref().unwrap().code) {
+            let result = (|| {
+                let (_, inner) = session.retained_support_compose_token(
+                    &prepared,
+                    value.facets[0],
+                    0,
+                    prepared.context.token,
+                )?;
+                if !inner {
+                    return Ok(None);
+                }
+                let (mut cause, mut outer) = session.retained_support_compose_token(
+                    &prepared,
+                    value.facets[0],
+                    0,
+                    frame.context.token,
+                )?;
+                probe_formation(&mut session, &prepared, frame, &mut cause, &mut outer)?;
+                let mut canonical = value.as_ref().clone();
+                canonical.failure = None;
+                canonical.value = Some(garns_values::Constant::Boolean(false));
+                canonical.ty = ValidType::BOOLEAN;
+                canonical.facets = [session.guard_proofs.closed_recipe(); 6];
+                canonical.facets[0] = cause;
+                Ok(Some(ValueUse {
+                    canonical: Rc::new(canonical),
+                    dependent: [outer, false, false, false, false, false],
+                }))
+            })();
+            match result {
+                Ok(Some(value)) => return Output::Value(Rc::new(value)),
+                Ok(None) => {}
+                Err(error) => {
+                    return Output::Value(Rc::new(ValueUse::closed(RetainedValue::failed(
+                        session.guard_proofs.closed_recipe(),
+                        error,
+                    ))));
+                }
+            }
+        }
         // Member reads have the ordinary hard boundary; only supports
         // introduces a rejection permission.
         let mut failed = value.as_ref().clone();
@@ -224,6 +326,33 @@ pub(super) async fn call<'run, 'a: 'run>(
             session.retained_failure(prepared.application, prepared.source, prepared.scope)
         {
             failed.failure = Some(projected);
+        } else if let Some(source) = probe_site {
+            let missing =
+                session
+                    .selected
+                    .get(&prepared.application)
+                    .is_some_and(|&(selected, _)| {
+                        session.retained_member_alias(selected, member).is_none()
+                    });
+            if missing {
+                if let Some(error) = &value.failure {
+                    let at = crate::declarations::references::spine(session.core.grammar(), source)
+                        .ok()
+                        .flatten()
+                        .and_then(|reference| match reference.steps.last() {
+                            Some(crate::declarations::references::Step::Member { at, .. }) => {
+                                Some(*at)
+                            }
+                            _ => None,
+                        })
+                        .unwrap_or(source);
+                    failed.failure = Some(session.diagnostic(
+                        Failure::new(error.code, error.message.clone()),
+                        at,
+                        scope,
+                    ));
+                }
+            }
         }
         return Output::Value(Rc::new(ValueUse::closed(failed)));
     }
@@ -247,6 +376,20 @@ pub(super) async fn call<'run, 'a: 'run>(
             }
         }
     }
+    if probe {
+        if let Err(error) = probe_formation(
+            &mut session,
+            &prepared,
+            frame,
+            &mut canonical.facets[0],
+            &mut dependent[0],
+        ) {
+            return Output::Value(Rc::new(ValueUse::closed(RetainedValue::failed(
+                session.guard_proofs.closed_recipe(),
+                error,
+            ))));
+        }
+    }
     if canonical.value.is_none() {
         canonical.obligations.push(RetainedObligation {
             stage: CandidateState::GuardRejected,
@@ -260,6 +403,22 @@ pub(super) async fn call<'run, 'a: 'run>(
         canonical: Rc::new(canonical),
         dependent,
     }))
+}
+
+fn probe_formation<'a>(
+    session: &mut Session<'a>,
+    prepared: &PreparedSupport<'a>,
+    frame: &EvaluationFrame<'a>,
+    cause: &mut super::super::guard_proofs::RecipeId,
+    dependent: &mut bool,
+) -> super::super::resolve::Answer<()> {
+    let formation = session.retained_support_formation_recipe(prepared, 0)?;
+    *cause = session.guard_proofs.join(*cause, formation);
+    *dependent |= session
+        .uses
+        .contains(prepared.formation, frame.context.token, &mut session.store)
+        .map_err(|error| session.diagnostic(error, prepared.source, prepared.scope))?;
+    Ok(())
 }
 
 /// M1b: `Head.Name` where `Head` is a captured module formal. The bound
@@ -295,7 +454,11 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
         let internal = |session: &Session<'a>, message: &str| {
             let value = RetainedValue::failed(
                 session.guard_proofs.closed_recipe(),
-                session.diagnostic(Failure::new("E_INTERNAL", message.to_owned()), call.source, scope),
+                session.diagnostic(
+                    Failure::new("E_INTERNAL", message.to_owned()),
+                    call.source,
+                    scope,
+                ),
             );
             Output::Value(Rc::new(ValueUse::closed(value)))
         };
@@ -311,11 +474,17 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
             _ => return internal(&session, "certified module formal is not an application"),
         };
         let Some(&input) = session.application_environments.get(&term) else {
-            return internal(&session, "bound module application has no input environment");
+            return internal(
+                &session,
+                "bound module application has no input environment",
+            );
         };
         if !session.retained_member_declared(primary, member) {
             // Dynamic E_MEMBER, decided without entering the bound family.
-            let owner = session.selected.get(&term).map_or(primary, |&(symbol, _)| symbol);
+            let owner = session
+                .selected
+                .get(&term)
+                .map_or(primary, |&(symbol, _)| symbol);
             let error = session.diagnostic(
                 Failure::new(
                     "E_MEMBER",
@@ -328,7 +497,11 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
         }
         (argument, term, primary, input, at, name)
     };
-    let cached = host.borrow().retained_members.get(&(term, name)).cloned();
+    let cached = host
+        .borrow()
+        .retained_members
+        .get(&(term, name, false))
+        .cloned();
     let value = if let Some(value) = cached {
         value
     } else {
@@ -358,7 +531,7 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
             .request(Key {
                 application: term,
                 environment: input,
-                operation: Operation::Member(name),
+                operation: Operation::Member(name, false),
             })
             .await;
         let Output::Value(value) = output.as_ref() else {
@@ -407,16 +580,21 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
     // the legacy use evaluator joins the receiver's member evidence into each.
     let receiver = session.uses.get(argument).member_evidence;
     let current = &mut **session;
-    let receiver_dependent = match current.uses.contains(receiver, frame.context.token, &mut current.store) {
-        Ok(value) => value,
-        Err(error) => {
-            let error = session.diagnostic(error, at, scope);
-            let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
-            return Output::Value(Rc::new(ValueUse::closed(value)));
-        }
-    };
+    let receiver_dependent =
+        match current
+            .uses
+            .contains(receiver, frame.context.token, &mut current.store)
+        {
+            Ok(value) => value,
+            Err(error) => {
+                let error = session.diagnostic(error, at, scope);
+                let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+                return Output::Value(Rc::new(ValueUse::closed(value)));
+            }
+        };
     let markers = std::mem::take(&mut session.guard_proofs.seeds[frame.seed as usize].markers);
-    let receiver_cause = session.abstract_guard_proof(receiver, &markers, &mut crate::intern::map(), 0);
+    let receiver_cause =
+        session.abstract_guard_proof(receiver, &markers, &mut crate::intern::map(), 0);
     session.guard_proofs.seeds[frame.seed as usize].markers = markers;
     let receiver_cause = match receiver_cause {
         Ok(cause) => cause,
@@ -472,5 +650,7 @@ fn member_failure<'a>(
     error: crate::declarations::model::Diagnostic,
 ) -> Output {
     let closed = session.guard_proofs.closed_recipe();
-    Output::Value(Rc::new(ValueUse::closed(RetainedValue::failed(closed, error))))
+    Output::Value(Rc::new(ValueUse::closed(RetainedValue::failed(
+        closed, error,
+    ))))
 }

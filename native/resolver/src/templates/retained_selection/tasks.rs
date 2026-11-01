@@ -17,7 +17,9 @@ pub(super) fn task<'run, 'a: 'run>(
     Box::pin(async move {
         match key.operation {
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
-            Operation::Member(name) => member_task::run(context, key, host, jobs, job, name).await,
+            Operation::Member(name, _) => {
+                member_task::run(context, key, host, jobs, job, name).await
+            }
             Operation::Slot(formal) => {
                 if host.borrow().source_active {
                     let site = host.borrow_mut().source_site(plan.at, plan.scope);
@@ -476,7 +478,13 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
 ) -> Rc<ValueUse> {
     let expression = {
         let mut session = host.borrow_mut();
-        let plan = if frame.member {
+        let plan = if matches!(owner, EvaluationOwner::Member(_, true)) {
+            Ok(Some(
+                session
+                    .retained_expression_plans
+                    .member_probe(frame.source, frame.scope),
+            ))
+        } else if frame.member {
             session.retained_member_plan(frame.source, frame.scope, frame.environment)
         } else if frame.value {
             session.retained_expression_plan(frame.source, frame.scope, frame.environment, false)

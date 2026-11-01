@@ -35,6 +35,9 @@ pub(super) struct CallSpec<'a> {
 pub(super) enum ExpressionKind<'a> {
     SourceUse {
         probe: bool,
+        /// Keep the operand explicit: a selected alias body can itself contain
+        /// supports(...), which must not be mistaken for the outer probe.
+        operand: &'a Value,
     },
     Scalar {
         calls: Vec<CallSpec<'a>>,
@@ -71,6 +74,20 @@ impl Default for ExpressionPlans<'_> {
 }
 
 impl<'a> ExpressionPlans<'a> {
+    /// Member existence uses the same source-probe producer as other supports
+    /// expressions; only its result cache/evaluation owner differs from value mode.
+    pub(super) fn member_probe(&mut self, source: &'a Value, scope: ScopeId) -> ExprId {
+        let id = ExprId(u32::try_from(self.entries.len()).expect("expression plan capacity"));
+        self.entries.push(Rc::new(ExpressionPlan {
+            source,
+            scope,
+            kind: ExpressionKind::SourceUse {
+                probe: true,
+                operand: source,
+            },
+        }));
+        id
+    }
     pub(super) fn get(&self, id: ExprId) -> &ExpressionPlan<'a> {
         &self.entries[id.0 as usize]
     }
@@ -271,6 +288,14 @@ impl<'a> Session<'a> {
             }
             let source = *parts.first()?;
             if self.source_active {
+                if let Some(reference) = spine(self.core.grammar(), source).ok().flatten() {
+                    let enabled = self.retained_member_calls.replace(true);
+                    let call = self.retained_member_call(source, &reference, scope);
+                    self.retained_member_calls.set(enabled);
+                    if let Some(call) = call {
+                        return Some(Draft::Ready(ExpressionKind::Support(call)));
+                    }
+                }
                 if let Some(call) = self.retained_call_spec(source, scope, true) {
                     if !matches!(
                         self.core.symbol(call.primary).entity,
@@ -279,7 +304,10 @@ impl<'a> Session<'a> {
                         return Some(Draft::Ready(ExpressionKind::Support(call)));
                     }
                 }
-                return Some(Draft::Ready(ExpressionKind::SourceUse { probe: true }));
+                return Some(Draft::Ready(ExpressionKind::SourceUse {
+                    probe: true,
+                    operand: source,
+                }));
             }
             let call = self.retained_call_spec(source, scope, true)?;
             if !self.retained_call_arguments(&call, scope, environment, true) {
@@ -291,7 +319,10 @@ impl<'a> Session<'a> {
             return None;
         }
         if self.source_active {
-            return Some(Draft::Ready(ExpressionKind::SourceUse { probe: false }));
+            return Some(Draft::Ready(ExpressionKind::SourceUse {
+                probe: false,
+                operand: node,
+            }));
         }
         if let Some(call) = self.retained_call_spec(node, scope, false) {
             if !self.retained_call_arguments(&call, scope, environment, false) {

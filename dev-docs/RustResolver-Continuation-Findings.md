@@ -93,3 +93,19 @@ The supported bridge is different: inside `Outer`, a `Parent[K]` candidate guard
 | X-16 | **Confirmed regression from I6b, fixed in I7.** `requires supports(Chk[M]) and evaluate(K > 0)` with a captured constructor module `M` failed after the run started, with E_CONSTANT_UNSUPPORTED "retained condition was not admitted" (`retained_selection/tasks.rs`). Preflight planned the guard with `M` unbound, and execution re-planned it with `M` bound to an application term that the plan's bound-term check (`retained_atomic_term`) rejected. Fixed by checking bound formals with `retained_argument_term` in both planners, so planning with and without the binding agrees. Regression: "captured constructor module beside a scalar guard" in `retained_structural_paths.rs`. Its `Other` case is a D-29(a) constructor-path difference (legacy hard E_NO_SPECIALIZATION) | It broke the rule that unsupported forms are identified before retained execution begins | The broader guard: each planner should share one admission predicate (backlog M0/M1) | Fixed |
 | X-17 | **Limitations from the X-12 review (P3).** (1) The uniformity premise behind deferred permissions (one representative per structural root) is checked only under the test flag `verify_deferred_composition`. The whole suite and the generators pass under it, and the reviewer's 19 extra programs (12 deferred) found no counterexample, but production does not check it. (2) The parity observer prints `{"kind": "deferred"}` for an unmaterialized node, so its output depends on materialization history, and `tools/template_retained_contexts.py` rejects that kind. No current Stage 5 program produces one. (3) The eager rule remains the materialization definition and the path for impure bindings; it is the same function, not a second evaluator, but it is a second route | (1) A violated premise would give a wrong soft/hard classification, undetected outside tests. (2) Reports could become nondeterministic once pack programs enter Stage 5 | (1) Make the premise structural, deriving permission from the binding's seed and decorations, or keep a cheap production assertion. (2) Materialize before observation in the parity driver, counted as reporting work | No |
 | X-18 | **From the M0/M1 review (P3), recorded.** (1) Message drift: a member body `K + "x"` gives "matching operand types required for +" on the retained route, against legacy "expected IntegerValue"; code and position are equal. (2) Audit coverage: `bracket`, `constant`, `bracket_use`, `constant_use`, `complete_application_use`, `condition_proof_use`, guard-failure replay and its cache, admission and `register_specializations` are not counted entry points. Most are reached through counted entries | (1) Diagnostic text differs between routes. (2) A transition reached only through an uncounted entry would not show in strict tests | (1) Choose one operator message (Phase 6, L-053). (2) Add these entries to `RouteAudit` when the M3/M5 steps migrate them | No |
+
+## Local X-14/X-15/X-17 remediation - 2 November 2026
+
+The reviewed Magenta checkpoint is committed/pushed at workspace `1f8bc4a`,
+GARNS `029d8c0`, and has been pulled into the Mac root workspace. The operator
+approved the two named 6x report-cache bounds. Subsequent local, uncommitted
+repairs cover captured-module member-probe fan-out and fixed-parameter pack
+reporting, with context, cache, diagnostic and observation controls.
+
+See `RustResolver-Local-Proof-Remediation.md` for failing-before evidence, exact
+measured improvements, validation provenance and scope limits. Final affected
+debug checks: 103 passed, zero failed/ignored; release growth: nine passed.
+Original fixture sources/answers are unchanged. These local changes have not
+received a new independent review and do not close global findings, ARCH rows
+or production retirement. Legacy consumers and other recorded semantic gaps
+remain separate migration work. No grammar/parser/dependency changes.

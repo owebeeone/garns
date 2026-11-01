@@ -60,18 +60,23 @@ pub(super) async fn run<'run, 'a: 'run>(
     } else {
         call.source
     };
-    let signature =
-        super::support_task::request_signature(&context, key, &host, call.primary, frame.environment)
-            .await
-            .map_err(|error| {
-                super::support_task::reanchor(
-                    &host.borrow(),
-                    error,
-                    job.plan.at,
-                    call_at,
-                    expression_plan.scope,
-                )
-            });
+    let signature = super::support_task::request_signature(
+        &context,
+        key,
+        &host,
+        call.primary,
+        frame.environment,
+    )
+    .await
+    .map_err(|error| {
+        super::support_task::reanchor(
+            &host.borrow(),
+            error,
+            job.plan.at,
+            call_at,
+            expression_plan.scope,
+        )
+    });
     if probe {
         host.borrow_mut().store.counters.retained_supports += 1;
     }
@@ -114,7 +119,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             Err(error) => return failure(&host.borrow(), error.diagnostic, true),
         },
     };
-    if let Some(member) = call.member {
+    if let Some(member) = call.member.filter(|_| !probe) {
         return member_task::call(
             &context,
             key,
@@ -125,6 +130,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             prepared,
             member,
             expression_plan.scope,
+            None,
         )
         .await;
     }
@@ -238,6 +244,24 @@ pub(super) async fn run<'run, 'a: 'run>(
                     )
                 })
         };
+        if let Some(member) = call.member {
+            if result.is_ok() && !session.retained_selection_pending(prepared.application) {
+                drop(session);
+                return member_task::call(
+                    &context,
+                    key,
+                    &host,
+                    &jobs,
+                    &job,
+                    &frame,
+                    prepared,
+                    member,
+                    expression_plan.scope,
+                    Some(call.source),
+                )
+                .await;
+            }
+        }
         let recipe = if result.is_err() {
             session.retained_failure_recipe(prepared.application)
         } else {

@@ -470,3 +470,37 @@ fn failed_prefix_formation_precedes_tail_construction() {
         "soft = Integer\ngood = Text\nhard = error E_CONSTANT_INVALID_VALUE",
     );
 }
+
+#[test]
+fn member_support_and_member_values_have_distinct_cached_results() {
+    golden(
+        "module Read[value N] {public alias Result=N} module Pick[value N] {public alias Result=Integer} specialize[value N] module Pick[N] requires supports(Read[N].Result) {public alias Result=Text} module Test {public alias zero=Read[0].Result; public alias no=Read[false].Result; public alias zero_exists=Pick[0].Result; public alias no_exists=Pick[false].Result}",
+        "zero = 0\nno = false\nzero_exists = Text\nno_exists = Text",
+    );
+}
+
+#[test]
+fn member_support_preserves_missing_member_and_body_failure_boundaries() {
+    golden(
+        "module Good {public alias Key=Integer} module Missing {} module Read[module M] {public alias Result=M.Key} module Hard[module M] {public alias Result=Missing.Key} module Empty[module M] {} module Pick[module M] {public alias Result=Text} specialize[module M] module Pick[M] requires supports(Read[M].Result) {public alias Result=Integer} module Broken[module M] {public alias Result=Text} specialize[module M] module Broken[M] requires supports(Hard[M].Result) {public alias Result=Integer} module Absent[module M] {public alias Result=Text} specialize[module M] module Absent[M] requires supports(Empty[M].Result) {public alias Result=Integer} module Test {public alias good=Pick[Good].Result; public alias missing=Pick[Missing].Result; public alias independent=Broken[Good].Result; public alias absent=Absent[Good].Result}",
+        "good = Integer\nmissing = Text\nindependent = error E_MEMBER\nabsent = Text",
+    );
+}
+
+#[test]
+fn shared_missing_member_reports_each_support_call_site() {
+    let source = "module Good {}\nmodule Empty[module M] {}\nmodule A[type T=Integer] requires supports(Empty[Good].Absent) {}\nmodule B[type T=Integer] requires supports(Empty[Good].Absent) {}\nmodule Test {public alias first=A[]; public alias second=B[]}";
+    for names in [["first", "second"], ["second", "first"]] {
+        support::program(source, |s, scope| {
+            for _ in 0..2 {
+                for name in names {
+                    let error = answer(s, scope, name).unwrap_err();
+                    assert_eq!(error.code, "E_MEMBER");
+                    assert_eq!(error.line, if name == "first" { 3 } else { 4 });
+                }
+            }
+            assert!(s.route_audit.root.is_empty());
+            assert!(s.route_audit.in_task.is_empty());
+        });
+    }
+}
