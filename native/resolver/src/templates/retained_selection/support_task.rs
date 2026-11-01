@@ -132,6 +132,10 @@ pub(super) async fn run<'run, 'a: 'run>(
             jobs.borrow_mut().insert(prepared.application, job.clone());
             job
         };
+        jobs.borrow()[&key.application]
+            .call_targets
+            .borrow_mut()
+            .insert(key.operation, (prepared.application, false));
         let result = context
             .request(Key {
                 application: prepared.application,

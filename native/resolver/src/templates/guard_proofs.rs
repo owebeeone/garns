@@ -38,6 +38,7 @@ impl Facet {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) struct RecipeId(u32);
 impl RecipeId {
+    pub(super) fn from_index(index: u32) -> Self { Self(index) }
     pub(super) fn index(self) -> u32 {
         self.0
     }

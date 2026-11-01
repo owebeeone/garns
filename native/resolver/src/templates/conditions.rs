@@ -215,11 +215,70 @@ impl<'a> Session<'a> {
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,
+        completed_application: Option<TermId>,
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
         let key = (symbol, environment);
+        // The retained driver already evaluated the selected definition. Consume
+        // its canonical value; never re-enter clauses/body to explain or read it.
+        let mut retained = self
+            .retained_concept_inputs
+            .get(&key)
+            .and_then(|application| self.retained_concepts.get(application))
+            .cloned();
+        if let Some(record) = &retained {
+            if !record.value.reusable && completed_application != Some(record.application) {
+                // A bare read may see an audit left by a different root. Only
+                // the immediately completed application can consume that result;
+                // a new entry obtains its own contextual cycle/resource outcome.
+                let input = self.application_environments[&record.application];
+                retained = Some(self.ensure_retained_concept(
+                    record.application,
+                    record.primary,
+                    input,
+                    at,
+                    scope,
+                )?);
+            }
+        }
+        if retained.is_none() && self.registered && self.core.symbol(symbol).formals.is_empty() {
+            // A bare zero-formal concept has no bracket dispatch to start its
+            // producer. Form the same empty interface without resolving its body.
+            let outer = self.declaration_environment(symbol, environment);
+            let signature = self.signature_for(symbol, outer, at, scope, depth)?;
+            let family = self.store.intern(Term::Family {
+                symbol,
+                environment: outer,
+                signature,
+            });
+            let arguments = self.store.pack(Vec::new());
+            let input = self.store.owned_environment(outer, symbol, Vec::new());
+            let application = self.store.intern(Term::Application {
+                family,
+                arguments,
+                category: Category::Concept,
+            });
+            self.application_environments.insert(application, input);
+            if self.retained_selection_eligible(symbol, application, input)? {
+                retained =
+                    Some(self.ensure_retained_concept(application, symbol, input, at, scope)?);
+            }
+        }
+        if let Some(record) = retained {
+            if let Some(error) = &record.value.failure {
+                return Err(if record.failure_at_callsite {
+                    self.diagnostic(Failure::new(error.code, error.message.clone()), at, scope)
+                } else {
+                    error.clone()
+                });
+            }
+            return match &record.value.value {
+                Some(value) => self.intern_constant(value.clone(), at, scope, depth),
+                None => Ok(self.defer_constant(at, scope, environment)),
+            };
+        }
         match self.concepts.get(&key) {
             Some(Memo::Done(value)) => {
                 return Ok(*value);

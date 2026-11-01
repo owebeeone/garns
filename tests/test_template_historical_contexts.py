@@ -20,7 +20,8 @@ def fixture():
     planned = {"files": [{"path": "\\virtual\\test.garns", "stable": file, "source": source}]}
     cause = {"path": [["root", formal]], "facet": "value"}
     candidate = {"candidate": selected, "record_ordinal": 0, "status": "viable", "stage": "viable", "failure": None,
-                 "matched": True, "requires_replay": False, "deferred": [], "captures": [], "matching_causes": [cause], "needed_for_choice": True}
+                 "matched": True, "match_reason": None, "reason_available": True,
+                 "requires_replay": False, "deferred": [], "captures": [], "matching_causes": [cause], "needed_for_choice": True}
     observation = {"historical_operation": {"schema": "garns-historical-create-target-v1", "operation": "create-target",
                    "executed": "authored-target-resolution-only", "frame_effect": "inert-top-level-instance-proved-by-admitted-source-shape",
                    "history": "cold-registration-then-unique-create-target", "target": target, "context": context},
@@ -31,6 +32,14 @@ def fixture():
                    "decisions": [{"primary": primary, "application": application, "outcome": {"kind": "selected", "selected": selected}, "candidates": [candidate]}],
                    "retained": {"applications": [{"application": application, "execution_complete": True, "candidates": [{"outcome": "viable", "defaults": [], "obligations": [], "cause": 0}]}],
                                 "recipes": [{"kind": "input", **cause}]}}
+    retained = observation["retained"]["applications"][0]
+    retained.update(reusable=True, contextual_limit=False, failure_cause={"kind": "closed"},
+                    requirements={phase: {"phase": phase, "outcome": "absent", "reached": False,
+                        "cause": None, "failure": None, "obligations": [],
+                        "context": {"source": None, "environment": [[formal, argument]], "scope": {"owner": primary}}}
+                        for phase in ("entry", "fallback")})
+    retained["candidates"][0].update(candidate=selected, stage="viable", reason="accepted",
+        cause_scope="retained-final-cause", needed_for_choice=True, failure=None, supports=[])
     query = {"index": 7, "line": 8, "part": 4, "test": "invented", "program": 5, "program_sha256": "invented",
              "target": copy.deepcopy(target), "context": copy.deepcopy(context), "reference": {"record": {"permission_events": 0}, "events": []}, "expected": {}}
     query["request_sha256"] = contextual.digest({k: v for k, v in query.items() if k not in {"reference", "expected"}})
@@ -117,6 +126,30 @@ class HistoricalInstrumentTests(unittest.TestCase):
         row["observation"]["retained"]["applications"][0]["application"] = "wrong"
         with self.assertRaisesRegex(ValueError, "application identity"):
             historical.causal_check(row["observation"], planned)
+
+    def test_retained_identity_status_and_extra_effects_are_not_accepted(self):
+        for field, value in [("candidate", "wrong"), ("failure", {"code": "E_NAME"}),
+                             ("needed_for_choice", False), ("cause_scope", "unavailable"),
+                             ("supports", [{"unavailable": "unsupported"}]), ("stage", "guard")]:
+            _, row, planned = fixture()
+            row["observation"]["retained"]["applications"][0]["candidates"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                historical.causal_check(row["observation"], planned)
+        for field, value in [("contextual_limit", True), ("reusable", False),
+                             ("failure_cause", {"kind": "unavailable"})]:
+            _, row, planned = fixture()
+            row["observation"]["retained"]["applications"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                historical.causal_check(row["observation"], planned)
+        _, row, planned = fixture()
+        row["observation"]["retained"]["applications"][0]["requirements"]["entry"]["outcome"] = "pending"
+        with self.assertRaises(ValueError):
+            historical.causal_check(row["observation"], planned)
+        for value in ({}, ""):
+            _, row, planned = fixture()
+            row["observation"]["retained"]["applications"] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                historical.causal_check(row["observation"], planned)
 
     def test_recipe_sharing_and_cycle_validation(self):
         _, row, planned = fixture()

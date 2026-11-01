@@ -266,6 +266,9 @@ def compare(results, reference=None, *, reference_directory=REFERENCE, pins=PINS
                             all(isinstance(detail, str) for detail in details), "invalid causal-check response")
                     require((causal_status == "matched") == (not details), "causal status lacks a consistent explanation")
                     problems.extend(details)
+            except primary.UnavailableObservation as error:
+                root_status = causal_status = "unavailable"
+                problems.append(str(error))
             except UnsupportedObservation as error:
                 root_status = causal_status = "unsupported"
                 problems.append(str(error))

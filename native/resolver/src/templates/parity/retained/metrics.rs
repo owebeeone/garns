@@ -48,5 +48,10 @@ pub(super) fn work(session: &Session<'_>) -> Json {
     work["retained_set_counters"] = json!({"node_visits": c.retained_set_node_visits, "nodes_allocated": c.retained_set_nodes,
         "unions": c.retained_set_unions, "lookups": c.retained_set_lookups, "iteration_visits": c.retained_set_iterations,
         "recipe_conversions": c.retained_set_conversions});
+    work["concepts"] = json!({"bodies": c.retained_concept_bodies,
+        "requests": c.retained_concept_requests, "expression_tasks": c.retained_expression_tasks,
+        "scalar_operators": c.retained_scalar_operators, "scalar_source_visits": c.retained_scalar_source_visits,
+        "boolean_operands": c.retained_boolean_operands,
+        "operator_nodes": c.retained_operator_nodes, "operator_lookups": c.retained_operator_lookups});
     work
 }

@@ -291,6 +291,10 @@ pub struct Diagnostic {
     pub related: Vec<Note>,
     /// Internal source identity for causal adapters; never part of report output.
     pub(crate) source_node: Option<usize>,
+    /// Exact retained SCC ownership, shared through internal error propagation.
+    /// Neither source locations nor formatted diagnostics identify a cycle.
+    /// This identity is never reported or used to order public diagnostics.
+    pub(crate) cycle_origin: Option<std::sync::Arc<()>>,
 }
 
 impl std::fmt::Debug for Diagnostic {

@@ -1,7 +1,8 @@
 //! Bounded authored creation-target operation. This is not component creation.
 //!
 //! The admitted source language has one file, one top-level create, flat module
-//! headers, builtin type arguments/defaults, and empty bodies. Its sole caller
+//! headers, builtin type arguments/defaults, unguarded type capture patterns,
+//! and bodies containing only inert type aliases. Its sole caller
 //! frame has no instance, bindings, lexical owner, access boundary or substitution
 //! token. Reference lookup can only use a frame whose symbol owns the found
 //! declaration; this instance owns none. Thus the source-derived frame has no
@@ -10,6 +11,7 @@ use super::*;
 use crate::cst::descendant_tokens;
 use crate::declarations::kinds::{Kind, ParameterKind};
 use crate::declarations::model::FormalRole;
+use crate::declarations::references::{Step, spine};
 
 pub(super) struct Entry<'a> {
     pub scope: ScopeId,
@@ -28,19 +30,27 @@ pub(super) fn reference_identity(
     {
         // Native selected-body environments retain primary public formals. The
         // reference's selected Ref retains only the candidate's captured and
-        // lexical bindings. Admitted full specializations have neither: they
-        // are file-owned and have no candidate formals. Keep the native body
-        // environment in resolved_identity; project the reference view here.
+        // lexical bindings. Admitted specializations are file-owned, so only
+        // their own formals can occur here. Read their actual values from the
+        // selected environment; never infer captures from a reference result.
         let symbol = session.core.symbol(selected);
-        if !symbol.formals.is_empty()
-            || session
-                .core
-                .file_scopes()
-                .all(|(_, scope)| scope != symbol.scope)
+        if session
+            .core
+            .file_scopes()
+            .all(|(_, scope)| scope != symbol.scope)
         {
             return None;
         }
-        projected[3] = json!([]);
+        let own: Vec<_> = symbol.formals.iter().map(|formal| &uids[formal]).collect();
+        let bindings = projected[3].as_array_mut()?;
+        bindings.retain(|binding| {
+            binding[0]
+                .as_str()
+                .is_some_and(|uid| own.iter().any(|formal| formal.as_str() == uid))
+        });
+        if bindings.len() != own.len() {
+            return None;
+        }
     }
     Some(projected)
 }
@@ -71,33 +81,97 @@ fn builtin(session: &Session<'_>, text: &str) -> bool {
     })
 }
 
-fn atomic_application(session: &Session<'_>, node: &Value, names: &[&str]) -> bool {
-    let tokens: Vec<_> = descendant_tokens(node)
-        .map(|token| token.text.as_str())
-        .collect();
-    let Some(head) = tokens.first() else {
+fn type_expression<'a>(
+    session: &Session<'a>,
+    node: &'a Value,
+    captures: &[&str],
+    depth: usize,
+) -> bool {
+    if depth > 64 {
+        return false;
+    }
+    let Ok(Some(view)) = spine(session.core.grammar(), node) else {
         return false;
     };
-    if !names.contains(head) {
+    let Some(name) = view.name else {
+        return false;
+    };
+    if view.steps.is_empty() {
+        return captures.contains(&name) || builtin(session, name);
+    }
+    // The existing resolver handles these type constructors. No member, call,
+    // runtime index, user family or omitted constructor actual is certified.
+    if !matches!(name, "list" | "optional") || view.steps.len() != 1 {
         return false;
     }
-    if tokens.len() == 1 {
+    let Step::Bracket { arguments, .. } = &view.steps[0] else {
+        return false;
+    };
+    arguments.len() == 1 && type_expression(session, arguments[0], captures, depth + 1)
+}
+
+fn family_application<'a>(
+    session: &Session<'a>,
+    node: &'a Value,
+    names: &[&str],
+    captures: &[&str],
+) -> bool {
+    let Ok(Some(view)) = spine(session.core.grammar(), node) else {
+        return false;
+    };
+    if !view.name.is_some_and(|name| names.contains(&name)) {
+        return false;
+    }
+    if view.steps.is_empty() {
         return true;
     }
-    if tokens.len() < 4 || tokens[1] != "[" || tokens.last() != Some(&"]") {
+    if view.steps.len() != 1 {
         return false;
     }
-    tokens[2..tokens.len() - 1]
+    let Step::Bracket { arguments, .. } = &view.steps[0] else {
+        return false;
+    };
+    arguments
         .iter()
-        .enumerate()
-        .all(|(index, token)| {
-            if index % 2 == 0 {
-                builtin(session, token)
-            } else {
-                *token == ","
+        .all(|argument| type_expression(session, argument, captures, 0))
+}
+
+fn inert_body<'a>(session: &Session<'a>, body: &'a Value, captures: &[&str]) -> bool {
+    let grammar = session.core.grammar();
+    nodes(body).all(|declaration| {
+        let alias = if grammar.is(declaration, "declaration") {
+            if !nodes(declaration)
+                .all(|node| matches!(grammar.rule(node), "visibility" | "alias_decl"))
+            {
+                return false;
             }
-        })
-        && tokens.len() % 2 == 0
+            grammar.first(declaration, "alias_decl")
+        } else if grammar.is(declaration, "alias_decl") {
+            Some(declaration)
+        } else {
+            None
+        };
+        let Some(alias) = alias else {
+            return false;
+        };
+        // No guards, generic alias headers, clauses or nested declarations.
+        // Resolving the allowed RHS reads only a builtin or this body's formal;
+        // it cannot select a module, create a component or affect target lookup.
+        let Some(rhs) = after_token(alias, "=") else {
+            return false;
+        };
+        let Some(name) = grammar
+            .first(alias, "name")
+            .and_then(|name| descendant_tokens(name).next())
+        else {
+            return false;
+        };
+        if captures.contains(&name.text.as_str()) {
+            return false;
+        }
+        nodes(alias).all(|node| grammar.is(node, "name") || std::ptr::eq(node, rhs))
+            && type_expression(session, rhs, captures, 0)
+    })
 }
 
 pub(super) fn entry<'a>(
@@ -115,6 +189,21 @@ pub(super) fn entry<'a>(
         return Err("create-target: registration diagnostics prevent a complete setup");
     }
     let grammar = session.core.grammar();
+    // Spelling proves builtin identity only if no authored declaration can
+    // shadow that binding. Check every scope, including unused body aliases
+    // and candidate formals, before certifying any source expression as inert.
+    let builtins: Vec<_> = session
+        .core
+        .symbols()
+        .filter_map(|(_, symbol)| {
+            matches!(symbol.entity, Entity::Builtin(_)).then_some(symbol.name.as_str())
+        })
+        .collect();
+    if session.core.symbols().any(|(_, symbol)| {
+        !matches!(symbol.origin, Origin::Builtin) && builtins.contains(&symbol.name.as_str())
+    }) {
+        return Err("create-target: authored binding shadows a builtin");
+    }
     let mut declarations = Vec::new();
     for node in nodes(&documents[0].1) {
         if grammar.is(node, "exported_decl") {
@@ -130,6 +219,21 @@ pub(super) fn entry<'a>(
         .collect();
     let mut creates = Vec::new();
     for node in declarations {
+        let owner = session
+            .core
+            .symbols()
+            .find(|(_, symbol)| {
+                symbol
+                    .origin
+                    .node()
+                    .is_some_and(|origin| std::ptr::eq(origin, node))
+            })
+            .map(|(_, symbol)| symbol);
+        let captures: Vec<_> = owner
+            .into_iter()
+            .flat_map(|symbol| &symbol.formals)
+            .map(|formal| session.core.symbol(*formal).name.as_str())
+            .collect();
         match grammar.rule(node) {
             "module_decl" => {
                 if !nodes(node).all(|child| {
@@ -145,14 +249,18 @@ pub(super) fn entry<'a>(
             }
             "specialization_decl" => {
                 if !crate::cst::has_token(node, "module")
-                    || !nodes(node)
-                        .all(|child| matches!(grammar.rule(child), "type_ref" | "module_body"))
-                    || !grammar
-                        .first(node, "type_ref")
-                        .is_some_and(|target| atomic_application(session, target, &names))
+                    || !nodes(node).all(|child| {
+                        matches!(
+                            grammar.rule(child),
+                            "template_parameters" | "type_ref" | "module_body"
+                        )
+                    })
+                    || !grammar.first(node, "type_ref").is_some_and(|target| {
+                        family_application(session, target, &names, &captures)
+                    })
                 {
                     return Err(
-                        "create-target: specialization needs non-atomic or guarded context",
+                        "create-target: specialization needs unsupported or guarded context",
                     );
                 }
             }
@@ -168,7 +276,7 @@ pub(super) fn entry<'a>(
         }
         if grammar
             .first(node, "module_body")
-            .is_some_and(|body| nodes(body).next().is_some())
+            .is_some_and(|body| !inert_body(session, body, &captures))
         {
             return Err("create-target: nonempty body requires declaration traversal history");
         }
@@ -190,6 +298,7 @@ pub(super) fn entry<'a>(
             Entity::Declaration(_)
                 if matches!(symbol.kind(), Kind::Module | Kind::Instance)
                     && symbol.scope == file_scope => {}
+            Entity::Declaration(_) if symbol.kind() == Kind::Type && symbol.formals.is_empty() => {}
             Entity::Formal(formal)
                 if formal.role == FormalRole::Tagged(ParameterKind::Type)
                     && formal.constraint.is_none() =>
@@ -221,7 +330,7 @@ pub(super) fn entry<'a>(
     let node = grammar
         .first(creates[0], "type_ref")
         .ok_or("create-target: missing authored target")?;
-    if !atomic_application(session, node, &names) {
+    if !family_application(session, node, &names, &[]) {
         return Err("create-target: target needs non-atomic bindings or member access");
     }
     let Value::Tree(tree) = node else {

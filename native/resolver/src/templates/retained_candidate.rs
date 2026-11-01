@@ -214,7 +214,8 @@ impl CandidateFrame {
 
     fn set_failure(&mut self, diagnostic: Diagnostic) {
         self.contextual_failure = false;
-        self.failure_at_callsite = diagnostic.source_node == Some(self.callsite);
+        self.failure_at_callsite = diagnostic.cycle_origin.is_none()
+            && diagnostic.source_node == Some(self.callsite);
         self.failure = Some(diagnostic);
     }
 }
@@ -810,7 +811,8 @@ impl<'a> Session<'a> {
             frame.state = CandidateState::Viable;
         }
         if let Some(failure) = &frame.failure {
-            frame.failure_at_callsite = failure.source_node == Some(frame.callsite);
+            frame.failure_at_callsite = failure.cycle_origin.is_none()
+                && failure.source_node == Some(frame.callsite);
         }
         // Body lookup keeps an owned lexical frame, unlike the ownerless prefix
         // layers used while forming defaults. Materialize all captures once here.

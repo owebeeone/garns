@@ -322,7 +322,7 @@ impl<'a> Core<'a> {
     fn report(&mut self, code: &'static str, message: String, at: &Value, scope: ScopeId, notes: Vec<Note>) -> Stop {
         let file = self.scope_file(scope).to_owned();
         let (line, column) = position(at);
-        self.diagnostics.record(Diagnostic { code, message, file, line, column, related: notes, source_node: Some(at as *const Value as usize) });
+        self.diagnostics.record(Diagnostic { code, message, file, line, column, related: notes, source_node: Some(at as *const Value as usize), cycle_origin: None });
         Stop
     }
 }

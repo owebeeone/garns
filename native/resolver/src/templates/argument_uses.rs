@@ -350,7 +350,7 @@ impl<'a> Session<'a> {
                     self.alias(selected, bound, at, scope, depth + 1)
                         .map(|target| self.declared_type(term, target, selected))
                 } else {
-                    self.concept_value(selected, bound, at, scope, depth + 1)
+                    self.concept_value(selected, bound, Some(term), at, scope, depth + 1)
                 };
                 self.substitution.leave(boundary);
                 let term = result.map_err(|diagnostic| UseFailure {

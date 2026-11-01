@@ -98,8 +98,7 @@ class PrimaryContextTests(unittest.TestCase):
                 identity = (primary.builtin(outcome["builtin"]) if "builtin" in outcome else
                             {"constant": {"kind": "integer", "value": outcome["integer"]},
                              "type": primary.builtin("Integer")} if "integer" in outcome else
-                            {"member": "Result", "receiver": {
-                                "unavailable": "term identity is outside the source adapter"}})
+                            primary.pending_projection(request)["resolved_identity"])
                 outcome = {"kind": outcome["kind"], "resolved_identity": identity}
                 row["plain_identity_unavailable"] = True
             row["observation"] = {"schema": "garns-source-selection-v1", "execution": "authored-source-entry",
@@ -182,6 +181,42 @@ class PrimaryContextTests(unittest.TestCase):
             report = self.compare(rows)
             self.assertEqual("invalid", report["rows"][index]["root_status"])
             self.assertFalse(report["complete"])
+
+    def test_pending_family_argument_member_and_environment_must_match_source(self):
+        index = next(i for i, row in enumerate(self.rows) if row["observation"]["outcome"]["kind"] == "pending")
+        original = self.rows[index]["observation"]["outcome"]["resolved_identity"]
+        mutations = []
+        for field, value in [("member", "Other"), ("unexpected", True)]:
+            changed = copy.deepcopy(original)
+            changed[field] = value
+            mutations.append(changed)
+        for path, value in [(["family", 0], "wrong-family"), (["family", 2], 0),
+                            (["family", 3], [["invented", primary.builtin("Integer")]]),
+                            (["segments"], []), (["segments", 0, "known"], []),
+                            (["segments", 0, "known", 0, "constant", "value"], "2"),
+                            (["segments", 0, "known", 0, "constant", "kind"], "boolean"),
+                            (["segments", 0, "known", 0, "type"], primary.builtin("Boolean"))]:
+            changed = copy.deepcopy(original)
+            target = changed["receiver"]["pending_application"]
+            for part in path[:-1]:
+                target = target[part]
+            target[path[-1]] = value
+            mutations.append(changed)
+        for identity in mutations:
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                row = copy.deepcopy(self.rows[index])
+                row["observation"]["outcome"]["resolved_identity"] = identity
+                primary.native_outcome(row, self.requests[index])
+
+    def test_old_pending_placeholder_is_unavailable_not_a_match(self):
+        index = next(i for i, row in enumerate(self.rows) if row["observation"]["outcome"]["kind"] == "pending")
+        rows = copy.deepcopy(self.rows)
+        rows[index]["observation"]["outcome"]["resolved_identity"] = {
+            "member": "Result", "receiver": {"unavailable": "term identity is outside the source adapter"}}
+        report = self.compare(rows)
+        self.assertEqual("unavailable", report["rows"][index]["root_status"])
+        self.assertEqual("unavailable", report["rows"][index]["causal_status"])
+        self.assertFalse(report["complete"])
 
     def test_consistent_but_out_of_source_diagnostic_is_invalid(self):
         for line, column in [(999, 999), (1, 999)]:

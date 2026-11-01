@@ -192,6 +192,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                 } else {
                     session.resolve_at(node, scope, session.store.empty_environment(), 0)
                 };
+                let work_before = observe.then(|| retained::work(&session));
                 let (mut row, outcome) = match resolved {
                     Ok(term) => {
                         let kind = if session.store.contains_dependent(term) {
@@ -207,7 +208,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                         match projected {
                             Some(identity) => {
                                 let outcome = if observe {
-                                    json!({"kind": kind, "identity": identity, "resolved_identity": observed_identity(&session, session.store.unalias(term), &uids)})
+                                    json!({"kind": kind, "identity": identity, "resolved_identity": retained::root_identity(&session, session.store.unalias(term), &uids, &aliases, &anchors)})
                                 } else {
                                     Json::Null
                                 };
@@ -223,7 +224,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                                     json!({"index": index, "unavailable": "result identity needs a later-phase adapter"})
                                 },
                                 if observe {
-                                    json!({"kind": kind, "resolved_identity": observed_identity(&session, session.store.unalias(term), &uids)})
+                                    json!({"kind": kind, "resolved_identity": retained::root_identity(&session, session.store.unalias(term), &uids, &aliases, &anchors)})
                                 } else {
                                     Json::Null
                                 },
@@ -236,7 +237,6 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                     ),
                 };
                 if observe {
-                    let work_before = retained::work(&session);
                     let decisions = decision_snapshot(&session, &uids);
                     let retained = retained::snapshot(&session, &uids, &aliases, &anchors);
                     let work_after = retained::work(&session);
@@ -264,7 +264,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                         "decisions": decisions,
                         "retained": retained,
                         "work": work_after,
-                        "observer_work_unchanged": work_before == work_after,
+                        "observer_work_unchanged": work_before.as_ref() == Some(&work_after),
                     });
                     if let Some(entry) = historical {
                         row["observation"]["source"]["file"] =

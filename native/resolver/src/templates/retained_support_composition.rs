@@ -15,6 +15,15 @@ impl<'a> Session<'a> {
         recipe: RecipeId,
         depth: usize,
     ) -> Answer<(RecipeId, bool)> {
+        self.retained_support_compose_token(prepared, recipe, depth, prepared.context.token)
+    }
+    pub(super) fn retained_support_compose_token(
+        &mut self,
+        prepared: &PreparedSupport<'a>,
+        recipe: RecipeId,
+        depth: usize,
+        token: super::uses::Token,
+    ) -> Answer<(RecipeId, bool)> {
         if !self.guard_proofs.recipe_root_only(recipe) {
             return self.fail(
                 "E_INTERNAL",
@@ -31,12 +40,7 @@ impl<'a> Session<'a> {
         }
         let mut matched = 0;
         let mut dependent = false;
-        let mut replacements = Vec::new();
-        let markers = self.guard_proofs.seeds[prepared.parent_seed as usize]
-            .markers
-            .clone();
-        self.store.counters.retained_markers += markers.len() as u64;
-        let mut memo = map();
+        let mut inputs = Vec::new();
         // Include defaulted child formals: only true enclosing bindings may pass
         // through unchanged as ambient roots. Rebase all facets simultaneously.
         let formals = self.core.symbol(prepared.primary).formals.clone();
@@ -61,14 +65,26 @@ impl<'a> Session<'a> {
                 let evidence = facet.project(&self.uses.get(argument));
                 dependent |= self
                     .uses
-                    .contains(evidence, prepared.context.token, &mut self.store)
+                    .contains(evidence, token, &mut self.store)
                     .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))?;
-                let mapped = self
-                    .abstract_guard_proof(evidence, &markers, &mut memo, depth + 1)
-                    .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))?;
-                replacements.push((atom, mapped));
+                inputs.push((atom, evidence));
             }
         }
+        // Binding lookups above may lazily add markers. Move the completed map
+        // for this abstraction instead of copying its growing prefix per call.
+        let markers =
+            std::mem::take(&mut self.guard_proofs.seeds[prepared.parent_seed as usize].markers);
+        let mut memo = map();
+        let replacements = inputs
+            .into_iter()
+            .map(|(atom, evidence)| {
+                self.abstract_guard_proof(evidence, &markers, &mut memo, depth + 1)
+                    .map(|mapped| (atom, mapped))
+            })
+            .collect::<std::result::Result<Vec<_>, _>>();
+        self.guard_proofs.seeds[prepared.parent_seed as usize].markers = markers;
+        let replacements = replacements
+            .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))?;
         // Every remaining Root was produced from the child's actual immutable
         // lexical input environment. Preparation decorates that inherited use
         // environment with this inner probe token. No absent binding produces a
@@ -84,11 +100,10 @@ impl<'a> Session<'a> {
         prepared: &PreparedSupport<'a>,
         depth: usize,
     ) -> Answer<RecipeId> {
-        let markers = self.guard_proofs.seeds[prepared.parent_seed as usize]
-            .markers
-            .clone();
-        self.store.counters.retained_markers += markers.len() as u64;
-        self.abstract_guard_proof(prepared.formation, &markers, &mut map(), depth + 1)
-            .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))
+        let markers =
+            std::mem::take(&mut self.guard_proofs.seeds[prepared.parent_seed as usize].markers);
+        let result = self.abstract_guard_proof(prepared.formation, &markers, &mut map(), depth + 1);
+        self.guard_proofs.seeds[prepared.parent_seed as usize].markers = markers;
+        result.map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))
     }
 }

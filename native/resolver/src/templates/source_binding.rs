@@ -47,6 +47,8 @@ struct SourceBinding<'r, 'a> {
     bound: EnvironmentId,
     depth: usize,
     causal: Option<SourceUses>,
+    actual_origins: bool,
+    formed_at: Option<(&'a Value, ScopeId)>,
 }
 
 impl<'a> SourceBinding<'_, 'a> {
@@ -152,6 +154,7 @@ impl<'a> SourceBinding<'_, 'a> {
         environment: EnvironmentId,
         defaults: bool,
     ) -> Answer<TermId> {
+        self.formed_at = Some((node, scope));
         let Some(causal) = &self.causal else {
             return self
                 .session
@@ -240,9 +243,12 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
     }
     fn admit(&mut self, formal: &Formal, actual: TermId) -> Answer<()> {
         let slot = self.slot(formal)?;
-        let result = self
-            .session
-            .admit_source(&slot, actual, self.at, self.scope);
+        let (at, scope) = if self.actual_origins {
+            self.formed_at.unwrap_or((self.at, self.scope))
+        } else {
+            (self.at, self.scope)
+        };
+        let result = self.session.admit_source(&slot, actual, at, scope);
         let context = self.session.admission_context(&slot);
         if let Err(error) = &result
             && let Some(causal) = &mut self.causal
@@ -286,6 +292,33 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
+    ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
+        self.bind_source_use_with_origins(
+            signature,
+            arguments,
+            caller,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+            false,
+        )
+    }
+
+    pub(super) fn bind_source_use_with_origins(
+        &mut self,
+        signature: SignatureId,
+        arguments: &[&'a Value],
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+        actual_origins: bool,
     ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
         let closed = self.uses.closed();
         let mut inputs = Vec::new();
@@ -332,6 +365,7 @@ impl<'a> Session<'a> {
             at,
             scope,
             depth,
+            actual_origins,
         )
     }
 
@@ -364,6 +398,7 @@ impl<'a> Session<'a> {
             at,
             scope,
             depth,
+            false,
         )
     }
 
@@ -380,6 +415,7 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
+        actual_origins: bool,
     ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
         let closed = self.uses.closed();
         let signature = self.store.signature_of(signature).clone();
@@ -394,6 +430,8 @@ impl<'a> Session<'a> {
             caller,
             bound: outer,
             depth,
+            actual_origins,
+            formed_at: None,
             causal: Some(SourceUses {
                 caller: context,
                 bound: outer_context,
@@ -834,6 +872,8 @@ impl<'a> Session<'a> {
             bound: outer,
             depth,
             causal: None,
+            actual_origins: false,
+            formed_at: None,
         };
         bind_concrete(&signature, &mut host)
     }

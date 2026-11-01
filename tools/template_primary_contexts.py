@@ -15,6 +15,15 @@ import math
 from pathlib import Path
 import re
 
+if __package__:
+    from .template_pending_identity import projection as pending_projection
+else:
+    from template_pending_identity import projection as pending_projection
+
+
+class UnavailableObservation(ValueError):
+    """The old explicit placeholder supplies no verifiable receiver identity."""
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/template_primary_cases.json"
@@ -292,9 +301,20 @@ def native_outcome(row, request):
     else:
         require(row.get("plain_identity_unavailable") is True, "missing plain identity must be explicit")
     if outcome["kind"] == "pending":
-        require(encoded(outcome["resolved_identity"]) == encoded({"member": "Result", "receiver": {
-            "unavailable": "term identity is outside the source adapter"}}),
-            "unsupported or concrete pending result identity")
+        projected = pending_projection(request)
+        if "result" in row:
+            require(encoded(row["result"]) == encoded(projected["authored_identity"]),
+                    "pending authored alias identity differs from source")
+        identity = outcome["resolved_identity"]
+        legacy = {"member": projected["resolved_identity"]["member"], "receiver": {
+            "unavailable": "term identity is outside the source adapter"}}
+        if encoded(identity) == encoded(legacy):
+            raise UnavailableObservation("pending receiver identity is explicitly unavailable")
+        require(isinstance(identity, dict) and set(identity) == {"member", "receiver"} and
+                isinstance(identity["receiver"], dict) and set(identity["receiver"]) == {"pending_application"},
+                "unsupported or concrete pending result identity")
+        require(encoded(identity) == encoded(projected["resolved_identity"]),
+                "pending receiver/member/arguments differ from authored source")
         return {"kind": "pending"}
     identity = outcome["resolved_identity"]
     for name in ("Integer", "Text"):
@@ -351,6 +371,9 @@ def compare(results, reference=None, *, reference_directory=REFERENCE, pins=PINS
                             all(isinstance(detail, str) for detail in details), "invalid causal-check response")
                     require(causal_status != "matched" or not details, "matched causal check contains failures")
                     problems.extend(details)
+            except UnavailableObservation as error:
+                root_status = causal_status = "unavailable"
+                problems.append(str(error))
             except (ValueError, TypeError, KeyError, IndexError, AttributeError, ImportError) as error:
                 problems.append(str(error))
                 if root_status in {"missing", "unavailable"}:

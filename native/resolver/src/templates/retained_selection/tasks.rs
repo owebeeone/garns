@@ -13,6 +13,13 @@ pub(super) fn task<'run, 'a: 'run>(
     let frames = job.frames.clone();
     Box::pin(async move {
         match key.operation {
+            Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
+            Operation::Expression(owner, expression) => {
+                value_task::run(context, key, host, jobs, job, owner, expression).await
+            }
+            Operation::Call(owner, expression, index) => {
+                call_task::run(context, key, host, jobs, job, owner, expression, index).await
+            }
             Operation::Selection => {
                 let mut work = {
                     let session = host.borrow();
@@ -33,6 +40,11 @@ pub(super) fn task<'run, 'a: 'run>(
                         ranking: None,
                     }
                 };
+                // As in legacy selection, unresolved actuals cannot determine
+                // any candidate or body. Complete this immutable context as open.
+                if host.borrow().store.contains_dependent(plan.actual) {
+                    return Output::Selection(Ok(work));
+                }
                 if plan.entry.is_some() {
                     let result = context
                         .request(Key {
@@ -122,11 +134,41 @@ pub(super) fn task<'run, 'a: 'run>(
                 Output::Selection(Ok(work))
             }
             Operation::EntryRequirement | Operation::FallbackRequirement => {
-                let (phase, expression) = match key.operation {
-                    Operation::EntryRequirement => (RequirementPhase::Entry, plan.entry.unwrap()),
-                    _ => (RequirementPhase::Fallback, plan.fallback.unwrap()),
+                let (phase, owner, expression) = match key.operation {
+                    Operation::EntryRequirement => (
+                        RequirementPhase::Entry,
+                        EvaluationOwner::Entry,
+                        plan.entry.unwrap(),
+                    ),
+                    _ => (
+                        RequirementPhase::Fallback,
+                        EvaluationOwner::Fallback,
+                        plan.fallback.unwrap(),
+                    ),
                 };
-                Output::Requirement(host.borrow_mut().retained_requirement_evaluate(
+                let frame = {
+                    let mut session = host.borrow_mut();
+                    match phase {
+                        RequirementPhase::Entry => {
+                            session.store.counters.retained_entry_requirements += 1
+                        }
+                        RequirementPhase::Fallback => {
+                            session.store.counters.retained_fallback_requirements += 1
+                        }
+                    }
+                    session.retained_evaluation_frame(
+                        key.environment,
+                        expression,
+                        plan.requirement_scope,
+                        Some(garns_values::ConstantType::BOOLEAN),
+                    )
+                };
+                let value = evaluate(&context, key, &host, &job, owner, frame).await;
+                plan.selection_reusable
+                    .set(plan.selection_reusable.get() && value.reusable);
+                plan.selection_complete
+                    .set(plan.selection_complete.get() && value.execution_complete);
+                Output::Requirement(host.borrow_mut().retained_requirement_from_value(
                     plan.primary,
                     key.environment,
                     phase,
@@ -134,6 +176,7 @@ pub(super) fn task<'run, 'a: 'run>(
                     plan.requirement_scope,
                     plan.at,
                     plan.scope,
+                    &value,
                 ))
             }
             Operation::Candidate(index) => {
@@ -172,14 +215,19 @@ pub(super) fn task<'run, 'a: 'run>(
                 for result in results {
                     apply_check(&mut host.borrow_mut(), &frames, index, &result);
                 }
-                let needs_guard = spec.guard.is_some() && !matches!(
-                    frames[index].borrow().as_ref().unwrap().outcome,
-                    Some(RetainedOutcome::Rejected | RetainedOutcome::Hard)
-                );
+                let needs_guard = spec.guard.is_some()
+                    && !matches!(
+                        frames[index].borrow().as_ref().unwrap().outcome,
+                        Some(RetainedOutcome::Rejected | RetainedOutcome::Hard)
+                    );
                 if needs_guard {
-                    let result = context.request(Key {
-                        environment, operation: Operation::Guard(index), ..key
-                    }).await;
+                    let result = context
+                        .request(Key {
+                            environment,
+                            operation: Operation::Guard(index),
+                            ..key
+                        })
+                        .await;
                     apply_check(&mut host.borrow_mut(), &frames, index, &result);
                 }
                 let frame = frames[index].borrow_mut().take().unwrap();
@@ -191,6 +239,39 @@ pub(super) fn task<'run, 'a: 'run>(
             }
             Operation::Guard(index) if plan.candidates[index].support.is_some() => {
                 support_task::run(context, key, host, jobs, plan, frames, index).await
+            }
+            Operation::Guard(index) => {
+                let spec = &plan.candidates[index];
+                let source = spec.guard.unwrap();
+                let frame = {
+                    let candidate = frames[index].borrow();
+                    let candidate = candidate.as_ref().unwrap();
+                    host.borrow_mut().store.counters.retained_guards += 1;
+                    Rc::new(EvaluationFrame {
+                        environment: candidate.environment,
+                        context: candidate.context,
+                        seed: candidate.seed,
+                        source,
+                        scope: spec.scope,
+                        expected: Some(garns_values::ConstantType::BOOLEAN),
+                        root_expr: None,
+                    })
+                };
+                let value = evaluate(
+                    &context,
+                    key,
+                    &host,
+                    &job,
+                    EvaluationOwner::Candidate(index),
+                    frame,
+                )
+                .await;
+                Output::Check(host.borrow_mut().retained_candidate_from_value(
+                    frames[index].borrow().as_ref().unwrap(),
+                    &value,
+                    source,
+                    spec.scope,
+                ))
             }
             operation => {
                 let index = match operation {
@@ -238,12 +319,64 @@ pub(super) fn task<'run, 'a: 'run>(
     })
 }
 
+pub(super) async fn evaluate<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    job: &Rc<Job<'a>>,
+    owner: EvaluationOwner,
+    mut frame: Rc<EvaluationFrame<'a>>,
+) -> Rc<ValueUse> {
+    let expression = {
+        let mut session = host.borrow_mut();
+        match session.retained_expression_plan(frame.source, frame.scope, frame.environment, true) {
+            Ok(Some(expression)) => expression,
+            result => {
+                let error = match result {
+                    Err(error) => error,
+                    _ => session.diagnostic(
+                        Failure::new(
+                            "E_CONSTANT_UNSUPPORTED",
+                            "retained condition was not admitted",
+                        ),
+                        frame.source,
+                        frame.scope,
+                    ),
+                };
+                return Rc::new(ValueUse::closed(RetainedValue::failed(
+                    session.guard_proofs.closed_recipe(),
+                    error,
+                )));
+            }
+        }
+    };
+    Rc::get_mut(&mut frame)
+        .expect("new evaluation frame has one owner")
+        .root_expr = Some(expression);
+    let environment = frame.environment;
+    job.evaluations.borrow_mut().insert(owner, frame);
+    let result = context
+        .request(Key {
+            environment,
+            operation: Operation::Expression(owner, expression),
+            ..key
+        })
+        .await;
+    let Output::Value(value) = result.as_ref() else {
+        unreachable!()
+    };
+    value.clone()
+}
+
 fn apply_check(session: &mut Session<'_>, frames: &Frames, index: usize, result: &Output) {
-    let Output::Check(result) = result else { unreachable!() };
+    let Output::Check(result) = result else {
+        unreachable!()
+    };
     match result {
-        Ok(stage) => session.retained_candidate_apply(
-            frames[index].borrow_mut().as_mut().unwrap(), stage.clone(),
-        ),
-        Err(error) => save_stage_failure(session, frames, index, &Output::Stage(Err(error.clone()))),
+        Ok(stage) => session
+            .retained_candidate_apply(frames[index].borrow_mut().as_mut().unwrap(), stage.clone()),
+        Err(error) => {
+            save_stage_failure(session, frames, index, &Output::Stage(Err(error.clone())))
+        }
     }
 }

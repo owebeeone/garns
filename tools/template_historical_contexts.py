@@ -10,13 +10,14 @@ and speculative contexts are not implemented by this bounded operation harness.
 import argparse
 import collections
 import json
-import re
 from pathlib import Path
 
 if __package__:
     from . import template_contextual as contextual
+    from . import template_historical_shapes as shapes
 else:
     import template_contextual as contextual
+    import template_historical_shapes as shapes
 
 ROOT = Path(__file__).resolve().parents[1]
 CAPTURE = ROOT / "target/rust-takeover-01a19126/stage1-capture"
@@ -103,38 +104,82 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def primary_formals(decision, planned):
-    primary = decision["primary"]
-    file, offset, kind, name = primary.rsplit(":", 3)
-    require(kind == "module", "causal primary kind")
-    source = planned["files"][0]["source"]
-    header = re.match(r"module\s+" + re.escape(name) + r"\s*\[([^]]+)\]", source[int(offset):])
-    require(header is not None, "causal primary header unavailable")
-    start = int(offset) + header.start(1)
-    formals = []
-    for formal in re.finditer(r"\btype\s+([A-Za-z_][A-Za-z_0-9]*)", header[1]):
-        formals.append(f"{file}:{start + formal.start()}:parameter:{formal[1]}")
-    return formals
+def source_model(observation, planned):
+    operation = observation["historical_operation"]
+    return shapes.inspect(planned["files"][0]["source"], planned["files"][0]["stable"], operation["target"]["node"])
+
+
+def root_decision(observation, model):
+    rows = [record for record in observation["decisions"] if record["primary"] == model["primary"]]
+    require(len(rows) == 1, "source primary selection record missing or duplicated")
+    return rows[0]
+
+
+def constructor_identities(arguments):
+    result = {}
+    pending = list(arguments)
+    while pending:
+        identity = pending.pop()
+        if identity[4]:
+            result[contextual.encoded(identity)] = identity
+            pending.extend(identity[4])
+    return result
+
+
+def validate_candidates(decision, model):
+    require(len(decision["candidates"]) == len(model["candidates"]), "source candidate population differs")
+    selected = decision["outcome"]["selected"]
+    for ordinal, (actual, expected) in enumerate(zip(decision["candidates"], model["candidates"])):
+        require(type(actual["record_ordinal"]) is int and actual["record_ordinal"] == ordinal
+                and actual["candidate"] == expected["uid"], "candidate registration order differs")
+        require(actual["failure"] is None and actual["requires_replay"] is False
+                and actual["deferred"] == [], "candidate requires unobserved effects")
+        require(actual["matched"] is expected["matched"], "candidate match outcome differs from source")
+        require(actual["status"] == ("viable" if expected["matched"] else "rejected")
+                and actual["stage"] == ("viable" if expected["matched"] else "pattern"), "candidate stage/status differs")
+        require(actual["match_reason"] == expected["reason"] and actual["reason_available"] is True, "candidate reason differs")
+        captures = [{key: value[key] for key in ("formal", "path")} for value in expected["captures"]]
+        require(same(actual["captures"], sorted(captures, key=contextual.encoded)), "source-derived capture paths differ")
+        needed = selected == model["primary"] or selected == expected["uid"] or not expected["matched"]
+        require(actual["needed_for_choice"] is needed, "candidate ranking/rejection dependence differs")
 
 
 def causal_check(observation, planned):
-    """Independent literal-pattern invariant for the admitted source grammar."""
-    decision = observation["decisions"][0]
-    formals = primary_formals(decision, planned)
-    expected = [{"path": [["root", formal]], "facet": "value"} for formal in formals]
-    candidate = decision["candidates"][0]
-    require(same(sorted(expected, key=contextual.encoded), candidate["matching_causes"]), "literal-pattern matching cause differs")
-    require(candidate["needed_for_choice"] is True, "selected candidate choice dependence")
+    """Independent structural-pattern invariant for the admitted source grammar."""
+    model = source_model(observation, planned)
+    decision = root_decision(observation, model)
+    validate_candidates(decision, model)
+    for actual, expected in zip(decision["candidates"], model["candidates"]):
+        require(same(actual["matching_causes"], expected["matching_causes"]), "source pattern matching cause differs")
     retained = observation["retained"]
+    require(isinstance(retained["applications"], list), "retained application list malformed")
     if not retained["applications"]:
-        return {"matching": "matched", "retained": "unavailable", "reason": "nonretained type-default recipe"}
+        reason = "nonretained type-default recipe" if any(formal["default"] is not None for formal in model["formals"]) else "structured pattern/argument route has no retained recipe"
+        return {"matching": "matched", "retained": "unavailable", "reason": reason}
     require(len(retained["applications"]) == 1, "retained application count")
     application = retained["applications"][0]
     require(same(application["application"], decision["application"]), "retained/decision application identity differs")
     require(application["execution_complete"] is True, "retained execution incomplete")
-    require(len(application["candidates"]) == 1, "retained candidate count")
+    require(application["reusable"] is True and application["contextual_limit"] is False
+            and same(application["failure_cause"], {"kind": "closed"}), "retained result has contextual or failure effects")
+    primary_bindings = sorted([[formal["uid"], argument] for formal, argument in zip(model["formals"], model["arguments"])])
+    for phase in ("entry", "fallback"):
+        requirement = application["requirements"][phase]
+        require(requirement["phase"] == phase and requirement["outcome"] == "absent"
+                and requirement["reached"] is False and requirement["cause"] is None
+                and requirement["failure"] is None and requirement["obligations"] == [], "unexpected retained requirement effects")
+        require(requirement["context"]["source"] is None
+                and same(requirement["context"]["environment"], primary_bindings)
+                and requirement["context"]["scope"]["owner"] == model["primary"], "retained requirement source/context differs")
+    require(len(application["candidates"]) == 1 and len(model["candidates"]) == 1, "retained candidate count")
     candidate = application["candidates"][0]
-    require(candidate["outcome"] == "viable" and candidate["defaults"] == [] and candidate["obligations"] == [], "retained candidate effects")
+    require(candidate["candidate"] == model["candidates"][0]["uid"]
+            and candidate["outcome"] == "viable" and candidate["stage"] == "viable"
+            and candidate["reason"] == "accepted" and candidate["cause_scope"] == "retained-final-cause"
+            and candidate["needed_for_choice"] is True and candidate["failure"] is None
+            and candidate["defaults"] == [] and candidate["obligations"] == []
+            and candidate["supports"] == [], "retained candidate identity/effects differ")
+    expected = model["candidates"][0]["matching_causes"]
     recipes, pending, leaves, visited, active = retained["recipes"], [(candidate["cause"], False)], [], set(), set()
     while pending:
         index, exiting = pending.pop()
@@ -186,33 +231,51 @@ def project(query, native, planned):
     outcome = observation["outcome"]
     require(outcome["kind"] in {"success", "pending"}, "hard/soft permission disposition unavailable")
     require("result" in native and same(native["result"], outcome["identity"]), "result projection differs")
+    model = source_model(observation, planned)
+    require(operation["context"]["frames"][0][0] == model["creation"]["uid"], "source-derived creation identity differs")
     records = observation["decisions"]
-    require(len(records) == 1 and type(observation["records_after"]) is int and observation["records_after"] == 1, "selection trace cardinality unavailable")
-    decision = records[0]
-    require(decision["outcome"]["kind"] == "selected", "primary/ambiguous selection trace unavailable")
-    require(len(decision["candidates"]) == 1, "multi-candidate historical trace unavailable")
-    candidate = decision["candidates"][0]
-    require(type(candidate["record_ordinal"]) is int and candidate["record_ordinal"] == 0 and candidate["status"] == "viable"
-            and candidate["stage"] == "viable" and candidate["failure"] is None
-            and candidate["matched"] is True and candidate["requires_replay"] is False
-            and candidate["deferred"] == [] and candidate["captures"] == [],
-            "candidate requires unobserved rejection or replay trace")
-    require(candidate["candidate"] == decision["outcome"]["selected"], "selected candidate differs")
+    constructors = constructor_identities(model["arguments"])
+    require(type(observation["records_after"]) is int and observation["records_after"] == len(records)
+            and len(records) == 1 + len(constructors), "selection trace cardinality unavailable")
+    decision = root_decision(observation, model)
+    for record in records:
+        if record is decision:
+            continue
+        key = contextual.encoded(record["application"])
+        require(key in constructors, "unrelated or duplicate constructor selection")
+        identity = constructors.pop(key)
+        require(record["primary"] == identity[0] and same(record["outcome"], {"kind": "primary", "selected": identity[0]})
+                and record["candidates"] == [], "builtin constructor decision differs")
+    require(not constructors, "constructor selection missing")
+    require(decision["outcome"]["kind"] in {"selected", "primary"}, "ambiguous/pending selection unavailable")
+    validate_candidates(decision, model)
     require(same(decision["application"], outcome["resolved_identity"]), "decision/result semantic identity differs")
-    require(same(native["result"], [candidate["candidate"], [], False, [], decision["application"][4], None]), "selected reference projection differs")
     arguments = decision["application"][4]
-    require(all(same(argument[1:], [[], False, [], [], None]) for argument in arguments), "non-atomic arguments")
-    formals = primary_formals(decision, planned)
-    require(len(formals) == len(arguments), "primary argument/binding cardinality")
-    bindings = sorted([[formal, argument] for formal, argument in zip(formals, arguments)])
-    require(same(decision["application"], [candidate["candidate"], [], False, bindings, arguments, None]), "native primary body bindings differ from source/arguments")
+    require(same(arguments, model["arguments"]), "source-derived actual arguments differ")
+    primary_bindings = [[formal["uid"], argument] for formal, argument in zip(model["formals"], arguments)]
+    selected = decision["outcome"]["selected"]
+    if decision["outcome"]["kind"] == "primary":
+        require(selected == model["primary"], "primary fallback selected another declaration")
+        reference_bindings = primary_bindings
+        captures = []
+    else:
+        candidates = [candidate for candidate in model["candidates"] if candidate["uid"] == selected]
+        require(len(candidates) == 1 and candidates[0]["matched"], "selected candidate did not match source arguments")
+        captures = [[capture["formal"], capture["value"]] for capture in candidates[0]["captures"]]
+        reference_bindings = captures
+    bindings = sorted(primary_bindings + captures)
+    require(same(decision["application"], [selected, [], False, bindings, arguments, None]), "native primary/capture body bindings differ from source/arguments")
+    require(same(native["result"], [selected, [], False, sorted(reference_bindings), arguments, None]), "selected reference projection differs")
     require(native["diagnostics"] == [], "unexpected target diagnostics")
     observed = {"outcome": {"kind": outcome["kind"], "identity": native["result"]},
                 "diagnostics": [],
-                "selections": [{"family": decision["primary"], "selected": candidate["candidate"],
+                "selections": [{"family": decision["primary"], "selected": selected,
                                 "arguments": [argument[0] for argument in arguments]}],
-                "rejections": [], "permissions": []}
-    # The admitted target has no guard, rejected candidate or diagnostic. There
+                "rejections": contextual.distinct({"family": decision["primary"], "candidate": candidate["candidate"],
+                               "arguments": arguments, "instance": [], "stage": "pattern", "reason": "pattern-mismatch", "failure_codes": []}
+                              for candidate in decision["candidates"] if candidate["status"] == "rejected"), "permissions": []}
+    # The admitted target has no guard or diagnostic; pattern non-matches are
+    # direct matcher outcomes, not permission queries. There
     # is therefore no error/permission operation to omit; a hard result above is
     # unavailable even if its caller has no speculative boundary.
     request = {key: value for key, value in query.items()
@@ -220,9 +283,9 @@ def project(query, native, planned):
     request.update(target=operation["target"], context=operation["context"])
     return {"index": query["index"], "request_sha256": contextual.digest(request),
             "execution": "source-operation", "observed": observed,
-            "causal_availability": {"matching_causes": candidate["matching_causes"],
+            "causal_availability": {"candidate_matching_causes": [{"candidate": candidate["candidate"], "causes": candidate["matching_causes"]} for candidate in decision["candidates"]],
                                     "retained_application_count": len(observation["retained"]["applications"]),
-                                    "default_recipe": "unavailable for nonretained type-default route" if not observation["retained"]["applications"] else "no default in admitted source"}}
+                                    "retained_recipe": "available" if observation["retained"]["applications"] else "unavailable on this source route"}}
 
 
 def compare(native_rows, capture=CAPTURE):

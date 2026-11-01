@@ -1,8 +1,7 @@
-//! Bounded retained selection: scalar capture/default/admission/replay, evaluated
-//! candidate guards, and primary entry/fallback requirements. Positive module
-//! support guards await other eligible selections on this same driver.
-//! Arithmetic, matching and scalar admission remain synchronous leaves; compound
-//! support guards and general references stay outside.
+//! Retained selection and scalar concept/condition continuations share one driver.
+//! Selection gates concept bodies; actual calls suspend at explicit dependencies.
+//! Matching, scalar admission and bounded scalar operations are synchronous leaves.
+//! General references, packs and unsupported expressions stay outside preflight.
 use super::capture_uses::{CandidateDecision, CandidateState, SelectionDecision, SelectionOutcome};
 use super::execution::{LocalFuture, Runtime, StallCause, TaskContext};
 use super::resolve::Answer;
@@ -10,12 +9,14 @@ use super::retained_candidate::{
     CandidateFrame, RetainedCandidate, RetainedOutcome, RetainedStage,
 };
 use super::retained_eligibility::SupportGuard;
+use super::retained_expression_plan::{ExprId, ExpressionKind};
 use super::retained_requirements::{RequirementOutcome, RequirementPhase, RetainedRequirement};
+use super::retained_values::{RetainedConcept, RetainedValue, ValueUse};
 use super::*;
-use crate::declarations::kinds::Visibility;
+use crate::declarations::kinds::{Kind, Visibility};
 use crate::declarations::model::{Diagnostic, Id, ScopeId, SymbolId};
 use garns_syntax::Value;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 pub(super) struct RetainedSelection {
@@ -63,6 +64,9 @@ struct CandidatePlan<'a> {
     scope: ScopeId,
 }
 struct Plan<'a> {
+    cycle_projection: RefCell<Option<cycle_projection::Projection>>,
+    selection_reusable: Cell<bool>,
+    selection_complete: Cell<bool>,
     depth: usize,
     primary: SymbolId,
     requirement_scope: ScopeId,
@@ -79,6 +83,9 @@ struct Plan<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Operation {
     Selection,
+    Concept,
+    Expression(EvaluationOwner, ExprId),
+    Call(EvaluationOwner, ExprId, usize),
     EntryRequirement,
     FallbackRequirement,
     Candidate(usize),
@@ -98,9 +105,14 @@ enum Output {
     Candidate(Answer<Rc<RetainedCandidate>>),
     Requirement(Answer<Rc<RetainedRequirement>>),
     Selection(Answer<SelectionWork>),
+    Value(Rc<ValueUse>),
 }
 
-fn failed_output(operation: Operation, error: Diagnostic) -> Output {
+fn failed_output(
+    operation: Operation,
+    error: Diagnostic,
+    closed: super::guard_proofs::RecipeId,
+) -> Output {
     match operation {
         Operation::Selection => Output::Selection(Err(error)),
         Operation::Candidate(_) => Output::Candidate(Err(error)),
@@ -109,6 +121,11 @@ fn failed_output(operation: Operation, error: Diagnostic) -> Output {
             Output::Requirement(Err(error))
         }
         Operation::Replay(_, _) | Operation::Guard(_) => Output::Check(Err(error)),
+        Operation::Concept | Operation::Expression(_, _) | Operation::Call(_, _, _) => {
+            let mut value = RetainedValue::failed(closed, error);
+            value.execution_complete = false;
+            Output::Value(Rc::new(ValueUse::closed(value)))
+        }
     }
 }
 
@@ -123,13 +140,23 @@ type Frames = Rc<Vec<RefCell<Option<CandidateFrame>>>>;
 struct Job<'a> {
     plan: Rc<Plan<'a>>,
     frames: Frames,
+    evaluations: Rc<RefCell<crate::intern::Map<EvaluationOwner, Rc<EvaluationFrame<'a>>>>>,
+    /// The ordinary select_body caller publishes/counts this root selection.
+    external_selection: bool,
+    call_targets: RefCell<crate::intern::Map<Operation, (TermId, bool)>>,
 }
 type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
+mod call_task;
 mod completion;
+mod cycle_projection;
+mod scalar_task;
 mod support_task;
 mod tasks;
+mod value_task;
+mod value_types;
 use tasks::task;
+pub(super) use value_types::*;
 
 fn save_stage_failure(session: &mut Session<'_>, frames: &Frames, index: usize, result: &Output) {
     let Output::Stage(Err(error)) = result else {
@@ -187,7 +214,10 @@ impl<'a> Session<'a> {
         };
         // The record is completed before selection returns it to any consumer.
         let record = Rc::get_mut(record).expect("unfinished selection has one owner");
-        let caller_origin = diagnostic.source_node == Some(at as *const Value as usize);
+        // A cycle names its authored closing call, even when that syntax also
+        // happened to be the first demand site that constructed this job.
+        let caller_origin = !matches!(diagnostic.code, "E_ALIAS_CYCLE" | "E_CONCEPT_CYCLE")
+            && diagnostic.source_node == Some(at as *const Value as usize);
         let mut diagnostic = diagnostic.clone();
         if caller_origin {
             diagnostic.file.clear();
@@ -248,6 +278,17 @@ impl<'a> Session<'a> {
         depth: usize,
     ) -> Answer<Rc<Job<'a>>> {
         if self
+            .retained_concepts
+            .get(&term)
+            .is_some_and(|record| !record.value.reusable)
+        {
+            let previous = self.retained_concepts.remove(&term).unwrap();
+            let input = (previous.selected, previous.environment);
+            if self.retained_concept_inputs.get(&input) == Some(&term) {
+                self.retained_concept_inputs.remove(&input);
+            }
+        }
+        if self
             .retained_selections
             .get(&term)
             .is_some_and(|record| !record.reusable)
@@ -276,7 +317,9 @@ impl<'a> Session<'a> {
                 candidate,
                 symbol,
                 guard,
-                support: guard.and_then(|guard| self.retained_support_guard(guard, local)),
+                support: guard
+                    .and_then(|guard| self.retained_support_guard(guard, local))
+                    .filter(|support| self.core.symbol(support.primary).kind() == Kind::Module),
                 scope: local,
                 formals: view.formals.clone(),
             });
@@ -289,6 +332,9 @@ impl<'a> Session<'a> {
         let fallback = self.guard_expression(primary, false)?;
         let primary_view = self.core.symbol(primary);
         let plan = Rc::new(Plan {
+            cycle_projection: RefCell::new(None),
+            selection_reusable: Cell::new(true),
+            selection_complete: Cell::new(true),
             depth,
             primary,
             requirement_scope: primary_view.members().unwrap_or(primary_view.scope),
@@ -310,7 +356,13 @@ impl<'a> Session<'a> {
                 .collect::<Vec<_>>(),
         );
         self.store.counters.retained_plan_entries += 1;
-        Ok(Rc::new(Job { plan, frames }))
+        Ok(Rc::new(Job {
+            plan,
+            frames,
+            evaluations: Rc::new(RefCell::new(crate::intern::map())),
+            external_selection: false,
+            call_targets: RefCell::new(crate::intern::map()),
+        }))
     }
 
     pub(super) fn select_body_retained(
@@ -322,7 +374,7 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         decision: &mut SelectionDecision,
     ) -> Answer<(SymbolId, EnvironmentId)> {
-        let job = self.retained_job(
+        let mut job = self.retained_job(
             term,
             primary,
             environment,
@@ -331,10 +383,95 @@ impl<'a> Session<'a> {
             self.retained_depth().saturating_sub(1),
         )?;
         let plan = job.plan.clone();
+        let operation = if self.core.symbol(primary).kind() == Kind::Concept {
+            Rc::get_mut(&mut job).unwrap().external_selection = true;
+            Operation::Concept
+        } else {
+            Operation::Selection
+        };
+        let output = self.run_retained_job(term, job, operation);
+        match output.as_ref() {
+            Output::Selection(Ok(work)) => {
+                self.complete_retained_work(term, &plan, work.clone(), decision)
+            }
+            Output::Selection(Err(error)) => {
+                let error = plan.project_cycle(error).unwrap_or_else(|| error.clone());
+                self.retain_aborted_selection(term, &plan, &error);
+                Err(error)
+            }
+            Output::Value(value) => {
+                if let Some(completed) = self.selection_decisions.get(&term) {
+                    *decision = completed.as_ref().clone();
+                }
+                if let Some(&selected) = self.selected.get(&term) {
+                    // A body failure belongs to concept evaluation, not selection.
+                    Ok(selected)
+                } else if let Some(error) = &value.failure {
+                    let caller_origin = self
+                        .retained_concepts
+                        .get(&term)
+                        .is_some_and(|record| record.failure_at_callsite);
+                    if caller_origin {
+                        let mut projected = self.diagnostic(
+                            Failure::new(error.code, error.message.clone()),
+                            at,
+                            scope,
+                        );
+                        projected.related = error.related.clone();
+                        Err(projected)
+                    } else {
+                        Err(error.clone())
+                    }
+                } else {
+                    self.fail("E_INTERNAL", "concept producer has no selection", at, scope)
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    pub(super) fn ensure_retained_concept(
+        &mut self,
+        term: TermId,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<Rc<RetainedConcept>> {
+        if let Some(record) = self.retained_concepts.get(&term) {
+            if record.value.reusable {
+                return Ok(record.clone());
+            }
+        }
+        let job = self.retained_job(
+            term,
+            primary,
+            environment,
+            at,
+            scope,
+            self.retained_depth().saturating_sub(1),
+        )?;
+        self.run_retained_job(term, job, Operation::Concept);
+        self.retained_concepts.get(&term).cloned().ok_or_else(|| {
+            self.diagnostic(
+                Failure::new("E_INTERNAL", "concept producer did not retain its outcome"),
+                at,
+                scope,
+            )
+        })
+    }
+
+    fn run_retained_job(
+        &mut self,
+        term: TermId,
+        job: Rc<Job<'a>>,
+        operation: Operation,
+    ) -> Rc<Output> {
+        let environment = job.plan.environment;
         let jobs = Rc::new(RefCell::new(crate::intern::map()));
         jobs.borrow_mut().insert(term, job);
         self.store.counters.retained_runs += 1;
-        let (results, metrics) = {
+        let (results, metrics, cycle_visits) = {
             let host = Rc::new(RefCell::new(&mut *self));
             let factory_host = host.clone();
             let factory_jobs = jobs.clone();
@@ -344,26 +481,81 @@ impl<'a> Session<'a> {
             let root = runtime.demand(Key {
                 application: term,
                 environment,
-                operation: Operation::Selection,
+                operation,
             });
+            let mut cycle_contexts = crate::intern::map();
+            let mut cycle_visits = 0;
             let retirement = runtime.run_closed_selective(|key, cause| {
                 let failed_job = jobs.borrow()[&key.application].clone();
-                let (failure, origin, scope) = match cause {
-                    StallCause::Cycle(_) => {
-                        let Operation::Guard(index) = key.operation else {
-                            return None;
+                let (failure, origin, scope, contextual, cycle_origin) = match cause {
+                    StallCause::Cycle(members) => {
+                        let identity = Rc::as_ptr(&members) as *const Key as usize;
+                        let (_, contextual, origin) =
+                            cycle_contexts.entry(identity).or_insert_with(|| {
+                                let origin = std::sync::Arc::new(());
+                                let contextual = cycle_projection::prepare(
+                                    &host.borrow(),
+                                    &jobs.borrow(),
+                                    &members,
+                                    &origin,
+                                    &mut cycle_visits,
+                                );
+                                (members.clone(), contextual, origin)
+                            });
+                        let Some(contextual) = *contextual else {
+                            return Some(failed_output(
+                                key.operation,
+                                host.borrow().diagnostic(
+                                    Failure::new(
+                                        "E_INTERNAL",
+                                        "cyclic retained calls have no authored projection",
+                                    ),
+                                    failed_job.plan.at,
+                                    failed_job.plan.scope,
+                                ),
+                                host.borrow().guard_proofs.closed_recipe(),
+                            ));
                         };
-                        let candidate = &failed_job.plan.candidates[index];
-                        let support = candidate.support.as_ref()?;
-                        failed_job.frames[index]
-                            .borrow_mut()
-                            .as_mut()
-                            .unwrap()
-                            .execution_complete = false;
+                        let (source, scope, _) = cycle_projection::origin(
+                            &host.borrow(),
+                            &failed_job,
+                            key.operation,
+                            &mut cycle_visits,
+                        )?;
+                        let (source, scope) = if let Operation::Guard(index) = key.operation {
+                            let candidate = &failed_job.plan.candidates[index];
+                            failed_job.frames[index]
+                                .borrow_mut()
+                                .as_mut()
+                                .unwrap()
+                                .execution_complete = false;
+                            if contextual {
+                                (source, scope)
+                            } else {
+                                (candidate.support.as_ref()?.source, candidate.scope)
+                            }
+                        } else {
+                            (source, scope)
+                        };
+                        let concept = contextual
+                            && failed_job
+                                .call_targets
+                                .borrow()
+                                .get(&key.operation)
+                                .is_some_and(|&(_, concept)| concept);
                         (
-                            Failure::new("E_ALIAS_CYCLE", "cyclic retained selection dependency"),
-                            support.source,
-                            candidate.scope,
+                            Failure::new(
+                                if concept {
+                                    "E_CONCEPT_CYCLE"
+                                } else {
+                                    "E_ALIAS_CYCLE"
+                                },
+                                "cyclic retained selection dependency",
+                            ),
+                            source,
+                            scope,
+                            contextual,
+                            contextual.then(|| origin.clone()),
                         )
                     }
                     StallCause::SchedulerInvariant => (
@@ -373,13 +565,39 @@ impl<'a> Session<'a> {
                         ),
                         failed_job.plan.at,
                         failed_job.plan.scope,
+                        false,
+                        None,
                     ),
                 };
-                let error = host.borrow().diagnostic(failure, origin, scope);
-                Some(failed_output(key.operation, error))
+                let mut error = host.borrow().diagnostic(failure, origin, scope);
+                error.cycle_origin = cycle_origin;
+                let closed = host.borrow().guard_proofs.closed_recipe();
+                let mut output = failed_output(key.operation, error.clone(), closed);
+                match &mut output {
+                    Output::Value(value) => {
+                        Rc::get_mut(&mut Rc::get_mut(value).unwrap().canonical)
+                            .unwrap()
+                            .reusable = !contextual;
+                    }
+                    Output::Check(_) if matches!(key.operation, Operation::Guard(_)) => {
+                        output = Output::Check(Ok(RetainedStage {
+                            execution_complete: false,
+                            state: CandidateState::GuardRejected,
+                            outcome: Some(RetainedOutcome::Hard),
+                            evidence: host.borrow().uses.closed(),
+                            canonical_cause: Some(closed),
+                            failure: Some(error),
+                            failure_at_callsite: false,
+                            contextual_failure: contextual,
+                            obligations: Vec::new(),
+                        }));
+                    }
+                    _ => {}
+                }
+                Some(output)
             });
             if retirement.is_err() {
-                // Every admitted semantic cycle crosses a support guard. Failure
+                // Every admitted semantic cycle crosses a call or support guard. Failure
                 // to cut one is a runtime/adapter invariant fault, not a reason
                 // to retry legacy evaluation or leave a live closed-run stall.
                 runtime.run_closed(|key, _| {
@@ -387,22 +605,20 @@ impl<'a> Session<'a> {
                     let error = host.borrow().diagnostic(
                         Failure::new(
                             "E_INTERNAL",
-                            "retained selection cycle has no retiring guard",
+                            "retained selection cycle has no retiring call",
                         ),
                         failed_job.plan.at,
                         failed_job.plan.scope,
                     );
-                    failed_output(key.operation, error)
+                    let closed = host.borrow().guard_proofs.closed_recipe();
+                    failed_output(key.operation, error, closed)
                 });
             }
             debug_assert_eq!(runtime.lifecycle(), Default::default());
             let result = runtime
                 .result(root)
                 .expect("closed selection has an outcome");
-            let Output::Selection(results) = &*result else {
-                unreachable!()
-            };
-            (results.clone(), runtime.metrics())
+            (result, runtime.metrics(), cycle_visits)
         };
         self.store.counters.retained_tasks += metrics.unique_tasks;
         self.store.counters.retained_polls += metrics.polls;
@@ -410,21 +626,15 @@ impl<'a> Session<'a> {
         self.store.counters.retained_join_slots += metrics.join_slot_updates;
         self.store.counters.retained_notifications += metrics.notifications;
         self.store.counters.retained_stall_passes += metrics.stall_passes;
-        self.store.counters.retained_stall_graph_visits += metrics.stall_graph_visits;
+        self.store.counters.retained_stall_graph_visits +=
+            metrics.stall_graph_visits + cycle_visits;
         self.store.counters.retained_peak_live_tasks = self
             .store
             .counters
             .retained_peak_live_tasks
             .max(metrics.peak_live_tasks as u64);
-        let result = match results {
-            Ok(work) => self.complete_retained_work(term, &plan, work, decision),
-            Err(error) => {
-                self.retain_aborted_selection(term, &plan, &error);
-                Err(error)
-            }
-        };
         self.sync_retained_set_metrics();
-        result
+        results
     }
 
     fn complete_retained_work(
@@ -450,18 +660,29 @@ impl<'a> Session<'a> {
             );
         }
         let mut record = RetainedSelection {
-            execution_complete: work
-                .candidates
-                .iter()
-                .all(|candidate| candidate.execution_complete),
-            reusable: true,
+            execution_complete: plan.selection_complete.get()
+                && work
+                    .candidates
+                    .iter()
+                    .all(|candidate| candidate.execution_complete),
+            reusable: plan.selection_reusable.get(),
             candidates: work.candidates.clone(),
             entry: work.entry.clone(),
             fallback: work.fallback.clone(),
             failure_cause: SelectionFailureCause::Closed,
             failure: None,
         };
-        let result = self.finish_retained_selection(plan, &work, &mut record, decision);
+        let result = self
+            .finish_retained_selection(plan, &work, &mut record, decision)
+            .map_err(|error| {
+                if let Some(projected) = plan.project_cycle(&error) {
+                    record.reusable = false;
+                    record.execution_complete = false;
+                    projected
+                } else {
+                    error
+                }
+            });
         self.retained_failure_proofs.remove(&term);
         self.retained_interface_proofs.remove(&term);
         self.retained_selections.insert(term, Rc::new(record));
@@ -476,6 +697,18 @@ impl<'a> Session<'a> {
         result: &Answer<SelectionWork>,
         at: &'a Value,
         scope: ScopeId,
+    ) -> Answer<(SymbolId, EnvironmentId)> {
+        self.publish_retained_selection(term, plan, result, at, scope, true)
+    }
+
+    fn publish_retained_selection(
+        &mut self,
+        term: TermId,
+        plan: &Plan<'a>,
+        result: &Answer<SelectionWork>,
+        at: &'a Value,
+        scope: ScopeId,
+        count: bool,
     ) -> Answer<(SymbolId, EnvironmentId)> {
         if let Some(failure) = self.retained_failure(term, at, scope) {
             return Err(failure);
@@ -494,8 +727,9 @@ impl<'a> Session<'a> {
             outcome: SelectionOutcome::Pending,
             candidates: Vec::new(),
         };
-        let result =
-            result.and_then(|work| self.complete_retained_work(term, plan, work, &mut decision));
+        let result = result
+            .and_then(|work| self.complete_retained_work(term, plan, work, &mut decision))
+            .map_err(|error| plan.project_cycle(&error).unwrap_or(error));
         if let Err(error) = &result {
             self.retain_aborted_selection(term, plan, error);
             if !matches!(
@@ -505,7 +739,9 @@ impl<'a> Session<'a> {
                 decision.outcome = SelectionOutcome::HardFailure(error.code);
             }
         }
-        self.store.counters.selection_records += 1;
+        if count {
+            self.store.counters.selection_records += 1;
+        }
         self.selection_decisions.insert(term, Rc::new(decision));
         if let Ok(selected) = result {
             self.selected.insert(term, selected);
@@ -533,7 +769,7 @@ impl<'a> Session<'a> {
                 term,
                 Rc::new(RetainedSelection {
                     execution_complete: false,
-                    reusable: true,
+                    reusable: plan.selection_reusable.get() && plan.project_cycle(error).is_none(),
                     candidates: Vec::new(),
                     entry,
                     fallback,

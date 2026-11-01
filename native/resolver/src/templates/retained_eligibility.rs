@@ -1,10 +1,11 @@
 //! Cycle-safe preflight for atomic selection and positive scalar support graphs.
 //! Every required source path is checked before any retained producer starts.
 use super::resolve::Answer;
+use super::retained_expression_plan::{ExprId, ExpressionKind};
 use super::*;
 use crate::declarations::kinds::{Kind, ParameterKind};
 use crate::declarations::model::{Entity, FormalRole, Id, ScopeId, SymbolId};
-use crate::declarations::references::{Step, spine};
+use crate::declarations::references::spine;
 use crate::intern::{Map, map};
 use garns_syntax::Value;
 
@@ -33,7 +34,24 @@ impl<'a> Session<'a> {
     ) -> Answer<bool> {
         // Registration may itself select applications while constructing patterns.
         // Never publish a retained decision against an incomplete registry.
-        if !self.registered || self.core.symbol(primary).kind() != Kind::Module {
+        if !self.registered
+            || !matches!(
+                self.core.symbol(primary).kind(),
+                Kind::Module | Kind::Concept
+            )
+        {
+            return Ok(false);
+        }
+        // Plain modules keep their existing root route even if a concept/support
+        // graph previously certified this family as an interface dependency.
+        if self.core.symbol(primary).kind() == Kind::Module
+            && self
+                .registries
+                .get(&primary)
+                .is_none_or(|registry| registry.candidates().is_empty())
+            && self.guard_expression(primary, true)?.is_none()
+            && self.guard_expression(primary, false)?.is_none()
+        {
             return Ok(false);
         }
         let Term::Application { arguments, .. } = *self.store.term(application) else {
@@ -123,7 +141,7 @@ impl<'a> Session<'a> {
         Ok(result)
     }
 
-    fn retained_preflight_node(&self) {
+    pub(super) fn retained_preflight_node(&self) {
         let counter = &self.store.counters.retained_preflight_nodes;
         counter.set(counter.get() + 1);
     }
@@ -135,25 +153,30 @@ impl<'a> Session<'a> {
     ) -> Answer<Option<Vec<(SymbolId, EnvironmentId)>>> {
         self.store.counters.retained_preflight_headers += 1;
         let mut dependencies = Vec::new();
-        if self.core.symbol(primary).kind() != Kind::Module {
+        let kind = self.core.symbol(primary).kind();
+        if !matches!(kind, Kind::Module | Kind::Concept) {
             return Ok(None);
         }
+        let mut inspected = map();
         let entry = self.guard_expression(primary, true)?;
-        let fallback = self.guard_expression(primary, false)?;
         let candidates = self
             .registries
             .get(&primary)
             .map(|registry| registry.candidates().to_vec())
             .unwrap_or_default();
-        if candidates.is_empty() && entry.is_none() && fallback.is_none() {
-            return Ok(None);
-        }
         if let Some(guard) = entry {
             let view = self.core.symbol(primary);
             let scope = view.members().unwrap_or(view.scope);
-            if !self.evaluated_guard_only(guard)
-                || !self.retained_scalar_syntax(guard, scope, environment)
-            {
+            let Some(plan) = self.retained_expression_plan(guard, scope, environment, true)? else {
+                return Ok(None);
+            };
+            if !self.retained_plan_dependencies(
+                plan,
+                None,
+                environment,
+                &mut inspected,
+                &mut dependencies,
+            ) {
                 return Ok(None);
             }
         }
@@ -208,44 +231,70 @@ impl<'a> Session<'a> {
                     return Ok(None);
                 }
             }
-            if let Some(guard) = self.guard_expression(symbol, false)? {
-                let scope = self
-                    .core
-                    .symbol(symbol)
-                    .members()
-                    .unwrap_or(self.core.symbol(symbol).scope);
-                if self.evaluated_guard_only(guard) {
-                    if !self.retained_scalar_syntax(guard, scope, environment) {
+            let scope = self
+                .core
+                .symbol(symbol)
+                .members()
+                .unwrap_or(self.core.symbol(symbol).scope);
+            let forbidden_owner = (symbol != primary).then_some(symbol);
+            // Concept evaluation reaches the selected declaration's own clauses
+            // as well as the primary selection interface.
+            if kind == Kind::Concept && symbol != primary {
+                if let Some(guard) = self.guard_expression(symbol, true)? {
+                    let Some(plan) =
+                        self.retained_expression_plan(guard, scope, environment, true)?
+                    else {
+                        return Ok(None);
+                    };
+                    if !self.retained_plan_dependencies(
+                        plan,
+                        forbidden_owner,
+                        environment,
+                        &mut inspected,
+                        &mut dependencies,
+                    ) {
                         return Ok(None);
                     }
-                    continue;
                 }
-                if symbol == primary {
-                    return Ok(None);
-                }
-                let Some(support) = self.retained_support_guard(guard, scope) else {
+            }
+            if let Some(guard) = self.guard_expression(symbol, false)? {
+                let Some(plan) = self.retained_expression_plan(guard, scope, environment, true)?
+                else {
                     return Ok(None);
                 };
-                if support
-                    .arguments
-                    .iter()
-                    .any(|argument| !self.retained_scalar_syntax(argument, scope, environment))
-                {
+                if !self.retained_plan_dependencies(
+                    plan,
+                    forbidden_owner,
+                    environment,
+                    &mut inspected,
+                    &mut dependencies,
+                ) {
                     return Ok(None);
                 }
-                // Candidate prefixes are ownerless until completion. Children
-                // declared inside that candidate require a later lexical migration.
-                if self
+            }
+            if kind == Kind::Concept
+                && !self
                     .core
-                    .scope(self.core.symbol(support.primary).scope)
-                    .role
-                    == crate::declarations::model::ScopeRole::Owned(symbol)
-                {
+                    .symbol(symbol)
+                    .declaration()
+                    .is_some_and(|d| d.declaration_only)
+            {
+                let Ok(body) = self.retained_concept_body(symbol) else {
+                    return Ok(None);
+                };
+                let Some(plan) = self.retained_expression_plan(body, scope, environment, true)?
+                else {
+                    return Ok(None);
+                };
+                if !self.retained_plan_dependencies(
+                    plan,
+                    forbidden_owner,
+                    environment,
+                    &mut inspected,
+                    &mut dependencies,
+                ) {
                     return Ok(None);
                 }
-                let outer = self.retained_proof_environment(support.primary, environment);
-                self.store.counters.retained_preflight_edges += 1;
-                dependencies.push((support.primary, outer));
             }
         }
         for candidate in candidates {
@@ -268,6 +317,50 @@ impl<'a> Session<'a> {
             }
         }
         Ok(Some(dependencies))
+    }
+
+    fn retained_plan_dependencies(
+        &mut self,
+        root: ExprId,
+        forbidden_owner: Option<SymbolId>,
+        environment: EnvironmentId,
+        inspected: &mut Map<ExprId, ()>,
+        dependencies: &mut Vec<(SymbolId, EnvironmentId)>,
+    ) -> bool {
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            self.retained_preflight_node();
+            if inspected.insert(id, ()).is_some() {
+                continue;
+            }
+            let plan = self.retained_expression_plans.shared(id);
+            let calls = match &plan.kind {
+                ExpressionKind::Scalar { calls } => calls.as_slice(),
+                ExpressionKind::Concept(call) | ExpressionKind::Support(call) => {
+                    std::slice::from_ref(call)
+                }
+                ExpressionKind::Not(child) => {
+                    pending.push(*child);
+                    continue;
+                }
+                ExpressionKind::Boolean { operands, .. } => {
+                    pending.extend(operands.iter().copied());
+                    continue;
+                }
+            };
+            for call in calls {
+                if forbidden_owner.is_some_and(|owner| {
+                    self.core.scope(self.core.symbol(call.primary).scope).role
+                        == crate::declarations::model::ScopeRole::Owned(owner)
+                }) {
+                    return false;
+                }
+                let outer = self.retained_proof_environment(call.primary, environment);
+                self.store.counters.retained_preflight_edges += 1;
+                dependencies.push((call.primary, outer));
+            }
+        }
+        true
     }
 
     /// This context carries only already-known bindings for syntax certification;
@@ -314,22 +407,15 @@ impl<'a> Session<'a> {
             node = only;
         }
         let source = crate::cst::nodes(node).next()?;
-        let reference = spine(self.core.grammar(), source).ok()??;
-        let primary = self.core.lookup(reference.name?, scope)?;
-        if self.core.symbol(primary).kind() != Kind::Module || reference.steps.len() != 1 {
-            return None;
-        }
-        let Step::Bracket { arguments, .. } = reference.steps.into_iter().next()? else {
-            return None;
-        };
+        let call = self.retained_call_spec(source, scope, true)?;
         Some(SupportGuard {
-            primary,
-            arguments,
-            source,
+            primary: call.primary,
+            arguments: call.arguments,
+            source: call.source,
         })
     }
 
-    fn retained_atomic_term(&self, term: TermId) -> bool {
+    pub(super) fn retained_atomic_term(&self, term: TermId) -> bool {
         match self.store.term(term) {
             Term::Constant { .. } => matches!(
                 self.constant_value(term),
@@ -344,11 +430,18 @@ impl<'a> Session<'a> {
                 Entity::Builtin(Kind::BuiltinType)
             ),
             Term::Variable { .. } => true,
+            Term::PendingValue { syntax, .. } => {
+                // Selection never evaluates this unresolved scalar: its
+                // application completes Pending before candidate/body work.
+                // Check shape without following symbolic binding chains.
+                let (source, scope) = self.syntax_nodes[*syntax as usize];
+                self.retained_scalar_syntax(source, scope, self.store.empty_environment())
+            }
             _ => false,
         }
     }
 
-    fn retained_scalar_syntax(
+    pub(super) fn retained_scalar_syntax(
         &self,
         node: &'a Value,
         scope: ScopeId,
@@ -357,6 +450,10 @@ impl<'a> Session<'a> {
         let mut pending = vec![node];
         while let Some(node) = pending.pop() {
             self.retained_preflight_node();
+            if let Some(child) = self.retained_scalar_child(node) {
+                pending.push(child);
+                continue;
+            }
             if let Ok(Some(reference)) = spine(self.core.grammar(), node) {
                 if !reference.steps.is_empty() {
                     return false;
@@ -384,7 +481,11 @@ impl<'a> Session<'a> {
             }
             if matches!(
                 self.core.grammar().rule(node),
-                "supports_expr" | "list_literal" | "set_literal" | "object_literal"
+                "supports_expr"
+                    | "evaluate_expr"
+                    | "list_literal"
+                    | "set_literal"
+                    | "object_literal"
             ) {
                 return false;
             }

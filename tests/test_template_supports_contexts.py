@@ -79,7 +79,7 @@ class SupportsContextTests(unittest.TestCase):
                            outcome["file"], anchor["line"], anchor["column"]]])
             else:
                 identity = (primary.builtin(wanted["builtin"]) if wanted["kind"] == "success" else
-                            {"member": "Result", "receiver": {"unavailable": "term identity is outside the source adapter"}})
+                            primary.pending_projection(request)["resolved_identity"])
                 outcome = {"kind": wanted["kind"], "resolved_identity": identity}
                 if wanted["kind"] == "pending":
                     outcome["identity"] = supports.pending_authored_identity(request)
@@ -226,6 +226,20 @@ class SupportsContextTests(unittest.TestCase):
             report = self.compare(rows)
             self.assertEqual("unsupported", report["rows"][index]["root_status"])
             self.assertFalse(report["complete"])
+
+    def test_old_pending_placeholder_is_unavailable_and_wrong_family_is_invalid(self):
+        index = next(i for i, row in enumerate(self.rows) if row["observation"]["outcome"]["kind"] == "pending")
+        rows = copy.deepcopy(self.rows)
+        rows[index]["observation"]["outcome"]["resolved_identity"] = {
+            "member": "Result", "receiver": {"unavailable": "term identity is outside the source adapter"}}
+        report = self.compare(rows)
+        self.assertEqual("unavailable", report["rows"][index]["root_status"])
+        self.assertEqual("unavailable", report["rows"][index]["causal_status"])
+        rows = copy.deepcopy(self.rows)
+        rows[index]["observation"]["outcome"]["resolved_identity"]["receiver"]["pending_application"]["family"][0] = "wrong-family"
+        report = self.compare(rows)
+        self.assertEqual("invalid", report["rows"][index]["root_status"])
+        self.assertFalse(report["complete"])
 
     def test_current_caller_and_authored_anchors_cannot_be_interchanged(self):
         for index in (4, 5, 6, 40, 53, 54):

@@ -1,5 +1,6 @@
 //! Read-only retained-route observations. Shared recipes are emitted once into a
 //! snapshot-local DAG; observing never projects evidence or resumes semantic work.
+mod concepts;
 mod metrics;
 mod recipes;
 mod supports;
@@ -14,8 +15,45 @@ use crate::templates::retained_requirements::{
 use crate::templates::retained_selection::SelectionFailureCause;
 use recipes::Recipes;
 
+fn contextual_limit(reusable: bool, code: Option<&str>) -> bool {
+    !reusable && matches!(code, Some("E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT"))
+}
+
 pub(super) fn work(session: &Session<'_>) -> Json {
     metrics::work(session)
+}
+
+pub(super) fn root_identity(
+    session: &Session<'_>,
+    term: TermId,
+    uids: &Map<SymbolId, String>,
+    aliases: &Map<String, String>,
+    anchors: &Map<usize, Json>,
+) -> Json {
+    if let Term::PendingValue {
+        syntax,
+        environment,
+    } = session.store.term(term)
+    {
+        let Some(&(node, scope)) = session.syntax_nodes.get(*syntax as usize) else {
+            return json!({"unavailable": "pending value syntax is absent"});
+        };
+        let file_scopes = session
+            .core
+            .file_scopes()
+            .map(|(file, scope)| {
+                (
+                    scope,
+                    aliases
+                        .get(file)
+                        .cloned()
+                        .unwrap_or_else(|| file.to_owned()),
+                )
+            })
+            .collect();
+        return json!({"pending_value": source_context(session, Some(node as *const Value as usize), scope, *environment, uids, &file_scopes, anchors)});
+    }
+    term_identity(session, term, uids, 0, &mut 100_000)
 }
 
 pub(super) fn term_identity(
@@ -56,6 +94,14 @@ pub(super) fn term_identity(
             "family": term_identity(session, *family, uids, depth + 1, budget),
             "arguments": session.store.elements(*arguments).map(|term| term_identity(session, term, uids, depth + 1, budget)).collect::<Vec<_>>()
         }),
+        Term::PendingApplication { family, segments } => {
+            let segments: Vec<_> = segments.iter().map(|segment| match segment {
+                Segment::Known(pack) => json!({"known": session.store.elements(*pack)
+                    .map(|term| term_identity(session, term, uids, depth + 1, budget)).collect::<Vec<_>>()}),
+                Segment::Pending(term) => json!({"pending": term_identity(session, *term, uids, depth + 1, budget)}),
+            }).collect();
+            json!({"pending_application": {"family": term_identity(session, *family, uids, depth + 1, budget), "segments": segments}})
+        }
         Term::Family {
             symbol,
             environment,
@@ -381,12 +427,13 @@ pub(super) fn snapshot(
         .into_iter()
         .map(|(application, term, selection)| {
             if !selection.execution_complete {
+                let limit = contextual_limit(selection.reusable, selection.failure_snapshot().map(|(failure, _)| failure.code));
                 let failure = selection.failure_snapshot().map(|(failure, caller_origin)| json!({
                     "code": failure.code, "origin": if caller_origin { "current-caller" } else { "authored" },
                     "file": aliases.get(&failure.file).unwrap_or(&failure.file), "line": failure.line, "column": failure.column,
                     "source": failure.source_node.map(|source| anchors.get(&source).cloned().unwrap_or_else(|| json!({"unavailable": "source anchor not in parsed documents"}))),
                 }));
-                return json!({"application": application, "execution_complete": false, "reusable": selection.reusable, "contextual_limit": !selection.reusable,
+                return json!({"application": application, "execution_complete": false, "reusable": selection.reusable, "contextual_limit": limit,
                     "candidates": {"unavailable": "execution aborted before complete candidate trace"},
                     "requirements": {"unavailable": "execution aborted; placeholder metadata does not establish reachability"},
                     "failure_cause": {"kind": "unavailable"}, "failure": failure});
@@ -429,10 +476,20 @@ pub(super) fn snapshot(
                 SelectionFailureCause::Exhaustion => json!({"kind": "exhaustion"}),
                 SelectionFailureCause::ExhaustionPlusPrimary => json!({"kind": "exhaustion-plus-primary"}),
             };
-            json!({"application": application, "execution_complete": true, "reusable": selection.reusable, "contextual_limit": !selection.reusable, "candidates": candidates, "requirements": {"entry": entry, "fallback": fallback}, "failure_cause": failure_cause})
+            let limit = contextual_limit(selection.reusable, selection.failure_snapshot().map(|(failure, _)| failure.code));
+            json!({"application": application, "execution_complete": true, "reusable": selection.reusable, "contextual_limit": limit, "candidates": candidates, "requirements": {"entry": entry, "fallback": fallback}, "failure_cause": failure_cause})
         })
         .collect();
-    json!({"applications": applications, "recipes": recipes.nodes,
+    let concepts = concepts::observe(
+        session,
+        uids,
+        aliases,
+        &file_scopes,
+        anchors,
+        &application_indices,
+        &mut recipes,
+    );
+    json!({"applications": applications, "concepts": concepts, "recipes": recipes.nodes,
         "facet_order": ["value", "kind", "type", "validity", "shape", "member"],
-        "coverage": "retained scalar candidate causes/default facets, atomic primary requirements and actual positive scalar supports operations; intermediate candidate traces and nonretained causes unavailable"})
+        "coverage": "retained scalar candidate causes/default facets, atomic primary requirements, actual positive scalar supports operations and scalar concept value/interface records; intermediate candidate traces and nonretained causes unavailable"})
 }

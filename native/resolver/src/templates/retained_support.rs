@@ -71,13 +71,36 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<SupportPreparation<'a>> {
+        self.retained_support_prepare_context(
+            frame.context,
+            frame.environment,
+            frame.seed,
+            primary,
+            arguments,
+            source,
+            scope,
+            depth,
+        )
+    }
+
+    pub(super) fn retained_support_prepare_context(
+        &mut self,
+        caller_context: UseContext,
+        caller_environment: EnvironmentId,
+        parent_seed: u32,
+        primary: SymbolId,
+        arguments: &[&'a Value],
+        source: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<SupportPreparation<'a>> {
         let token = self.substitution.fresh_token();
         let decoration = self.uses.token(token);
         let context = UseContext {
             token,
             environment: self
                 .uses
-                .decorate_environment(frame.context.environment, decoration),
+                .decorate_environment(caller_context.environment, decoration),
         };
         let boundary = self.substitution.enter_token(token);
         let prepared = self.retained_support_prepare_leaf(
@@ -85,10 +108,10 @@ impl<'a> Session<'a> {
             arguments,
             source,
             scope,
-            frame.environment,
+            caller_environment,
             context,
             depth,
-            frame.seed,
+            parent_seed,
         );
         let result = match prepared {
             Ok(prepared) if self.store.contains_dependent(prepared.application) => {
@@ -109,7 +132,7 @@ impl<'a> Session<'a> {
                             stage: CandidateState::GuardRejected,
                             source: source as *const Value as usize,
                             scope,
-                            environment: frame.environment,
+                            environment: caller_environment,
                         }],
                     },
                     child_failure: None,
@@ -121,19 +144,19 @@ impl<'a> Session<'a> {
                     }),
                     source,
                     scope,
-                    environment: frame.environment,
+                    environment: caller_environment,
                 }))
             }
             Ok(prepared) => Ok(SupportPreparation::Child(prepared)),
             Err(failure) => self
-                .retained_support_failure(failure, None, source, scope, frame.environment)
+                .retained_support_failure(failure, None, source, scope, caller_environment)
                 .map(SupportPreparation::Complete),
         };
         self.substitution.leave(boundary);
         result
     }
 
-    fn retained_support_prepare_leaf(
+    pub(super) fn retained_support_prepare_leaf(
         &mut self,
         primary: SymbolId,
         actuals: &[&'a Value],
@@ -145,35 +168,21 @@ impl<'a> Session<'a> {
         parent_seed: u32,
     ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
         let closed = self.uses.closed();
-        let formed = self
-            .symbol_term(primary, caller_environment, source, scope, depth + 1)
+        // The lexical declaration is already certified. Form its interface
+        // directly: symbol_term on a zero-formal concept would enter its body.
+        let outer = self.declaration_environment(primary, caller_environment);
+        let signature = self
+            .signature_for(primary, outer, source, scope, depth + 1)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
                 evidence: closed,
             })?;
-        let (family, outer, signature) = if let Term::Family {
-            environment,
+        let family = self.store.intern(Term::Family {
+            symbol: primary,
+            environment: outer,
             signature,
-            ..
-        } = *self.store.term(formed)
-        {
-            (formed, environment, signature)
-        } else {
-            let outer = self.declaration_environment(primary, caller_environment);
-            let signature = self
-                .signature_for(primary, outer, source, scope, depth + 1)
-                .map_err(|diagnostic| UseFailure {
-                    diagnostic,
-                    evidence: closed,
-                })?;
-            let family = self.store.intern(Term::Family {
-                symbol: primary,
-                environment: outer,
-                signature,
-            });
-            (family, outer, signature)
-        };
-        let (binding, context, supplied) = self.bind_source_use(
+        });
+        let (binding, context, supplied) = self.bind_source_use_with_origins(
             signature,
             actuals,
             caller_environment,
@@ -183,6 +192,7 @@ impl<'a> Session<'a> {
             source,
             scope,
             depth + 1,
+            self.core.symbol(primary).kind() == crate::declarations::kinds::Kind::Concept,
         )?;
         let Binding::Bound {
             arguments,
@@ -234,7 +244,7 @@ impl<'a> Session<'a> {
         let application = self.store.intern(Term::Application {
             family,
             arguments,
-            category: Category::Module,
+            category: super::resolve::category(self.core.symbol(primary).kind()).unwrap(),
         });
         self.application_environments
             .insert(application, environment);
@@ -364,68 +374,81 @@ impl<'a> Session<'a> {
         prepared: &PreparedSupport<'a>,
         pending: bool,
     ) -> Answer<super::guard_proofs::RecipeId> {
-        let recipe =
-            if let Some(&recipe) = self.retained_interface_proofs.get(&prepared.application) {
-                recipe
-            } else {
-                let completed = self
-                    .retained_selections
-                    .get(&prepared.application)
-                    .cloned()
-                    .ok_or_else(|| {
-                        self.diagnostic(
-                            Failure::new("E_INTERNAL", "support child has no retained selection"),
-                            prepared.source,
-                            prepared.scope,
-                        )
-                    })?;
-                let choice = self
-                    .selection_decisions
-                    .get(&prepared.application)
-                    .cloned()
-                    .ok_or_else(|| {
-                        self.diagnostic(
-                            Failure::new("E_INTERNAL", "support child has no retained choice"),
-                            prepared.source,
-                            prepared.scope,
-                        )
-                    })?;
-                if completed.candidates.len() != choice.candidates.len() {
+        self.retained_selection_interface_recipe(
+            prepared.application,
+            pending,
+            prepared.source,
+            prepared.scope,
+        )
+    }
+
+    pub(super) fn retained_selection_interface_recipe(
+        &mut self,
+        application: TermId,
+        pending: bool,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<super::guard_proofs::RecipeId> {
+        let recipe = if let Some(&recipe) = self.retained_interface_proofs.get(&application) {
+            recipe
+        } else {
+            let completed = self
+                .retained_selections
+                .get(&application)
+                .cloned()
+                .ok_or_else(|| {
+                    self.diagnostic(
+                        Failure::new("E_INTERNAL", "support child has no retained selection"),
+                        at,
+                        scope,
+                    )
+                })?;
+            let choice = self
+                .selection_decisions
+                .get(&application)
+                .cloned()
+                .ok_or_else(|| {
+                    self.diagnostic(
+                        Failure::new("E_INTERNAL", "support child has no retained choice"),
+                        at,
+                        scope,
+                    )
+                })?;
+            if completed.candidates.len() != choice.candidates.len() {
+                return self.fail(
+                    "E_INTERNAL",
+                    "support child candidate records disagree",
+                    at,
+                    scope,
+                );
+            }
+            let mut recipe = self.guard_proofs.closed_recipe();
+            for requirement in [&completed.entry, &completed.fallback] {
+                self.store.counters.support_interface_visits += 1;
+                if (requirement.outcome == RequirementOutcome::True
+                    || (pending && requirement.outcome == RequirementOutcome::Pending))
+                    && let Some(cause) = requirement.cause
+                {
+                    recipe = self.guard_proofs.join(recipe, cause);
+                }
+            }
+            for (candidate, decision) in completed.candidates.iter().zip(&choice.candidates) {
+                self.store.counters.support_interface_visits += 1;
+                if candidate.candidate != decision.candidate {
                     return self.fail(
                         "E_INTERNAL",
-                        "support child candidate records disagree",
-                        prepared.source,
-                        prepared.scope,
+                        "support child candidate order changed",
+                        at,
+                        scope,
                     );
                 }
-                let mut recipe = self.guard_proofs.closed_recipe();
-                for requirement in [&completed.entry, &completed.fallback] {
-                    self.store.counters.support_interface_visits += 1;
-                    if (requirement.outcome == RequirementOutcome::True
-                        || (pending && requirement.outcome == RequirementOutcome::Pending))
-                        && let Some(cause) = requirement.cause
-                    {
-                        recipe = self.guard_proofs.join(recipe, cause);
-                    }
+                if decision.needed_for_choice {
+                    recipe = self.guard_proofs.join(recipe, candidate.cause);
                 }
-                for (candidate, decision) in completed.candidates.iter().zip(&choice.candidates) {
-                    self.store.counters.support_interface_visits += 1;
-                    if candidate.candidate != decision.candidate {
-                        return self.fail(
-                            "E_INTERNAL",
-                            "support child candidate order changed",
-                            prepared.source,
-                            prepared.scope,
-                        );
-                    }
-                    if decision.needed_for_choice {
-                        recipe = self.guard_proofs.join(recipe, candidate.cause);
-                    }
-                }
-                self.retained_interface_proofs
-                    .insert(prepared.application, recipe);
-                recipe
-            };
+            }
+            self.retained_interface_proofs.insert(application, recipe);
+            recipe
+        };
         self.sync_retained_set_metrics();
         Ok(recipe)
     }

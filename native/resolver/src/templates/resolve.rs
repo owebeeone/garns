@@ -36,6 +36,7 @@ pub struct Session<'a> {
     lexical_environments: Map<(EnvironmentId, SymbolId), EnvironmentId>,
     pub(super) registries: Map<SymbolId, Registry>,
     pub(super) selected: Map<TermId, (SymbolId, EnvironmentId)>,
+    pub(super) retained_expression_plans: super::retained_expression_plan::ExpressionPlans<'a>,
     pub(super) retained_family_eligibility: Map<(SymbolId, EnvironmentId, bool), bool>,
     pub(super) retained_interface_proofs: Map<TermId, super::guard_proofs::RecipeId>,
     pub(super) retained_failure_proofs: Map<TermId, super::guard_proofs::RecipeId>,
@@ -46,6 +47,8 @@ pub struct Session<'a> {
     pub(super) admitting: Map<(TermId, TermId), ()>,
     pub(super) compatibility: Map<(TermId, TermId), bool>,
     pub(super) pending_compatibility: Map<(TermId, TermId), bool>,
+    pub(super) retained_concepts: Map<TermId, std::rc::Rc<super::retained_values::RetainedConcept>>,
+    pub(super) retained_concept_inputs: Map<(SymbolId, EnvironmentId), TermId>,
     pub(super) concepts: Map<(SymbolId, EnvironmentId), Memo<TermId>>,
     pub(super) guard_syntax: Map<(SymbolId, bool), Option<&'a Value>>,
     pub(super) condition_results: Map<(usize, ScopeId, EnvironmentId), Memo<Option<bool>>>,
@@ -157,6 +160,7 @@ impl<'a> Session<'a> {
             registries: map(),
             selected: map(),
             retained_family_eligibility: map(),
+            retained_expression_plans: Default::default(),
             retained_interface_proofs: map(),
             retained_failure_proofs: map(),
             registered: false,
@@ -167,6 +171,8 @@ impl<'a> Session<'a> {
             compatibility: map(),
             pending_compatibility: map(),
             concepts: map(),
+            retained_concepts: map(),
+            retained_concept_inputs: map(),
             guard_syntax: map(),
             condition_results: map(),
             guard_proofs: super::guard_proofs::GuardProofs::default(),
@@ -193,6 +199,7 @@ impl<'a> Session<'a> {
             column,
             related: Vec::new(),
             source_node: Some(at as *const Value as usize),
+            cycle_origin: None,
         }
     }
 
@@ -381,7 +388,7 @@ impl<'a> Session<'a> {
             return Ok(self.store.intern(Term::Alias { reference, target }));
         }
         if kind == Kind::Concept && s.origin.node().is_some() {
-            return self.concept_value(symbol, environment, at, scope, depth);
+            return self.concept_value(symbol, environment, None, at, scope, depth);
         }
         if let Some(category) = category(kind) {
             if environment != self.store.empty_environment() {
@@ -956,7 +963,10 @@ impl<'a> Session<'a> {
         let (term, selected, bound) =
             self.instantiate_application(family, symbol, outer, arguments, local, at, scope)?;
         if self.core.symbol(symbol).kind() == Kind::Concept {
-            return self.concept_value(selected, bound, at, scope, depth + 1);
+            if matches!(self.store.term(term), Term::PendingApplication { .. }) {
+                return Ok(self.defer_constant(at, scope, bound));
+            }
+            return self.concept_value(selected, bound, Some(term), at, scope, depth + 1);
         }
         if self.core.symbol(symbol).kind() == Kind::Type {
             let target = self.alias(selected, bound, at, scope, depth + 1)?;
@@ -992,6 +1002,20 @@ impl<'a> Session<'a> {
             category,
         });
         self.application_environments.insert(term, bound);
+        if self.core.symbol(symbol).kind() == Kind::Concept
+            && self.retained_selection_eligible(symbol, term, bound)?
+        {
+            let record = self.ensure_retained_concept(term, symbol, bound, at, scope)?;
+            if self.selected.get(&term).is_none() {
+                if let Some(error) = &record.value.failure {
+                    return Err(if record.failure_at_callsite {
+                        self.diagnostic(Failure::new(error.code, error.message.clone()), at, scope)
+                    } else {
+                        error.clone()
+                    });
+                }
+            }
+        }
         let (selected, bound) = self.select_body(term, symbol, bound, at, scope)?;
         if self.retained_selection_pending(term) {
             let pending = self.store.intern(Term::PendingApplication {
@@ -1091,7 +1115,10 @@ impl<'a> Session<'a> {
         let (term, selected, bound) =
             self.instantiate_application(family, symbol, environment, arguments, local, at, scope)?;
         if self.core.symbol(symbol).kind() == Kind::Concept {
-            return self.concept_value(selected, bound, at, scope, depth + 1);
+            if matches!(self.store.term(term), Term::PendingApplication { .. }) {
+                return Ok(self.defer_constant(at, scope, bound));
+            }
+            return self.concept_value(selected, bound, Some(term), at, scope, depth + 1);
         }
         if self.core.symbol(symbol).kind() == Kind::Type {
             let target = self.alias(selected, bound, at, scope, depth + 1)?;
