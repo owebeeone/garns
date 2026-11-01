@@ -92,6 +92,10 @@ enum Operation {
     FallbackRequirement,
     Candidate(usize),
     Formal(usize, usize),
+    /// M3: a formal's admission slot in one candidate environment.
+    Slot(SymbolId),
+    /// M3: a callee family's signature in its declaration environment.
+    Signature(SymbolId),
     Replay(usize, usize),
     Guard(usize),
 }
@@ -108,6 +112,8 @@ enum Output {
     Requirement(Answer<Rc<RetainedRequirement>>),
     Selection(Answer<SelectionWork>),
     Value(Rc<ValueUse>),
+    Slot(Answer<Slot>),
+    Signature(Answer<SignatureId>),
 }
 
 fn failed_output(
@@ -119,6 +125,8 @@ fn failed_output(
         Operation::Selection => Output::Selection(Err(error)),
         Operation::Candidate(_) => Output::Candidate(Err(error)),
         Operation::Formal(_, _) => Output::Stage(Err(error)),
+        Operation::Slot(_) => Output::Slot(Err(error)),
+        Operation::Signature(_) => Output::Signature(Err(error)),
         Operation::EntryRequirement | Operation::FallbackRequirement => {
             Output::Requirement(Err(error))
         }

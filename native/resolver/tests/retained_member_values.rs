@@ -19,11 +19,12 @@ use support::{program, resolve};
 /// legacy evaluation of its body performs.
 type Check = (&'static str, &'static str, &'static str, u64, Escapes);
 /// The exact legacy transitions made inside graphs by a cold query:
-/// `reference` is a value formal's constraint resolved by legacy `slot_for`
-/// (escape E1, backlog M3); `admission` is candidate admission (E3, M3);
 /// `use-reference` is a scalar leaf read through the use evaluator (E4, M5);
 /// `use-argument` is argument formation by the legacy binder (E5, M4).
-/// `nested-run` would be a retained run started inside a running one.
+/// `nested-run` would be a retained run started inside a running one. Since
+/// M3, value-formal constraints come from graph slot nodes (a bounded builtin
+/// lookup) and admission is a bounded helper (`RouteAudit::helpers`); neither
+/// remains an in-graph escape for these forms.
 /// Strict: any other transition fails.
 type Escapes = &'static [(&'static str, u64)];
 const NONE: Escapes = &[];
@@ -46,13 +47,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             format!("{COUNT}\n{SUM}
             module Test {{ public alias Zero = Count[].Result; public alias Three = Count[Integer, Text, Boolean].Result;
                 public alias Six = Sum[1, 2, 3].Result; public alias E0 = 0; public alias E3 = 3; public alias E6 = 6 }}"),
-            vec![("Zero", "E0", "", 1, NONE), ("Three", "E3", "", 1, &[("admission", 6)]), ("Six", "E6", "", 1, &[("admission", 6), ("reference", 3), ("use-reference", 6)])],
+            vec![("Zero", "E0", "", 1, NONE), ("Three", "E3", "", 1, NONE), ("Six", "E6", "", 1, &[("use-reference", 6)])],
         ),
         (
             "nested member failure stays hard",
             format!("{SUM}
             module Test {{ public alias Bad = Sum[1, \"x\"].Result }}"),
-            vec![("Bad", "", "E_NO_SPECIALIZATION", 1, &[("admission", 4), ("reference", 2), ("use-reference", 2)])],
+            vec![("Bad", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 2)])],
         ),
         (
             "member values through several families",
@@ -60,7 +61,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Twice[value N:Integer] {{ public alias Result = N + N }}
             module Mix[...Xs] {{ public alias Result = Sum[Xs...].Result * 2 + Twice[Sum[Xs...].Result].Result }}
             module Test {{ public alias A = Mix[1, 2].Result; public alias E = 12 }}"),
-            vec![("A", "E", "", 2, &[("admission", 4), ("reference", 2), ("use-reference", 7)])],
+            vec![("A", "E", "", 2, &[("use-reference", 7)])],
         ),
         (
             "guarded specializations choose the member body",
@@ -70,14 +71,14 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias P = Sign[5].Result; public alias M = Sign[-5].Result; public alias Z = Sign[0].Result;
                 public alias One = 1; public alias MinusOne = -1; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("P", "One", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)]), ("M", "MinusOne", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)]), ("Z", "E0", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)])],
+            vec![("P", "One", "", 1, &[("use-reference", 4)]), ("M", "MinusOne", "", 1, &[("use-reference", 4)]), ("Z", "E0", "", 1, &[("use-reference", 4)])],
         ),
         (
             "self-referential member is a cycle",
             "module Loop[value N:Integer] { public alias X = Loop[N].X }
             module Test { public alias A = Loop[1].X }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("admission", 1), ("use-argument", 1), ("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-argument", 1), ("use-reference", 2)])],
         ),
         (
             "shared failing child reports each caller's site",
@@ -90,8 +91,8 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias A = G[-1].R; public alias B = H[-1].R }"
                 .to_owned(),
             vec![
-                ("A", "", "E_NO_SPECIALIZATION", 1, &[("admission", 3), ("reference", 2), ("use-argument", 1), ("use-reference", 4)]),
-                ("B", "", "E_NO_SPECIALIZATION", 1, &[("admission", 2), ("reference", 1), ("use-argument", 1), ("use-reference", 2)]),
+                ("A", "", "E_NO_SPECIALIZATION", 1, &[("use-argument", 1), ("use-reference", 4)]),
+                ("B", "", "E_NO_SPECIALIZATION", 1, &[("use-argument", 1), ("use-reference", 2)]),
             ],
         ),
         (
@@ -100,7 +101,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             specialize[value N:Integer] module Loop[N] requires evaluate(N > 0) { public alias X = Loop[N].X + 1 }
             module Test { public alias A = Loop[1].X; public alias B = Loop[0].X; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("admission", 2), ("reference", 1), ("use-argument", 1), ("use-reference", 4)]), ("B", "E0", "", 1, &[("admission", 1), ("reference", 1), ("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-argument", 1), ("use-reference", 4)]), ("B", "E0", "", 1, &[("use-reference", 2)])],
         ),
         (
             "pack elements may be types; pack lengths are values",
@@ -256,6 +257,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("composition_deferred", c.composition_deferred),
         ("retained_member_calls", c.retained_member_calls),
         ("retained_member_roots", c.retained_member_roots),
+        ("retained_formal_member_reads", c.retained_formal_member_reads),
+        ("retained_deferred_selections", c.retained_deferred_selections),
+        ("retained_slot_nodes", c.retained_slot_nodes),
+        ("retained_signature_nodes", c.retained_signature_nodes),
         ("composition_root_visits", c.composition_root_visits),
         ("composition_materializations", c.composition_materializations),
         ("composition_materialized_atoms", c.composition_materialized_atoms),

@@ -9,7 +9,7 @@
 mod support;
 
 use garns_resolver::templates::Session;
-use support::{program, resolve};
+use support::{program, program_with_depth, resolve};
 
 const OPTIONS: &str = include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns");
 
@@ -220,6 +220,87 @@ fn review_cases_agree_with_the_legacy_route() {
         &[("A", ""), ("B1", ""), ("C", ""), ("D", ""), ("E", "")]);
 }
 
+/// M3: callee signatures (constraints and defaults) and candidate slots are
+/// graph requests. Defaults that compute, defaults that fail, constrained
+/// admission failures and distinct binding contexts agree with the legacy
+/// route; the remaining in-graph escapes are pinned exactly below.
+#[test]
+fn signature_and_slot_requests_agree_with_the_legacy_route() {
+    let source = "module Need[value N:Integer, value M:Integer = N + 1] requires evaluate(M > N) { public alias R = M }
+        module Bad[value N:Integer, value M:Integer = N / 0] { public alias R = M }
+        module Use[value K:Integer] requires evaluate(true) { public alias R = 0 }
+        specialize[value K:Integer] module Use[K] requires supports(Need[K]) { public alias R = Need[K].R }
+        module Fail[value K:Integer] requires evaluate(true) { public alias R = 0 }
+        specialize[value K:Integer] module Fail[K] requires supports(Bad[K]) { public alias R = 1 }
+        module Typed[value N:Integer] requires evaluate(true) { public alias R = N }
+        module Holder[value V:Integer] { public alias R = Typed[V].R + Use[V].R }
+        module Test { public alias A = Use[3].R; public alias Four = 4; public alias B = Fail[3].R;
+            public alias C = Typed[\"x\"].R; public alias D = Holder[1].R; public alias Three = 3;
+            public alias E = Holder[2].R; public alias Five = 5 }";
+    let work = compare("signatures and slots", source, &[("A", "Four"), ("B", ""), ("C", ""), ("D", "Three"), ("E", "Five")]);
+    assert!(get(&work, "retained_signature_nodes") > 0, "signatures are graph nodes");
+    assert!(get(&work, "retained_slot_nodes") > 0, "slots are graph nodes");
+    program(source, |s, scope| {
+        for alias in ["A", "B", "D", "E"] {
+            let _ = resolve(s, scope, alias);
+        }
+        // Exact remaining escapes inside the graphs: the callees' defaults
+        // (`M = N + 1`, `M = N / 0`) are evaluated by the legacy constant
+        // evaluator inside the signature algorithm (`constant` and the
+        // `reference` to `N` it resolves: the signature-default escape),
+        // argument formation by the legacy binder (E5) and scalar leaves
+        // (E4). No `signature` or `admission` transition remains in a graph.
+        let expected: std::collections::BTreeMap<&str, u64> =
+            [("constant", 2), ("reference", 2), ("use-argument", 16), ("use-reference", 52)]
+                .into_iter()
+                .collect();
+        assert_eq!(s.route_audit.in_task, expected);
+    });
+}
+
+/// M3 checks requested at the handoff:
+/// - signature failures are reported at each call site, including two callers
+///   (two parents, and two guards of one candidate) sharing one failing
+///   callee default;
+/// - a signature first requested deep inside a graph keeps the effective
+///   resolution-depth limit: across a sweep of limits, every outcome and
+///   diagnostic equals the legacy route's.
+#[test]
+fn signature_sites_and_depth_limits_agree_with_the_legacy_route() {
+    compare("shared failing callee default", "module Bad[value N:Integer, value M:Integer = N / 0] { public alias R = M }
+        module P[value K:Integer] requires evaluate(true) { public alias R = 0 }
+        specialize[value K:Integer] module P[K] requires supports(Bad[K]) { public alias R = 1 }
+        module Q[value K:Integer] requires evaluate(true) { public alias R = 0 }
+        specialize[value K:Integer] module Q[K] requires supports(Bad[K]) and supports(Bad[K]) { public alias R = 2 }
+        module Test { public alias A = P[1].R; public alias B = Q[1].R; public alias C = Q[2].R }",
+        &[("A", ""), ("B", ""), ("C", "")]);
+    let mut chain = String::new();
+    for i in 0..12 {
+        chain += &format!("module D{i} {{ public alias V = D{}.V }}\n", i + 1);
+    }
+    chain += "module D12 { public alias V = 1 }\n";
+    let source = format!("{chain}
+        module Need[value N:Integer, value M:Integer = D0.V] requires evaluate(M > 0) {{ public alias R = M }}
+        module Leaf[value N:Integer] requires evaluate(true) {{ public alias R = 0 }}
+        specialize[value N:Integer] module Leaf[N] requires evaluate(N == 1) and supports(Need[N]) {{ public alias R = 1 }}
+        module Walk[value N:Integer] requires evaluate(true) {{ public alias R = 0 }}
+        specialize[value N:Integer] module Walk[N] requires evaluate(N > 0) {{ public alias R = Walk[N - 1].R + Leaf[N].R }}
+        module Test {{ public alias A = Walk[8].R; public alias B = Walk[4].R }}");
+    for limit in [16usize, 20, 24, 28, 32, 40] {
+        let mut routes = Vec::new();
+        for enabled in [true, false] {
+            program_with_depth(&source, limit, |s, scope| {
+                s.retained_member_route = enabled;
+                routes.push(
+                    ["A", "B"]
+                        .map(|alias| resolve(s, scope, alias).map(|_| ()).map_err(|e| (e.code, e.line, e.column, e.message))),
+                );
+            });
+        }
+        assert_eq!(routes[0], routes[1], "depth limit {limit}");
+    }
+}
+
 fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
     let c = &s.store.counters;
     vec![
@@ -276,6 +357,8 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_member_roots", c.retained_member_roots),
         ("retained_formal_member_reads", c.retained_formal_member_reads),
         ("retained_deferred_selections", c.retained_deferred_selections),
+        ("retained_slot_nodes", c.retained_slot_nodes),
+        ("retained_signature_nodes", c.retained_signature_nodes),
         ("composition_root_visits", c.composition_root_visits),
         ("composition_materializations", c.composition_materializations),
         ("composition_materialized_atoms", c.composition_materialized_atoms),

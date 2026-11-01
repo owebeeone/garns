@@ -60,6 +60,18 @@ pub(super) async fn run<'run, 'a: 'run>(
     } else {
         call.source
     };
+    let signature =
+        super::support_task::request_signature(&context, key, &host, call.primary, frame.environment)
+            .await
+            .map_err(|error| {
+                super::support_task::reanchor(
+                    &host.borrow(),
+                    error,
+                    job.plan.at,
+                    call_at,
+                    expression_plan.scope,
+                )
+            });
     let prepared = if probe {
         let mut session = host.borrow_mut();
         session.store.counters.retained_supports += 1;
@@ -68,6 +80,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             frame.environment,
             frame.seed,
             call.primary,
+            signature,
             &call.arguments,
             call_at,
             expression_plan.scope,
@@ -84,6 +97,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         let boundary = session.substitution.enter_token(frame.context.token);
         let result = session.retained_support_prepare_leaf(
             call.primary,
+            signature,
             &call.arguments,
             call_at,
             expression_plan.scope,

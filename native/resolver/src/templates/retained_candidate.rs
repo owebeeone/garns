@@ -444,16 +444,15 @@ impl<'a> Session<'a> {
     }
 
     /// Forms at most one default, then admits the already formed scalar once.
-    pub(super) fn retained_candidate_formal(
+    /// M3: whether a formal's admission leaf runs (and so needs its slot).
+    /// Records the formal as unavailable where the existing rule says so.
+    pub(super) fn retained_candidate_formal_needed(
         &mut self,
         frame: &mut CandidateFrame,
         formal: SymbolId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<()> {
+    ) -> bool {
         if frame.outcome == Some(RetainedOutcome::Hard) {
-            return Ok(());
+            return false;
         }
         if frame.outcome.is_some() {
             let Entity::Formal(view) = &self.core.symbol(formal).entity else {
@@ -461,7 +460,7 @@ impl<'a> Session<'a> {
             };
             if !frame.captures.contains_key(&formal) && view.default.is_none() {
                 frame.unavailable.insert(formal, ());
-                return Ok(());
+                return false;
             }
             let default = (!frame.captures.contains_key(&formal))
                 .then_some(view.default)
@@ -472,12 +471,26 @@ impl<'a> Session<'a> {
                 .any(|node| !self.retained_expression_available(frame, node, view.constraint_scope))
             {
                 frame.unavailable.insert(formal, ());
-                return Ok(());
+                return false;
             }
         }
+        true
+    }
+
+    /// The admission leaf, given the slot the graph produced for this formal
+    /// in this candidate environment.
+    pub(super) fn retained_candidate_formal(
+        &mut self,
+        frame: &mut CandidateFrame,
+        formal: SymbolId,
+        slot: Answer<Slot>,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<()> {
         let previous = frame.take_terminal();
         let boundary = self.substitution.enter_token(frame.context.token);
-        let result = self.retained_formal_leaf(frame, formal, at, scope, depth);
+        let result = self.retained_formal_leaf(frame, formal, slot, at, scope, depth);
         self.substitution.leave(boundary);
         frame.restore_terminal(previous);
         result
@@ -487,12 +500,13 @@ impl<'a> Session<'a> {
         &mut self,
         frame: &mut CandidateFrame,
         formal: SymbolId,
+        slot: Answer<Slot>,
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
     ) -> Answer<()> {
         frame.state = CandidateState::AdmissionRejected;
-        let slot = match self.slot_for(formal, frame.environment, at, scope, depth + 1) {
+        let slot = match slot {
             Ok(slot) => slot,
             Err(diagnostic) => {
                 frame.unavailable.insert(formal, ());

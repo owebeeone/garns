@@ -20,6 +20,8 @@ Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH
 - **M1b next.** Make the root bracket's selection a graph request. Also make member reads of formal-bound module applications (`Head.Key`) and type-valued members graph requests.
 - **E1 confirmed** as a per-level in-graph escape (`slot_for` constraint resolution) and pinned in `tests/retained_member_values.rs`.
 
+**M3 (1 November 2026):** slots and callee signatures are graph nodes (`Operation::Slot`/`Signature`). Bare builtin constraints use the shared bounded lookup `resolve_constraint` on both routes, and admission is a counted bounded helper. E1 and E3 no longer appear inside member graphs. Callee defaults are still evaluated by the legacy constant evaluator inside the signature algorithm, now pinned as a visible escape that moves to M4 with argument formation.
+
 **Progress against this backlog:**
 - The X-12 structural-proof sharing repair is in flight in I7 (A2's prerequisite).
 - I6, I6b and I7 migrated selection forms (packs, nested constructors, pack expressions) behind preflight; their exclusions are listed in section 2.

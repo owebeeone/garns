@@ -1084,3 +1084,75 @@ Otherwise the root keeps the legacy route.
    - **Inside graphs:** E1 constraints (`slot_for` resolving value-formal constraints); E3 admission; E4 scalar leaves through the use evaluator; E5 argument formation by the legacy binder; and, in failure and cycle paths, `use-argument`.
    - **Not admitted yet:** member calls in concept, support and guard positions other than `Formal.Name`; type-valued members; member reads on non-application receivers other than captured formals; module applications as member values; inheritance.
 7. **Next bounded step: M3.** Make signatures, slots and admission graph nodes, removing escapes E1 and E3 from every member graph. Then M4 makes argument formation a graph node (E5). A small M1c could admit member calls in concept bodies (`KnownOptions`/`UniqueOptions`), which would move the rest of the `TargetOptions` validation into graphs.
+
+## Checkpoint G6AU-D31-M3-S — signature, slot and admission dependencies as graph requests, scope and design, 1 November 2026
+
+**Status: scope and design recorded before editing.** Authority: the operator's M3 instruction, received after the M1b checkpoint was committed (garns `8071299`, workspace `be488b4`; not pushed). Editable: native resolver, focused tests and route observations, dev-docs. Reference-only: grammar, parser, dependencies, Python frontend. Not in M3: M1c, assertions, nullability, inheritance.
+
+**What recurses today** (from reading the code):
+- **E1, constraint resolution.** `slot_for` (candidate admission) and `make_signature` (callee headers) both resolve each formal's constraint with legacy `resolve_at`. They also resolve each default with `constant`/`resolve_at`.
+- **Bare builtin constraints.** Retained preflight admits only bare builtin type names (`Integer`, `Text`), so for every admitted form E1 is a name lookup that goes through the recursive resolver's memo and budget machinery.
+- **E3, admission.** `admit_source` is a bounded check (`Store::admit` kind and category, constant type identity), plus `compatible` for constrained non-value slots. Any recursion inside `compatible` (structural members, selection) goes through `resolve_at`, `member` or `select_body`, each counted at its own audit entry.
+
+**Design:**
+1. **Slot requests.** A new operation `Slot(formal)` on the existing key, in the candidate's environment, holds the slot computed by the shared `slot_for` algorithm (`Output::Slot`). The formal task first decides whether its leaf runs (the existing prelude), then *requests* the slot node and resumes. The leaf consumes the slot it is given and no longer calls `slot_for` itself.
+2. **Signature requests.** A new operation `Signature(primary)`, in the callee's declaration environment, holds the callee's signature from the shared `make_signature` algorithm. It uses the session's `signatures` memo, so warm reuse spans runs. Concept, support and member-call preparations request it and then prepare with that signature (`retained_support_prepare_*` takes it as input). They no longer call `signature_for` synchronously.
+3. **Bounded constraint helper.** Both algorithms resolve a constraint that is a bare builtin type name through one shared bounded helper (`bare_builtin_type`): the same lookup and `symbol_term` that `resolve_at` reaches, without the recursive resolver. Every other constraint and every default still uses `resolve_at`/`constant` and stays visible in the audit.
+4. **Audit honesty.**
+   - `RouteAudit` gains a `helpers` map for bounded synchronous checks.
+   - `admission` moves from the escape maps to `helpers`. Its recursive parts remain counted at their own entries.
+   - `signature` counts only signatures computed outside a graph node; graph signature nodes are counted by a store counter.
+   - These reclassifications are recorded separately from migration reductions.
+5. **Acceptance:**
+   - Results, pending behavior, causal evidence and caller-specific diagnostics are preserved, checked against the legacy oracle (`retained_member_route = false`) on the member and formal-member tables and the TargetOptions example.
+   - Pinned audits are updated, with each change attributed to migration, the bounded helper or reclassification.
+   - Growth on the existing generators, counting slot and signature node work.
+
+## Checkpoint G6AU-D31-M3-C — signature, slot and admission dependencies as graph requests, 1 November 2026
+
+**Status: implemented and reviewed (one reviewer: no P0, P1 or P2; three P3 notes, one fixed). Uncommitted on garns `8071299` (M1b committed with workspace `be488b4`, not pushed). The lane diff is 15 files, about +300/−66. The one-resolver requirement is not complete. X-14, X-15 and X-17 stay open.**
+
+1. **What migrated:**
+   - **Slots.** A candidate formal's slot is a graph node: `Slot(formal)` in the candidate environment. The formal task first runs the existing early-exit prelude (rejected and unavailable candidates behave exactly as before), then requests the slot node and resumes the admission leaf with it. No frame or session borrow lives across the await.
+   - **Signatures.** A callee's signature is a graph node: `Signature(primary)` in its declaration environment, using the shared `make_signature` algorithm and the session memo. Concept, support and member-call preparations request it and resume; they no longer call `signature_for` synchronously.
+   - Both nodes run the existing binder algorithms; nothing is reimplemented.
+2. **Shared helpers, not migration:**
+   - **`resolve_constraint`.** A constraint that is a bare builtin type name is resolved through the same `head`/`symbol_term` that `resolve_at` reaches, so the interned term is identical. It is shared by `slot_for` and `make_signature` on both routes and counted as the helper `builtin-constraint`. Shadowing by a formal or alias named like a builtin falls through to `resolve_at`.
+   - **`admission`.** Reclassified from an escape to a helper (`RouteAudit.helpers`). The reviewer traced every recursive path of `admit_source`/`compatible`/`structural` to counted entries (`resolve_at`, `member`, `application_context`, `slot_for`, `symbol_term`).
+3. **Audit changes, attributed:**
+   - **TargetOptions, route enabled:** in-graph `reference` goes from 78 to **0** (migration: slot and signature nodes with the bounded lookup). In-graph `admission` moves from 402 to the helpers map (reclassification). There is no in-graph `signature`. The graphs hold 300 slot nodes and 51 signature nodes. Remaining in-graph escapes: `use-argument` 102 (E5) and `use-reference` 321 (E4).
+   - **TargetOptions, route disabled:** `reference` falls from 490 to 388, because the shared bounded lookup also serves the legacy route. That is a helper effect, not migration.
+   - **TargetMembers:** unchanged in substance (later work: concept and support member probes).
+   - **Member table (`retained_member_values.rs`):** E1 is gone from every member graph. What remains is scalar leaves, and argument formation on failure and cycle paths.
+   - **New escape class, pinned:** callee defaults (`M = N + 1`) are still evaluated by the legacy constant evaluator inside the signature algorithm, which gives in-graph `constant` and `reference` (`signature_and_slot_requests_agree_with_the_legacy_route`).
+4. **Semantic evidence:**
+   - **Both routes.** The new signature-and-slot comparison (computing and failing defaults, a typed admission failure, distinct binding contexts), the M1b formal-member comparisons, the member table and the TargetOptions example all agree with the legacy route on results and diagnostics in both orders, warm included.
+   - **Reviewer checks.** Signature errors from two parents in both orders match the baseline including line and column, across failing, wrong-type, cyclic and forward-reference defaults, arity, and a family-formal signature. A depth sweep (max depth 5 to 45, 22 E_ALIAS_LIMIT boundaries) was byte-identical to M1b.
+   - **Cycles.** Slot and signature tasks make no further requests, so they cannot join a scheduler cycle.
+5. **Growth:** every generator stays within 4.5x on every counter. Slot nodes grow 512→2,048 and signature nodes 256→1,024 on the 256→1,024 chains. The reviewer's 32→128-application sweep stayed within bound. Scheduler tasks, requests and polls rise about 1.3–1.5x over M1b (the price of the new nodes).
+6. **Review P3 notes:**
+   - **Fixed:** a signature node no longer suppresses counting of nested signatures of other families computed inside its algorithm.
+   - **Recorded:**
+     - `resolve_constraint` skips `resolve_at`'s budget check and memo; a depth sweep found no observable difference.
+     - `signature_node` anchors at the job's demand site rather than the call's. Every signature error found is anchored at its own syntax, so this is untested for errors anchored at the demand site.
+     - The depth budget restarts inside a signature node.
+     - A signature node is keyed by the caller's application: one node per application, each a memo hit. This is linear, not shared.
+7. **Regressions:**
+   - Debug native suite: **47 targets, 389 passed, 0 failed, 5 ignored.**
+   - Verified suite: 41 targets, 326 passed, 0 failed, 4 ignored.
+   - Member oracle: passes.
+   - After the P3 fix, the 33 affected targets pass: 315 passed, 0 failed, 4 ignored.
+   - Populations (observer SHA-256 `2c0846e526202acb42d289b3c3835264697267403742ae1202be9a5ef0c3a50a`; summary `stage5-contextual/m3/integrated-controls/refresh.json`, SHA-256 `21e2e063f0048d6d24dc3c220d7e7908c63d138a2678b67141a91d25461fa1c6`): zero semantic-field differences from M1b.
+8. **Exact remaining legacy transitions:**
+   - **Inside graphs:** E4 scalar leaves (`use-reference`); E5 argument formation (`use-argument`); callee-default evaluation (`constant` and the `reference` it resolves).
+   - **At root:** the non-member shell, concepts, root-argument signatures and resolution, registration.
+   - **Bounded helpers:** admission and builtin constraints.
+   - **Not admitted:** non-builtin constraints, structural or family admission, member calls in concept and support positions, type-valued members, inheritance.
+9. **Next bounded step: M4.** Make argument formation (`bind_source_use_with_origins`/`form_actual_use`) a graph request, and with it callee-default evaluation, removing E5 and the default escape from member graphs. M5 (the scalar-leaf twin, E4) follows. M1c (member calls in concept bodies) remains a separate, optional step.
+
+**M3 verification completed before commit (operator request, same day):**
+- **Call sites.** A signature node now re-anchors any error it raises at its own demand site onto each requesting call (`support_task::reanchor`). Errors anchored at their own syntax are unchanged.
+- **Depth.** Slot and signature nodes compute at the requesting job's depth (`plan.depth`), continuing the effective resolution-depth limit instead of restarting at 0.
+- **New test: `signature_sites_and_depth_limits_agree_with_the_legacy_route`.** Two callers sharing one failing callee default (two parents, and two guards of one candidate) report exactly the legacy codes, positions and messages in both orders. A deep recursive chain that first requests a defaulted callee's signature at its bottom level, across depth limits 16 to 40, gives identical outcomes and diagnostics on both routes.
+- **No regression demonstrated.** The probes showed both routes agreeing before the change as well. Global frame accounting (`enter`) and the session signature memo already kept the observable limit, so these fixes remove a latent divergence rather than a demonstrated one.
+- **Regressions:** the 33 affected targets pass (298 passed, 0 failed, 4 ignored; growth tests skipped, unchanged code paths).

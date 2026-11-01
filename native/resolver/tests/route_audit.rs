@@ -25,6 +25,7 @@ fn audit(
     roots: u64,
     root: Audit,
     in_task: Audit,
+    helpers: Audit,
 ) {
     program(source, |s, scope| {
         s.retained_member_route = enabled;
@@ -35,6 +36,7 @@ fn audit(
         assert_eq!(s.store.counters.retained_runs, s.store.counters.retained_runs.max(roots));
         assert_eq!(s.route_audit.root, map(root), "root transitions (enabled={enabled})");
         assert_eq!(s.route_audit.in_task, map(in_task), "in-graph transitions (enabled={enabled})");
+        assert_eq!(s.route_audit.helpers, map(helpers), "bounded helpers (enabled={enabled})");
     });
 }
 
@@ -55,41 +57,43 @@ fn members() -> String {
 }
 
 /// TargetOptions: every `ReadOption[...]` read is one member graph whose root
-/// selection, `Head.Key` guards and `Head.Value` bodies run inside it. The
-/// remaining root work is the TargetOptions/TargetData shell, the concepts
-/// KnownOptions/UniqueOptions (member calls in concept bodies are not yet
-/// admitted) and the NoDuplicate* checks; in-graph escapes are constraints
-/// (`reference`, E1), admission (E3), argument formation (`use-argument`, E5)
-/// and scalar leaves (`use-reference`, E4).
+/// selection, `Head.Key` guards and `Head.Value` bodies run inside it. M3:
+/// value-formal constraints come from graph slot nodes and callee signatures
+/// from graph signature nodes (a bounded builtin lookup for admitted
+/// constraints), so no in-graph `reference` or `signature` transition remains;
+/// admission is a bounded helper. The remaining root work is the
+/// TargetOptions/TargetData shell, the concepts KnownOptions/UniqueOptions
+/// (member calls in concept bodies are not yet admitted) and the NoDuplicate*
+/// checks; in-graph escapes are argument formation (`use-argument`, E5) and
+/// scalar leaves (`use-reference`, E4). The disabled maps also changed in M3:
+/// the bounded builtin lookup serves the legacy route too (fewer `reference`).
 #[test]
 fn target_options_example_routes_are_pinned() {
     let checks = [("A", "E")];
     audit(&options(), &checks, false, 0, &[
-        ("admission", 462), ("alias", 83), ("application", 86), ("concept", 2), ("condition", 75),
-        ("constant", 217), ("member", 83), ("reference", 490), ("registration", 1), ("selection", 52),
-        ("signature", 17),
-    ], &[("use-reference", 12)]);
+        ("alias", 83), ("application", 86), ("concept", 2), ("condition", 75), ("constant", 217),
+        ("member", 83), ("reference", 388), ("registration", 1), ("selection", 52), ("signature", 17),
+    ], &[("use-reference", 12)], &[("admission", 462), ("builtin-constraint", 283)]);
     audit(&options(), &checks, true, 18, &[
-        ("admission", 60), ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3),
-        ("constant", 70), ("member", 2), ("reference", 79), ("registration", 1), ("selection", 10),
-        ("signature", 17),
-    ], &[("admission", 402), ("reference", 78), ("use-argument", 102), ("use-reference", 321)]);
+        ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3), ("constant", 70),
+        ("member", 2), ("reference", 55), ("registration", 1), ("selection", 10), ("signature", 17),
+    ], &[("use-argument", 102), ("use-reference", 321)], &[("admission", 462), ("builtin-constraint", 283)]);
 }
 
 /// TargetMembers: concepts probe resolvable members (`supports`/concept member
-/// reads on module parameters and bundles), which M1b does not migrate; only
+/// reads on module parameters and bundles), which M1b/M3 do not migrate; only
 /// plain constant member reads join graphs. Recorded as later work.
 #[test]
 fn target_members_example_routes_are_pinned() {
     let checks = [("A", "E"), ("B", "F"), ("G", "E")];
     audit(&members(), &checks, false, 0, &[
-        ("admission", 1172), ("alias", 153), ("application", 288), ("concept", 53), ("condition", 167),
-        ("constant", 237), ("member", 151), ("reference", 697), ("registration", 1), ("selection", 182),
-        ("signature", 162), ("use-alias", 8), ("use-reference", 54),
-    ], &[("use-reference", 18)]);
+        ("alias", 153), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 237),
+        ("member", 151), ("reference", 683), ("registration", 1), ("selection", 182), ("signature", 162),
+        ("use-alias", 8), ("use-reference", 54),
+    ], &[("use-reference", 18)], &[("admission", 1172), ("builtin-constraint", 58)]);
     audit(&members(), &checks, true, 17, &[
-        ("admission", 1172), ("alias", 136), ("application", 288), ("concept", 53), ("condition", 167),
-        ("constant", 228), ("member", 134), ("reference", 680), ("registration", 1), ("selection", 180),
-        ("signature", 162), ("use-alias", 8), ("use-reference", 54),
-    ], &[("use-reference", 34)]);
+        ("alias", 136), ("application", 288), ("concept", 53), ("condition", 167), ("constant", 228),
+        ("member", 134), ("reference", 666), ("registration", 1), ("selection", 180), ("signature", 162),
+        ("use-alias", 8), ("use-reference", 54),
+    ], &[("use-reference", 34)], &[("admission", 1172), ("builtin-constraint", 58)]);
 }

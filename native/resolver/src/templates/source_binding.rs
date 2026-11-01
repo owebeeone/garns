@@ -598,7 +598,7 @@ impl<'a> Session<'a> {
             return Ok(Slot::Pack);
         }
         let constraint = constraint
-            .map(|node| self.resolve_at(node, prefix, environment, depth + 1))
+            .map(|node| self.resolve_constraint(node, prefix, environment, depth + 1))
             .transpose()?;
         let family = if matches!(role, crate::declarations::model::FormalRole::Family { .. }) {
             Some(self.signature_for(symbol, environment, at, scope, depth + 1)?)
@@ -649,7 +649,7 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<()> {
-        self.legacy_route("admission");
+        self.bounded_helper("admission");
         if let Slot::Fixed {
             domain,
             constraint: Some(expected),

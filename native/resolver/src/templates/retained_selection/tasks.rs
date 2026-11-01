@@ -15,6 +15,24 @@ pub(super) fn task<'run, 'a: 'run>(
         match key.operation {
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
             Operation::Member(name) => member_task::run(context, key, host, jobs, job, name).await,
+            Operation::Slot(formal) => {
+                // The shared slot algorithm; its constraint is a bounded lookup
+                // for admitted forms and otherwise a visible legacy resolution.
+                let mut session = host.borrow_mut();
+                session.store.counters.retained_slot_nodes += 1;
+                Output::Slot(session.slot_for(formal, key.environment, plan.at, plan.scope, plan.depth))
+            }
+            Operation::Signature(primary) => {
+                let mut session = host.borrow_mut();
+                session.store.counters.retained_signature_nodes += 1;
+                Output::Signature(session.signature_node(
+                    primary,
+                    key.environment,
+                    plan.at,
+                    plan.scope,
+                    plan.depth,
+                ))
+            }
             Operation::Expression(owner, expression) => {
                 value_task::run(context, key, host, jobs, job, owner, expression).await
             }
@@ -275,11 +293,43 @@ pub(super) fn task<'run, 'a: 'run>(
                     spec.scope,
                 ))
             }
+            Operation::Formal(index, formal) => {
+                let formal = plan.candidates[index].formals[formal];
+                let environment = {
+                    let mut frame = frames[index].borrow_mut();
+                    let frame = frame.as_mut().unwrap();
+                    assert_eq!(frame.environment, key.environment, "stage input is immutable");
+                    if !host.borrow_mut().retained_candidate_formal_needed(frame, formal) {
+                        return Output::Stage(Ok(()));
+                    }
+                    frame.environment
+                };
+                // Request the slot through the graph, then resume the admission
+                // leaf with it. No frame or session borrow lives across the await.
+                let slot = context
+                    .request(Key {
+                        environment,
+                        operation: Operation::Slot(formal),
+                        ..key
+                    })
+                    .await;
+                let Output::Slot(slot) = slot.as_ref() else {
+                    unreachable!()
+                };
+                let mut frame = frames[index].borrow_mut();
+                let frame = frame.as_mut().unwrap();
+                Output::Stage(host.borrow_mut().retained_candidate_formal(
+                    frame,
+                    formal,
+                    slot.clone(),
+                    plan.at,
+                    plan.scope,
+                    0,
+                ))
+            }
             operation => {
                 let index = match operation {
-                    Operation::Formal(index, _)
-                    | Operation::Replay(index, _)
-                    | Operation::Guard(index) => index,
+                    Operation::Replay(index, _) | Operation::Guard(index) => index,
                     _ => unreachable!(),
                 };
                 let mut frame = frames[index].borrow_mut();
@@ -291,15 +341,6 @@ pub(super) fn task<'run, 'a: 'run>(
                 let mut session = host.borrow_mut();
                 let spec = &plan.candidates[index];
                 match operation {
-                    Operation::Formal(_, formal) => {
-                        Output::Stage(session.retained_candidate_formal(
-                            frame,
-                            spec.formals[formal],
-                            plan.at,
-                            plan.scope,
-                            0,
-                        ))
-                    }
                     Operation::Replay(_, check) => Output::Check(session.retained_candidate_check(
                         frame,
                         Some(check),

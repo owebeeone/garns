@@ -66,6 +66,7 @@ impl<'a> Session<'a> {
         &mut self,
         frame: &CandidateFrame,
         primary: SymbolId,
+        signature: Answer<SignatureId>,
         arguments: &[&'a Value],
         source: &'a Value,
         scope: ScopeId,
@@ -76,6 +77,7 @@ impl<'a> Session<'a> {
             frame.environment,
             frame.seed,
             primary,
+            signature,
             arguments,
             source,
             scope,
@@ -89,6 +91,7 @@ impl<'a> Session<'a> {
         caller_environment: EnvironmentId,
         parent_seed: u32,
         primary: SymbolId,
+        signature: Answer<SignatureId>,
         arguments: &[&'a Value],
         source: &'a Value,
         scope: ScopeId,
@@ -105,6 +108,7 @@ impl<'a> Session<'a> {
         let boundary = self.substitution.enter_token(token);
         let prepared = self.retained_support_prepare_leaf(
             primary,
+            signature,
             arguments,
             source,
             scope,
@@ -159,6 +163,7 @@ impl<'a> Session<'a> {
     pub(super) fn retained_support_prepare_leaf(
         &mut self,
         primary: SymbolId,
+        signature: Answer<SignatureId>,
         actuals: &[&'a Value],
         source: &'a Value,
         scope: ScopeId,
@@ -170,13 +175,13 @@ impl<'a> Session<'a> {
         let closed = self.uses.closed();
         // The lexical declaration is already certified. Form its interface
         // directly: symbol_term on a zero-formal concept would enter its body.
+        // M3: the signature arrives from the graph's Signature node.
+        let _ = depth;
         let outer = self.declaration_environment(primary, caller_environment);
-        let signature = self
-            .signature_for(primary, outer, source, scope, depth + 1)
-            .map_err(|diagnostic| UseFailure {
-                diagnostic,
-                evidence: closed,
-            })?;
+        let signature = signature.map_err(|diagnostic| UseFailure {
+            diagnostic,
+            evidence: closed,
+        })?;
         let family = self.store.intern(Term::Family {
             symbol: primary,
             environment: outer,

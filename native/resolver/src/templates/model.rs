@@ -434,6 +434,9 @@ pub struct Counters {
     pub retained_formal_member_reads: u64,
     /// M1b: root application selections deferred into their member graph.
     pub retained_deferred_selections: u64,
+    /// M3: slot and signature dependencies computed as graph nodes.
+    pub retained_slot_nodes: u64,
+    pub retained_signature_nodes: u64,
     /// Root-summary nodes visited; each recipe and set node is summarized once.
     pub composition_root_visits: u64,
     /// Deferred compositions materialized by a consumer that needs atoms.

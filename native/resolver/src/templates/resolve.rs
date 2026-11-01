@@ -26,6 +26,8 @@ pub(super) enum Memo<T> {
 pub struct RouteAudit {
     pub root: std::collections::BTreeMap<&'static str, u64>,
     pub in_task: std::collections::BTreeMap<&'static str, u64>,
+    /// M3: bounded synchronous checks and lookups (not escapes).
+    pub helpers: std::collections::BTreeMap<&'static str, u64>,
 }
 
 /// A session borrows immutable parser trees through the collected core. Run it on
@@ -103,6 +105,7 @@ pub struct Session<'a> {
     /// M1b: certifying an application for a member read (not a root selection).
     pub(super) retained_member_application: std::cell::Cell<bool>,
     pub(super) deferred_selection_sites: Map<TermId, &'a Value>,
+    pub(super) signature_in_graph: bool,
     pub(super) retained_universe_certificates: Map<(u32, u32), std::rc::Rc<[u32]>>,
     /// Test control: recompute every deferred composition eagerly and fail on
     /// any difference in materialized causes or permission dependence.
@@ -251,6 +254,7 @@ impl<'a> Session<'a> {
             retained_name_sets: crate::intern::Interner::default(),
             retained_member_application: std::cell::Cell::new(false),
             deferred_selection_sites: map(),
+            signature_in_graph: false,
             retained_universe_certificates: map(),
             verify_deferred_composition: false,
             retained_member_route: true,
@@ -307,6 +311,52 @@ impl<'a> Session<'a> {
 
     pub(super) fn retained_depth(&self) -> usize {
         self.active_frames
+    }
+
+    /// M3: a signature requested as a graph node. The shared algorithm and the
+    /// session memo; not a legacy transition (nested resolution it performs is
+    /// counted at its own entry points).
+    pub(super) fn signature_node(
+        &mut self,
+        symbol: SymbolId,
+        environment: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<SignatureId> {
+        let previous = std::mem::replace(&mut self.signature_in_graph, true);
+        // The requesting job's depth: nested resolution inside the signature
+        // continues the effective limit rather than restarting it.
+        let result = self.signature_for(symbol, environment, at, scope, depth);
+        self.signature_in_graph = previous;
+        result
+    }
+
+    /// A formal's constraint. A bare builtin type name is a bounded lookup (the
+    /// same `symbol_term` that `resolve_at` reaches through `head`); every
+    /// other constraint is resolved by `resolve_at` and stays visible.
+    pub(super) fn resolve_constraint(
+        &mut self,
+        node: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+        depth: usize,
+    ) -> Answer<TermId> {
+        if let Ok(Some(reference)) = spine(self.core.grammar(), node)
+            && reference.steps.is_empty()
+            && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
+            && matches!(self.core.symbol(symbol).entity, Entity::Builtin(Kind::BuiltinType))
+        {
+            self.bounded_helper("builtin-constraint");
+            return self.symbol_term(symbol, environment, node, scope, depth);
+        }
+        self.resolve_at(node, scope, environment, depth)
+    }
+
+    /// A bounded synchronous check or lookup: visible, but not a recursive
+    /// semantic escape.
+    pub(super) fn bounded_helper(&mut self, entry: &'static str) {
+        *self.route_audit.helpers.entry(entry).or_default() += 1;
     }
 
     /// M0: count one uncached legacy transition at a named entry point.
@@ -579,7 +629,11 @@ impl<'a> Session<'a> {
             None => {}
         }
         self.signatures.insert(key, Memo::Busy);
-        self.legacy_route("signature");
+        // Only the signature a graph node requested is uncounted; a nested
+        // signature computed inside its algorithm still counts.
+        if !std::mem::replace(&mut self.signature_in_graph, false) {
+            self.legacy_route("signature");
+        }
         let result = self.make_signature(symbol, environment, at, scope, depth);
         match &result {
             Ok(signature) => {
@@ -623,7 +677,7 @@ impl<'a> Session<'a> {
                 Slot::Pack
             } else {
                 let constraint = constraint
-                    .map(|node| self.resolve_at(node, prefix, environment, depth + 1))
+                    .map(|node| self.resolve_constraint(node, prefix, environment, depth + 1))
                     .transpose()?;
                 let default = if let Some(node) = default {
                     let expected = constraint.and_then(|ty| self.constant_type(ty));

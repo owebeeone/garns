@@ -16,6 +16,12 @@ pub(super) async fn run<'run, 'a: 'run>(
 ) -> Output {
     let spec = &plan.candidates[index];
     let support = spec.support.as_ref().unwrap();
+    let signature = request_signature(&context, key, &host, support.primary, {
+        let frame = frames[index].borrow();
+        frame.as_ref().unwrap().environment
+    })
+    .await
+    .map_err(|error| reanchor(&host.borrow(), error, plan.at, support.source, spec.scope));
     let prepared = {
         let frame = frames[index].borrow();
         let frame = frame.as_ref().unwrap();
@@ -42,6 +48,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         session.retained_support_prepare(
             frame,
             support.primary,
+            signature,
             &support.arguments,
             support.source,
             spec.scope,
@@ -181,4 +188,49 @@ fn complete(result: SupportResult<'_>, frames: &Frames, index: usize) -> Output 
         .supports
         .push(SupportObservation::from_result(&result));
     Output::Check(Ok(result.stage))
+}
+
+/// A signature node shared by several calls anchors errors it raises at its
+/// own demand site at each requesting call instead, as the synchronous
+/// preparation did. Errors anchored at their own syntax are unchanged.
+pub(super) fn reanchor<'a>(
+    session: &Session<'a>,
+    error: Diagnostic,
+    node_at: &'a Value,
+    call: &'a Value,
+    scope: ScopeId,
+) -> Diagnostic {
+    if error.source_node == Some(node_at as *const Value as usize) {
+        let mut projected =
+            session.diagnostic(Failure::new(error.code, error.message.clone()), call, scope);
+        projected.related = error.related;
+        projected
+    } else {
+        error
+    }
+}
+
+/// M3: request a callee's signature as a graph node in its declaration
+/// environment, then resume the preparation with it.
+pub(super) async fn request_signature<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    primary: SymbolId,
+    caller_environment: EnvironmentId,
+) -> Answer<SignatureId> {
+    let outer = host
+        .borrow_mut()
+        .declaration_environment(primary, caller_environment);
+    let output = context
+        .request(Key {
+            environment: outer,
+            operation: Operation::Signature(primary),
+            ..key
+        })
+        .await;
+    let Output::Signature(signature) = output.as_ref() else {
+        unreachable!()
+    };
+    signature.clone()
 }
