@@ -11,3 +11,6 @@ pub mod prototype;
 pub mod declarations;
 pub mod stack;
 pub mod templates;
+pub mod resolved_graph;
+pub(crate) use resolved_graph::generated::cbor;
+extern crate alloc;

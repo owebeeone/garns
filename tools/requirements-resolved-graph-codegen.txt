@@ -1,0 +1,2 @@
+# Development/regeneration only; never part of the normal native build.
+taut-proto @ git+https://github.com/owebeeone/taut.git@3c6d07ecb4cdb2496dd1a7524e270f8cc11a7640

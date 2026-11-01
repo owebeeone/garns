@@ -1,0 +1,229 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [
+    {
+      "ref": "n5"
+    }
+  ],
+  "nodes": {
+    "n0": {
+      "alias_target": {
+        "ref": "n4"
+      },
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "Open",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 3,
+        "source": "s0"
+      },
+      "path": [
+        "Open"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "declaration"
+    },
+    "n1": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Box",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s0"
+      },
+      "path": [
+        "Box"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "declaration"
+    },
+    "n2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "T",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s0"
+      },
+      "path": [
+        "Box",
+        "T"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "declaration"
+    },
+    "n3": {
+      "constraint": null,
+      "formal": {
+        "ref": "n2"
+      },
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s0"
+      },
+      "role": "type",
+      "tag": "symbolic_input"
+    },
+    "n4": {
+      "details": {
+        "family": {
+          "ref": "n1"
+        },
+        "segments": [
+          {
+            "items": {
+              "ref": "q1"
+            },
+            "kind": "known"
+          }
+        ]
+      },
+      "operation": "application",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 3,
+        "source": "s0"
+      },
+      "symbolic_inputs": {
+        "ref": "q1"
+      },
+      "tag": "pending"
+    },
+    "n5": {
+      "causes": {
+        "ref": "q0"
+      },
+      "dependents": {
+        "ref": "q2"
+      },
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 3,
+        "source": "s0"
+      },
+      "pending": {
+        "ref": "n4"
+      },
+      "symbolic_inputs": {
+        "ref": "q1"
+      },
+      "tag": "generic_dependency"
+    },
+    "q0": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "q1": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n3"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "q2": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n0"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [
+        {
+          "ref": "n5"
+        }
+      ],
+      "node": {
+        "ref": "n0"
+      },
+      "role": "library",
+      "selector": [
+        "Open"
+      ],
+      "state": "pending"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s0",
+      "path": "main.garns"
+    }
+  ],
+  "state": "pending",
+  "version": 1
+}

@@ -105,7 +105,9 @@ version = "0.1.0"
 dependencies = [
  "garns_syntax",
  "garns_values",
+ "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
