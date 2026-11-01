@@ -210,7 +210,8 @@ def load_reference(directory=REFERENCE, *, pins=PINS):
                     require(type(row.get("index")) is int and row["index"] == index and
                             type(row.get("session")) is int and row["session"] == session and
                             row.get("case") == case["name"] and row.get("query") == alias and
-                            "unavailable" not in row, "reference query population/order differs")
+                            "unavailable" not in row and "unsupported" not in row,
+                            "reference query population/order differs")
                     reference_outcome(row)
                     diagnostics(row["diagnostics_delta"])
                     diagnostics(row["diagnostics"])
@@ -358,10 +359,14 @@ def compare(results, reference=None, *, reference_directory=REFERENCE, pins=PINS
         if row is not None:
             try:
                 encoded(row)
-                if "unavailable" in row:
-                    root_status = causal_status = "unavailable"
-                    require(isinstance(row["unavailable"], str) and row["unavailable"].strip(), "invalid unavailable reason")
-                    problems.append(row["unavailable"])
+                # Either availability marker withholds the whole row; both together contradict.
+                limitations = [key for key in ("unavailable", "unsupported") if key in row]
+                if limitations:
+                    require(len(limitations) == 1, "contradictory observation availability")
+                    key = limitations[0]
+                    require(isinstance(row[key], str) and row[key].strip(), "invalid observation availability reason")
+                    root_status = causal_status = key
+                    problems.append(row[key])
                 else:
                     observed = native_outcome(row, request)
                     root_status = ("different" if encoded(observed) != encoded(expected) else
@@ -376,7 +381,7 @@ def compare(results, reference=None, *, reference_directory=REFERENCE, pins=PINS
                 problems.append(str(error))
             except (ValueError, TypeError, KeyError, IndexError, AttributeError, ImportError) as error:
                 problems.append(str(error))
-                if root_status in {"missing", "unavailable"}:
+                if root_status in {"missing", "unavailable", "unsupported"}:
                     root_status = "invalid"
                 causal_status = "invalid"
         roots[root_status] += 1

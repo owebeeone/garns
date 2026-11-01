@@ -218,6 +218,30 @@ class PrimaryContextTests(unittest.TestCase):
         self.assertEqual("unavailable", report["rows"][index]["causal_status"])
         self.assertFalse(report["complete"])
 
+    def test_unsupported_marker_on_a_valid_pending_row_withholds_the_row(self):
+        index = next(i for i, row in enumerate(self.rows) if row["observation"]["outcome"]["kind"] == "pending")
+        self.assertTrue(self.compare(self.rows)["complete"])
+        rows = copy.deepcopy(self.rows)
+        rows[index]["unsupported"] = "pending identity was not observed"
+        report = self.compare(rows)
+        self.assertEqual("unsupported", report["rows"][index]["root_status"])
+        self.assertEqual("unsupported", report["rows"][index]["causal_status"])
+        self.assertEqual(["pending identity was not observed"], report["rows"][index]["problems"])
+        self.assertEqual(1, report["root_counts"]["unsupported"])
+        self.assertFalse(report["root_differential_complete"])
+        self.assertFalse(report["complete"])
+
+    def test_contradictory_or_blank_availability_markers_are_invalid(self):
+        index = next(i for i, row in enumerate(self.rows) if row["observation"]["outcome"]["kind"] == "pending")
+        for markers in [{"unsupported": "a", "unavailable": "b"}, {"unsupported": " "}, {"unsupported": True}]:
+            with self.subTest(markers=markers):
+                rows = copy.deepcopy(self.rows)
+                rows[index].update(markers)
+                report = self.compare(rows)
+                self.assertEqual("invalid", report["rows"][index]["root_status"])
+                self.assertEqual("invalid", report["rows"][index]["causal_status"])
+                self.assertFalse(report["complete"])
+
     def test_consistent_but_out_of_source_diagnostic_is_invalid(self):
         for line, column in [(999, 999), (1, 999)]:
             rows = copy.deepcopy(self.rows)

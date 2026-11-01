@@ -3,6 +3,7 @@ import copy
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools import template_retained_contexts as retained
 
@@ -47,6 +48,29 @@ class RetainedContextInstrumentTests(unittest.TestCase):
         self.assertEqual(row, report["rows"][0]["actual"])
         self.assertEqual(2, len(report["instrument_errors"]))
         self.assertFalse(report["root_differential_complete"])
+
+    def test_availability_markers_withhold_an_otherwise_matching_row(self):
+        request = retained.prepare()[1][0]
+        observation = {"execution": "authored-source-entry", "observer_work_unchanged": True,
+                       "context": {"historical_context_replay": False},
+                       "source": {"program": request["program"], "entry_alias": request["query"]["entry_alias"],
+                                  "files": request["files"]}}
+        expected = ({"kind": "pending"} if request["approved_difference"] else
+                    retained.reference_outcome(reference()["rows"][0]))
+        with patch.object(retained, "native_outcome", return_value=expected), \
+                patch.object(retained, "causal_checks", return_value=("matched", [])):
+            control = retained.compare([{"index": 0, "observation": observation}], reference())
+            self.assertIn(control["rows"][0]["root_status"], {"matched", "approved-difference"})
+            for markers, status in [({"unsupported": "pending identity was not observed"}, "unsupported"),
+                                    ({"unavailable": "missing service"}, "unavailable"),
+                                    ({"unsupported": "a", "unavailable": "b"}, "invalid"),
+                                    ({"unsupported": " "}, "invalid"), ({"unsupported": True}, "invalid")]:
+                with self.subTest(markers=markers):
+                    row = {"index": 0, "observation": observation, **markers}
+                    report = retained.compare([row], reference())
+                    self.assertEqual(status, report["rows"][0]["root_status"])
+                    self.assertNotEqual("matched", report["rows"][0]["causal_status"])
+                    self.assertFalse(report["root_differential_complete"])
 
     def test_unknown_outcomes_and_truncated_or_mistyped_values_are_rejected(self):
         observation = {"outcome": {"kind": "success", "resolved_identity": retained.scalar(2)}}

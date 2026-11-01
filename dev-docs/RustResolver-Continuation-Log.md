@@ -554,3 +554,81 @@ Historical replay has a separate reviewed instrument candidate on **committed I4
 The cycle-provenance repair is complete. Private per-SCC shared identity replaces source-location membership, and failure propagation preserves it. The existing regression passes all 32 observations; an independent reviewer checked the bounded delta and pinned result without another build. The root verified all nine source pins in `/tmp/garns-g6au-i5-lead-cycle-identity-final.json`, the passing log `/tmp/garns-g6au-i5-lead-cycle-identity-final.log`, and the CRLF-aware whitespace check. This is GO for the specific SCC repair, not final I5 acceptance. The earlier full suites and growth measurements remain evidence for their pre-fix object; they were not repeated after this repair.
 
 At the operator's request to conserve exhausted quota, additional reviews, reruns and migration work stopped. The primary comparator's `unsupported`-marker false pass remains the next targeted fix. Final integrated observer refresh and aggregate source/style verification remain incomplete. Current work is uncommitted and unpushed; ledger states are unchanged. Resume with one implementer, a focused regression and review only where necessary, avoiding parallel duplicate verification. The precise handoff is `target/rust-takeover-01a19126/g6au-concepts-root-review/economy-handoff.json`, SHA-256 `8783c7e55ab91034c96170952369dc04df6bd9719690dff45f8f5117e862e396`; Stage 5's detailed tool handoff is `target/rust-takeover-01a19126/stage5-contextual/concepts-i5/HANDOFF.md`.
+
+## Checkpoint G6AU-D28-I5-C3 — comparator false passes repaired; post-repair reruns, 1 November 2026
+
+**Status: the I5 remaining items listed at I5-C2 are closed; bounded I5 is GO on the evidence below. No ledger state or denominator changes.** The operator asked to fix the false pass and continue with the plan. Starting object: member `47cf400a8218f6609dbd56766493322faa656cd0` (clean, pushed), which contains the SCC provenance repair.
+
+1. **Comparator repairs.** `tools/template_primary_contexts.py` honoured only a top-level `unavailable` marker, so a valid pending row marked `unsupported` was counted as matched or approved and could report `complete`. It now mirrors the supports comparator. Exactly one marker is allowed, with a non-blank string reason. A marked row takes that marker as its root and causal status, and contradictory or blank markers are `invalid`. The reference loader also rejects `unsupported` rows. The independent read-only reviewer (Sonnet) gave GO with no P0-P2 findings. It reported that `tools/template_retained_contexts.py` might have the same defect. A stubbed regression confirmed that it does: the old code reports a marked, otherwise matching row as matched. It received the same strict handling. Regressions: `test_unsupported_marker_on_a_valid_pending_row_withholds_the_row` and `test_contradictory_or_blank_availability_markers_are_invalid` (primary), and `test_availability_markers_withhold_an_otherwise_matching_row` (retained). All three fail on the `47cf400` tools (eight failing subcases in total) and pass after the repair. `template_supports_contexts.py` and `template_concept_contexts.py` already used the strict form.
+
+2. **Post-repair reruns on `47cf400` native sources.** These replace the pre-fix results that I5-C2 left unrepeated. Logs were not pinned; the commands are the recorded ones.
+
+| Run | Targets | Passed | Failed | Held |
+|---|---:|---:|---:|---:|
+| Debug `cargo test --offline --locked -p garns_resolver -p garns_values -p garns_syntax` | 41 | 354 | 0 | 5 |
+| Release `-p garns_resolver --lib` plus every `g6au_*`, `template_*`, `probe_sources` and `selection_records` target | 25 | 269 | 0 | 4 |
+| Python `tools/run_tests.py unit` (CPython 3.13, `requirements-module-model.txt`, native parser built from `native/parser`) | — | 985 | 0 | 9 skipped |
+
+The in-suite growth targets (`g6au_*_growth`) pass in both profiles at the unchanged 4.5x threshold. The external probe manifests of I5-C1 (71 counters) were not rerun. The held cases are the existing four Stage 6 holds plus the debug clock test.
+
+3. **Contextual controls refreshed** with the observer built at `47cf400` (`template_parity`, SHA-256 `cab2c7afd77d3b25f92eb6f51ca25a03149005b4a503ba9277fda2837b0b725c`) and both repaired tools. Each population ran twice with byte-identical output. Summary `target/rust-takeover-01a19126/stage5-contextual/i5-close/integrated-controls/refresh.json`, SHA-256 `ad3ffc3be0c9deafcc9c9c3ef6db5b6bbdfc945bf570f58ac8bcc836259c95f4`; concept report `i5-close/concept-comparison.json`, SHA-256 `ad7ce077ec8ba0d7b34970362b8c2d684794f0dc0a4e7acab27cc51df64a98ea`. The frozen I5 evidence folder is unchanged.
+
+| Population | Denominator | Root result | Causal result |
+|---|---:|---|---|
+| Source controls | 27 | 27 matched | — |
+| Retained controls | 32 | 24 matched, 8 approved D-20 | 24 matched, 8 unsupported |
+| Primary | 164 | 140 matched, 24 approved (20 D-20, 4 D-9) | 164 matched |
+| Supports | 64 | 56 matched, 8 approved | 64 matched |
+| Concepts (supplementary) | 84 | 64 Python matches, 20 Python differences; normative 84/84 | 84 matched |
+| Historical Gate A records | 458 | 9 matched, 449 unavailable | — |
+
+The 20 concept differences are unchanged from I5-C1 and remain without an approved-difference rule. Twelve are `authored-concept-body-error` (finding X-6), four are `ambient-pending-body` (Rust pending under D-20) and four are `truth-versus-validity-causes` (hard current-caller E_MEMBER). They need an operator decision; they are not repaired here.
+
+4. **Scope and findings.** Edits were limited to the two Stage 5 comparators, their tests and these records. Native sources, grammar, parser, dependencies and Python resolver semantics were not changed. The aggregate style check found formatting drift and mixed line endings; it is recorded as [X-9](RustResolver-Continuation-Findings.md) and not repaired. No commit or push is part of this checkpoint.
+
+5. **Next, per revision 2.** Stage 3 slice 3 cannot close without closure case 4 (written versus captured elements; empty, one-element and many-element packs; shared tails; nested constructor captures) and closure case 5 (non-deduced success, mismatch, pending and hard failure; deferred applications, expansions, family completion and indexing rechecked when concrete). Retained preflight still rejects pack formals, pack patterns and expansions (`retained_eligibility.rs`). The next increment, I6, therefore migrates pack captures and pack formals onto the retained path. Slice 1's review and the slice 2 keep-or-drop decision remain open alongside it.
+
+## Checkpoint G6AU-D28-I6 — flat pack captures on the retained route, 1 November 2026
+
+**Status: bounded I6 is GO from one independent reviewer; D-29 is open. No ledger state or denominator changes.** Authority: the operator's instruction to continue with the plan after I5. Revision 2 closure case 4 needs empty, one-element and many-element packs, shared tails and captured versus written elements on the slice 3 route, so packs are the next increment. Starting object: member `47cf400` plus the I5-C3 comparator repairs.
+
+1. **Admitted form.** `retained_eligibility.rs` alone changed (+68/-3) and now admits three shapes:
+   - Unconstrained, undefaulted pack formals on primaries and candidates.
+   - Candidate patterns of fixed atomic elements with one trailing `DependentPack` of a pack formal.
+   - Applications whose arguments are atomic, or one already formed pack of atomic elements.
+
+   Retained execution code is unchanged: matching already produced pack-aware captures, and formal binding uses the shared `slot_for` and `admit_source`.
+
+2. **Exclusions, kept on the existing route before any task starts:**
+   - Nested constructor patterns (`Pair[Tuple[A...], Tuple[T, B...]]`).
+   - Nested packs, and typed or defaulted packs.
+   - Any guard, default or requirement over a pack. A bare pack name is a declaration error (E_PACK_UNEXPANDED), and every legal use carries `...`, which scalar certification rejects.
+   - Any support, concept or scalar call whose callee has a pack formal. Retained support composition handles only `Root` paths; without this exclusion it raised E_INTERNAL "atomic support proof contains a structural input path".
+
+3. **Behaviour change filed, not decided: [D-29](RustResolver-DecisionRequests.md).** A captured failing element in a pack child of a legacy support guard is now a soft rejection, as the scalar analogue already is. The legacy route reported hard E_NO_SPECIALIZATION. This holds at depth 1 and depth 2, and the test pins both. The Python reference cannot adjudicate, because it has no variadic packs: E_ARITY on every pack application.
+
+4. **Evidence.** New `native/resolver/tests/g6au_retained_packs.rs`, six tests, ten source programs:
+   - Outcomes match hard-coded expected aliases. Run without route checks on the pre-I6 eligibility, the same table passes, so the expected values equal the legacy route's live outcomes.
+   - Routes are asserted per query.
+   - Both caller orders are checked; a warm pass adds no retained runs, tasks, records or admissions.
+   - One decision record per selection, with one entry per candidate.
+   - Nested constructors and pack callees keep the existing route.
+   - Shared-tail growth for `Count` over 256 and 1,024 elements: every one of 19 counters grows about 4x, within the 4.5x bound. The run count is one per suffix.
+
+| Run | Targets | Passed | Failed | Held |
+|---|---:|---:|---:|---:|
+| Debug native suite (`garns_resolver`, `garns_values`, `garns_syntax`) | 42 | 360 | 0 | 5 |
+| Release, `--lib` plus every `g6au_*`, `template_*`, `probe_sources`, `selection_records` | 26 | 275 | 0 | 4 |
+
+   These ran before the reviewer-requested additions; the extended pack test file passes 6/6 on the final object. Contextual controls and the 458 historical records were refreshed with the I6 observer (`template_parity` SHA-256 `9bf25f9fb62887dd2ce78b53fc9dfba9a1fad8844e50c30f58659de8a3f957d6`; summary `stage5-contextual/i6/integrated-controls/refresh.json`, SHA-256 `7b58736d3be19f26962e9647976428fac4f02ef4d7ea5d5c15ef1b7a2a4b7f0b`). All six populations are byte-identical to I5-C3. None of them contains a pack program, so this shows that nothing else moved; it is not pack coverage. Historical Gate A remains 9 matched and 449 unavailable of 458.
+
+5. **Review.** One Sonnet reviewer, read-only, ran about 25 differential programs on copies of both routes and gave GO with no P0 or P1. Its P2 (D-29 at depth 2) and its P3 coverage gaps (a scalar default beside a pack primary, an empty pack against fixed-arity candidates, an entry requirement on a pack primary) were added to the tests. The `supports(C[...])` form against a pack concept was not exercised.
+
+6. **Next.** In order:
+   - **I6b:** structural input paths (`Element`, `Slice`, `Argument`) in retained support composition. This lifts the pack-callee exclusion and admits nested constructor patterns; `guard_projection.rs` already projects those paths for candidates.
+   - **I7:** closure case 5, covering expansions, indexing and pack builtins in guards, and non-deduced pack patterns rechecked when concrete.
+   - Slice 1's review and the slice 2 keep-or-drop decision remain open.
+
+   No commit or push is part of this checkpoint.
+
+**D-29 decided, 1 November 2026.** The operator accepted option (a): the soft rejection pinned by `g6au_retained_packs.rs` at depths 1 and 2 is the approved behaviour. D-29 no longer blocks closure case 4, P3-001 or T-S21; those rows keep their existing states until their own evidence closes them.

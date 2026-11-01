@@ -280,9 +280,13 @@ def compare(results, reference):
         status = "missing"
         try:
             if row is not None:
-                if "unavailable" in row:
-                    status = "unavailable"
-                    raise ValueError("source execution unavailable; observation cannot override it")
+                # Either availability marker withholds the whole row; both together contradict.
+                limitations = [key for key in ("unavailable", "unsupported") if key in row]
+                if limitations:
+                    if len(limitations) != 1 or not isinstance(row[limitations[0]], str) or not row[limitations[0]].strip():
+                        raise ValueError("contradictory or invalid observation availability")
+                    status = limitations[0]
+                    raise ValueError(f"source execution {status}; observation cannot override it")
                 observation = row["observation"]
                 source = observation["source"]
                 if (observation["execution"] != "authored-source-entry" or

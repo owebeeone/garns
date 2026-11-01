@@ -60,7 +60,7 @@ impl<'a> Session<'a> {
         if self
             .store
             .elements(arguments)
-            .any(|term| !self.retained_atomic_term(term))
+            .any(|term| !self.retained_argument_term(term))
         {
             return Ok(false);
         }
@@ -191,8 +191,16 @@ impl<'a> Session<'a> {
                 let Entity::Formal(view) = &self.core.symbol(formal).entity else {
                     unreachable!()
                 };
-                if !matches!(view.role, FormalRole::Tagged(_)) {
-                    return Ok(None);
+                match view.role {
+                    FormalRole::Tagged(_) => {}
+                    // I6: an unconstrained, undefaulted pack formal captures already
+                    // formed atomic elements; nothing is formed or admitted per element.
+                    FormalRole::Pack if view.default.is_none() && view.constraint.is_none() => {
+                        continue;
+                    }
+                    _ => {
+                        return Ok(None);
+                    }
                 }
                 // Default result recipes currently describe scalar values. Captured
                 // type uses retain their original paths; defaulted types can carry
@@ -303,6 +311,22 @@ impl<'a> Session<'a> {
                 self.retained_preflight_node();
                 match self.store.term(term) {
                     Term::Pack(pack) => pending.extend(self.store.elements(*pack)),
+                    // I6: fixed atomic elements and one trailing pack formal.
+                    Term::Sequence { fixed, tail } => {
+                        pending.extend(self.store.elements(*fixed));
+                        if let Some(tail) = *tail {
+                            let pack_formal = match self.store.term(tail) {
+                                Term::DependentPack(symbol) => matches!(
+                                    &self.core.symbol(*symbol).entity,
+                                    Entity::Formal(view) if view.role == FormalRole::Pack
+                                ),
+                                _ => false,
+                            };
+                            if !pack_formal {
+                                return Ok(None);
+                            }
+                        }
+                    }
                     Term::Variable { .. } => {}
                     Term::Nominal { .. } | Term::Constant { .. }
                         if self.retained_atomic_term(term) => {}
@@ -349,6 +373,12 @@ impl<'a> Session<'a> {
                 }
             };
             for call in calls {
+                // I6: retained support and concept proofs compose atomic Root paths
+                // only. A callee with a pack formal yields Element/Slice paths, so
+                // its caller keeps the existing route before any task starts.
+                if self.retained_has_pack_formal(call.primary) {
+                    return false;
+                }
                 if forbidden_owner.is_some_and(|owner| {
                     self.core.scope(self.core.symbol(call.primary).scope).role
                         == crate::declarations::model::ScopeRole::Owned(owner)
@@ -413,6 +443,41 @@ impl<'a> Session<'a> {
             arguments: call.arguments,
             source: call.source,
         })
+    }
+
+    /// Whether the family or any registered candidate declares a pack formal.
+    fn retained_has_pack_formal(&self, primary: SymbolId) -> bool {
+        let candidates = self
+            .registries
+            .get(&primary)
+            .map(|registry| registry.candidates())
+            .unwrap_or_default();
+        std::iter::once(primary)
+            .chain(
+                candidates
+                    .iter()
+                    .map(|c| SymbolId::from_index(c.id as usize)),
+            )
+            .any(|symbol| {
+                self.core.symbol(symbol).formals.iter().any(|&formal| {
+                    matches!(
+                        &self.core.symbol(formal).entity,
+                        Entity::Formal(view) if view.role == FormalRole::Pack
+                    )
+                })
+            })
+    }
+
+    /// I6: an application argument is atomic, or one already formed pack of
+    /// atomic elements bound to a pack formal. Nested packs stay on the old route.
+    fn retained_argument_term(&self, term: TermId) -> bool {
+        match self.store.term(term) {
+            Term::Pack(pack) => self
+                .store
+                .elements(*pack)
+                .all(|element| self.retained_atomic_term(element)),
+            _ => self.retained_atomic_term(term),
+        }
     }
 
     pub(super) fn retained_atomic_term(&self, term: TermId) -> bool {
