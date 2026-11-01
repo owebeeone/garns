@@ -13,7 +13,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
     site: u32,
     uc: UseContext,
     depth: usize,
-    formed: Option<UsePackId>,
+    formed: Option<(PackId, UsePackId)>,
 ) -> UseAnswer {
     let builtin = {
         let s = host.borrow();
@@ -112,18 +112,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
                 formal,
                 environment,
                 signature,
-            } => {
-                if matches!(&s.core.symbol(formal).entity,Entity::Formal(view) if view.constraint.is_some())
-                {
-                    return Err(failure(
-                        &s,
-                        site,
-                        "E_SCHEDULER_UNSUPPORTED",
-                        "family result constraints are not migrated",
-                    ));
-                }
-                (formal, environment, signature, Some(family))
-            }
+            } => (formal, environment, signature, Some(family)),
             _ => {
                 return Err(failure(
                     &s,
@@ -152,36 +141,104 @@ pub(super) async fn apply<'run, 'a: 'run>(
         formed,
     )
     .await?;
+    if matches!(binding, Binding::Pending(_)) {
+        return complete(
+            context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied,
+            site, depth,
+        )
+        .await;
+    }
     if let Some(actual) = contract {
         let mut s = host.borrow_mut();
-        let supplied_values: Vec<_> = (0..s.uses.len(supplied))
-            .map(|i| s.use_element(supplied, i).unwrap())
-            .collect();
-        let mut values = Vec::new();
-        for id in supplied_values {
-            let a = s.uses.get(id);
-            if let Some(pack) = a.pack {
-                for i in 0..s.uses.len(pack) {
-                    values.push(s.use_element(pack, i).unwrap());
-                }
+        let Binding::Bound { arguments, .. } = &binding else {
+            unreachable!()
+        };
+        let mut terms = s.store.pack([]);
+        let mut actuals = s.uses.pack([]);
+        // Completed slots are bounded by the formal signature. A captured pack
+        // is forwarded as a shared value/use view, never enumerated into atoms.
+        for i in 0..s.store.len(*arguments) {
+            let value = s.store.element(*arguments, i).unwrap();
+            let id = s.use_element(supplied, i).unwrap();
+            let argument = s.uses.get(id);
+            let (part_terms, part_uses) = if let Term::Pack(pack) = *s.store.term(value) {
+                (pack, argument.pack.expect("captured pack uses"))
             } else {
-                values.push(id);
-            }
+                (s.store.pack([value]), s.uses.pack([id]))
+            };
+            terms = s.store.concat(terms, part_terms);
+            actuals = s.uses.concat(actuals, part_uses);
         }
-        let actuals = s.uses.pack(values);
         let rv = s.uses.get(receiver);
         let actual = s.uses.derived(ArgumentUse { term: actual, ..rv });
         drop(s);
-        return request(
+        let result = request(
             context,
             key,
             host,
-            UseOp::ApplyFormed(actual, actuals, site),
+            UseOp::ApplyFormed(actual, terms, actuals, site),
             key.environment,
             uc,
             depth + 1,
         )
-        .await;
+        .await?;
+        let contract = {
+            let mut s = host.borrow_mut();
+            let Entity::Formal(view) = &s.core.symbol(primary).entity else {
+                unreachable!()
+            };
+            let syntax = view.constraint.map(|node| (node, view.constraint_scope));
+            if let (Some((node, scope)), Binding::Bound { environment, .. }) = (syntax, &binding) {
+                let values = s.store.bindings(*environment).to_vec();
+                let local = s.store.owned_environment(outer, primary, values);
+                Some((s.source_site(node, scope), local))
+            } else {
+                None
+            }
+        };
+        if let Some((contract, environment)) = contract {
+            let expected = term(
+                context,
+                key,
+                host,
+                Source::Reference(contract, false),
+                environment,
+                depth + 1,
+            )
+            .await
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: host.borrow().uses.get(result).evidence,
+            })?;
+            let actual = host.borrow().uses.get(result).term;
+            let compatible = super::super::source_contract::compatible(
+                context,
+                key,
+                host,
+                actual,
+                expected,
+                site,
+                depth + 1,
+            )
+            .await
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: host.borrow().uses.get(result).evidence,
+            })?;
+            if !compatible {
+                let s = host.borrow();
+                return Err(failure(
+                    &s,
+                    site,
+                    "E_FAMILY_RESULT_SURFACE",
+                    format!(
+                        "selected family result does not satisfy {} contract",
+                        s.core.symbol(primary).name
+                    ),
+                ));
+            }
+        }
+        return Ok(result);
     }
     complete(
         context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied, site,
@@ -206,12 +263,15 @@ async fn auto_apply<'run, 'a: 'run>(
             && matches!(s.store.term(s.store.unalias(s.uses.get(value).term)),Term::Family{signature,..}if s.store.signature_of(*signature).formals.iter().all(|f|matches!(f.slot,Slot::Pack|Slot::Fixed{default:Some(_),..})))
     };
     if apply {
-        let empty = host.borrow_mut().uses.pack([]);
+        let (terms, empty) = {
+            let mut s = host.borrow_mut();
+            (s.store.pack([]), s.uses.pack([]))
+        };
         request(
             context,
             key,
             host,
-            UseOp::ApplyFormed(value, empty, site),
+            UseOp::ApplyFormed(value, terms, empty, site),
             env,
             uc,
             depth,
@@ -236,6 +296,30 @@ async fn complete<'run, 'a: 'run>(
     site: u32,
     depth: usize,
 ) -> UseAnswer {
+    if let Binding::Pending(ArgumentList::Pending(segments)) = &binding {
+        let mut s = host.borrow_mut();
+        let rv = s.uses.get(receiver);
+        let mut evidence = rv.evidence;
+        for i in 0..s.uses.len(supplied) {
+            let id = s.use_element(supplied, i).unwrap();
+            let part = s.uses.get(id).evidence;
+            evidence = s.uses.join(evidence, part);
+        }
+        let term = s.store.intern(Term::PendingApplication {
+            family,
+            segments: segments.clone(),
+        });
+        return Ok(s.uses.derived(ArgumentUse {
+            term,
+            evidence,
+            validity_evidence: evidence,
+            environment: bc.environment,
+            pack: None,
+            family: None,
+            target: None,
+            ..rv
+        }));
+    }
     let Binding::Bound {
         arguments,
         environment: local,
@@ -534,7 +618,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     uc: UseContext,
     site: u32,
     depth: usize,
-    formed: Option<UsePackId>,
+    formed: Option<(PackId, UsePackId)>,
 ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
     let (at, scope) = host.borrow().syntax_nodes[site as usize];
     let written = if formed.is_some() {
@@ -542,6 +626,76 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     } else {
         super::super::source_registration::written(&host.borrow(), site)
     };
+    // Preserve unknown expansions as ordered symbolic segments. Check all
+    // known zip lengths first, retaining their causal shape evidence.
+    let mut pending_expansions = map();
+    for &node in &written {
+        if host.borrow().core.grammar().is(node, "pack_expansion") {
+            let pattern = crate::cst::nodes(node).next().unwrap();
+            let (plan, pending) = host.borrow_mut().expansion_bindings_partial_use(
+                vec![pattern],
+                key.environment,
+                uc,
+                node,
+                scope,
+            )?;
+            if pending {
+                pending_expansions.insert(node as *const Value as usize, plan.shape);
+            }
+        }
+    }
+    if !pending_expansions.is_empty() {
+        let mut segments = Vec::new();
+        let mut uses = host.borrow_mut().uses.pack([]);
+        for &node in &written {
+            let ptr = node as *const Value as usize;
+            if let Some(&shape) = pending_expansions.get(&ptr) {
+                let mut s = host.borrow_mut();
+                let syntax = s.source_site(node, scope);
+                let term = s.store.intern(Term::PendingExpansion {
+                    syntax,
+                    environment: key.environment,
+                });
+                segments.push(Segment::Pending(term));
+                let use_site = s.use_site(node, scope);
+                let id = s.uses.argument(term, use_site, shape);
+                let one = s.uses.pack([id]);
+                uses = s.uses.concat(uses, one);
+            } else if host.borrow().core.grammar().is(node, "pack_expansion") {
+                let pattern = crate::cst::nodes(node).next().unwrap();
+                let value = expand(context, key, host, pattern, node, scope, uc, depth + 1).await?;
+                segments.push(Segment::Known(value.terms));
+                uses = host.borrow_mut().uses.concat(uses, value.uses);
+            } else {
+                let child = host.borrow_mut().source_site(node, scope);
+                let id = request(
+                    context,
+                    key,
+                    host,
+                    UseOp::Form(child, None),
+                    key.environment,
+                    uc,
+                    depth + 1,
+                )
+                .await?;
+                let mut s = host.borrow_mut();
+                let value = s.uses.get(id).term;
+                let terms = s.store.pack([value]);
+                segments.push(Segment::Known(terms));
+                let one = s.uses.pack([id]);
+                uses = s.uses.concat(uses, one);
+            }
+        }
+        let mut s = host.borrow_mut();
+        let binding = s
+            .store
+            .bind(signature, ArgumentList::Pending(segments))
+            .map_err(|error| UseFailure {
+                diagnostic: s.diagnostic(error, at, scope),
+                evidence: s.uses.closed(),
+            })?;
+        return Ok((binding, outer_context, uses));
+    }
     let mut expanded = map();
     for &node in &written {
         if host.borrow().core.grammar().is(node, "pack_expansion") {
@@ -550,15 +704,8 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             expanded.insert(node as *const Value as usize, value);
         }
     }
-    let mut state = if let Some(pack) = formed {
+    let mut state = if let Some((terms, pack)) = formed {
         let mut s = host.borrow_mut();
-        let values: Vec<_> = (0..s.uses.len(pack))
-            .map(|i| {
-                let id = s.use_element(pack, i).unwrap();
-                s.uses.get(id).term
-            })
-            .collect();
-        let terms = s.store.pack(values);
         let shape = s.uses.closed();
         s.source_binding_causal_formed(
             signature,

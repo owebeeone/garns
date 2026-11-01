@@ -256,24 +256,40 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Answer<TermId> {
-        let Some(value) = self.constant_value(index) else {
-            return Ok(self.store.intern(Term::PendingIndex { receiver, index }));
+        let index_value = self.constant_value(index);
+        let index_number = match index_value {
+            Some(Constant::Integer(value)) => Some(value),
+            Some(_) => {
+                return self.fail("E_INDEX_TYPE", "index must be an Integer", index_at, scope);
+            }
+            None => None,
         };
-        let Constant::Integer(value) = value else {
-            return self.fail("E_INDEX_TYPE", "index must be an Integer", index_at, scope);
+        let receiver_value = self.constant_value(receiver);
+        let list = match receiver_value {
+            Some(Constant::List(list)) => Some(list),
+            Some(_) => {
+                return self.fail(
+                    "E_CONSTANT_OPERAND_TYPE",
+                    "indexing requires a list",
+                    at,
+                    scope,
+                );
+            }
+            None => None,
         };
-        let index_number = usize::try_from(value).ok();
-        let Some(receiver_value) = self.constant_value(receiver) else {
-            return Ok(self.store.intern(Term::PendingIndex { receiver, index }));
-        };
-        let Constant::List(list) = receiver_value else {
+        // Deferral must not hide errors already proved by either operand.
+        if index_number.is_some_and(|value| value < &0.into()) {
             return self.fail(
-                "E_CONSTANT_OPERAND_TYPE",
-                "indexing requires a list",
+                "E_CONSTANT_INVALID_VALUE",
+                "constant list index out of range",
                 at,
                 scope,
             );
+        }
+        let (Some(index_number), Some(list)) = (index_number, list) else {
+            return Ok(self.store.intern(Term::PendingIndex { receiver, index }));
         };
+        let index_number = usize::try_from(index_number).ok();
         let value = index_number
             .and_then(|i| list.items().get(i))
             .cloned()

@@ -84,14 +84,10 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         _depth: usize,
     ) -> std::result::Result<ExpansionBindingsUse, UseFailure> {
-        let closed = self.uses.closed();
-        let concrete = self
-            .expansion_sources(roots, environment, at, scope)
-            .map_err(|diagnostic| UseFailure {
-                diagnostic,
-                evidence: closed,
-            })?
-            .ok_or_else(|| UseFailure {
+        let (plan, pending) =
+            self.expansion_bindings_partial_use(roots, environment, context, at, scope)?;
+        if pending {
+            return Err(UseFailure {
                 diagnostic: self.diagnostic(
                     Failure::new(
                         "E_CONSTANT_UNSUPPORTED",
@@ -100,6 +96,25 @@ impl<'a> Session<'a> {
                     at,
                     scope,
                 ),
+                evidence: plan.shape,
+            });
+        }
+        Ok(plan)
+    }
+
+    pub(super) fn expansion_bindings_partial_use(
+        &mut self,
+        roots: Vec<&'a Value>,
+        environment: EnvironmentId,
+        context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> std::result::Result<(ExpansionBindingsUse, bool), UseFailure> {
+        let closed = self.uses.closed();
+        let (concrete, pending) = self
+            .expansion_sources_partial(roots, environment, at, scope)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
                 evidence: closed,
             })?;
         let mut captured = Vec::with_capacity(concrete.len());
@@ -139,10 +154,13 @@ impl<'a> Session<'a> {
                 diagnostic,
                 evidence: shape,
             })?;
-        Ok(ExpansionBindingsUse {
-            terms: concrete,
-            uses: captured,
-            shape,
-        })
+        Ok((
+            ExpansionBindingsUse {
+                terms: concrete,
+                uses: captured,
+                shape,
+            },
+            pending,
+        ))
     }
 }

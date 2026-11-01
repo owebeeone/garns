@@ -32,6 +32,12 @@ pub(super) async fn application<'run, 'a: 'run>(
         };
         (s.core.symbol(symbol).kind(), outer, signature)
     };
+    // A formal family's completed arguments are forwarded to the supplied
+    // family. Its own defaults must not replace defaults in the formal contract.
+    let family = match *host.borrow().store.term(family) {
+        Term::FamilyView { family: actual, .. } => actual,
+        _ => family,
+    };
     let category = super::super::resolve::category(kind).unwrap_or(Category::Module);
     let template = host.borrow_mut().store.intern(Term::Application {
         family,

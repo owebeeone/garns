@@ -1,11 +1,27 @@
 //! Source acceptance cases for the operator's G6AU decisions, 1 November 2026.
 //!
-//! Held cases assert the approved behavior, not the current implementation. Their
-//! ignore reasons name the owning row and stage; passing controls do not by themselves
-//! close a ledger row. Production code is deliberately outside this test-only step.
+//! The four formerly held cases use the strict source scheduler, including
+//! pending/concrete controls, query orders and warm repeats. Other pre-existing
+//! cases retain their entry points. Passing tests do not themselves close a
+//! ledger row. Production code is outside this test-only alignment.
 mod support;
 
+use garns_resolver::cst::after_token;
+use garns_resolver::declarations::model::{Diagnostic, ScopeId};
+use garns_resolver::templates::{Session, TermId};
 use support::{program, resolve};
+
+fn scheduled(s: &mut Session<'_>, scope: ScopeId, name: &str) -> Result<TermId, Diagnostic> {
+    let view = s.core.symbol(s.core.names(scope).get(name).unwrap());
+    let rhs = after_token(view.origin.node().unwrap(), "=").unwrap();
+    s.resolve_scheduled(rhs, view.members().unwrap(), s.store.empty_environment())
+        .map(|term| s.store.unalias(term))
+}
+
+fn assert_no_legacy(s: &Session<'_>) {
+    assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+    assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+}
 
 fn guarded_inner(opposite: bool) -> String {
     let other = if opposite {
@@ -99,7 +115,6 @@ fn p3_191_concrete_guard_bindings_keep_their_distinct_winners() {
 /// established mismatch between the first two packs. This is a concrete caller,
 /// so the failure is hard; the pending operand is not itself evidence of failure.
 #[test]
-#[ignore = "P3-046 / D-17: Stage 6 must check known zip lengths before deferring"]
 fn p3_046_known_zip_mismatch_is_not_hidden_by_a_third_pending_pack() {
     let source = "module Tuple[...Items] {}
         module Triple[type A, type B, type C] {}
@@ -118,10 +133,10 @@ fn p3_046_known_zip_mismatch_is_not_hidden_by_a_third_pending_pack() {
         }";
     for order in [["Bad", "Open", "Bound"], ["Bound", "Open", "Bad"]] {
         program(source, |s, scope| {
-            let expected = resolve(s, scope, "Expected").unwrap();
+            let expected = scheduled(s, scope, "Expected").unwrap();
             for _ in 0..2 {
                 for name in order {
-                    let result = resolve(s, scope, name);
+                    let result = scheduled(s, scope, name);
                     match name {
                         "Bad" => assert_eq!(result.unwrap_err().code, "E_PACK_LENGTH_MISMATCH"),
                         "Open" => assert!(s.store.contains_dependent(result.unwrap())),
@@ -130,6 +145,7 @@ fn p3_046_known_zip_mismatch_is_not_hidden_by_a_third_pending_pack() {
                     }
                 }
             }
+            assert_no_legacy(s);
         });
     }
 }
@@ -147,32 +163,35 @@ const PENDING_INDEX: &str = "module Open[value xs:list[Integer], value i:Integer
         public alias Expected = 20
     }";
 
+fn scheduled_pending_index_case(failure: &str, code: &str) {
+    for order in [[failure, "Pending", "Bound"], ["Bound", "Pending", failure]] {
+        program(PENDING_INDEX, |s, scope| {
+            let expected = scheduled(s, scope, "Expected").unwrap();
+            for _ in 0..2 {
+                for name in order {
+                    let result = scheduled(s, scope, name);
+                    match name {
+                        "Pending" => assert!(s.store.contains_dependent(result.unwrap())),
+                        "Bound" => assert_eq!(result.unwrap(), expected),
+                        _ => assert_eq!(result.unwrap_err().code, code),
+                    }
+                }
+            }
+            assert_no_legacy(s);
+        });
+    }
+}
+
 /// P3-089, D-17: negative indexing fails independently of a pending list length.
 #[test]
-#[ignore = "P3-089 / D-17: Stage 6 must reject a known negative index before deferring"]
 fn p3_089_pending_list_does_not_hide_a_known_negative_index() {
-    program(PENDING_INDEX, |s, scope| {
-        for _ in 0..2 {
-            assert_eq!(
-                resolve(s, scope, "Negative").unwrap_err().code,
-                "E_CONSTANT_INVALID_VALUE"
-            );
-        }
-    });
+    scheduled_pending_index_case("Negative", "E_CONSTANT_INVALID_VALUE");
 }
 
 /// P3-089, D-17: an Integer receiver cannot become indexable when the index binds.
 #[test]
-#[ignore = "P3-089 / D-17: Stage 6 must reject a known non-list before deferring"]
 fn p3_089_pending_index_does_not_hide_a_known_non_list_receiver() {
-    program(PENDING_INDEX, |s, scope| {
-        for _ in 0..2 {
-            assert_eq!(
-                resolve(s, scope, "WrongReceiver").unwrap_err().code,
-                "E_CONSTANT_OPERAND_TYPE"
-            );
-        }
-    });
+    scheduled_pending_index_case("WrongReceiver", "E_CONSTANT_OPERAND_TYPE");
 }
 
 /// P3-089 control: a genuinely unresolved valid operation must still defer.
@@ -300,7 +319,6 @@ fn p3_124_family_duplicate_registration_distinguishes_guard_identity() {
 /// P3-175, D-15(4): Integer, Boolean and Text constraints participate in distinct
 /// candidate registration and admission, with no declaration-order tiebreak.
 #[test]
-#[ignore = "P3-175 / D-15: Stage 6 must distinguish typed value candidate keys"]
 fn p3_175_typed_value_candidates_register_and_select_in_both_orders() {
     let candidates = [
         "specialize[value N:Integer] module Pick[N] {public alias Result = Integer}",
@@ -315,15 +333,21 @@ fn p3_175_typed_value_candidates_register_and_select_in_both_orders() {
                 public alias T = Text; public alias Bool = Boolean}}",
             candidates[order[0]], candidates[order[1]], candidates[order[2]]
         );
-        program(&source, |s, scope| {
-            for _ in 0..2 {
-                for (actual, expected) in [("A", "I"), ("B", "Bool"), ("C", "T")] {
-                    assert_eq!(
-                        resolve(s, scope, actual).unwrap(),
-                        resolve(s, scope, expected).unwrap()
-                    );
+        for queries in [
+            [("A", "I"), ("B", "Bool"), ("C", "T")],
+            [("C", "T"), ("B", "Bool"), ("A", "I")],
+        ] {
+            program(&source, |s, scope| {
+                for _ in 0..2 {
+                    for (actual, expected) in queries {
+                        assert_eq!(
+                            scheduled(s, scope, actual).unwrap(),
+                            scheduled(s, scope, expected).unwrap()
+                        );
+                    }
                 }
-            }
-        });
+                assert_no_legacy(s);
+            });
+        }
     }
 }

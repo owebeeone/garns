@@ -173,6 +173,7 @@ struct Job<'a> {
 }
 type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
+mod source_contract;
 mod source_patterns;
 mod source_task;
 mod source_uses;

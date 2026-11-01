@@ -502,3 +502,63 @@ fn shared_prefix_tail_failures_keep_linear_semantic_work() {
     }
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+fn recursive_family_forwarding_work(n: usize) -> BTreeMap<String, u64> {
+    let input = std::iter::repeat_n("Text", n).collect::<Vec<_>>().join(",");
+    let source = format!(
+        "alias Call[module F[...Args],...Xs]=F[Xs...]
+         module Count[...Xs];
+         specialize module Count[] {{public alias Result=Integer}}
+         specialize[type H,...T] module Count[H,T...] {{public alias Result=Call[Count,T...].Result}}
+         module Test {{public alias A=Count[{input}].Result;public alias Expected=Integer}}"
+    );
+    let mut result = BTreeMap::new();
+    support::program_with_depth(&source, 65536, |s, scope| {
+        let actual = resolve(s, scope, "A");
+        let expected = resolve(s, scope, "Expected");
+        assert_eq!(s.store.unalias(actual), s.store.unalias(expected));
+        let cold = counts(s);
+        assert_eq!(resolve(s, scope, "A"), actual);
+        let warm = counts(s);
+        for name in [
+            "expansion_elements",
+            "selection_records",
+            "retained_scalar_operators",
+            "pack_elements",
+            "value_storage",
+            "semantic_storage",
+            "causal_storage",
+        ] {
+            assert_eq!(cold[name], warm[name], "warm repeat performed {name}");
+        }
+        assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
+        assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+        result = warm;
+    });
+    result
+}
+
+#[test]
+fn recursive_formed_family_forwarding_shares_captured_tails() {
+    let small = recursive_family_forwarding_work(64);
+    let large = recursive_family_forwarding_work(256);
+    let mut failures = Vec::new();
+    for (name, a) in small {
+        let b = large[&name];
+        if a != 0 || b != 0 {
+            eprintln!("family-forward {name}: {a} -> {b}");
+        }
+        let limit = if matches!(
+            name.as_str(),
+            "composition_map_entries" | "composition_map_hits"
+        ) {
+            60
+        } else {
+            45
+        };
+        if b * 10 > a.max(1) * limit {
+            failures.push(format!("{name}: {a} -> {b}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}

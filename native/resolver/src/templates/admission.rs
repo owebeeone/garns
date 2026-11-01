@@ -8,6 +8,13 @@ use crate::declarations::model::{Entity, ScopeId, SymbolId};
 use crate::intern::{Map, map};
 use garns_syntax::Value;
 
+// Execution-independent admission policy. Drivers differ only in how member
+// dependencies are obtained; both consume this same structural obligation.
+pub(super) enum CompatibilityPlan {
+    Done(bool),
+    Structural(TermId, TermId),
+}
+
 impl<'a> Session<'a> {
     /// Inspect the constraint declaration without selecting a body or evaluating it.
     /// Declared types keep their reference here: an intent's underlying scalar does
@@ -114,46 +121,61 @@ impl<'a> Session<'a> {
         depth: usize,
     ) -> Answer<bool> {
         self.budget(depth, at, scope)?;
-        if self.store.equivalent(actual, expected) {
-            return Ok(true);
-        }
-        if self.store.contains_dependent(actual) || self.store.contains_dependent(expected) {
-            return Ok(true);
-        }
         if seen.insert((actual, expected), ()).is_some() {
             return Ok(true);
         }
+        match self.compatibility_plan(actual, expected, at, scope)? {
+            CompatibilityPlan::Done(value) => Ok(value),
+            CompatibilityPlan::Structural(actual, expected) => {
+                self.structural(actual, expected, at, scope, seen, depth + 1)
+            }
+        }
+    }
+
+    pub(super) fn compatibility_plan(
+        &mut self,
+        actual: TermId,
+        expected: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<CompatibilityPlan> {
+        if self.store.equivalent(actual, expected)
+            || self.store.contains_dependent(actual)
+            || self.store.contains_dependent(expected)
+        {
+            return Ok(CompatibilityPlan::Done(true));
+        }
         if let Term::Surface(inner) = *self.store.term(expected) {
             if self.store.category(actual) != Some(Category::Module) {
-                return Ok(false);
+                return Ok(CompatibilityPlan::Done(false));
             }
-            return self.structural(actual, inner, at, scope, seen, depth + 1);
+            return Ok(CompatibilityPlan::Structural(actual, inner));
         }
         let (Some((a, _)), Some((e, _))) = (
             self.application_context(actual, at, scope)?,
             self.application_context(expected, at, scope)?,
         ) else {
-            return Ok(false);
+            return Ok(CompatibilityPlan::Done(false));
         };
         if let Term::Family { symbol, .. } = *self.store.term(expected)
             && let Term::Application { family, .. } = *self.store.term(actual)
             && matches!(self.store.term(family), Term::Family { symbol: actual, .. } if *actual == symbol)
         {
-            return Ok(true);
+            return Ok(CompatibilityPlan::Done(true));
         }
         match self.core.symbol(e).kind() {
-            Kind::Signature => self.structural(actual, expected, at, scope, seen, depth + 1),
+            Kind::Signature => Ok(CompatibilityPlan::Structural(actual, expected)),
             Kind::Record | Kind::ValueType | Kind::Context
                 if self.core.symbol(a).kind() == self.core.symbol(e).kind() =>
             {
-                self.structural(actual, expected, at, scope, seen, depth + 1)
+                Ok(CompatibilityPlan::Structural(actual, expected))
             }
             Kind::BuiltinType
             | Kind::Type
             | Kind::Enum
             | Kind::Primitive
             | Kind::Intent
-            | Kind::Format => Ok(false),
+            | Kind::Format => Ok(CompatibilityPlan::Done(false)),
             _ => self.fail(
                 "E_CONSTANT_UNSUPPORTED",
                 "constraint requires semantic admission",
@@ -161,6 +183,32 @@ impl<'a> Session<'a> {
                 scope,
             ),
         }
+    }
+
+    pub(super) fn structural_requirements(
+        &mut self,
+        actual: TermId,
+        expected: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<Option<(EnvironmentId, EnvironmentId, Vec<(String, SymbolId)>)>> {
+        let (Some((_, actual_environment)), Some((owner, bindings))) = (
+            self.application_context(actual, at, scope)?,
+            self.application_context(expected, at, scope)?,
+        ) else {
+            return Ok(None);
+        };
+        let Some(members) = self.core.symbol(owner).members() else {
+            return Ok(None);
+        };
+        let required: Vec<_> = self
+            .core
+            .names(members)
+            .iter()
+            .filter(|&(_, id)| self.core.symbol(id).visibility == Visibility::Public)
+            .map(|(name, id)| (name.to_owned(), id))
+            .collect();
+        Ok(Some((actual_environment, bindings, required)))
     }
 
     fn structural(
@@ -173,22 +221,11 @@ impl<'a> Session<'a> {
         depth: usize,
     ) -> Answer<bool> {
         self.budget(depth, at, scope)?;
-        let (Some((_, actual_environment)), Some((owner, mut bindings))) = (
-            self.application_context(actual, at, scope)?,
-            self.application_context(expected, at, scope)?,
-        ) else {
+        let Some((actual_environment, mut bindings, required)) =
+            self.structural_requirements(actual, expected, at, scope)?
+        else {
             return Ok(false);
         };
-        let Some(members) = self.core.symbol(owner).members() else {
-            return Ok(false);
-        };
-        let required: Vec<_> = self
-            .core
-            .names(members)
-            .iter()
-            .filter(|&(_, id)| self.core.symbol(id).visibility == Visibility::Public)
-            .map(|(name, id)| (name.to_owned(), id))
-            .collect();
         let public = self.store.intern(Term::Surface(actual));
         for (name, requirement) in required {
             self.store.counters.constraint_members += 1;
@@ -262,22 +299,32 @@ impl<'a> Session<'a> {
                     );
                 }
             }
-            if self
-                .core
-                .symbol(requirement)
-                .origin
-                .node()
-                .is_some_and(|node| descendant_tokens(node).any(|token| token.text == "requires"))
-            {
-                return self.fail(
-                    "E_CONSTANT_UNSUPPORTED",
-                    "member requirement needs the condition evaluator",
-                    at,
-                    scope,
-                );
-            }
+            self.structural_requirement_complete(requirement, at, scope)?;
         }
         Ok(true)
+    }
+
+    pub(super) fn structural_requirement_complete(
+        &self,
+        requirement: SymbolId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<()> {
+        if self
+            .core
+            .symbol(requirement)
+            .origin
+            .node()
+            .is_some_and(|node| descendant_tokens(node).any(|token| token.text == "requires"))
+        {
+            return self.fail(
+                "E_CONSTANT_UNSUPPORTED",
+                "member requirement needs the condition evaluator",
+                at,
+                scope,
+            );
+        }
+        Ok(())
     }
 
     pub(super) fn member_type(

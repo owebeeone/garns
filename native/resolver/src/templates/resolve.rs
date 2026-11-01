@@ -1611,6 +1611,18 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<Option<Vec<(SymbolId, PackId)>>> {
+        let (concrete, unknown) = self.expansion_sources_partial(roots, environment, at, scope)?;
+        self.check_expansion_lengths(&concrete, at, scope)?;
+        Ok((!unknown).then_some(concrete))
+    }
+
+    pub(super) fn expansion_sources_partial(
+        &mut self,
+        roots: Vec<&'a Value>,
+        environment: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<(Vec<(SymbolId, PackId)>, bool)> {
         let g = self.core.grammar();
         // Find lexical pack bindings once, excluding the patterns of consumed inner
         // expansions and indices. Ordinary member names are never lexical roots.
@@ -1670,11 +1682,8 @@ impl<'a> Session<'a> {
                 }
             }
         }
-        if unknown {
-            return Ok(None);
-        }
         concrete.sort_unstable_by_key(|&(symbol, _)| symbol);
-        Ok(Some(concrete))
+        Ok((concrete, unknown))
     }
 
     pub(super) fn check_expansion_lengths(
@@ -1683,7 +1692,10 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<()> {
-        let length = self.store.len(concrete[0].1);
+        let Some(&(_, first)) = concrete.first() else {
+            return Ok(());
+        };
+        let length = self.store.len(first);
         if concrete
             .iter()
             .any(|&(_, pack)| self.store.len(pack) != length)

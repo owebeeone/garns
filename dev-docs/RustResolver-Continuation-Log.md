@@ -1696,3 +1696,90 @@ not a prerequisite for this checkpoint commit. See the checklist in
 `RustResolver-Local-Proof-Remediation.md`. No final acceptance, global finding
 closure or production retirement is claimed. No push of this local checkpoint
 was requested. This supersedes the previous uncommitted status for the repairs.
+
+## Authorized outcome-one coverage closeout
+
+The operator requested finishing the finite coverage verification after the local
+proof-remediation checkpoint (GARNS f37cd7d / workspace 761a438). Deliverables:
+run the four held semantic obligations through resolve_scheduled; exercise family
+result constraints and omitted defaults in alias specialization patterns; measure
+recursive formed-family forwarding; repair demonstrated scheduler failures and
+record the resulting outcome-one disposition. Editable: native/resolver, tests
+and these dev-docs. Grammar/parser, syntax/values, Python and external dependencies
+are reference-only. Production switchover/legacy retirement remain outcome two.
+Independent review remains deferred by explicit operator direction. No new tests
+target the old evaluator; unchanged source/expected fixtures and empty root/nested
+legacy audits remain required. No commit or push of this new pass is requested.
+
+
+## Outcome-one finite coverage closeout — implemented, 2 November 2026
+
+The seven initial strict scheduler-only reproductions failed against `f37cd7d`.
+The repairs and five additional controls now pass, plus one semantic-cache reuse
+and distinct-context control (13 active closeout tests total). The four held
+obligations are P3-046, both P3-089 cases, and P3-175. Family-result surfaces with
+formal defaults and variadic captures, omitted defaults in alias pattern bodies,
+and recursive formed-family forwarding now have active source-to-result evidence.
+Original golden source/expected pairs are unchanged; root and nested legacy-route
+audits remain empty. No test was added against the older evaluator.
+
+The shared index and candidate-registration policies own the held semantic fixes.
+Family completion drives existing member/signature/source graph requests with
+shared structural compatibility policy and completed semantic-cache results.
+It preserves contract defaults, ordered early failures and caller context.
+Forwarded captured packs retain persistent value/use views rather than flattening
+at every recursive call. The new 64 -> 256 forwarding generator has at most
+4.00x growth across all collected counters; warm repeats do no measured new
+semantic work.
+
+Validation: the broad resolver regression passed 450 tests, zero failed, five
+existing ignores, across 48 result records. This preceded the final small
+contract memo-reuse correction; final affected debug checks then passed 51 tests
+(28 scheduler, 13 closeout, 10 growth), zero failed/ignored. Exact-composition
+verification on the final strict scheduler/closeout targets passed 41 tests.
+Final release growth passed all 10 tests, zero failed/ignored.
+An auxiliary combined verification/performance invocation was unsuitable because
+it counts eager comparison work; it is excluded from performance evidence, and
+normal measured growth and verification are run separately without changing gates.
+
+See [the closeout report](RustResolver-Outcome1-Coverage-Closeout.md) for the
+coverage map, failing-before behavior, counts and remaining limitations. The
+finite implementation/coverage pass is complete. Independent review, including
+X-14/X-15/X-17 review, remains a TODO per operator instruction. Formal acceptance
+and ARCH rows are unchanged. Outcome two owns production switchover and legacy
+retirement; outcome three owns Rust graph/application integration. No grammar,
+parser, values/syntax or dependency changes. This pass is uncommitted/unpushed;
+the earlier local proof-repair checkpoint remains `f37cd7d` / `761a438`.
+
+
+## Original held tests aligned with the scheduler — 2 November 2026
+
+Operator instruction: migrate and unskip the four held tests now that their
+scheduler fixes pass. Scope: resolver tests and these closeout notes only;
+resolver implementation, grammar/parser, syntax/values and dependencies remain
+unchanged by this alignment. No commit or push requested.
+
+`g6au_decisions.rs` now runs P3-046, both P3-089 held cases and P3-175 through
+`resolve_scheduled` under their original test names, with their ignore markers
+removed. Each requires empty root and nested legacy-route audits, both query
+orders and warm repeats. The index cases retain pending and concrete controls;
+typed candidates also run in both declaration orders. Four duplicate replacement
+tests were removed from `variadic_closeout.rs`, preserving 13 scheduler closeout
+cases in total across the two files.
+
+Affected verification: `cargo test -p garns_resolver --test g6au_decisions --test
+variadic_closeout` passed 22 tests, zero failed or ignored (13 + 9). Formatting
+and whitespace checks pass. The only remaining `#[ignore]` in resolver tests is
+`environments::growing_prefix_lookups_keep_coarse_time_linear`, whose elapsed-time
+measurement is deliberately excluded from the normal suite. No independent
+review or formal acceptance closure is claimed; the existing review TODO stands.
+
+
+## Operator checkpoint authorization — 2 November 2026
+
+The operator directed committing and pushing the tested coverage closeout and
+original-test alignment through GWZ. Include the source fixes, synthetic tests,
+closeout report and continuation/backlog notes. Preserve independent review of
+this pass and X-14/X-15/X-17 as TODOs; no formal acceptance or ARCH closure is
+implied. Validation remains as recorded above; no implementation changed during
+checkpoint preparation. This supersedes the prior uncommitted/unpushed status.

@@ -4,6 +4,7 @@
 use super::source_task::{Source, term};
 use super::*;
 use crate::cst::nodes;
+use crate::declarations::model::Entity;
 use crate::declarations::references::{Step, spine};
 
 pub(super) async fn register<'run, 'a: 'run>(
@@ -124,7 +125,7 @@ pub(super) async fn register<'run, 'a: 'run>(
                     context,
                     key,
                     host,
-                    Source::PatternArguments(signature, site),
+                    Source::PatternArguments(signature, site, false),
                     empty,
                     depth + 1,
                 )
@@ -176,6 +177,7 @@ pub(super) async fn arguments<'run, 'a: 'run>(
     signature: SignatureId,
     site: u32,
     depth: usize,
+    defaults: bool,
 ) -> Answer<TermId> {
     let (at, scope, arguments, signature) = {
         let session = host.borrow();
@@ -188,7 +190,18 @@ pub(super) async fn arguments<'run, 'a: 'run>(
         )
     };
     let fixed = signature.fixed_len();
-    if arguments.len() < fixed || (!signature.has_pack() && arguments.len() != fixed) {
+    let missing_required = arguments.len() < fixed
+        && (!defaults
+            || signature.formals[arguments.len()..fixed].iter().any(|f| {
+                !matches!(
+                    f.slot,
+                    Slot::Fixed {
+                        default: Some(_),
+                        ..
+                    }
+                )
+            }));
+    if missing_required || (!signature.has_pack() && arguments.len() > fixed) {
         return host.borrow().fail(
             "E_SPECIALIZATION_ARITY",
             "specialization pattern must name every family parameter",
@@ -197,11 +210,17 @@ pub(super) async fn arguments<'run, 'a: 'run>(
         );
     }
     let mut result = Vec::with_capacity(signature.formals.len());
+    let mut local = key.environment;
     for (index, formal) in signature.formals.iter().enumerate() {
         if formal.slot == Slot::Pack {
             let mut prefix = Vec::new();
             let mut tail = None;
-            for (offset, &node) in arguments[index..].iter().enumerate() {
+            for (offset, &node) in arguments
+                .get(index..)
+                .unwrap_or_default()
+                .iter()
+                .enumerate()
+            {
                 let expansion = host.borrow().core.grammar().is(node, "pack_expansion");
                 let child = if expansion {
                     if tail.is_some() || offset + index + 1 != arguments.len() {
@@ -244,13 +263,25 @@ pub(super) async fn arguments<'run, 'a: 'run>(
             let fixed = session.store.pack(prefix);
             result.push(session.store.intern(Term::Sequence { fixed, tail }));
         } else {
-            let child = host.borrow_mut().source_site(arguments[index], scope);
+            let (node, node_scope) = if let Some(&node) = arguments.get(index) {
+                (node, scope)
+            } else {
+                let s = host.borrow();
+                let Entity::Formal(view) = &s.core.symbol(formal.symbol).entity else {
+                    unreachable!()
+                };
+                (
+                    view.default.expect("checked default"),
+                    view.constraint_scope,
+                )
+            };
+            let child = host.borrow_mut().source_site(node, node_scope);
             let value = term(
                 context,
                 key,
                 host,
                 Source::Reference(child, true),
-                key.environment,
+                local,
                 depth + 1,
             )
             .await?;
@@ -259,10 +290,13 @@ pub(super) async fn arguments<'run, 'a: 'run>(
             session.store.admit(&formal.slot, value).map_err(|e| {
                 session.diagnostic(
                     super::super::rules::specialization_pattern_failure(e),
-                    arguments[index],
-                    scope,
+                    node,
+                    node_scope,
                 )
             })?;
+            local = session
+                .store
+                .extend_environment(local, vec![(formal.symbol, value)]);
             result.push(value);
         }
     }

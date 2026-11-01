@@ -16,7 +16,7 @@ pub(in crate::templates) enum Source {
     Signature(SymbolId, u32),
     Apply(TermId, u32),
     Member(TermId, u32, u32),
-    PatternArguments(SignatureId, u32),
+    PatternArguments(SignatureId, u32, bool),
 }
 pub(in crate::templates) type SourceKey = (Source, EnvironmentId);
 
@@ -32,7 +32,7 @@ impl Source {
             | Self::Signature(_, s)
             | Self::Apply(_, s)
             | Self::Member(_, _, s)
-            | Self::PatternArguments(_, s) => s,
+            | Self::PatternArguments(_, s, _) => s,
         }
     }
     fn name(self) -> &'static str {
@@ -47,7 +47,7 @@ impl Source {
             Self::Signature(_, _) => "signature",
             Self::Apply(_, _) => "application",
             Self::Member(_, _, _) => "member",
-            Self::PatternArguments(_, _) => "pattern-arguments",
+            Self::PatternArguments(_, _, _) => "pattern-arguments",
         }
     }
 }
@@ -278,9 +278,11 @@ pub(super) async fn run<'run, 'a: 'run>(
         Source::Member(receiver, name, site) => {
             member(&context, key, &host, receiver, name, site, depth).await
         }
-        Source::PatternArguments(signature, site) => {
-            super::source_registration::arguments(&context, key, &host, signature, site, depth)
-                .await
+        Source::PatternArguments(signature, site, defaults) => {
+            super::source_registration::arguments(
+                &context, key, &host, signature, site, depth, defaults,
+            )
+            .await
         }
         Source::Signature(_, _) | Source::Causal(_) => unreachable!(),
     };
@@ -445,7 +447,7 @@ pub(super) async fn segment<'run, 'a: 'run>(
                         context,
                         key,
                         host,
-                        Source::PatternArguments(signature, site),
+                        Source::PatternArguments(signature, site, true),
                         key.environment,
                         depth + 1,
                     )
@@ -660,7 +662,10 @@ async fn member<'run, 'a: 'run>(
     site: u32,
     depth: usize,
 ) -> Answer<TermId> {
-    let target = member_identity(&host.borrow(), receiver, name, site)?;
+    if let Some(surface) = surface_member(&mut host.borrow_mut(), receiver, name, site)? {
+        return Ok(surface);
+    }
+    let target = member_identity(&mut host.borrow_mut(), receiver, name, site)?;
     let Some((found, environment)) = target else {
         let mut session = host.borrow_mut();
         let name = session.retained_member_names.get(name).clone();
@@ -729,7 +734,7 @@ pub(super) fn cycle_error(
 }
 
 pub(super) fn member_identity(
-    session: &Session<'_>,
+    session: &mut Session<'_>,
     receiver: TermId,
     name: u32,
     site: u32,
@@ -737,6 +742,10 @@ pub(super) fn member_identity(
     let (at, scope) = session.syntax_nodes[site as usize];
     let name = session.retained_member_names.get(name);
     let base = session.store.unalias(receiver);
+    let base = match *session.store.term(base) {
+        Term::Surface(inner) => inner,
+        _ => base,
+    };
     let (symbol, environment) = match *session.store.term(base) {
         Term::Application { .. } => session.selected.get(&base).copied().ok_or_else(|| {
             session.diagnostic(
@@ -748,17 +757,33 @@ pub(super) fn member_identity(
                 scope,
             )
         })?,
-        Term::Nominal { symbol, .. } => (symbol, session.store.empty_environment()),
+        Term::Nominal { symbol, .. } => {
+            let empty = session.store.empty_environment();
+            (
+                symbol,
+                session.store.owned_environment(empty, symbol, Vec::new()),
+            )
+        }
         Term::Family {
             symbol,
             environment,
             ..
-        } => (symbol, environment),
+        } => (
+            symbol,
+            session
+                .store
+                .owned_environment(environment, symbol, Vec::new()),
+        ),
         Term::Bound {
             symbol,
             environment,
             ..
-        } => (symbol, environment),
+        } => (
+            symbol,
+            session
+                .store
+                .owned_environment(environment, symbol, Vec::new()),
+        ),
         _ => {
             return Ok(None);
         }
@@ -819,4 +844,51 @@ pub(super) fn member_identity(
         }
     }
     Ok(Some((found, environment)))
+}
+
+// Surface is a projection of a module's public contract, not an authored
+// member. Its identity does not require selecting or inspecting another body.
+pub(super) fn surface_member(
+    session: &mut Session<'_>,
+    receiver: TermId,
+    name: u32,
+    site: u32,
+) -> Answer<Option<TermId>> {
+    if session.retained_member_names.get(name) != "Surface" {
+        return Ok(None);
+    }
+    let base = session.store.unalias(receiver);
+    let mut cursor = base;
+    let symbol = loop {
+        match *session.store.term(cursor) {
+            Term::Application { family, .. } | Term::PendingApplication { family, .. } => {
+                cursor = family
+            }
+            Term::Nominal { symbol, .. }
+            | Term::Bound { symbol, .. }
+            | Term::Family { symbol, .. } => break Some(symbol),
+            _ => break None,
+        }
+    };
+    let Some(symbol) = symbol else {
+        return Ok(None);
+    };
+    if session.core.symbol(symbol).kind() != Kind::Module {
+        return Ok(None);
+    }
+    if matches!(session.store.term(base), Term::Family { .. })
+        && session
+            .registries
+            .get(&symbol)
+            .is_some_and(|r| !r.candidates().is_empty())
+    {
+        let (at, scope) = session.syntax_nodes[site as usize];
+        return session.fail(
+            "E_FAMILY_SURFACE",
+            "unspecialized family has no implicit common surface; require an explicit interface",
+            at,
+            scope,
+        );
+    }
+    Ok(Some(session.store.intern(Term::Surface(base))))
 }

@@ -22,7 +22,7 @@ pub(in crate::templates) enum UseOp {
     Alias(SymbolId, u32),
     Member(UseId, u32, u32),
     Apply(UseId, u32),
-    ApplyFormed(UseId, super::super::uses::UsePackId, u32),
+    ApplyFormed(UseId, PackId, super::super::uses::UsePackId, u32),
     Form(u32, Option<ConstantType>),
 }
 impl UseOp {
@@ -34,7 +34,7 @@ impl UseOp {
             | Self::Reference(s)
             | Self::Symbol(_, s)
             | Self::Alias(_, s)
-            | Self::ApplyFormed(_, _, s)
+            | Self::ApplyFormed(_, _, _, s)
             | Self::Member(_, _, s)
             | Self::Apply(_, s)
             | Self::Form(s, _) => s,
@@ -198,7 +198,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         UseOp::Member(receiver, name, _) => {
             member_use(context, key, host, receiver, name, site, uc, depth).await
         }
-        UseOp::ApplyFormed(receiver, formed, _) => {
+        UseOp::ApplyFormed(receiver, terms, formed, _) => {
             application::apply(
                 context,
                 key,
@@ -208,7 +208,7 @@ pub(super) async fn run<'run, 'a: 'run>(
                 site,
                 uc,
                 depth,
-                Some(formed),
+                Some((terms, formed)),
             )
             .await
         }
@@ -440,11 +440,25 @@ async fn member_use<'run, 'a: 'run>(
     depth: usize,
 ) -> UseAnswer {
     let value = host.borrow().uses.get(receiver);
-    let target = super::source_task::member_identity(&host.borrow(), value.term, name, site)
-        .map_err(|diagnostic| UseFailure {
-            diagnostic,
-            evidence: value.member_evidence,
-        })?;
+    if let Some(term) =
+        super::source_task::surface_member(&mut host.borrow_mut(), value.term, name, site).map_err(
+            |diagnostic| UseFailure {
+                diagnostic,
+                evidence: value.member_evidence,
+            },
+        )?
+    {
+        return Ok(host
+            .borrow_mut()
+            .uses
+            .derived(ArgumentUse { term, ..value }));
+    }
+    let target =
+        super::source_task::member_identity(&mut host.borrow_mut(), value.term, name, site)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: value.member_evidence,
+            })?;
     let Some((symbol, environment)) = target else {
         let mut s = host.borrow_mut();
         let name = s.retained_member_names.get(name).clone();

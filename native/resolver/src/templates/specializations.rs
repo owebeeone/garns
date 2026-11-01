@@ -226,7 +226,30 @@ impl<'a> Session<'a> {
             .store
             .pattern_key_with_variables(pattern)
             .map_err(|failure| self.diagnostic(failure, node, members))?;
-        let guard_key = self.guard_key(&guards, &free, variables);
+        // Admission constraints distinguish otherwise alpha-equivalent value
+        // patterns. Normalize their formal references with the same numbering
+        // as the pattern and explicit guards.
+        let mut variables = variables;
+        for &formal in &free {
+            let next = variables.len() as u32;
+            variables.entry(formal).or_insert(next);
+        }
+        let mut guard_key = self.guard_key(&guards, &free, variables.clone());
+        let mut constraints: Vec<_> = free
+            .iter()
+            .filter_map(|&formal| {
+                let Entity::Formal(view) = &self.core.symbol(formal).entity else {
+                    return None;
+                };
+                view.constraint
+                    .map(|constraint| (variables[&formal], constraint))
+            })
+            .collect();
+        constraints.sort_unstable_by_key(|&(ordinal, _)| ordinal);
+        for (ordinal, constraint) in constraints {
+            guard_key.push((usize::MAX, format!("<constraint:{ordinal}>")));
+            guard_key.extend(self.guard_key(&[constraint], &free, variables.clone()));
+        }
         let duplicate = self
             .registries
             .entry(symbol)

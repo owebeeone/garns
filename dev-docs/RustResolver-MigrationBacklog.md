@@ -2,6 +2,17 @@
 
 Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH-6.** Each item is unfinished migration until it closes; no item authorizes a permanent fallback. Sizes are estimates from file sizes, not measurements. Steps follow the user's planning rule: phases are milestones, steps aim at under 500 LOC, and the order is foundational first and parallel-friendly.
 
+## Current outcome-one coverage disposition — 2 November 2026
+
+The finite scheduler closeout is implemented: the four held semantic obligations,
+family-result/default cases and recursive formed-family forwarding now have
+active strict scheduler tests. See [coverage evidence and remaining work](RustResolver-Outcome1-Coverage-Closeout.md).
+Independent review remains deferred by explicit operator direction; formal
+acceptance and ARCH rows are unchanged. Outcome two (production migration and
+retirement) and outcome three (graph/application integration) remain open. The
+historical inventory below is retained as migration history, not current evidence
+that the strict scheduler entry falls back.
+
 ## Delivery and review policy — operator-approved, 1 November 2026
 
 **Authority and scope.** The operator approved coherent delivery batches with an
