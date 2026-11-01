@@ -106,6 +106,11 @@ pub struct Session<'a> {
     pub(super) retained_member_application: std::cell::Cell<bool>,
     pub(super) deferred_selection_sites: Map<TermId, &'a Value>,
     pub(super) signature_in_graph: bool,
+    /// M4: per-session ids for argument/default evaluation frames.
+    pub(super) retained_argument_owners: u32,
+    /// Test control (M4 oracle): when false, every argument and default is
+    /// formed by the binder's synchronous route, as before M4.
+    pub retained_argument_route: bool,
     pub(super) retained_universe_certificates: Map<(u32, u32), std::rc::Rc<[u32]>>,
     /// Test control: recompute every deferred composition eagerly and fail on
     /// any difference in materialized causes or permission dependence.
@@ -255,6 +260,8 @@ impl<'a> Session<'a> {
             retained_member_application: std::cell::Cell::new(false),
             deferred_selection_sites: map(),
             signature_in_graph: false,
+            retained_argument_owners: 0,
+            retained_argument_route: true,
             retained_universe_certificates: map(),
             verify_deferred_composition: false,
             retained_member_route: true,

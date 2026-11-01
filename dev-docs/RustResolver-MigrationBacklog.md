@@ -2,6 +2,69 @@
 
 Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH-6.** Each item is unfinished migration until it closes; no item authorizes a permanent fallback. Sizes are estimates from file sizes, not measurements. Steps follow the user's planning rule: phases are milestones, steps aim at under 500 LOC, and the order is foundational first and parallel-friendly.
 
+## Delivery and review policy — operator-approved, 1 November 2026
+
+**Authority and scope.** The operator approved coherent delivery batches with an
+early architecture check where warranted and one final batch review, replacing
+routine complete reviews and operator handoffs after every small task. This
+amendment changes execution policy only. It does not broaden the active M4 scope,
+change language semantics, remove dependencies or weaken acceptance requirements.
+This documentation edit changes this backlog only; implementation, examples,
+grammar, parser, dependencies and the active continuation log are reference-only.
+
+Track progress against three outcomes, retaining the detailed steps below as
+their implementation checklist:
+
+1. Complete variadic semantic coverage and its performance obligations.
+2. Complete migration to one scheduler-driven Rust resolver and retire duplicate
+   production routes.
+3. Complete Rust-owned graph production, application integration and end-to-end
+   acceptance.
+
+These are outcomes, not a promise of only three implementation batches or three
+reviews. Their dependencies may overlap. Report variadic gaps separately from
+the broader resolver migration; neither passing tests nor completed migration
+steps automatically close acceptance rows.
+
+**Batch boundaries.** At a normal handoff, group related, authorized tasks into
+the next coherent deliverable. Record the observable behavior, editable
+components, reference-only dependencies, known exclusions and required evidence
+before editing. The small steps and rough LOC estimates are planning aids, not
+individual approval gates. Proceed through internal tasks without repeated
+operator approval. Scope changes still follow the repository's authorization
+rules. Finish the current M4 increment under its recorded boundary; apply the
+new grouping at its handoff rather than silently enlarging it mid-flight.
+
+**Review and verification.** Use one implementer and one independent reviewer.
+
+- For a new mechanism or a change to semantics, context identity, failure
+  boundaries, shared-proof invariants or the execution model, have that reviewer
+  inspect the first working representative path early enough to prevent the
+  same mistake spreading through the batch. Keep this an architecture check,
+  not a repeated full acceptance review.
+- Skip that early check when extending an established, reviewed pattern without
+  changing those invariants. Run focused tests during implementation.
+- Review the completed batch once for correctness, scope authorization, reuse
+  of the existing mechanisms and measured work, including hidden scans, proof
+  processing, projection and storage. The final review builds on the early
+  findings rather than repeating the same assessment from scratch.
+- After fixes, review the affected changes and rerun relevant checks. Repeat a
+  full review only when a material design change or evidence of wider risk
+  justifies it. Run the appropriate broader regression checks on the final
+  corrected tree; do not duplicate equivalent verification without a reason.
+- Record unrelated findings separately. They block the deliverable only when
+  evidence shows that they prevent its required outcome.
+
+**Exit and continuation.** Finish when the agreed cases and growth checks pass,
+serious correctness findings are resolved, and other findings have explicit
+dispositions and remaining limitations. Record a concise evidence-backed handoff
+and commit the reviewed checkpoint when authorized. Continue within the agreed
+batch; request operator input for real semantic decisions, scope changes or
+blockers rather than each checklist item. Pushes require their existing
+authorization. Explicit formal acceptance reviews, including any required dual
+review, remain in force; this policy removes redundant routine cycles, not those
+gates. Do not treat the three outcomes as authorization for unbounded work.
+
 **Provenance.**
 - The inventory below was prepared read-only by the lane's single reviewer against the uncommitted I7 working tree. Line numbers drift as files change.
 - The implementer spot-checked these citations:
@@ -21,6 +84,11 @@ Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH
 - **E1 confirmed** as a per-level in-graph escape (`slot_for` constraint resolution) and pinned in `tests/retained_member_values.rs`.
 
 **M3 (1 November 2026):** slots and callee signatures are graph nodes (`Operation::Slot`/`Signature`). Bare builtin constraints use the shared bounded lookup `resolve_constraint` on both routes, and admission is a counted bounded helper. E1 and E3 no longer appear inside member graphs. Callee defaults are still evaluated by the legacy constant evaluator inside the signature algorithm, now pinned as a visible escape that moves to M4 with argument formation.
+
+**M4 (1 November 2026, uncommitted handoff G6AU-D31-M4-C):**
+- Value-domain written arguments and required value defaults are graph value requests driving one resumable binder; in-graph `use-argument` is gone from the pinned maps (102 → 0 on TargetOptions).
+- Still open, folded into M4b: the signature-time default evaluation (the escape above), and written-constructor arguments in guards.
+- E5 remains for type and module arguments, formal-dependent constraints and pack segments.
 
 **Progress against this backlog:**
 - The X-12 structural-proof sharing repair is in flight in I7 (A2's prerequisite).
@@ -139,6 +207,64 @@ Acceptance
 - **A1 End-to-end suite** (ARCH-6) dep: P2. **A2 Growth generators** for fan-out/chain/shared-tail on every counter including projection and reporting (ARCH-5) dep: X-12 repair, M10. **A3 Route-audit test** in strict mode over the full suite (ARCH-1/3) dep: M9, M10.
 
 ARCH mapping: ARCH-1 M1-M8, A3; ARCH-2 M9, M10, P3; ARCH-3 M0, M9, A3, P3; ARCH-4 M5, M9; ARCH-5 X-12 repair, A2; ARCH-6 G1-G5, P1-P2, A1.
+
+### 7a. G4 inheritance: acceptance scaffold (integrated at the M4 handoff, 1 November 2026)
+
+Folded in from the TargetMembers inheritance acceptance addendum, which is now
+a pointer to this section. Nothing here is implemented, scheduled or accepted;
+no acceptance row changes. M4 did not add inheritance, assertions or typed nulls.
+
+**Control and fixture.** [TargetMembers.garns](examples/target-metadata/TargetMembers.garns)
+stays unchanged as the passing control (concepts and named members; fields
+declared locally, so it does not exercise inheritance). The
+[example guide](examples/target-metadata/README.md) records its verified
+behaviour and the historical minimal inherited-member failure (evidence of a gap
+when probed, not a result for the current tree). The authorized inheritance
+increment adds a separate synthetic fixture beside the control, provisionally
+`TargetMembersInherited.garns`. It composes option contributions through
+parameterized inheritance (recursive pack composition where the language
+contract supports it) and exposes the metadata fields directly, without a
+`.Result` hop or local re-declaration. Metadata vocabulary and validation stay
+in library code; no schema-, naming- or migration-specific compiler rules. It
+keeps the control's field contract (`Schema`, `Prefix`, `Postfix`, `Name`,
+`RenameFrom`, `IsMigration`) and illustrative defaults. Missing, typed nulls and
+static assertions are not prerequisites; their drafts authorize nothing here.
+
+**Required evidence** (per area; a passing subset is evidence for that subset only):
+
+| Area | Evidence |
+|---|---|
+| Basic lookup | A public base member readable on a derived module; a multi-level base chain. |
+| Parameterized bases | Instantiated bases keep the right bindings; different instantiations share no wrong values or failures. |
+| Metadata composition | A subset of options, all six fields and a multi-field bundle resolve through inherited members; values agree with the control for equivalent inputs. |
+| Defaults and presence | Omitted options take the control's defaults; explicit empty text and `false` stay supplied; defaults never mask a supplied inherited value. |
+| Reordering | Equivalent valid permutations give equal public values (application identity may differ). |
+| Duplicates | Duplicate contributions (equal values, a bundle overlapping an option) fail with a diagnostic naming the field; member merging keeps contribution provenance. |
+| Invalid input | Wrong payload types and a module with no recognized member fail; the control's tolerance of unrelated extra members is preserved. |
+| Failure context | Missing inherited members, invalid bases and base failures carry the requesting site and instantiation context; shared failures do not keep the first caller's location. |
+| Scheduling | Base selection, inherited lookup and their nested demands are nodes of the existing scheduler graph with its canonical context, outcomes and causes; no inheritance evaluator, explanation replay or hidden legacy restart (ARCH-1..6). |
+| Sharing and growth | Deep base chains and fan-out through shared bases, warm reads and failure reuse, under the 4.5x gate for 4x input, counting base discovery, preflight, member lookup, proof composition, projection/reporting and storage (Cell counters included). Both deep and shared-base shapes, so a per-request scan of one inherited proof cannot pass. Unavoidable output size is accounted separately. |
+
+Duplicate metadata validation and general lookup ambiguity are distinct
+obligations. Reuse the established inheritance rules (local-member precedence,
+multiple bases, shared/diamond bases, visibility, cycles) from the reference
+implementation `garns/frontend/inheritance.py` and
+[NamedInheritancePaths.md](NamedInheritancePaths.md), citing them with focused
+cases at that increment. An unspecified or contradictory rule is filed as a
+decision request before behaviour is chosen.
+
+**Proposed first bounded increment (G4i-1, not started; needs authorization).**
+Inherited-member lookup on native source entries. Measured dependency state on
+this tree: `declarations/link.rs` parses `shared_inherit` but records deeper
+member access through inheritance as `unsupported`, and the templates layer has
+no base resolution. So G4i-1 needs (a) base clauses resolved as module
+applications through the scheduler, reusing M1 `Operation::Member` nodes and
+the M4 graph argument formation for parameterized bases, and (b) member lookup
+that falls through to bases as graph requests. It does not need G1–G3 for
+native source-entry tests; final acceptance still requires parsed sources
+through the production scheduler to the Rust-owned resolved graph (G3/G4, P2)
+without Python semantic fallback. Its placement relative to M5 to M10 is the
+operator's call; the order above is unchanged.
 
 ## 8. Unclear / unverified
 - E9 `declaration_environment` inside preflight: not traced.

@@ -44,6 +44,7 @@ impl<'a> Session<'a> {
             expected,
             root_expr: None,
             member: false,
+            value: false,
         })
     }
 

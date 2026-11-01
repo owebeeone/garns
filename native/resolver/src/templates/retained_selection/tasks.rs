@@ -275,6 +275,7 @@ pub(super) fn task<'run, 'a: 'run>(
                         expected: Some(garns_values::ConstantType::BOOLEAN),
                         root_expr: None,
                         member: false,
+                        value: false,
                     })
                 };
                 let value = evaluate(
@@ -374,6 +375,8 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         let mut session = host.borrow_mut();
         let plan = if frame.member {
             session.retained_member_plan(frame.source, frame.scope, frame.environment)
+        } else if frame.value {
+            session.retained_expression_plan(frame.source, frame.scope, frame.environment, false)
         } else {
             session.retained_expression_plan(frame.source, frame.scope, frame.environment, true)
         };

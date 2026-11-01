@@ -1156,3 +1156,84 @@ Otherwise the root keeps the legacy route.
 - **New test: `signature_sites_and_depth_limits_agree_with_the_legacy_route`.** Two callers sharing one failing callee default (two parents, and two guards of one candidate) report exactly the legacy codes, positions and messages in both orders. A deep recursive chain that first requests a defaulted callee's signature at its bottom level, across depth limits 16 to 40, gives identical outcomes and diagnostics on both routes.
 - **No regression demonstrated.** The probes showed both routes agreeing before the change as well. Global frame accounting (`enter`) and the session signature memo already kept the observable limit, so these fixes remove a latent divergence rather than a demonstrated one.
 - **Regressions:** the 33 affected targets pass (298 passed, 0 failed, 4 ignored; growth tests skipped, unchanged code paths).
+
+## Checkpoint G6AU-D31-M4-S — argument formation and callee defaults in the graph, scope and design, 1 November 2026
+
+**Status: scope and design recorded before editing.** Authority: the operator's M4 instruction. Starting object: garns `55eb205`, workspace `a82a994`; M3 committed, not pushed. Editable: native resolver, focused tests and route observations, dev-docs. Reference-only: grammar, parser, external dependencies, Python frontend. Not in M4: inheritance, assertions, typed nulls, M1c, M5.
+
+**What happens today (E5).** The binder schedule (`bind_concrete`) runs synchronously inside retained call preparation. Its source host forms every written argument through the legacy use evaluator (`form_actual_use`, audited as `use-argument`), and re-forms every needed callee default from syntax the same way, in the bound environment. Separately, `make_signature` evaluates callee defaults with the value-mode constant evaluator at signature time (the signature-default escape: `constant`, plus the `reference` it resolves).
+
+**Design:**
+1. **One resumable binder schedule.** `bind_concrete` is split into a step API: begin (validation and arity), next-default query, one step, finish. The synchronous binder becomes a loop over those steps, and the graph driver awaits between them, so there is one schedule and no second binder. The source host's per-binding state (input cursor, bound environment, causal uses) moves into a state value that outlives a host borrow, so the driver can suspend without replaying completed steps.
+2. **Arguments as graph values.** A written argument bound to a value-domain formal is evaluated as a graph expression request (the existing scalar plan and value tasks) in the caller's frame, with the slot's expected constant type. Its retained value and causes come back from that one execution. The term is formed by the existing constant interning. Its use is assembled from the value's facet recipes projected through the caller (`instantiate_guard_proof`), counted as projection work, and handed to the binder as a pre-formed input. Type- and module-domain arguments keep `form_actual_use` and remain visible E5.
+3. **Defaults as graph values, only when required.** When the schedule's next formal is missing and has a default, the driver requests that default's evaluation as a graph expression in a frame whose environment and use context are the binding so far: earlier parameters only, in schedule order. Then it resumes the step. The binder never re-forms that default.
+4. **Signature-time defaults.** A value-domain default whose syntax reads earlier formals no longer needs the signature-time constant evaluation: the binder consumes only the graph-evaluated default. If removing that evaluation changes any signature result (a stored default term) checked by the oracle, the escape stays and is recorded instead.
+5. **Proof.**
+   - The route audit must show `use-argument` disappearing for the migrated cases (value arguments and value defaults in member, support and concept graphs), with scalar leaves (`use-reference`, E4) and root work kept visible.
+   - Comparison tests against the legacy route cover dependent and failing defaults, shared requests, different contexts, both orders and warm repeats.
+   - Growth includes argument and default processing and projection.
+
+## Checkpoint G6AU-D31-M4-C — argument formation and callee defaults in the graph, reviewed handoff, 1 November 2026
+
+**Status: implemented, reviewed (one P1 fixed, one P3 fixed), regression green. Not committed, not pushed.** Starting object: garns `55eb205`, workspace `a82a994`. Grammar, parser, external dependencies and the Python frontend were not changed. No acceptance row is closed by this increment; it supplies subcase evidence only. M5 has not been started.
+
+**What changed:**
+- **One resumable binder.** `binder.rs` splits `bind_concrete` into `bind_begin`/`bind_step`/`bind_finish` (+ `bind_next_default`). `bind_concrete` is now the loop over those steps. `source_binding.rs` carries the binder state across suspensions (`SourceBindingState`, with `preformed` written arguments and graph `defaults`). There is no replay: a completed step is never re-run.
+- **Graph driver.** `retained_selection/argument_task.rs` drives the binder for retained calls (`call_task`) and support probes (`support_task`). Before each step it asks for the next written value argument or the next required value default (`source_binding_request`). It evaluates that as a graph value frame (`tasks::evaluate`, `value: true`, owner `EvaluationOwner::Argument`), then supplies the result (`retained_formed_use`: facet recipes projected through the caller; closed facets skip projection) or the failure (`source_binding_fail`).
+  - A default is evaluated in the binding so far (earlier parameters only, schedule order), and only when the binder needs it.
+  - In a probe, written arguments are evaluated in the probe's decorated binding context. The probe's decoration is joined exactly on the facets that read that context (`ValueUse::dependent`), for written arguments and defaults alike.
+- **The old synchronous probe preparation is removed.** `retained_support_prepare`/`_context`/`_leaf` are gone; `retained_support_begin`/`_end` and `retained_support_preparation` remain. No second evaluator was added.
+- **Counters and oracle switch.** New counters `retained_argument_values` and `retained_default_values`. New test control `Session::retained_argument_route` (the M4 oracle: false gives the pre-M4 binder formation).
+
+**Exact audit changes:**
+- `tests/route_audit.rs` (TargetOptions example, retained route), in-graph: `{use-argument: 102, use-reference: 321}` → `{use-reference: 321}`. Helpers: `builtin-constraint` 283 → 232. A graph value argument takes its slot from the M3 graph signature node; previously the binder re-resolved the same builtin constraint in the bound environment. `admission` stays at 462. Root map unchanged.
+- `tests/retained_formal_members.rs` (signatures and slots), in-graph: `{constant: 2, reference: 2, use-argument: 16, use-reference: 52}` → `{constant: 2, reference: 2, use-reference: 52}`.
+- `tests/retained_member_values.rs`: the 4 pinned rows lose `use-argument: 1`. `use-reference` is unchanged.
+- **Migration, not reclassification.** In every pinned map no transition class was added and every other count is identical. `tests/retained_argument_values.rs` asserts this per class against the binder route. Warm repeats form no values again on the graph and legacy routes, so no count above is a cache artifact.
+- **Still visible:** E4 scalar leaves (`use-reference`); the signature-default escape (`constant` + `reference`); binder formation (`use-argument`) for type and module arguments (`Box[Integer]` keeps exactly its binder count); and the root-shell `application` path for top-level applications.
+
+**Test evidence:**
+- New file `tests/retained_argument_values.rs` (5 tests). Every query set runs in three modes (graph M4, binder pre-M4, legacy member route), in both orders, with a warm repeat in each.
+  - Cases covered: dependent and chained defaults (`M = N * 2`, `P = M + N`); supplied formals leaving a failing default unevaluated; failing defaults (`N + "x"`) at their sites; a failing written argument (`1 / 0`); shared requests (`A`/`A2`; `Pair[2]` from two callers); distinct contexts (`Holder[1]`/`Holder[2]`); a dependent written argument in a supports probe; a type argument.
+  - `defaults_form_only_when_required`: inside a graph body, the number of formed defaults is exactly 2/1/0/0/1 for 0/1/2 supplied, a supplied failing default, and an omitted failing one.
+  - `probe_defaults_keep_the_probe_permission` is the review P1 regression. It covers a default reading an earlier parameter, a chained default, an unconstrained default, module plus value formals, and an outer consumer. It fails on the pre-fix code (graph against binder) and passes now.
+  - Graph against binder: identical results and diagnostics (code, line, column, message).
+  - Graph against legacy member route: identical apart from one pinned pre-M4 message twin (M5d: value-mode against use-mode evaluator for the `N + "x"` default), confined to the `Only`/`Late` queries. Code and position are equal there.
+- **Growth** (`argument_and_default_work_grows_linearly`, 64 → 256 callers, every counter including the Cell counters): the maximum ratio is 4.00. Values: `retained_argument_values` 384/1536, `retained_default_values` 256/1024, `recipe_instantiations` 768/3072, `recipe_abstractions` 6336/25344, `retained_preflight_nodes` 7588/30244, `environment_steps` 8134/32518. All growth suites: 19 passed, 0 failed.
+- **Regression** (logs in the session scratchpad, `m4-*.log`):
+  - Debug suite: 48 targets, 395 passed, 0 failed, 5 ignored (M3: 47 targets, 389 passed).
+  - `G6AU_VERIFY_COMPOSITION=1`: 42 targets, 331 passed, 0 failed (M3: 326).
+  - `G6AU_LEGACY_ORACLE=1` member values: 2 passed.
+  - Release `template_parity` build: OK.
+  - Population refresh (`target/rust-takeover-01a19126/stage5-contextual/m4/`): byte-identical summary to M3. 27/27 source entries; retained 24 matched + 8 approved-difference; primary 164 causes matched; supports 64; concept normative 84/84.
+- Warnings are back to the baseline count.
+
+**Review** (reviewer agent, read-only, 17 differential programs; report at scratchpad `review/m4-review.md`):
+- **P1, fixed:** a default's probe permission was lost because defaults were formed with a closed decoration. A default reading an earlier parameter turned a soft supports rejection into a hard E_NO_SPECIALIZATION/E_TEMPLATE_REQUIREMENT. Fix: defaults carry the probe decoration exactly like written arguments. A regression test was added.
+- **P3, fixed:** the M5d message pin was scoped to the `Only`/`Late` queries.
+- **Clean:** borrow and await safety, boundary pairing, failure sites, pending terms, `retained_value_slot` dependence check, no second evaluator, and the migration argument.
+
+**Remaining limitations:**
+1. **Signature-time default evaluation is retained (design item 4 not executed).** `make_signature` still evaluates value defaults with the value-mode constant evaluator: the pinned `constant` + `reference` escape. The binder now consumes graph-evaluated defaults, so this evaluation feeds only the stored signature default. Removal was not attempted: its oracle effect on signature results is unmeasured, and an operator (`/`) the signature evaluator rejects fails even when the formal is supplied. The backlog's M3 note said this escape "moves to M4"; it remains open.
+2. **Binder formation (E5) remains** for type and module arguments, value formals whose constraint depends on earlier formals (`retained_value_slot` declines), pack slots, captured or offset pack segments, and written-constructor arguments in guards (a backlog M4 item not migrated here).
+3. **Top-level applications** bind in the root shell (`application` root escape); M4 covers graph bodies, member calls and support probes.
+4. **No sharing across contexts.** Probe and call sites form the same argument separately (6 argument and 4 default formations per caller in the growth workload; linear).
+5. The M5d message twin (`N + "x"` default) remains pinned until M5d.
+
+**Next bounded step (proposed, not started):**
+- **M4b:** remove the signature-time default evaluation behind the M4 oracle and migrate written-constructor arguments in guards. Done means the signature-default escape is gone from the pins, or is recorded with the exact oracle difference that keeps it.
+- After M4b, M5a per the backlog.
+- Inheritance remains at backlog section 7a (G4i-1, unscheduled).
+
+## Operator checkpoint and receiving-agent handoff, 1 November 2026
+
+The operator authorized committing and pushing the reviewed M4 tree, updating the
+root workspace, and retiring G6AU only after preservation is verified. The
+[receiving-agent handoff](RustResolver-ReceivingAgent-Handoff.md) records the
+three outcome groups, larger coherent batches, early architecture checks where
+warranted and one final batch review. The M4 evidence above remains the baseline;
+this checkpoint adds documentation, not another implementation or acceptance
+verdict. The ignored member `target/` evidence was backed up outside the workspace
+at `/Volumes/projects/limbo/garns-checkpoint-evidence/G6AU-M4-20261101/ignored-member-target.tar`
+(2,647 archive entries). Build products under `native/target/` are reproducible
+and are not part of the portable handoff.

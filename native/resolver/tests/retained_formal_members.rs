@@ -9,7 +9,7 @@
 mod support;
 
 use garns_resolver::templates::Session;
-use support::{program, program_with_depth, resolve};
+use support::{counters, program, program_with_depth, resolve};
 
 const OPTIONS: &str = include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns");
 
@@ -247,11 +247,12 @@ fn signature_and_slot_requests_agree_with_the_legacy_route() {
         // Exact remaining escapes inside the graphs: the callees' defaults
         // (`M = N + 1`, `M = N / 0`) are evaluated by the legacy constant
         // evaluator inside the signature algorithm (`constant` and the
-        // `reference` to `N` it resolves: the signature-default escape),
-        // argument formation by the legacy binder (E5) and scalar leaves
-        // (E4). No `signature` or `admission` transition remains in a graph.
+        // `reference` to `N` it resolves: the signature-default escape) and
+        // scalar leaves (E4). Since M4 value arguments and required defaults
+        // are graph value requests (no `use-argument`). No `signature` or
+        // `admission` transition remains in a graph.
         let expected: std::collections::BTreeMap<&str, u64> =
-            [("constant", 2), ("reference", 2), ("use-argument", 16), ("use-reference", 52)]
+            [("constant", 2), ("reference", 2), ("use-reference", 52)]
                 .into_iter()
                 .collect();
         assert_eq!(s.route_audit.in_task, expected);
@@ -299,92 +300,6 @@ fn signature_sites_and_depth_limits_agree_with_the_legacy_route() {
         }
         assert_eq!(routes[0], routes[1], "depth limit {limit}");
     }
-}
-
-fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
-    let c = &s.store.counters;
-    vec![
-        ("retained_preflight_nodes", c.retained_preflight_nodes.get()),
-        ("environment_steps", c.environment_steps.get()),
-        ("constraint_pairs", c.constraint_pairs),
-        ("constraint_members", c.constraint_members),
-        ("validity_nodes", c.validity_nodes),
-        ("causal_value_nodes", c.causal_value_nodes),
-        ("terms", c.terms),
-        ("environments", c.environments),
-        ("instances", c.instances),
-        ("bindings", c.bindings),
-        ("expansion_elements", c.expansion_elements),
-        ("pack_elements", c.pack_elements),
-        ("pattern_steps", c.pattern_steps),
-        ("selection_records", c.selection_records),
-        ("selection_candidates", c.selection_candidates),
-        ("selection_causes", c.selection_causes),
-        ("selection_paths", c.selection_paths),
-        ("selection_projections", c.selection_projections),
-        ("retained_tasks", c.retained_tasks),
-        ("retained_runs", c.retained_runs),
-        ("retained_concept_bodies", c.retained_concept_bodies),
-        ("retained_concept_requests", c.retained_concept_requests),
-        ("retained_expression_tasks", c.retained_expression_tasks),
-        ("retained_scalar_operators", c.retained_scalar_operators),
-        ("retained_scalar_source_visits", c.retained_scalar_source_visits),
-        ("retained_boolean_operands", c.retained_boolean_operands),
-        ("retained_operator_nodes", c.retained_operator_nodes),
-        ("retained_operator_lookups", c.retained_operator_lookups),
-        ("retained_plan_entries", c.retained_plan_entries),
-        ("retained_plan_lookups", c.retained_plan_lookups),
-        ("retained_preflight_requests", c.retained_preflight_requests),
-        ("retained_preflight_headers", c.retained_preflight_headers),
-        ("retained_preflight_edges", c.retained_preflight_edges),
-        ("retained_preflight_propagations", c.retained_preflight_propagations),
-        ("retained_failure_recipe_visits", c.retained_failure_recipe_visits),
-        ("retained_child_requests", c.retained_child_requests),
-        ("retained_context_limits", c.retained_context_limits),
-        ("retained_set_node_visits", c.retained_set_node_visits),
-        ("retained_set_nodes", c.retained_set_nodes),
-        ("retained_set_unions", c.retained_set_unions),
-        ("retained_set_lookups", c.retained_set_lookups),
-        ("retained_set_iterations", c.retained_set_iterations),
-        ("retained_set_conversions", c.retained_set_conversions),
-        ("retained_max_depth", c.retained_max_depth),
-        ("retained_supports", c.retained_supports),
-        ("support_formation_slots", c.support_formation_slots),
-        ("support_rebase_slots", c.support_rebase_slots),
-        ("support_structural_atoms", c.support_structural_atoms),
-        ("composition_deferred", c.composition_deferred),
-        ("retained_member_calls", c.retained_member_calls),
-        ("retained_member_roots", c.retained_member_roots),
-        ("retained_formal_member_reads", c.retained_formal_member_reads),
-        ("retained_deferred_selections", c.retained_deferred_selections),
-        ("retained_slot_nodes", c.retained_slot_nodes),
-        ("retained_signature_nodes", c.retained_signature_nodes),
-        ("composition_root_visits", c.composition_root_visits),
-        ("composition_materializations", c.composition_materializations),
-        ("composition_materialized_atoms", c.composition_materialized_atoms),
-        ("support_interface_visits", c.support_interface_visits),
-        ("retained_publication_rows", c.retained_publication_rows),
-        ("retained_polls", c.retained_polls),
-        ("retained_requests", c.retained_requests),
-        ("retained_join_slots", c.retained_join_slots),
-        ("retained_notifications", c.retained_notifications),
-        ("retained_stall_passes", c.retained_stall_passes),
-        ("retained_stall_graph_visits", c.retained_stall_graph_visits),
-        ("retained_peak_live_tasks", c.retained_peak_live_tasks),
-        ("retained_defaults", c.retained_defaults),
-        ("retained_admissions", c.retained_admissions),
-        ("retained_replays", c.retained_replays),
-        ("retained_guards", c.retained_guards),
-        ("retained_entry_requirements", c.retained_entry_requirements),
-        ("retained_fallback_requirements", c.retained_fallback_requirements),
-        ("retained_markers", c.retained_markers),
-        ("retained_bindings", c.retained_bindings),
-        ("recipe_abstractions", c.recipe_abstractions),
-        ("recipe_instantiations", c.recipe_instantiations),
-        ("ordering_pairs", c.ordering_pairs),
-        ("normalization_steps", c.normalization_steps),
-        ("frames", c.frames),
-    ]
 }
 
 /// A key absent from n distinct options: one member graph walks the chain,

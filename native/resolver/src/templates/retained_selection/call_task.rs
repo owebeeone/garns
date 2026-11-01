@@ -72,47 +72,47 @@ pub(super) async fn run<'run, 'a: 'run>(
                     expression_plan.scope,
                 )
             });
-    let prepared = if probe {
-        let mut session = host.borrow_mut();
-        session.store.counters.retained_supports += 1;
-        match session.retained_support_prepare_context(
-            frame.context,
-            frame.environment,
-            frame.seed,
-            call.primary,
-            signature,
-            &call.arguments,
-            call_at,
-            expression_plan.scope,
-            0,
-        ) {
-            Ok(SupportPreparation::Child(prepared)) => prepared,
-            Ok(SupportPreparation::Complete(result)) => {
-                return support_result(&mut session, &frame, result, None);
+    if probe {
+        host.borrow_mut().store.counters.retained_supports += 1;
+    }
+    // M4: the binder runs a step at a time inside the graph; value arguments
+    // and required value defaults are graph requests before their step.
+    let caller = super::argument_task::Caller {
+        context: frame.context,
+        environment: frame.environment,
+        seed: frame.seed,
+    };
+    let prepared = match super::argument_task::prepare(
+        &context,
+        key,
+        &host,
+        &job,
+        caller,
+        call.primary,
+        signature,
+        &call.arguments,
+        call_at,
+        expression_plan.scope,
+        probe,
+    )
+    .await
+    {
+        super::argument_task::Prepared::Probe(result) => {
+            let mut session = host.borrow_mut();
+            match result {
+                Ok(SupportPreparation::Child(prepared)) => prepared,
+                Ok(SupportPreparation::Complete(result)) => {
+                    return support_result(&mut session, &frame, result, None);
+                }
+                Err(error) => return failure(&session, error, true),
             }
-            Err(error) => return failure(&session, error, true),
         }
-    } else {
-        let mut session = host.borrow_mut();
-        let boundary = session.substitution.enter_token(frame.context.token);
-        let result = session.retained_support_prepare_leaf(
-            call.primary,
-            signature,
-            &call.arguments,
-            call_at,
-            expression_plan.scope,
-            frame.environment,
-            frame.context,
-            0,
-            frame.seed,
-        );
-        session.substitution.leave(boundary);
-        match result {
+        super::argument_task::Prepared::Call(result) => match result {
             Ok(prepared) => prepared,
             // Ordinary concept consumption has the established hard boundary;
             // only supports introduces a new rejection permission.
-            Err(error) => return failure(&session, error.diagnostic, true),
-        }
+            Err(error) => return failure(&host.borrow(), error.diagnostic, true),
+        },
     };
     if let Some(member) = call.member {
         return member_task::call(

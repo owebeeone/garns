@@ -16,13 +16,7 @@ pub(super) async fn run<'run, 'a: 'run>(
 ) -> Output {
     let spec = &plan.candidates[index];
     let support = spec.support.as_ref().unwrap();
-    let signature = request_signature(&context, key, &host, support.primary, {
-        let frame = frames[index].borrow();
-        frame.as_ref().unwrap().environment
-    })
-    .await
-    .map_err(|error| reanchor(&host.borrow(), error, plan.at, support.source, spec.scope));
-    let prepared = {
+    let caller = {
         let frame = frames[index].borrow();
         let frame = frame.as_ref().unwrap();
         assert_eq!(
@@ -45,15 +39,34 @@ pub(super) async fn run<'run, 'a: 'run>(
         }
         session.store.counters.retained_guards += 1;
         session.store.counters.retained_supports += 1;
-        session.retained_support_prepare(
-            frame,
-            support.primary,
-            signature,
-            &support.arguments,
-            support.source,
-            spec.scope,
-            0,
-        )
+        super::argument_task::Caller {
+            context: frame.context,
+            environment: frame.environment,
+            seed: frame.seed,
+        }
+    };
+    let signature = request_signature(&context, key, &host, support.primary, caller.environment)
+        .await
+        .map_err(|error| reanchor(&host.borrow(), error, plan.at, support.source, spec.scope));
+    let job = jobs.borrow()[&key.application].clone();
+    // M4: the binder runs a step at a time inside the graph.
+    let prepared = match super::argument_task::prepare(
+        &context,
+        key,
+        &host,
+        &job,
+        caller,
+        support.primary,
+        signature,
+        &support.arguments,
+        support.source,
+        spec.scope,
+        true,
+    )
+    .await
+    {
+        super::argument_task::Prepared::Probe(prepared) => prepared,
+        super::argument_task::Prepared::Call(_) => unreachable!("a support guard is a probe"),
     };
     let prepared = match prepared {
         Ok(SupportPreparation::Complete(result)) => return complete(result, &frames, index),

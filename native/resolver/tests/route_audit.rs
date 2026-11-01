@@ -64,8 +64,15 @@ fn members() -> String {
 /// admission is a bounded helper. The remaining root work is the
 /// TargetOptions/TargetData shell, the concepts KnownOptions/UniqueOptions
 /// (member calls in concept bodies are not yet admitted) and the NoDuplicate*
-/// checks; in-graph escapes are argument formation (`use-argument`, E5) and
-/// scalar leaves (`use-reference`, E4). The disabled maps also changed in M3:
+/// checks; the in-graph escape is scalar leaves (`use-reference`, E4). M4:
+/// value arguments and required value defaults are graph value requests, so
+/// the 102 in-graph `use-argument` transitions are gone (no new class and the
+/// same `use-reference` count: migration, not reclassification). A graph value
+/// argument takes its slot from the graph signature node instead of the
+/// binder re-resolving the same builtin constraint in the bound environment,
+/// so 51 redundant `builtin-constraint` helper lookups disappear (283 -> 232);
+/// a constraint naming an earlier formal keeps the binder's slot path. The
+/// disabled maps also changed in M3:
 /// the bounded builtin lookup serves the legacy route too (fewer `reference`).
 #[test]
 fn target_options_example_routes_are_pinned() {
@@ -77,7 +84,7 @@ fn target_options_example_routes_are_pinned() {
     audit(&options(), &checks, true, 18, &[
         ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3), ("constant", 70),
         ("member", 2), ("reference", 55), ("registration", 1), ("selection", 10), ("signature", 17),
-    ], &[("use-argument", 102), ("use-reference", 321)], &[("admission", 462), ("builtin-constraint", 283)]);
+    ], &[("use-reference", 321)], &[("admission", 462), ("builtin-constraint", 232)]);
 }
 
 /// TargetMembers: concepts probe resolvable members (`supports`/concept member

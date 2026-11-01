@@ -20,7 +20,8 @@ use support::{program, resolve};
 type Check = (&'static str, &'static str, &'static str, u64, Escapes);
 /// The exact legacy transitions made inside graphs by a cold query:
 /// `use-reference` is a scalar leaf read through the use evaluator (E4, M5);
-/// `use-argument` is argument formation by the legacy binder (E5, M4).
+/// `use-argument` would be type/module argument formation by the legacy binder
+/// (E5); since M4 value arguments and defaults are graph value requests.
 /// `nested-run` would be a retained run started inside a running one. Since
 /// M3, value-formal constraints come from graph slot nodes (a bounded builtin
 /// lookup) and admission is a bounded helper (`RouteAudit::helpers`); neither
@@ -78,7 +79,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             "module Loop[value N:Integer] { public alias X = Loop[N].X }
             module Test { public alias A = Loop[1].X }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-argument", 1), ("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-reference", 2)])],
         ),
         (
             "shared failing child reports each caller's site",
@@ -91,8 +92,8 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias A = G[-1].R; public alias B = H[-1].R }"
                 .to_owned(),
             vec![
-                ("A", "", "E_NO_SPECIALIZATION", 1, &[("use-argument", 1), ("use-reference", 4)]),
-                ("B", "", "E_NO_SPECIALIZATION", 1, &[("use-argument", 1), ("use-reference", 2)]),
+                ("A", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 4)]),
+                ("B", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 2)]),
             ],
         ),
         (
@@ -101,7 +102,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             specialize[value N:Integer] module Loop[N] requires evaluate(N > 0) { public alias X = Loop[N].X + 1 }
             module Test { public alias A = Loop[1].X; public alias B = Loop[0].X; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-argument", 1), ("use-reference", 4)]), ("B", "E0", "", 1, &[("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-reference", 4)]), ("B", "E0", "", 1, &[("use-reference", 2)])],
         ),
         (
             "pack elements may be types; pack lengths are values",

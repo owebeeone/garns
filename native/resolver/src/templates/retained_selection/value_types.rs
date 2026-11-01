@@ -12,6 +12,8 @@ pub(in super::super) enum EvaluationOwner {
     ConceptEntry,
     /// M1: a member alias's right-hand side in the selected body.
     Member(u32),
+    /// M4: one argument or default value formed for a call in this job.
+    Argument(u32),
 }
 
 pub(in super::super) struct EvaluationFrame<'a> {
@@ -24,4 +26,6 @@ pub(in super::super) struct EvaluationFrame<'a> {
     pub root_expr: Option<super::super::retained_expression_plan::ExprId>,
     /// M1: plan the source as a member body (member calls admitted).
     pub member: bool,
+    /// M4: plan the source as a value (an argument or default), not a condition.
+    pub value: bool,
 }

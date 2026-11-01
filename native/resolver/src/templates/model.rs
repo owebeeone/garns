@@ -437,6 +437,9 @@ pub struct Counters {
     /// M3: slot and signature dependencies computed as graph nodes.
     pub retained_slot_nodes: u64,
     pub retained_signature_nodes: u64,
+    /// M4: argument and default values formed by graph requests.
+    pub retained_argument_values: u64,
+    pub retained_default_values: u64,
     /// Root-summary nodes visited; each recipe and set node is summarized once.
     pub composition_root_visits: u64,
     /// Deferred compositions materialized by a consumer that needs atoms.

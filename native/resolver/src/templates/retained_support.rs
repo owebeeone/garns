@@ -3,9 +3,7 @@
 use super::capture_uses::CandidateState;
 use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Answer;
-use super::retained_candidate::{
-    CandidateFrame, RetainedObligation, RetainedOutcome, RetainedStage,
-};
+use super::retained_candidate::{RetainedObligation, RetainedOutcome, RetainedStage};
 use super::retained_requirements::RequirementOutcome;
 use super::uses::EvidenceId;
 use super::*;
@@ -54,70 +52,35 @@ pub(super) struct SupportResult<'a> {
     pub environment: EnvironmentId,
 }
 
+/// M4: a preparation in progress: the binder state between graph requests.
+pub(super) struct SupportRun<'a> {
+    pub primary: SymbolId,
+    pub outer: EnvironmentId,
+    pub signature: SignatureId,
+    pub state: super::source_binding::SourceBindingState<'a>,
+    pub source: &'a Value,
+    pub scope: ScopeId,
+    pub caller_environment: EnvironmentId,
+    pub parent_seed: u32,
+}
+
 pub(super) enum SupportPreparation<'a> {
     Child(PreparedSupport<'a>),
     Complete(SupportResult<'a>),
 }
 
 impl<'a> Session<'a> {
-    /// Preflight has certified a bare lexical module, atomic fixed arguments and
-    /// scalar constraints/defaults. No selected body is entered during preparation.
-    pub(super) fn retained_support_prepare(
+    /// A probe preparation's result: a pending formed actual completes as an
+    /// obligation, a failure is classified for the probe, otherwise the child.
+    pub(super) fn retained_support_preparation(
         &mut self,
-        frame: &CandidateFrame,
+        prepared: std::result::Result<PreparedSupport<'a>, UseFailure>,
         primary: SymbolId,
-        signature: Answer<SignatureId>,
-        arguments: &[&'a Value],
         source: &'a Value,
         scope: ScopeId,
-        depth: usize,
-    ) -> Answer<SupportPreparation<'a>> {
-        self.retained_support_prepare_context(
-            frame.context,
-            frame.environment,
-            frame.seed,
-            primary,
-            signature,
-            arguments,
-            source,
-            scope,
-            depth,
-        )
-    }
-
-    pub(super) fn retained_support_prepare_context(
-        &mut self,
-        caller_context: UseContext,
         caller_environment: EnvironmentId,
-        parent_seed: u32,
-        primary: SymbolId,
-        signature: Answer<SignatureId>,
-        arguments: &[&'a Value],
-        source: &'a Value,
-        scope: ScopeId,
-        depth: usize,
     ) -> Answer<SupportPreparation<'a>> {
-        let token = self.substitution.fresh_token();
-        let decoration = self.uses.token(token);
-        let context = UseContext {
-            token,
-            environment: self
-                .uses
-                .decorate_environment(caller_context.environment, decoration),
-        };
-        let boundary = self.substitution.enter_token(token);
-        let prepared = self.retained_support_prepare_leaf(
-            primary,
-            signature,
-            arguments,
-            source,
-            scope,
-            caller_environment,
-            context,
-            depth,
-            parent_seed,
-        );
-        let result = match prepared {
+        match prepared {
             Ok(prepared) if self.store.contains_dependent(prepared.application) => {
                 // A formed but unresolved actual is an obligation, not a concrete
                 // child selection. Its edge records formation only; no child
@@ -155,15 +118,16 @@ impl<'a> Session<'a> {
             Err(failure) => self
                 .retained_support_failure(failure, None, source, scope, caller_environment)
                 .map(SupportPreparation::Complete),
-        };
-        self.substitution.leave(boundary);
-        result
+        }
     }
 
-    pub(super) fn retained_support_prepare_leaf(
+    /// M4: begin a preparation whose binder a graph driver may advance one
+    /// step at a time, supplying graph-formed arguments and defaults.
+    pub(super) fn retained_support_begin(
         &mut self,
         primary: SymbolId,
-        signature: Answer<SignatureId>,
+        outer: EnvironmentId,
+        signature: SignatureId,
         actuals: &[&'a Value],
         source: &'a Value,
         scope: ScopeId,
@@ -171,23 +135,8 @@ impl<'a> Session<'a> {
         context: UseContext,
         depth: usize,
         parent_seed: u32,
-    ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
-        let closed = self.uses.closed();
-        // The lexical declaration is already certified. Form its interface
-        // directly: symbol_term on a zero-formal concept would enter its body.
-        // M3: the signature arrives from the graph's Signature node.
-        let _ = depth;
-        let outer = self.declaration_environment(primary, caller_environment);
-        let signature = signature.map_err(|diagnostic| UseFailure {
-            diagnostic,
-            evidence: closed,
-        })?;
-        let family = self.store.intern(Term::Family {
-            symbol: primary,
-            environment: outer,
-            signature,
-        });
-        let (binding, context, supplied) = self.bind_source_use_with_origins(
+    ) -> std::result::Result<SupportRun<'a>, UseFailure> {
+        let state = self.source_binding_start(
             signature,
             actuals,
             caller_environment,
@@ -198,7 +147,41 @@ impl<'a> Session<'a> {
             scope,
             depth + 1,
             self.core.symbol(primary).kind() == crate::declarations::kinds::Kind::Concept,
+            crate::intern::Map::default(),
         )?;
+        Ok(SupportRun {
+            primary,
+            outer,
+            signature,
+            state,
+            source,
+            scope,
+            caller_environment,
+            parent_seed,
+        })
+    }
+
+    pub(super) fn retained_support_end(
+        &mut self,
+        run: SupportRun<'a>,
+    ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
+        let closed = self.uses.closed();
+        let SupportRun {
+            primary,
+            outer,
+            signature,
+            state,
+            source,
+            scope,
+            caller_environment,
+            parent_seed,
+        } = run;
+        let family = self.store.intern(Term::Family {
+            symbol: primary,
+            environment: outer,
+            signature,
+        });
+        let (binding, context, supplied) = self.source_binding_finish(state)?;
         let Binding::Bound {
             arguments,
             environment: local,

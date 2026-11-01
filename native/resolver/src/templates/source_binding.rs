@@ -1,6 +1,6 @@
 //! Authored inputs to the shared binder. Written fixed arguments wait for their
 //! formal's expected type; pack captures and expansions keep already-formed terms.
-use super::binder::{BindingHost, bind_concrete};
+use super::binder::{BindProgress, BindingHost, bind_begin, bind_next_default, bind_step};
 use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Answer;
 use super::uses::{EvidenceId, UseId, UsePackId};
@@ -49,6 +49,87 @@ struct SourceBinding<'r, 'a> {
     causal: Option<SourceUses>,
     actual_origins: bool,
     formed_at: Option<(&'a Value, ScopeId)>,
+    /// M4: written value arguments already formed by graph requests.
+    preformed: Map<usize, (TermId, UseId)>,
+    /// M4: required defaults already evaluated by graph requests.
+    defaults: Map<SymbolId, (TermId, UseId)>,
+}
+
+/// M4: the source host's per-binding state, kept across graph requests
+/// between binder steps so no completed step is replayed.
+pub(super) struct SourceBindingState<'a> {
+    inputs: Vec<Input<'a>>,
+    length: usize,
+    segment: usize,
+    offset: usize,
+    scope: ScopeId,
+    at: &'a Value,
+    caller: EnvironmentId,
+    bound: EnvironmentId,
+    depth: usize,
+    causal: Option<SourceUses>,
+    actual_origins: bool,
+    formed_at: Option<(&'a Value, ScopeId)>,
+    preformed: Map<usize, (TermId, UseId)>,
+    defaults: Map<SymbolId, (TermId, UseId)>,
+    signature: Signature,
+    progress: Option<BindProgress>,
+    failed: Option<Diagnostic>,
+    outer_context: UseContext,
+}
+
+/// M4: the next binder input a graph driver forms.
+pub(super) enum BindingRequest<'a> {
+    Written {
+        node: &'a Value,
+        scope: ScopeId,
+        slot: Slot,
+    },
+    Default(DefaultRequest<'a>),
+}
+
+/// A required default the graph evaluates before the binder's next step:
+/// its syntax, read in the binding so far (earlier parameters only).
+pub(super) struct DefaultRequest<'a> {
+    pub formal: SymbolId,
+    pub node: &'a Value,
+    pub scope: ScopeId,
+    pub environment: EnvironmentId,
+    pub context: UseContext,
+    pub slot: Slot,
+}
+
+impl<'r, 'a> SourceBinding<'r, 'a> {
+    fn resume(session: &'r mut Session<'a>, state: &mut SourceBindingState<'a>) -> Self {
+        SourceBinding {
+            session,
+            inputs: std::mem::take(&mut state.inputs),
+            length: state.length,
+            segment: state.segment,
+            offset: state.offset,
+            scope: state.scope,
+            at: state.at,
+            caller: state.caller,
+            bound: state.bound,
+            depth: state.depth,
+            causal: state.causal.take(),
+            actual_origins: state.actual_origins,
+            formed_at: state.formed_at,
+            preformed: std::mem::take(&mut state.preformed),
+            defaults: std::mem::take(&mut state.defaults),
+        }
+    }
+    fn suspend(self, state: &mut SourceBindingState<'a>) {
+        state.inputs = self.inputs;
+        state.length = self.length;
+        state.segment = self.segment;
+        state.offset = self.offset;
+        state.bound = self.bound;
+        state.causal = self.causal;
+        state.formed_at = self.formed_at;
+        state.preformed = self.preformed;
+        state.defaults = self.defaults;
+    }
 }
 
 impl<'a> SourceBinding<'_, 'a> {
@@ -202,6 +283,14 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
                 Ok(term)
             }
             Element::Written(node) => {
+                if let Some(&(term, argument)) = self.preformed.get(&(node as *const Value as usize)) {
+                    // Formed by a graph request in the caller's frame.
+                    self.formed_at = Some((node, self.scope));
+                    if let Some(causal) = &mut self.causal {
+                        causal.current = Some(argument);
+                    }
+                    return Ok(term);
+                }
                 let slot = self.slot(formal)?;
                 self.form(node, Some(&slot), self.scope, self.caller, false)
             }
@@ -212,6 +301,14 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
             unreachable!()
         };
         let (node, prefix) = (view.default.expect("default syntax"), view.constraint_scope);
+        if let Some(&(term, argument)) = self.defaults.get(&formal.symbol) {
+            // Evaluated by a graph request in the binding so far.
+            self.formed_at = Some((node, prefix));
+            if let Some(causal) = &mut self.causal {
+                causal.current = Some(argument);
+            }
+            return Ok(term);
+        }
         let slot = self.slot(formal)?;
         self.form(node, Some(&slot), prefix, self.bound, true)
     }
@@ -320,6 +417,39 @@ impl<'a> Session<'a> {
         depth: usize,
         actual_origins: bool,
     ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
+        let mut state = self.source_binding_start(
+            signature,
+            arguments,
+            caller,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+            actual_origins,
+            Map::default(),
+        )?;
+        while !self.source_binding_step(&mut state) {}
+        self.source_binding_finish(state)
+    }
+
+    /// M4: begin a source binding whose required defaults (and, optionally,
+    /// written value arguments) a graph driver supplies between steps.
+    pub(super) fn source_binding_start(
+        &mut self,
+        signature: SignatureId,
+        arguments: &[&'a Value],
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+        actual_origins: bool,
+        preformed: Map<usize, (TermId, UseId)>,
+    ) -> std::result::Result<SourceBindingState<'a>, UseFailure> {
         let closed = self.uses.closed();
         let mut inputs = Vec::new();
         let mut length = 0;
@@ -353,7 +483,7 @@ impl<'a> Session<'a> {
                 length += 1;
             }
         }
-        self.bind_inputs_use(
+        Ok(self.source_binding_state(
             signature,
             inputs,
             length,
@@ -366,7 +496,8 @@ impl<'a> Session<'a> {
             scope,
             depth,
             actual_origins,
-        )
+            preformed,
+        ))
     }
 
     pub(super) fn bind_formed_source_use(
@@ -417,10 +548,44 @@ impl<'a> Session<'a> {
         depth: usize,
         actual_origins: bool,
     ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
+        let mut state = self.source_binding_state(
+            signature,
+            inputs,
+            length,
+            length_evidence,
+            caller,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+            actual_origins,
+            Map::default(),
+        );
+        while !self.source_binding_step(&mut state) {}
+        self.source_binding_finish(state)
+    }
+
+    fn source_binding_state(
+        &mut self,
+        signature: SignatureId,
+        inputs: Vec<Input<'a>>,
+        length: usize,
+        length_evidence: EvidenceId,
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+        actual_origins: bool,
+        preformed: Map<usize, (TermId, UseId)>,
+    ) -> SourceBindingState<'a> {
         let closed = self.uses.closed();
         let signature = self.store.signature_of(signature).clone();
-        let mut host = SourceBinding {
-            session: self,
+        let mut state = SourceBindingState {
             inputs,
             length,
             segment: 0,
@@ -430,8 +595,6 @@ impl<'a> Session<'a> {
             caller,
             bound: outer,
             depth,
-            actual_origins,
-            formed_at: None,
             causal: Some(SourceUses {
                 caller: context,
                 bound: outer_context,
@@ -440,10 +603,158 @@ impl<'a> Session<'a> {
                 arguments: Vec::new(),
                 length_evidence,
             }),
+            actual_origins,
+            formed_at: None,
+            preformed,
+            defaults: Map::default(),
+            signature,
+            progress: None,
+            failed: None,
+            outer_context,
         };
-        let result = bind_concrete(&signature, &mut host);
-        let mut causal = host.causal.take().unwrap();
-        let inputs = std::mem::take(&mut host.inputs);
+        let signature = state.signature.clone();
+        let mut host = SourceBinding::resume(self, &mut state);
+        let begun = bind_begin(&signature, &mut host);
+        host.suspend(&mut state);
+        match begun {
+            Ok(progress) => state.progress = Some(progress),
+            Err(error) => state.failed = Some(error),
+        }
+        state
+    }
+
+    /// M4: the required default the next binder step consumes, if the graph
+    /// has not supplied it yet.
+    pub(super) fn source_binding_default(
+        &self,
+        state: &SourceBindingState<'a>,
+    ) -> Option<DefaultRequest<'a>> {
+        let progress = state.progress.as_ref()?;
+        let formal = bind_next_default(&state.signature, progress, state.length)?;
+        if state.defaults.contains_key(&formal.symbol) {
+            return None;
+        }
+        let Entity::Formal(view) = &self.core.symbol(formal.symbol).entity else {
+            return None;
+        };
+        Some(DefaultRequest {
+            formal: formal.symbol,
+            node: view.default?,
+            scope: view.constraint_scope,
+            environment: state.bound,
+            context: state.causal.as_ref()?.bound,
+            slot: formal.slot.clone(),
+        })
+    }
+
+    /// M4: what the next binder step consumes, when it is something a graph
+    /// driver forms: a written argument, or a required default (the latter
+    /// with the binding so far: earlier parameters only).
+    pub(super) fn source_binding_request(
+        &self,
+        state: &SourceBindingState<'a>,
+    ) -> Option<BindingRequest<'a>> {
+        if state.failed.is_some() {
+            return None;
+        }
+        let progress = state.progress.as_ref()?;
+        let formal = state.signature.formals.get(progress.index())?;
+        if matches!(formal.slot, Slot::Pack) {
+            return None;
+        }
+        if progress.index() < state.length {
+            let Input::Written(node) = *state.inputs.get(state.segment)? else {
+                return None;
+            };
+            if state.offset != 0 || state.preformed.contains_key(&(node as *const Value as usize)) {
+                return None;
+            }
+            return Some(BindingRequest::Written {
+                node,
+                scope: state.scope,
+                slot: formal.slot.clone(),
+            });
+        }
+        self.source_binding_default(state).map(BindingRequest::Default)
+    }
+
+    pub(super) fn source_binding_supply_written(
+        &mut self,
+        state: &mut SourceBindingState<'a>,
+        node: &'a Value,
+        formed: (TermId, UseId),
+    ) {
+        state.preformed.insert(node as *const Value as usize, formed);
+    }
+
+    /// M4: a graph-formed argument or default failed. The binder fails at this
+    /// step exactly as it does when its own formation fails.
+    pub(super) fn source_binding_fail(
+        &mut self,
+        state: &mut SourceBindingState<'a>,
+        node: &'a Value,
+        scope: ScopeId,
+        failure: UseFailure,
+    ) {
+        state.formed_at = Some((node, scope));
+        if let Some(causal) = &mut state.causal {
+            causal.failure = failure.evidence;
+        }
+        state.failed = Some(failure.diagnostic);
+    }
+
+    pub(super) fn source_binding_supply_default(
+        &mut self,
+        state: &mut SourceBindingState<'a>,
+        formal: SymbolId,
+        formed: (TermId, UseId),
+    ) {
+        state.defaults.insert(formal, formed);
+    }
+
+    /// M4: one binder step; true when binding is complete or has failed.
+    pub(super) fn source_binding_step(&mut self, state: &mut SourceBindingState<'a>) -> bool {
+        if state.failed.is_some() {
+            return true;
+        }
+        let Some(mut progress) = state.progress.take() else {
+            return true;
+        };
+        let signature = state.signature.clone();
+        let mut host = SourceBinding::resume(self, state);
+        let result = bind_step(&signature, &mut progress, &mut host);
+        host.suspend(state);
+        state.progress = Some(progress);
+        match result {
+            Ok(done) => done,
+            Err(error) => {
+                state.failed = Some(error);
+                true
+            }
+        }
+    }
+
+    pub(super) fn source_binding_finish(
+        &mut self,
+        mut state: SourceBindingState<'a>,
+    ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
+        let closed = self.uses.closed();
+        let (at, scope, caller, depth) = (state.at, state.scope, state.caller, state.depth);
+        let outer_context = state.outer_context;
+        let context = state.causal.as_ref().unwrap().caller;
+        let signature = state.signature.clone();
+        let result = match (state.failed.take(), state.progress.take()) {
+            (Some(error), _) => Err(error),
+            (None, Some(progress)) => {
+                let mut host = SourceBinding::resume(self, &mut state);
+                let binding = super::binder::bind_finish(progress, &mut host);
+                host.suspend(&mut state);
+                Ok(binding)
+            }
+            (None, None) => unreachable!("a started binding has progress or a failure"),
+        };
+        let mut causal = state.causal.take().unwrap();
+        let inputs = std::mem::take(&mut state.inputs);
         if result
             .as_ref()
             .err()
@@ -875,7 +1186,9 @@ impl<'a> Session<'a> {
             causal: None,
             actual_origins: false,
             formed_at: None,
+            preformed: Map::default(),
+            defaults: Map::default(),
         };
-        bind_concrete(&signature, &mut host)
+        super::binder::bind_concrete(&signature, &mut host)
     }
 }

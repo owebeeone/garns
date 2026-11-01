@@ -107,6 +107,104 @@ impl<'a> Session<'a> {
         }
     }
 
+    /// M4: the expected constant type of a formal whose argument or default
+    /// the graph forms (a value formal with no constraint or a closed constant
+    /// type); None keeps the binder's own formation.
+    pub(super) fn retained_value_slot(&mut self, slot: &Slot) -> Option<Option<ConstantType>> {
+        let Slot::Fixed {
+            domain,
+            constraint,
+            family: None,
+            ..
+        } = slot
+        else {
+            return None;
+        };
+        if *domain != Domain::only(Category::Value) {
+            return None;
+        }
+        match constraint {
+            None => Some(None),
+            Some(ty) if !self.store.contains_dependent(*ty) => self.constant_type(*ty).map(Some),
+            Some(_) => None,
+        }
+    }
+
+    /// M4: an argument use from a graph value: the constant (or pending) term
+    /// and each facet's causes projected through the caller's frame, carrying
+    /// the binding context's decoration. A failed value is a formation failure.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn retained_formed_use(
+        &mut self,
+        value: &ValueUse,
+        caller_context: super::reference_uses::UseContext,
+        caller_environment: EnvironmentId,
+        node: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+        environment: EnvironmentId,
+        decoration: EvidenceId,
+    ) -> std::result::Result<(TermId, super::uses::UseId), super::reference_uses::UseFailure> {
+        let closed = self.uses.closed();
+        let site = self.use_site(node, scope);
+        let caller = super::guard_projection::ProjectionCaller {
+            context: caller_context,
+            semantic: caller_environment,
+            site,
+        };
+        let mut memo = map();
+        let mut evidence = [closed; 6];
+        for ((slot, recipe), dependent) in
+            evidence.iter_mut().zip(value.facets).zip(value.dependent)
+        {
+            // A closed facet (a written literal) has nothing to project.
+            if recipe != self.guard_proofs.closed_recipe() {
+                *slot = self
+                    .instantiate_guard_proof(recipe, caller, &mut memo, 0)
+                    .map_err(|failure| super::reference_uses::UseFailure {
+                        diagnostic: self.diagnostic(failure, node, scope),
+                        evidence: closed,
+                    })?;
+            }
+            // A probe decorates its binding environment: a facet that read
+            // that environment carries the probe's token (its recipe cannot,
+            // since the token is no seed input).
+            if dependent {
+                *slot = self.uses.join(*slot, decoration);
+            }
+        }
+        if let Some(failure) = &value.failure {
+            return Err(super::reference_uses::UseFailure {
+                diagnostic: failure.clone(),
+                evidence: evidence[0],
+            });
+        }
+        let term = match &value.value {
+            Some(constant) => self
+                .intern_constant(constant.clone(), node, scope, 0)
+                .map_err(|diagnostic| super::reference_uses::UseFailure {
+                    diagnostic,
+                    evidence: closed,
+                })?,
+            None => self.defer_constant(node, scope, environment),
+        };
+        let empty = self.uses.empty_environment();
+        let argument = self.uses.derived(super::uses::ArgumentUse {
+            term,
+            site,
+            evidence: evidence[0],
+            kind_evidence: evidence[1],
+            type_evidence: evidence[2],
+            validity_evidence: evidence[3],
+            shape_evidence: evidence[4],
+            member_evidence: evidence[5],
+            environment: empty,
+            pack: None,
+            family: None,
+            target: None,
+        });
+        Ok((term, argument))
+    }
+
     fn retained_value_proofs(
         &mut self,
         frame: &EvaluationFrame<'a>,

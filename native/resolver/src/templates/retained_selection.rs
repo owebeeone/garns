@@ -163,6 +163,7 @@ type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 mod call_task;
 mod completion;
 mod cycle_projection;
+mod argument_task;
 mod member_task;
 mod scalar_task;
 mod support_task;
