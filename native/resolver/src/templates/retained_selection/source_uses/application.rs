@@ -4,6 +4,8 @@ use super::super::super::uses::UsePackId;
 use super::*;
 use crate::intern::map;
 
+mod pending;
+
 pub(super) async fn apply<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
@@ -645,56 +647,20 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
         }
     }
     if !pending_expansions.is_empty() {
-        let mut segments = Vec::new();
-        let mut uses = host.borrow_mut().uses.pack([]);
-        for &node in &written {
-            let ptr = node as *const Value as usize;
-            if let Some(&shape) = pending_expansions.get(&ptr) {
-                let mut s = host.borrow_mut();
-                let syntax = s.source_site(node, scope);
-                let term = s.store.intern(Term::PendingExpansion {
-                    syntax,
-                    environment: key.environment,
-                });
-                segments.push(Segment::Pending(term));
-                let use_site = s.use_site(node, scope);
-                let id = s.uses.argument(term, use_site, shape);
-                let one = s.uses.pack([id]);
-                uses = s.uses.concat(uses, one);
-            } else if host.borrow().core.grammar().is(node, "pack_expansion") {
-                let pattern = crate::cst::nodes(node).next().unwrap();
-                let value = expand(context, key, host, pattern, node, scope, uc, depth + 1).await?;
-                segments.push(Segment::Known(value.terms));
-                uses = host.borrow_mut().uses.concat(uses, value.uses);
-            } else {
-                let child = host.borrow_mut().source_site(node, scope);
-                let id = request(
-                    context,
-                    key,
-                    host,
-                    UseOp::Form(child, None),
-                    key.environment,
-                    uc,
-                    depth + 1,
-                )
-                .await?;
-                let mut s = host.borrow_mut();
-                let value = s.uses.get(id).term;
-                let terms = s.store.pack([value]);
-                segments.push(Segment::Known(terms));
-                let one = s.uses.pack([id]);
-                uses = s.uses.concat(uses, one);
-            }
-        }
-        let mut s = host.borrow_mut();
-        let binding = s
-            .store
-            .bind(signature, ArgumentList::Pending(segments))
-            .map_err(|error| UseFailure {
-                diagnostic: s.diagnostic(error, at, scope),
-                evidence: s.uses.closed(),
-            })?;
-        return Ok((binding, outer_context, uses));
+        return pending::bind(
+            context,
+            key,
+            host,
+            signature,
+            outer,
+            outer_context,
+            uc,
+            site,
+            depth,
+            &written,
+            &pending_expansions,
+        )
+        .await;
     }
     let mut expanded = map();
     for &node in &written {
@@ -704,7 +670,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             expanded.insert(node as *const Value as usize, value);
         }
     }
-    let mut state = if let Some((terms, pack)) = formed {
+    let state = if let Some((terms, pack)) = formed {
         let mut s = host.borrow_mut();
         let shape = s.uses.closed();
         s.source_binding_causal_formed(
@@ -735,7 +701,24 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             depth,
         )
     };
+    let state = drive(context, key, host, site, uc, depth, state, None).await?;
+    finish(context, key, host, uc, depth, state).await
+}
+
+async fn drive<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    site: u32,
+    uc: UseContext,
+    depth: usize,
+    mut state: crate::templates::source_binding::SourceBindingState<'a>,
+    stop: Option<usize>,
+) -> std::result::Result<crate::templates::source_binding::SourceBindingState<'a>, UseFailure> {
     loop {
+        if stop.is_some_and(|n| host.borrow().source_binding_prefix_ready(&state, n)) {
+            break;
+        }
         let slot = host.borrow().source_binding_slot(&state);
         if let Some((formal, environment)) = slot {
             let slot = super::super::source_signature::slot(
@@ -826,6 +809,17 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             break;
         }
     }
+    Ok(state)
+}
+
+async fn finish<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    uc: UseContext,
+    depth: usize,
+    mut state: crate::templates::source_binding::SourceBindingState<'a>,
+) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
     let recovery = host.borrow_mut().source_binding_recovery_requests(&state)?;
     for (node, scope, slot) in recovery {
         let site = host.borrow_mut().source_site(node, scope);

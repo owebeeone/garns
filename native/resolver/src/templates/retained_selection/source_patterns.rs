@@ -14,29 +14,68 @@ pub(super) async fn application<'run, 'a: 'run>(
     steps: usize,
     depth: usize,
 ) -> Answer<TermId> {
-    let (kind, outer, signature) = {
-        let s = host.borrow();
-        let (outer, signature) = match *s.store.term(family) {
-            Term::Family {
-                environment,
-                signature,
-                ..
-            } => (environment, signature),
-            Term::FamilyVariable { signature, .. } => (key.environment, signature),
-            Term::FamilyView {
-                environment,
-                signature,
-                ..
-            } => (environment, signature),
-            _ => unreachable!(),
+    let (mut family, mut arguments, mut symbol, mut depth) = (family, arguments, symbol, depth);
+    // Forward contract layers iteratively: reshaping a family view does not
+    // need another native-stack continuation or a second application driver.
+    let (kind, outer, signature) = loop {
+        host.borrow_mut().budget(depth, whole, scope)?;
+        let (kind, outer, signature, actual) = {
+            let s = host.borrow();
+            let (outer, signature, actual) = match *s.store.term(family) {
+                Term::Family {
+                    environment,
+                    signature,
+                    ..
+                } => (environment, signature, None),
+                Term::FamilyVariable { signature, .. } => (key.environment, signature, None),
+                Term::FamilyView {
+                    family: actual,
+                    environment,
+                    signature,
+                    ..
+                } => (environment, signature, Some(actual)),
+                _ => unreachable!(),
+            };
+            (s.core.symbol(symbol).kind(), outer, signature, actual)
         };
-        (s.core.symbol(symbol).kind(), outer, signature)
-    };
-    // A formal family's completed arguments are forwarded to the supplied
-    // family. Its own defaults must not replace defaults in the formal contract.
-    let family = match *host.borrow().store.term(family) {
-        Term::FamilyView { family: actual, .. } => actual,
-        _ => family,
+        let Some(actual) = actual else {
+            break (kind, outer, signature);
+        };
+        let (actual, owner, supplied, environment) = {
+            let s = host.borrow();
+            let actual = s.store.unalias(actual);
+            let (owner, supplied, environment) = match *s.store.term(actual) {
+                Term::Family {
+                    symbol,
+                    signature,
+                    environment,
+                } => (symbol, signature, environment),
+                Term::FamilyView {
+                    formal,
+                    signature,
+                    environment,
+                    ..
+                } => (formal, signature, environment),
+                Term::FamilyVariable { symbol, signature } => (symbol, signature, key.environment),
+                _ => unreachable!("admitted supplied family"),
+            };
+            (actual, owner, supplied, environment)
+        };
+        let site = host.borrow_mut().source_site(whole, scope);
+        arguments = super::source_registration::rebind(
+            context,
+            Key { environment, ..key },
+            host,
+            signature,
+            supplied,
+            arguments,
+            site,
+            depth + 1,
+        )
+        .await?;
+        family = actual;
+        symbol = owner;
+        depth += 1;
     };
     let category = super::super::resolve::category(kind).unwrap_or(Category::Module);
     let template = host.borrow_mut().store.intern(Term::Application {

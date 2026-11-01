@@ -7,8 +7,10 @@ Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH
 The finite scheduler closeout is implemented: the four held semantic obligations,
 family-result/default cases and recursive formed-family forwarding now have
 active strict scheduler tests. See [coverage evidence and remaining work](RustResolver-Outcome1-Coverage-Closeout.md).
-Independent review remains deferred by explicit operator direction; formal
-acceptance and ARCH rows are unchanged. Outcome two (production migration and
+The requested independent review is complete. Its three coverage findings have
+bounded, affected-reviewed corrections on the resolver-unification lane; see
+[repair evidence](ResolverUnification-Review-Repairs.md). Formal acceptance and
+ARCH rows are unchanged. Outcome two (production migration and
 retirement) and outcome three (graph/application integration) remain open. The
 historical inventory below is retained as migration history, not current evidence
 that the strict scheduler entry falls back.

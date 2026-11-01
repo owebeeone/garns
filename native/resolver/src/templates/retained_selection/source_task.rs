@@ -742,9 +742,9 @@ pub(super) fn member_identity(
     let (at, scope) = session.syntax_nodes[site as usize];
     let name = session.retained_member_names.get(name);
     let base = session.store.unalias(receiver);
-    let base = match *session.store.term(base) {
-        Term::Surface(inner) => inner,
-        _ => base,
+    let (base, surface) = match *session.store.term(base) {
+        Term::Surface(inner) => (inner, true),
+        _ => (base, false),
     };
     let (symbol, environment) = match *session.store.term(base) {
         Term::Application { .. } => session.selected.get(&base).copied().ok_or_else(|| {
@@ -824,7 +824,7 @@ pub(super) fn member_identity(
             )
         })?;
     if session.core.symbol(found).visibility != Visibility::Public {
-        let mut current = Some(scope);
+        let mut current = if surface { None } else { Some(scope) };
         let mut inside = false;
         while let Some(scope) = current {
             let view = session.core.scope(scope);

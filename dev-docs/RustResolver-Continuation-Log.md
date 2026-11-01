@@ -1783,3 +1783,58 @@ closeout report and continuation/backlog notes. Preserve independent review of
 this pass and X-14/X-15/X-17 as TODOs; no formal acceptance or ARCH closure is
 implied. Validation remains as recorded above; no implementation changed during
 checkpoint preparation. This supersedes the prior uncommitted/unpushed status.
+
+
+## Resolver-unification lane: deferred review findings corrected — 2 November 2026
+
+The operator requested a separate review, then authorized correcting its three
+findings in the new lane. GWZ created resolver-unification at
+`/Volumes/projects/limbo/garns-wz-resolver-unification` from the pushed checkpoint.
+Both repos use `codex/resolver-unification`; branch metadata was committed/pushed
+at workspace `6603db6`, member `e6f7502`. These subsequent corrections are
+uncommitted/unpushed. Original root implementation was left unchanged.
+
+Scope: R1–R3 resolver corrections, scheduler-only regressions and handoff notes.
+Grammar/parser, syntax/values, Python, external dependencies and original goldens
+remain unchanged. General production migration was not added to this repair.
+
+R1 preserves public-only Surface lookup and prevents lexical-private success
+from entering the semantic compatibility memo. R2 reuses one pattern argument
+completer to rebind formal defaults/pack slots into supplied signatures, including
+extra, dependent and contextually typed defaults. R3 uses the existing resumable
+binder for the definite prefix before preserving an unknown expansion. Typed
+formation now consumes the already-prepared slot in written/default requests.
+Family-view forwarding is iterative and budgeted; no second binder/evaluator or
+legacy fallback was added.
+
+The separate reviewer accepted these affected corrections, with no additional
+actionable P0/P1/P2. Original named X-14/X-15/X-17 review checks passed 14 focused
+tests without another actionable proof finding. The bounded review TODOs are
+discharged; no formal ARCH/global finding closure is claimed. See
+[RustResolver-Deferred-Review.md](RustResolver-Deferred-Review.md) (original findings
+and appended correction review) and
+[ResolverUnification-Review-Repairs.md](ResolverUnification-Review-Repairs.md).
+
+Final validation on the corrected code:
+- Full resolver suite: **460 passed, 0 failed, 1 existing timing ignore**, 49 result
+  records. All four formerly held semantic tests are active scheduler tests.
+- Affected debug targets: **69 passed, 0 failed, 0 ignored**.
+- Exact-composition verification, scheduler semantic targets: **46 passed**.
+- Release review/growth targets: **19 passed**, including all 10 growth checks.
+- Changed Rust format/syntax and whitespace checks pass. No conditional attributes
+  were added; source_binding.rs retains CRLF. Original fixtures/answers and all
+  performance bounds are unchanged.
+
+Outcome two still owns the production scheduler entry and duplicate-route
+retirement; outcome three owns graph/application integration. Fixes are ready as
+a reviewed checkpoint on the new lane; no further increment was started.
+
+
+## Resolver-unification repair checkpoint authorized — 2 November 2026
+
+The operator requested commit and push of the reviewed R1–R3 corrections and
+handoff notes through GWZ on codex/resolver-unification. The recorded 460-test
+regression, 69 affected checks, 46 exact-composition checks and 19 release checks
+cover the frozen source. No implementation changed during checkpoint preparation.
+This supersedes the preceding uncommitted/unpushed repair status; no production
+entry migration, global finding or ARCH acceptance closure is implied.

@@ -9,6 +9,18 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
     scope: ScopeId,
     depth: usize,
 ) -> Answer<TermId> {
+    evaluate_expected(context, key, host, at, scope, None, depth).await
+}
+
+pub(super) async fn evaluate_expected<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    at: &'a Value,
+    scope: ScopeId,
+    expected: Option<garns_values::ConstantType>,
+    depth: usize,
+) -> Answer<TermId> {
     let (site, uc) = {
         let mut s = host.borrow_mut();
         let site = s.source_site(at, scope);
@@ -22,7 +34,7 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         context,
         key,
         host,
-        super::source_uses::UseOp::Form(site, None),
+        super::source_uses::UseOp::Form(site, expected),
         key.environment,
         uc,
         depth,

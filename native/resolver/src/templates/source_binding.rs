@@ -576,6 +576,23 @@ impl<'a> Session<'a> {
         )
     }
 
+    /// The source graph can validate a definitely positioned prefix without
+    /// evaluating defaults or consuming a symbolic expansion after it.
+    pub(super) fn source_binding_prefix_ready(
+        &self,
+        state: &SourceBindingState<'a>,
+        length: usize,
+    ) -> bool {
+        state.failed.is_some() || state.progress.as_ref().is_some_and(|p| p.index() >= length)
+    }
+
+    pub(super) fn source_binding_preformed(
+        &self,
+        state: &SourceBindingState<'a>,
+    ) -> Map<usize, (TermId, UseId)> {
+        state.preformed.clone()
+    }
+
     pub(super) fn source_binding_slot(
         &self,
         state: &SourceBindingState<'a>,
@@ -814,7 +831,11 @@ impl<'a> Session<'a> {
                 .causal
                 .as_ref()
                 .map_or(state.outer_context, |causal| causal.bound),
-            slot: formal.slot.clone(),
+            slot: state
+                .prepared_slots
+                .get(&formal.symbol)
+                .unwrap_or(&formal.slot)
+                .clone(),
         })
     }
 
@@ -866,7 +887,11 @@ impl<'a> Session<'a> {
             return Some(BindingRequest::Written {
                 node,
                 scope: state.scope,
-                slot: formal.slot.clone(),
+                slot: state
+                    .prepared_slots
+                    .get(&formal.symbol)
+                    .unwrap_or(&formal.slot)
+                    .clone(),
             });
         }
         self.source_binding_default(state)
