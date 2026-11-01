@@ -649,6 +649,7 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<()> {
+        self.legacy_route("admission");
         if let Slot::Fixed {
             domain,
             constraint: Some(expected),

@@ -84,6 +84,26 @@ pub struct Session<'a> {
     pub(super) retained_members:
         Map<(TermId, u32), std::rc::Rc<super::retained_values::RetainedValue>>,
     pub(super) retained_member_eligibility: Map<(SymbolId, EnvironmentId, u32), bool>,
+    /// M1b: member names read on module formals by each certified family and
+    /// member node, with the node's certified edges, for root certification.
+    pub(super) retained_formal_reads_scratch: Vec<u32>,
+    pub(super) retained_bound_reads_scratch: Vec<(TermId, u32)>,
+    pub(super) retained_family_reads: Map<
+        (SymbolId, EnvironmentId),
+        (std::rc::Rc<[u32]>, std::rc::Rc<[(SymbolId, EnvironmentId)]>),
+    >,
+    pub(super) retained_member_reads: Map<
+        (SymbolId, EnvironmentId, u32),
+        (std::rc::Rc<[u32]>, std::rc::Rc<[(SymbolId, EnvironmentId, u32)]>),
+    >,
+    /// M1b: the deferred root selection of `X[args].Name`, keyed by the
+    /// bracket syntax node it belongs to.
+    pub(super) deferred_member_bracket: Option<(usize, String)>,
+    pub(super) retained_name_sets: crate::intern::Interner<Vec<u32>>,
+    /// M1b: certifying an application for a member read (not a root selection).
+    pub(super) retained_member_application: std::cell::Cell<bool>,
+    pub(super) deferred_selection_sites: Map<TermId, &'a Value>,
+    pub(super) retained_universe_certificates: Map<(u32, u32), std::rc::Rc<[u32]>>,
     /// Test control: recompute every deferred composition eagerly and fail on
     /// any difference in materialized causes or permission dependence.
     pub verify_deferred_composition: bool,
@@ -223,6 +243,15 @@ impl<'a> Session<'a> {
             retained_member_names: crate::intern::Interner::default(),
             retained_members: map(),
             retained_member_eligibility: map(),
+            retained_formal_reads_scratch: Vec::new(),
+            retained_bound_reads_scratch: Vec::new(),
+            retained_family_reads: map(),
+            retained_member_reads: map(),
+            deferred_member_bracket: None,
+            retained_name_sets: crate::intern::Interner::default(),
+            retained_member_application: std::cell::Cell::new(false),
+            deferred_selection_sites: map(),
+            retained_universe_certificates: map(),
             verify_deferred_composition: false,
             retained_member_route: true,
             retained_pack_certificates: std::cell::RefCell::new(map()),
@@ -789,12 +818,36 @@ impl<'a> Session<'a> {
             && let Some(&input) = self.application_environments.get(&base)
             && self.retained_member_eligible(primary, base, input, name)?
         {
-            let value = self.retained_member_value(base, primary, input, name, at, scope)?;
+            let site = self.deferred_selection_sites.get(&base).copied().unwrap_or(at);
+            let value = self.retained_member_value(base, primary, input, name, site, scope)?;
             if let Some(error) = &value.failure {
+                // A shared selection failure is reported at this read's own
+                // demand site, as the legacy route reports each requester.
+                if let Some(projected) = self.retained_failure(base, site, scope) {
+                    return Err(projected);
+                }
                 return Err(error.clone());
             }
             return match &value.value {
                 Some(constant) => self.intern_constant(constant.clone(), at, scope, depth),
+                // An open selection keeps the legacy symbolic identity: the
+                // pending application and the member read on it.
+                None if self.retained_selection_pending(base) => {
+                    let Term::Application {
+                        family, arguments, ..
+                    } = *self.store.term(base)
+                    else {
+                        unreachable!("a member root is an application")
+                    };
+                    let receiver = self.store.intern(Term::PendingApplication {
+                        family,
+                        segments: vec![Segment::Known(arguments)],
+                    });
+                    Ok(self.store.intern(Term::Member {
+                        receiver,
+                        name: name.to_owned(),
+                    }))
+                }
                 None => Ok(self.defer_constant(at, scope, input)),
             };
         }
@@ -1091,6 +1144,22 @@ impl<'a> Session<'a> {
             category,
         });
         self.application_environments.insert(term, bound);
+        self.legacy_route("application");
+        // M1b: the member read that follows this bracket selects the
+        // application inside its own graph; nothing is selected here.
+        if let Some((node, name)) = self.deferred_member_bracket.clone()
+            && node == at as *const Value as usize
+            && self.core.symbol(symbol).kind() == Kind::Module
+            && !self.store.contains_dependent(term)
+            && self.retained_member_route
+            && self.retained_member_eligible(symbol, term, bound, &name)?
+        {
+            self.deferred_member_bracket = None;
+            self.store.counters.retained_deferred_selections += 1;
+            // The bracket stays the selection's demand site, as for legacy.
+            self.deferred_selection_sites.insert(term, at);
+            return Ok((term, symbol, bound));
+        }
         if self.core.symbol(symbol).kind() == Kind::Concept
             && self.retained_selection_eligible(symbol, term, bound)?
         {

@@ -43,6 +43,10 @@ impl<'a> Session<'a> {
                 });
             }
             None => {
+                // Counted at the uncached evaluation only; cache hits are not
+                // transitions (the uncacheable branch above counts through
+                // `evaluated_condition_use`).
+                self.legacy_route("use-condition-proof");
                 self.guard_proofs.condition_proofs.insert(key, Memo::Busy);
                 let (boundary, token) = self.substitution.interface();
                 let site = self.use_site(at, scope);

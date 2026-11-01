@@ -27,6 +27,9 @@ pub(super) struct CallSpec<'a> {
     /// M1: a member-of-application call `F[args].Name` names the member. Such
     /// calls are planned only inside member-alias bodies.
     pub member: Option<&'a str>,
+    /// M1b: `primary` is a captured module formal and the call reads `member`
+    /// of the application bound to it (`Head.Key`).
+    pub formal: bool,
 }
 
 pub(super) enum ExpressionKind<'a> {
@@ -313,6 +316,7 @@ impl<'a> Session<'a> {
             arguments,
             source,
             member: None,
+            formal: false,
         })
     }
 
@@ -340,6 +344,61 @@ impl<'a> Session<'a> {
             arguments: arguments.clone(),
             source: node,
             member: Some(name),
+            formal: false,
+        })
+    }
+
+    /// M1b: `Head.Name` on a module formal that the certified family captures.
+    /// The bound application is known only after matching; roots certify it
+    /// against their actual module arguments (`retained_formal_universe`).
+    fn retained_formal_member_call(
+        &self,
+        node: &'a Value,
+        reference: &crate::declarations::references::Spine<'a>,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Option<CallSpec<'a>> {
+        let [Step::Member { name, .. }] = reference.steps.as_slice() else {
+            return None;
+        };
+        let formal = self.core.lookup(reference.name?, scope)?;
+        let Entity::Formal(view) = &self.core.symbol(formal).entity else {
+            return None;
+        };
+        if view.role != crate::declarations::model::FormalRole::Module
+            || view.default.is_some()
+            || view.constraint.is_some()
+            || !self.retained_member_route
+        {
+            return None;
+        }
+        // An unbound formal is admitted while its family is certified (it is
+        // captured by that family's selection). A formal bound to a module
+        // application is admitted in any context: execution re-plans with the
+        // captured binding, and a root's own preflight plans with its actual
+        // arguments, which root certification covers. The decision for one
+        // plan key never depends on which of the two planned it first.
+        let admitted = match self.store.binding(environment, formal) {
+            None => {
+                self.retained_preflight_family.get().is_some() && self.retained_family_formal(formal)
+            }
+            Some(term) => matches!(
+                self.store.term(self.store.unalias(term)),
+                Term::Application {
+                    category: Category::Module,
+                    ..
+                }
+            ),
+        };
+        if !admitted {
+            return None;
+        }
+        Some(CallSpec {
+            primary: formal,
+            arguments: Vec::new(),
+            source: node,
+            member: Some(name),
+            formal: true,
         })
     }
 
@@ -414,6 +473,13 @@ impl<'a> Session<'a> {
                         self.retained_pack_reference(&reference, scope, environment)
                 {
                     pending.extend(children);
+                    continue;
+                }
+                // M1b: `Head.Name` on a captured module formal.
+                if let Some(call) =
+                    self.retained_formal_member_call(node, &reference, scope, environment)
+                {
+                    calls.push(call);
                     continue;
                 }
                 // M1: `F[args].Name` on a module family, in a member-alias body.

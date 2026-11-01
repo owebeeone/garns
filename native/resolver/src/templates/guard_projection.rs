@@ -199,6 +199,34 @@ impl<'a> Session<'a> {
         self.fallback_argument(term, parent.site, parent.evidence)
     }
 
+    /// The use of an application argument's `index`-th actual, from the use
+    /// of the application: the binding its projection environment gives the
+    /// family formal, or a fallback carrying the whole argument's evidence.
+    /// One rule for the projector's `Argument` step and formal member reads.
+    pub(super) fn argument_child_use(&mut self, parent: UseId, index: usize) -> Result<UseId> {
+        let parent = self.uses.get(parent);
+        let Term::Application {
+            family, arguments, ..
+        } = *self.store.term(self.store.unalias(parent.term))
+        else {
+            return Err(Failure::new(
+                "E_INTERNAL",
+                "capture lost its applied argument",
+            ));
+        };
+        let Term::Family { signature, .. } = *self.store.term(self.store.unalias(family)) else {
+            return Err(Failure::new(
+                "E_INTERNAL",
+                "capture lost its family signature",
+            ));
+        };
+        let symbol = self.store.signature_of(signature).formals[index].symbol;
+        let term = self.store.element(arguments, index).unwrap();
+        Ok(self
+            .use_binding(parent.environment, symbol)
+            .unwrap_or_else(|| self.fallback_argument(term, parent.site, parent.evidence)))
+    }
+
     pub(super) fn guard_projected_input(
         &mut self,
         path: u32,
@@ -279,31 +307,7 @@ impl<'a> Session<'a> {
             }
             InputPath::Argument(parent, index) => {
                 let parent = self.guard_projected_input(parent, caller, depth + 1)?;
-                let parent = self.uses.get(parent);
-                let Term::Application {
-                    family, arguments, ..
-                } = *self.store.term(self.store.unalias(parent.term))
-                else {
-                    return Err(Failure::new(
-                        "E_INTERNAL",
-                        "capture lost its applied argument",
-                    ));
-                };
-                let Term::Family { signature, .. } = *self.store.term(self.store.unalias(family))
-                else {
-                    return Err(Failure::new(
-                        "E_INTERNAL",
-                        "capture lost its family signature",
-                    ));
-                };
-                let symbol = self.store.signature_of(signature).formals[index].symbol;
-                let term = self.store.element(arguments, index).unwrap();
-                Some(
-                    self.use_binding(parent.environment, symbol)
-                        .unwrap_or_else(|| {
-                            self.fallback_argument(term, parent.site, parent.evidence)
-                        }),
-                )
+                Some(self.argument_child_use(parent, index)?)
             }
             InputPath::Family(parent) => {
                 let parent = self.guard_projected_input(parent, caller, depth + 1)?;

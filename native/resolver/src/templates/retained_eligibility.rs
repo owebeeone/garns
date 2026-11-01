@@ -51,7 +51,9 @@ impl<'a> Session<'a> {
         }
         // Plain modules keep their existing root route even if a concept/support
         // graph previously certified this family as an interface dependency.
-        if self.core.symbol(primary).kind() == Kind::Module
+        // M1b: a member read on one is a graph node and does not apply this.
+        if !self.retained_member_application.get()
+            && self.core.symbol(primary).kind() == Kind::Module
             && self
                 .registries
                 .get(&primary)
@@ -71,7 +73,11 @@ impl<'a> Session<'a> {
         {
             return Ok(false);
         }
-        self.retained_family_eligible(primary, environment)
+        if !self.retained_family_eligible(primary, environment)? {
+            return Ok(false);
+        }
+        let names = self.retained_family_formal_names((primary, environment));
+        self.retained_formal_universe(arguments, names)
     }
 
     fn retained_family_eligible(
@@ -159,8 +165,23 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
     ) -> Answer<Option<Vec<(SymbolId, EnvironmentId)>>> {
         let previous = self.retained_preflight_family.replace(Some(primary));
+        let reads = std::mem::take(&mut self.retained_formal_reads_scratch);
+        let bound = std::mem::take(&mut self.retained_bound_reads_scratch);
         let result = self.retained_family_dependencies_leaf(primary, environment);
+        let own = std::mem::replace(&mut self.retained_formal_reads_scratch, reads);
+        let own_bound = std::mem::replace(&mut self.retained_bound_reads_scratch, bound);
         self.retained_preflight_family.set(previous);
+        let result = match result {
+            Ok(Some(dependencies)) if !self.retained_bound_reads_certified(&own_bound)? => {
+                let _ = dependencies;
+                Ok(None)
+            }
+            other => other,
+        };
+        if let Ok(Some(dependencies)) = &result {
+            self.retained_family_reads
+                .insert((primary, environment), (own.into(), dependencies.clone().into()));
+        }
         result
     }
 
@@ -403,6 +424,17 @@ impl<'a> Session<'a> {
                 }
             };
             for call in calls {
+                // M1b: a formal member read has no callee family here; its name
+                // is certified at each root against the actual bound modules.
+                if call.formal {
+                    let name = self.retained_member_names.intern(call.member.unwrap().to_owned()).0;
+                    match self.store.binding(environment, call.primary) {
+                        // Bound already (an outer or root binding): certify it here.
+                        Some(term) => self.retained_bound_reads_scratch.push((term, name)),
+                        None => self.retained_formal_reads_scratch.push(name),
+                    }
+                    continue;
+                }
                 // I6: retained support and concept proofs compose atomic Root paths
                 // only. A callee with a pack formal yields Element/Slice paths, so
                 // its caller keeps the existing route before any task starts.
@@ -470,11 +502,6 @@ impl<'a> Session<'a> {
             arguments: call.arguments,
             source: call.source,
         })
-    }
-
-    /// Every element of a formed pack is atomic.
-    fn retained_atomic_pack(&self, pack: PackId) -> bool {
-        self.retained_pack_certificate(pack).atomic
     }
 
     /// I6: an application argument is atomic, or one already formed pack of
@@ -584,13 +611,173 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         name: &str,
     ) -> Answer<bool> {
-        if self.core.symbol(primary).kind() != Kind::Module
-            || !self.retained_selection_eligible(primary, application, environment)?
-        {
+        if self.core.symbol(primary).kind() != Kind::Module {
+            return Ok(false);
+        }
+        let previous = self.retained_member_application.replace(true);
+        let application_eligible =
+            self.retained_selection_eligible(primary, application, environment);
+        self.retained_member_application.set(previous);
+        if !application_eligible? {
             return Ok(false);
         }
         let name = self.retained_member_names.intern(name.to_owned()).0;
-        self.retained_member_family_eligible(primary, environment, name)
+        if !self.retained_member_family_eligible(primary, environment, name)? {
+            return Ok(false);
+        }
+        let Term::Application { arguments, .. } = *self.store.term(application) else {
+            return Ok(false);
+        };
+        let names = self.retained_member_formal_names((primary, environment, name));
+        self.retained_formal_universe(arguments, names)
+    }
+
+    /// M1b: member names read on module formals anywhere in a certified
+    /// family graph, interned as a set.
+    fn retained_family_formal_names(&mut self, root: (SymbolId, EnvironmentId)) -> u32 {
+        let mut names = Vec::new();
+        let mut seen: Map<(SymbolId, EnvironmentId), ()> = map();
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            if seen.insert(node, ()).is_some() {
+                continue;
+            }
+            self.retained_preflight_node();
+            if let Some((own, edges)) = self.retained_family_reads.get(&node) {
+                names.extend(own.iter().copied());
+                pending.extend(edges.iter().copied());
+            }
+        }
+        names.sort_unstable();
+        names.dedup();
+        self.retained_name_sets.intern(names).0
+    }
+
+    /// The same over a certified member graph and each member node's family.
+    fn retained_member_formal_names(&mut self, root: (SymbolId, EnvironmentId, u32)) -> u32 {
+        let mut names = Vec::new();
+        let mut seen: Map<(SymbolId, EnvironmentId, u32), ()> = map();
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            if seen.insert(node, ()).is_some() {
+                continue;
+            }
+            self.retained_preflight_node();
+            if let Some((own, edges)) = self.retained_member_reads.get(&node) {
+                names.extend(own.iter().copied());
+                pending.extend(edges.iter().copied());
+            }
+            let family = self.retained_family_formal_names((node.0, node.1));
+            names.extend(self.retained_name_sets.get(family).iter().copied());
+        }
+        names.sort_unstable();
+        names.dedup();
+        self.retained_name_sets.intern(names).0
+    }
+
+    /// M1b: a bound module can only come from the root application's
+    /// arguments, since certified plans pass no written module terms and
+    /// module formals have no defaults. Every module application reachable
+    /// from `arguments` either declares none of `names` (a dynamic E_MEMBER)
+    /// or is member-eligible for each declared one. Arrays are certified once
+    /// per name set; any slice then reads two prefix entries.
+    fn retained_formal_universe(&mut self, arguments: PackId, names: u32) -> Answer<bool> {
+        if self.retained_name_sets.get(names).is_empty() {
+            return Ok(true);
+        }
+        let (array, start, end) = self.store.pack_layout(arguments);
+        let prefix = match self.retained_universe_certificates.get(&(array, names)) {
+            Some(prefix) => prefix.clone(),
+            None => {
+                let mut prefix = vec![0u32];
+                for element in self.store.pack_array(array) {
+                    self.retained_preflight_node();
+                    let ok = self.retained_universe_term(element, names)?;
+                    let last = *prefix.last().unwrap();
+                    prefix.push(last + u32::from(!ok));
+                }
+                let prefix: std::rc::Rc<[u32]> = prefix.into();
+                self.retained_universe_certificates
+                    .insert((array, names), prefix.clone());
+                prefix
+            }
+        };
+        Ok(prefix[start] == prefix[end])
+    }
+
+    fn retained_universe_term(&mut self, term: TermId, names: u32) -> Answer<bool> {
+        match *self.store.term(self.store.unalias(term)) {
+            Term::Pack(pack) => self.retained_formal_universe(pack, names),
+            Term::Application {
+                family, arguments, ..
+            } => {
+                let term = self.store.unalias(term);
+                if let Term::Family { symbol, .. } = *self.store.term(family)
+                    && self.core.symbol(symbol).kind() == Kind::Module
+                {
+                    let set = self.retained_name_sets.get(names).clone();
+                    for name in set {
+                        let text = self.retained_member_names.get(name).clone();
+                        if !self.retained_member_declared(symbol, &text) {
+                            continue;
+                        }
+                        let Some(&input) = self.application_environments.get(&term) else {
+                            return Ok(false);
+                        };
+                        if !self.retained_member_eligible(symbol, term, input, &text)? {
+                            return Ok(false);
+                        }
+                    }
+                }
+                self.retained_formal_universe(arguments, names)
+            }
+            _ => Ok(true),
+        }
+    }
+
+    /// M1b: a member read on a formal already bound in the planning
+    /// environment reads that bound module: it declares none of the names (a
+    /// dynamic E_MEMBER) or is member-eligible for each one it declares.
+    fn retained_bound_reads_certified(&mut self, reads: &[(TermId, u32)]) -> Answer<bool> {
+        for &(term, name) in reads {
+            self.retained_preflight_node();
+            let term = self.store.unalias(term);
+            let Term::Application { family, .. } = *self.store.term(term) else {
+                return Ok(false);
+            };
+            let Term::Family { symbol, .. } = *self.store.term(family) else {
+                return Ok(false);
+            };
+            let text = self.retained_member_names.get(name).clone();
+            if !self.retained_member_declared(symbol, &text) {
+                continue;
+            }
+            let Some(&input) = self.application_environments.get(&term) else {
+                return Ok(false);
+            };
+            if !self.retained_member_eligible(symbol, term, input, &text)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Whether any body of a family, or its primary's formals, declares `name`.
+    pub(super) fn retained_member_declared(&self, primary: SymbolId, name: &str) -> bool {
+        let declares = |symbol: SymbolId| {
+            self.core
+                .symbol(symbol)
+                .members()
+                .is_some_and(|members| self.core.names(members).get(name).is_some())
+        };
+        declares(primary)
+            || self.core.symbol(primary).formals.iter().any(|&formal| self.core.symbol(formal).name == name)
+            || self.registries.get(&primary).is_some_and(|registry| {
+                registry
+                    .candidates()
+                    .iter()
+                    .any(|candidate| declares(SymbolId::from_index(candidate.id as usize)))
+            })
     }
 
     pub(super) fn retained_member_family_eligible(
@@ -644,8 +831,25 @@ impl<'a> Session<'a> {
     ) -> Answer<Option<Vec<(SymbolId, EnvironmentId, u32)>>> {
         // Body formals are captured by this family's selection, as for guards.
         let previous = self.retained_preflight_family.replace(Some(primary));
+        let reads = std::mem::take(&mut self.retained_formal_reads_scratch);
+        let bound = std::mem::take(&mut self.retained_bound_reads_scratch);
         let result = self.retained_member_dependencies_leaf(primary, environment, name);
+        let own = std::mem::replace(&mut self.retained_formal_reads_scratch, reads);
+        let own_bound = std::mem::replace(&mut self.retained_bound_reads_scratch, bound);
         self.retained_preflight_family.set(previous);
+        let result = match result {
+            Ok(Some(dependencies)) if !self.retained_bound_reads_certified(&own_bound)? => {
+                let _ = dependencies;
+                Ok(None)
+            }
+            other => other,
+        };
+        if let Ok(Some(dependencies)) = &result {
+            self.retained_member_reads.insert(
+                (primary, environment, name),
+                (own.into(), dependencies.clone().into()),
+            );
+        }
         result
     }
 
@@ -703,6 +907,14 @@ impl<'a> Session<'a> {
             }
             for call in calls {
                 self.store.counters.retained_preflight_edges += 1;
+                if call.formal {
+                    let name = self.retained_member_names.intern(call.member.unwrap().to_owned()).0;
+                    match self.store.binding(environment, call.primary) {
+                        Some(term) => self.retained_bound_reads_scratch.push((term, name)),
+                        None => self.retained_formal_reads_scratch.push(name),
+                    }
+                    continue;
+                }
                 // A family declared inside a body is formed in the selected
                 // body's environment, unknown before selection: keep the route.
                 if matches!(
@@ -741,19 +953,28 @@ impl<'a> Session<'a> {
             .map(|call| (call.source as *const Value as usize, ()))
             .collect();
         let mut pending = vec![source];
-        while let Some(node) = pending.pop() {
+        while let Some(mut node) = pending.pop() {
             self.retained_preflight_node();
+            // Calls are recorded at the node left after scalar wrappers are
+            // removed; a wrapper's spine names the same reference.
+            while let Some(child) = self.retained_scalar_child(node) {
+                node = child;
+            }
             if skip.contains_key(&(node as *const Value as usize)) {
                 continue;
             }
             if let Ok(Some(reference)) = spine(self.core.grammar(), node)
                 && let Some(symbol) = reference.name.and_then(|name| self.core.lookup(name, scope))
             {
+                // A pack's length is a value; its elements may be types, so a
+                // pack is read only inside `pack_length[...]` here.
+                if self.core.intrinsic("pack_length") == Some(symbol) {
+                    continue;
+                }
                 let value = match &self.core.symbol(symbol).entity {
-                    Entity::Formal(view) => matches!(
-                        view.role,
-                        FormalRole::Tagged(ParameterKind::Value) | FormalRole::Pack
-                    ),
+                    Entity::Formal(view) => {
+                        matches!(view.role, FormalRole::Tagged(ParameterKind::Value))
+                    }
                     Entity::Builtin(kind) => *kind != Kind::BuiltinType,
                     _ => false,
                 };
@@ -854,10 +1075,13 @@ impl<'a> Session<'a> {
         // Unbound: only the certified family's own formal, which selection
         // captures. An unbound outer pack is pending and cannot be expanded by
         // retained execution (I7 review P2-1); a DependentPack likewise.
+        // A bound pack holds what root certification admits for an argument
+        // pack (atomic values or module constructor applications), so
+        // execution-time planning agrees with preflight planning.
         match self.store.binding(environment, symbol) {
             None => self.retained_family_formal(symbol),
             Some(term) => match self.store.term(term) {
-                Term::Pack(pack) => self.retained_atomic_pack(*pack),
+                Term::Pack(pack) => self.retained_pack_certificate(*pack).elements,
                 _ => false,
             },
         }
@@ -865,7 +1089,7 @@ impl<'a> Session<'a> {
 
     /// A formal of the family being certified: its primary or a registered
     /// candidate declares it.
-    fn retained_family_formal(&self, symbol: SymbolId) -> bool {
+    pub(super) fn retained_family_formal(&self, symbol: SymbolId) -> bool {
         let Some(primary) = self.retained_preflight_family.get() else {
             return false;
         };

@@ -1,70 +1,95 @@
-//! M0 strict route audit over the documented target-metadata examples
-//! (dev-docs/examples/target-metadata). The examples resolve to their
-//! documented results, and every remaining legacy transition is pinned
-//! exactly: an M-series step that migrates a route changes these maps on
-//! purpose. `root` counts uncached legacy transitions made outside any
-//! retained job; `in_task` counts escapes made while a retained job runs.
+//! M0/M1b strict route audit over the documented target-metadata examples
+//! (dev-docs/examples/target-metadata). Each example resolves to its
+//! documented results on both routes. Every remaining legacy transition is
+//! pinned exactly, twice: with the M1/M1b member route disabled (the
+//! instrumentation baseline, after X-18's added entry points) and enabled.
+//! The difference between the two maps is the migration reduction; entries
+//! that appear only `in_task` are legacy work now made inside a graph, still
+//! visible as migration debt. `root` counts uncached legacy transitions
+//! outside any retained job; `in_task` counts escapes inside a running one.
 mod support;
 
 use std::collections::BTreeMap;
 use support::{program, resolve};
 
-fn audit(map: &[(&'static str, u64)]) -> BTreeMap<&'static str, u64> {
-    map.iter().copied().collect()
+type Audit = &'static [(&'static str, u64)];
+
+fn map(entries: Audit) -> BTreeMap<&'static str, u64> {
+    entries.iter().copied().collect()
 }
 
-#[test]
-fn target_options_example_routes_are_pinned() {
-    let source = format!(
+fn audit(
+    source: &str,
+    checks: &[(&str, &str)],
+    enabled: bool,
+    roots: u64,
+    root: Audit,
+    in_task: Audit,
+) {
+    program(source, |s, scope| {
+        s.retained_member_route = enabled;
+        for &(alias, expected) in checks {
+            assert_eq!(resolve(s, scope, alias).unwrap(), resolve(s, scope, expected).unwrap(), "{alias}");
+        }
+        assert_eq!(s.store.counters.retained_member_roots, roots, "member roots");
+        assert_eq!(s.store.counters.retained_runs, s.store.counters.retained_runs.max(roots));
+        assert_eq!(s.route_audit.root, map(root), "root transitions (enabled={enabled})");
+        assert_eq!(s.route_audit.in_task, map(in_task), "in-graph transitions (enabled={enabled})");
+    });
+}
+
+fn options() -> String {
+    format!(
         "{}\nmodule Test {{ public alias A = Example.Data;
             public alias E = TargetData[\"sales\", \"app_\", \"_v2\", \"orders\", \"old_orders\", true] }}",
         include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns")
-    );
-    program(&source, |s, scope| {
-        assert_eq!(resolve(s, scope, "A").unwrap(), resolve(s, scope, "E").unwrap());
-        assert_eq!(s.store.counters.retained_member_roots, 6);
-        assert_eq!(
-            s.route_audit.root,
-            audit(&[
-                ("alias", 77),
-                ("concept", 2),
-                ("condition", 75),
-                ("member", 77),
-                ("reference", 484),
-                ("selection", 52),
-                ("signature", 17),
-            ])
-        );
-        assert_eq!(s.route_audit.in_task, audit(&[("use-reference", 12)]));
-    });
+    )
 }
 
-#[test]
-fn target_members_example_routes_are_pinned() {
-    let source = format!(
+fn members() -> String {
+    format!(
         "{}\nmodule Test {{ public alias A = Example.SchemaName; public alias E = \"sales\";
             public alias B = Example.Migrating; public alias F = true; public alias G = GroupedExample.SchemaName }}",
         include_str!("../../../dev-docs/examples/target-metadata/TargetMembers.garns")
-    );
-    program(&source, |s, scope| {
-        assert_eq!(resolve(s, scope, "A").unwrap(), resolve(s, scope, "E").unwrap());
-        assert_eq!(resolve(s, scope, "B").unwrap(), resolve(s, scope, "F").unwrap());
-        assert_eq!(resolve(s, scope, "G").unwrap(), resolve(s, scope, "E").unwrap());
-        assert_eq!(s.store.counters.retained_member_roots, 9);
-        assert_eq!(
-            s.route_audit.root,
-            audit(&[
-                ("alias", 144),
-                ("concept", 53),
-                ("condition", 167),
-                ("member", 142),
-                ("reference", 688),
-                ("selection", 182),
-                ("signature", 162),
-                ("use-alias", 8),
-                ("use-reference", 54),
-            ])
-        );
-        assert_eq!(s.route_audit.in_task, audit(&[("use-reference", 18)]));
-    });
+    )
+}
+
+/// TargetOptions: every `ReadOption[...]` read is one member graph whose root
+/// selection, `Head.Key` guards and `Head.Value` bodies run inside it. The
+/// remaining root work is the TargetOptions/TargetData shell, the concepts
+/// KnownOptions/UniqueOptions (member calls in concept bodies are not yet
+/// admitted) and the NoDuplicate* checks; in-graph escapes are constraints
+/// (`reference`, E1), admission (E3), argument formation (`use-argument`, E5)
+/// and scalar leaves (`use-reference`, E4).
+#[test]
+fn target_options_example_routes_are_pinned() {
+    let checks = [("A", "E")];
+    audit(&options(), &checks, false, 0, &[
+        ("admission", 462), ("alias", 83), ("application", 86), ("concept", 2), ("condition", 75),
+        ("constant", 217), ("member", 83), ("reference", 490), ("registration", 1), ("selection", 52),
+        ("signature", 17),
+    ], &[("use-reference", 12)]);
+    audit(&options(), &checks, true, 18, &[
+        ("admission", 60), ("alias", 2), ("application", 35), ("concept", 2), ("condition", 3),
+        ("constant", 70), ("member", 2), ("reference", 79), ("registration", 1), ("selection", 10),
+        ("signature", 17),
+    ], &[("admission", 402), ("reference", 78), ("use-argument", 102), ("use-reference", 321)]);
+}
+
+/// TargetMembers: concepts probe resolvable members (`supports`/concept member
+/// reads on module parameters and bundles), which M1b does not migrate; only
+/// plain constant member reads join graphs. Recorded as later work.
+#[test]
+fn target_members_example_routes_are_pinned() {
+    let checks = [("A", "E"), ("B", "F"), ("G", "E")];
+    audit(&members(), &checks, false, 0, &[
+        ("admission", 1172), ("alias", 153), ("application", 288), ("concept", 53), ("condition", 167),
+        ("constant", 237), ("member", 151), ("reference", 697), ("registration", 1), ("selection", 182),
+        ("signature", 162), ("use-alias", 8), ("use-reference", 54),
+    ], &[("use-reference", 18)]);
+    audit(&members(), &checks, true, 17, &[
+        ("admission", 1172), ("alias", 136), ("application", 288), ("concept", 53), ("condition", 167),
+        ("constant", 228), ("member", 134), ("reference", 680), ("registration", 1), ("selection", 180),
+        ("signature", 162), ("use-alias", 8), ("use-reference", 54),
+    ], &[("use-reference", 34)]);
 }

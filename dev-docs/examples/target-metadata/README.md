@@ -77,6 +77,11 @@ false value. These example defaults do not distinguish omission from an explicit
 empty string. A scheme needing that distinction must retain presence information
 or define an explicit unset representation.
 
+The [Missing, typed-null and defaults draft](../../Missing-TypedNulls-Defaults-DRAFT.md)
+specifies a more precise future presence contract and records the implementation
+reconciliation needed. Optional omission is separate from nullable payloads. It
+does not change the verified empty-string defaults in these example sources.
+
 ## Validation and extensibility
 
 Duplicate entries are errors even when their values are equal. Named constraints

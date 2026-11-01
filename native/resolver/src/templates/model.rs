@@ -430,6 +430,10 @@ pub struct Counters {
     pub retained_member_calls: u64,
     /// M1: root member reads run as one retained graph.
     pub retained_member_roots: u64,
+    /// M1b: member reads on captured module formals (`Head.Key`) in a graph.
+    pub retained_formal_member_reads: u64,
+    /// M1b: root application selections deferred into their member graph.
+    pub retained_deferred_selections: u64,
     /// Root-summary nodes visited; each recipe and set node is summarized once.
     pub composition_root_visits: u64,
     /// Deferred compositions materialized by a consumer that needs atoms.

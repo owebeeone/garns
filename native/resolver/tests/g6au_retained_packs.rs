@@ -268,10 +268,10 @@ fn count_work(size: usize) -> Vec<(&'static str, u64)> {
         let expected = resolve(s, scope, "Expected").unwrap();
         assert_eq!(resolve(s, scope, "Cold").unwrap(), expected);
         let c = &s.store.counters;
-        // M1: the member read is one retained graph (plus the bracket's own
-        // root selection), with one member call per suffix, instead of one
-        // retained run per suffix.
-        assert_eq!(c.retained_runs - start.retained_runs, 2, "one member graph");
+        // M1/M1b: the member read is one retained graph containing the root
+        // selection and one member call per suffix, instead of one retained
+        // run per suffix.
+        assert_eq!(c.retained_runs - start.retained_runs, 1, "one member graph");
         assert_eq!(
             c.retained_member_calls - start.retained_member_calls,
             size as u64,

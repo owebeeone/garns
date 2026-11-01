@@ -1002,3 +1002,85 @@ Strict tests read the audit and assert the exact set of remaining legacy transit
 7. **Next bounded step: M1b.** Make the root bracket's selection and member reads of formal-bound module applications (`Head.Key`) graph requests. That moves `ReadOption` and the `TargetOptions` example onto one graph, and the route audit measures the change. Then M3 (signatures, slots and admission as nodes) removes the E1 escapes.
 
 Final full debug native suite after the P2 fix: **46 targets, 384 passed, 0 failed, 5 ignored.**
+
+## Checkpoint G6AU-D31-M1B-S — root selection and formal-bound member reads, scope, 1 November 2026
+
+**Status: scope recorded before editing.** Authority: the operator's M1b instruction. Starting object: member `cc829e0`, workspace `e67a655`, with clean trees. The operator committed the reviewed M0/M1 checkpoint, the metadata examples and the assertion draft. The draft is future work, not implementation authority.
+
+1. **Deliverables:**
+   - **(a)** The root application's selection joins the member graph, so a root `X[args].Name` and its nested member chain form one graph rather than separate selection and member runs.
+   - **(b)** Member reads on formal-bound module applications (`Head.Key`) are graph requests, in guards and member bodies.
+
+   Both reuse the member node, the selection node and the outcome/cause composition. `TargetOptions` / `ReadOption` are the integration cases. The parts of `TargetMembers` that still need later work are recorded rather than broadened into.
+2. **Acceptance:**
+   - Preserved results, failure boundaries, pending behavior and caller-specific origins.
+   - Shared successful and failing children, distinct binding contexts, both orders, and warm reuse.
+   - Legacy-oracle comparison including positions and messages.
+   - X-18 audit coverage extended where relevant, with instrumentation corrections kept distinct from migration reductions.
+   - Remaining transitions pinned and explained.
+   - Growth work counted, including preflight, graph, proof and projection.
+3. **Editable:** native resolver, focused tests and route observations, and dev-docs.
+4. **Reference-only:** grammar, parser, dependencies and Python frontend semantics.
+5. **Not in M1b:** assertions, general inheritance, and type-valued member migration. X-14, X-15 and X-17 stay open unless closed with evidence. M3 (signatures, slots and admission) is the expected follow-up.
+
+**Design recorded before the M1b edits (same day).**
+
+*Root selection in the member graph.* `Session::steps` walks a reference's suffixes. When a bracket step is immediately followed by `.Name`, the bracket is marked by its own syntax node. `instantiate_application` for that node then forms the application term and its input environment and skips `select_body`, but only when the application is member-eligible for `Name`. The member root's graph then requests the application's `Selection` node, so the root selection, the member body and every nested member call run in one runtime (one retained run per root query). Keying the mark to the bracket node means no other nested resolution can consume it.
+
+*Member reads on formal-bound applications (`Head.Name`).* Expression plans admit `Formal.Name` on a module formal as a member call (`CallSpec { formal: true }`), in guards and member bodies alike. At execution:
+- The caller reads the formal's bound application term `t` and its use `u`.
+- It creates or joins `t`'s job in the same runtime and requests `t`'s `Member(Name)` node.
+- It composes the member value's facets through the existing composition. The composition environment binds `t`'s primary formals to the sub-uses that the projector's `Argument` step yields from `u`. This is the legacy use evaluator's rule (the alias is evaluated in the receiver's environment), expressed through the same owner.
+
+A selected body without the member gives E_MEMBER at the caller's member step, with `u`'s member evidence, as on the legacy route.
+
+*Certification before any task.* A bound module comes only from the root application's arguments, because plans admit no written module terms in call arguments, and module formals have no defaults. Each certified family and member node therefore records its own formal-member names and its graph edges. At a root, every module application reachable from the root's arguments (`U`), and every name read on formals in the root's graph (`N`), must satisfy one of:
+- the name is declared nowhere in that application's family, which gives the dynamic E_MEMBER; or
+- the application is member-eligible for that name.
+
+Otherwise the root keeps the legacy route.
+
+**M1b review response (same day).** One reviewer, about 20 programs against the legacy route, found no P0 or P1. Its three P2s are fixed, each with a regression case in `review_cases_agree_with_the_legacy_route` (`retained_formal_members.rs`), which runs both routes in both orders:
+- **P2-1, order-dependent "not admitted".** The cause was the plan cache. A root's own preflight plans its member bodies with the application's input environment, where `Head` is already bound. The bound case had been admitted only outside preflight, so a `None` plan was cached under the key that a later in-graph read of the same plain-module application then reused.
+  - Fix: a formal bound to a module application is now admitted in any context.
+  - Such bound reads are certified directly where the dependencies are collected (`retained_bound_reads_certified`). This also covers outer-bound module formals, with an added case where an owned family reads its owner's module parameter, including a type-valued member that stays legacy.
+  - Runs also clear the planner's preflight context for their duration.
+- **P2-2, hard instead of soft.** `Head.Key`'s facets now join `Head`'s member evidence into all six facets, as the legacy use evaluator does, so a legacy `supports(Sel[H].Nope)` consumer rejects softly again.
+- **P2-3, failure origins.** A shared root failure is projected to each requester's own site in the member hook.
+
+**P3, audit:** `use-condition-proof` now counts only uncached evaluations. The reviewer confirmed that `nested-run` is reliable, since there is a single `Runtime::new`.
+
+**Population fix found by the refresh.** Pending member reads under a deferred root had returned a deferred constant. They now keep the legacy symbolic identity, a member read on a `PendingApplication`, so explicit generic dependencies (D-32) are not lost. After the fix, all six populations equal M1 in every non-work field.
+
+## Checkpoint G6AU-D31-M1B-C — root selection and formal-bound member reads in the member graph, 1 November 2026
+
+**Status: implemented and reviewed (one reviewer, no P0 or P1; its three P2s fixed, its P3 fixed). Uncommitted on garns `cc829e0`; the lane diff is 20 files, about +870/−130. The one-resolver requirement (D-31) is not complete. X-14, X-15 and X-17 stay open: this change does not close any of them.**
+
+1. **What migrated:**
+   - **Root selection in the member graph.** For `X[args].Name`, the root application's selection runs inside the member graph: the bracket defers selection to the following member read, and the bracket remains the selection's demand site. A root query plus its nested member chain is now **one retained run**. Before M1b it was 2 runs, and before M1, n + 1.
+   - **Member reads on captured module formals (`Head.Key`).** These are graph requests in guards and member bodies. The bound application joins the same runtime; its `Member` node is requested and suspends and resumes through the scheduler. The value's causes compose through the existing owner, using the projector's `Argument` children of `Head`'s use, joined with `Head`'s member evidence as on the legacy route. An undeclared member is a hard E_MEMBER at the member step.
+   - **Certification before any task.** A root certifies every module application reachable from its arguments against the member names that its graph reads on formals, using per-array certificates. Module formals bound by an outer environment are certified where the plan is made. The reviewer probed nested constructors, aliases, support and concept calls, owned families, plain, typed and pack modules, and pending arguments, and found no counterexample to "bound modules ⊆ certified set".
+   - **Plain modules** without candidates are member-eligible for member reads, though not for root selection.
+2. **Integration cases:**
+   - **`TargetOptions`.** Every `ReadOption[...]` read is one member graph. Against the legacy route, in both orders and warm, these all agree in result, diagnostic code, position and message: the example data, reordered input, defaults, the named duplicate errors (`NoDuplicateSchema`, `NoDuplicateMigration`), an unrecognized key, a wrong payload type, and direct reads and counts.
+   - **The pinned audit.** With the route disabled, after X-18's added entries, root work is: legacy selections 52, references 490, constants 217, admission 462. With the route enabled: selections 10, references 79, constants 70, admission 60, and 18 member graphs. The work that moved into graphs stays visible as in-graph escapes: admission 402 (E3), constraints `reference` 78 (E1), argument formation `use-argument` 102 (E5), and scalar leaves `use-reference` 321 (E4).
+   - **What remains legacy at root for `TargetOptions`.** The `TargetOptions`/`TargetData` shell, because a module application is not a constant value; the `KnownOptions`/`UniqueOptions` concepts, because member calls in concept bodies are not admitted yet; and the `NoDuplicate*` checks.
+   - **`TargetMembers`.** Little changes: selections 182 to 180, with 17 small member graphs. Its mechanism probes members through concepts and supports on module parameters and bundles. Member calls in concept and support positions and type-valued members are later work, recorded here and not broadened into M1b.
+3. **Other evidence:**
+   - **Exact escapes.** `retained_member_values.rs` now pins the member-root count and the exact in-graph escapes per query, using the added audit entries.
+   - **Order-dependent message pinned in `retained_formal_members.rs`.** A member body `V + 1` with Text `V` reports "matching operand types required for +" through the use-mode leaf (`constant_use`), where legacy value-mode `constant` says "expected StringValue". Code and position agree. This is two legacy twins of one operation (ARCH-2, M5d), not an M1b semantic change.
+   - **Growth.** A key absent from n options, at 64 versus 256, is **one run**: 1 deferred selection and 1 member root, with 192 versus 768 member calls and 128 versus 512 formal reads. Every counter is within 4.5x, including preflight (4,609 versus 17,857), recipe abstractions, composition and frames. Recipe instantiations, projections and materializations are zero. The reviewer's shared-module fan-out found no counter above 4.5x.
+4. **Corrected instrumentation versus migration:**
+   - **Corrections (X-18):** the audit now counts `application`, `constant`, `admission`, `use-application`, `use-condition-proof` and `registration`. The `route_audit.rs` "disabled" maps are that corrected baseline.
+   - **Migration reductions:** the "enabled" maps against those, as listed in item 2.
+   - **Nested drivers:** `nested-run` counts a retained run started inside another. It is zero in every M1b test.
+5. **Regressions:**
+   - Debug native suite: **47 targets, 388 passed, 0 failed, 5 ignored.**
+   - Verified suite (`G6AU_VERIFY_COMPOSITION=1`): 41 targets, 325 passed, 0 failed, 4 ignored.
+   - Member oracle: passes.
+   - Populations, observer SHA-256 `40c3704ff2b5edad2510af869d5afe55b609bbb483bbfb53f10bc9dfdd86efb5` (summary `stage5-contextual/m1b/integrated-controls/refresh.json`, SHA-256 `cc9aa1e51c6a8dcd27d95435adc081b96831dfb6f9622aff5a08290f0e47579e`). Zero semantic-field differences from M1 across all six populations; only work counters differ. Historical 9 matched and 449 unavailable of 458.
+6. **Exact remaining legacy transitions** (the pinned maps):
+   - **At root:** the shell and concept evaluation listed in item 2; signatures 17; registration 1.
+   - **Inside graphs:** E1 constraints (`slot_for` resolving value-formal constraints); E3 admission; E4 scalar leaves through the use evaluator; E5 argument formation by the legacy binder; and, in failure and cycle paths, `use-argument`.
+   - **Not admitted yet:** member calls in concept, support and guard positions other than `Formal.Name`; type-valued members; member reads on non-application receivers other than captured formals; module applications as member values; inheritance.
+7. **Next bounded step: M3.** Make signatures, slots and admission graph nodes, removing escapes E1 and E3 from every member graph. Then M4 makes argument formation a graph node (E5). A small M1c could admit member calls in concept bodies (`KnownOptions`/`UniqueOptions`), which would move the rest of the `TargetOptions` validation into graphs.

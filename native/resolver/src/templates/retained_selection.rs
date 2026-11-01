@@ -513,6 +513,20 @@ impl<'a> Session<'a> {
             .entry(primary)
             .or_default()
             .0 += 1;
+        if self.retained_active > 0 {
+            // A run started inside a running job is a nested driver: visible.
+            self.legacy_route("nested-run");
+        }
+        // A run may start while legacy resolution certifies another family;
+        // execution-time planning must never see that preflight's context.
+        let preflight = (
+            self.retained_preflight_family.replace(None),
+            self.retained_member_calls.replace(false),
+            self.retained_member_application.replace(false),
+            self.deferred_member_bracket.take(),
+            std::mem::take(&mut self.retained_formal_reads_scratch),
+            std::mem::take(&mut self.retained_bound_reads_scratch),
+        );
         self.retained_active += 1;
         let (results, metrics, cycle_visits) = {
             let host = Rc::new(RefCell::new(&mut *self));
@@ -664,6 +678,12 @@ impl<'a> Session<'a> {
             (result, runtime.metrics(), cycle_visits)
         };
         self.retained_active -= 1;
+        self.retained_preflight_family.set(preflight.0);
+        self.retained_member_calls.set(preflight.1);
+        self.retained_member_application.set(preflight.2);
+        self.deferred_member_bracket = preflight.3;
+        self.retained_formal_reads_scratch = preflight.4;
+        self.retained_bound_reads_scratch = preflight.5;
         self.store.counters.retained_tasks += metrics.unique_tasks;
         self.store.counters.retained_polls += metrics.polls;
         self.store.counters.retained_requests += metrics.requests;

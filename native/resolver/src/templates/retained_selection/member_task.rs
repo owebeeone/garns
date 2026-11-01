@@ -85,8 +85,14 @@ pub(super) async fn run<'run, 'a: 'run>(
         let mut session = host.borrow_mut();
         let member_name = session.retained_member_names.get(name).clone();
         let Some(member) = session.retained_member_alias(selected, &member_name) else {
+            // Certification admits only a name no body declares (formal-bound
+            // reads); the legacy member read reports it the same way. A formal
+            // caller re-anchors it at its member step.
             let error = session.diagnostic(
-                Failure::new("E_INTERNAL", "certified member alias is missing"),
+                Failure::new(
+                    "E_MEMBER",
+                    format!("{} has no member {member_name}", session.core.symbol(selected).name),
+                ),
                 plan.at,
                 plan.scope,
             );
@@ -254,4 +260,217 @@ pub(super) async fn call<'run, 'a: 'run>(
         canonical: Rc::new(canonical),
         dependent,
     }))
+}
+
+/// M1b: `Head.Name` where `Head` is a captured module formal. The bound
+/// application joins this runtime as a job whose member node is requested;
+/// its value's causes compose through the sub-uses the projector's Argument
+/// step yields from `Head`'s use, as the legacy use evaluator reads an alias
+/// in the receiver's environment. A name no body of the bound family declares
+/// is E_MEMBER at this member step, with `Head`'s member evidence.
+pub(super) async fn formal_call<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    jobs: &Jobs<'a>,
+    job: &Rc<Job<'a>>,
+    frame: &EvaluationFrame<'a>,
+    call: &super::super::retained_expression_plan::CallSpec<'a>,
+    scope: ScopeId,
+) -> Output {
+    let member = call.member.expect("a formal member call names its member");
+    let (argument, term, primary, input, at, name) = {
+        let mut session = host.borrow_mut();
+        session.store.counters.retained_member_calls += 1;
+        session.store.counters.retained_formal_member_reads += 1;
+        let name = session.retained_member_names.intern(member.to_owned()).0;
+        let at = crate::declarations::references::spine(session.core.grammar(), call.source)
+            .ok()
+            .flatten()
+            .and_then(|reference| match reference.steps.last() {
+                Some(crate::declarations::references::Step::Member { at, .. }) => Some(*at),
+                _ => None,
+            })
+            .unwrap_or(call.source);
+        let internal = |session: &Session<'a>, message: &str| {
+            let value = RetainedValue::failed(
+                session.guard_proofs.closed_recipe(),
+                session.diagnostic(Failure::new("E_INTERNAL", message.to_owned()), call.source, scope),
+            );
+            Output::Value(Rc::new(ValueUse::closed(value)))
+        };
+        let Some(argument) = session.use_binding(frame.context.environment, call.primary) else {
+            return internal(&session, "captured module formal has no use");
+        };
+        let term = session.store.unalias(session.uses.get(argument).term);
+        let primary = match *session.store.term(term) {
+            Term::Application { family, .. } => match *session.store.term(family) {
+                Term::Family { symbol, .. } => symbol,
+                _ => return internal(&session, "bound module has no family"),
+            },
+            _ => return internal(&session, "certified module formal is not an application"),
+        };
+        let Some(&input) = session.application_environments.get(&term) else {
+            return internal(&session, "bound module application has no input environment");
+        };
+        if !session.retained_member_declared(primary, member) {
+            // Dynamic E_MEMBER, decided without entering the bound family.
+            let owner = session.selected.get(&term).map_or(primary, |&(symbol, _)| symbol);
+            let error = session.diagnostic(
+                Failure::new(
+                    "E_MEMBER",
+                    format!("{} has no member {member}", session.core.symbol(owner).name),
+                ),
+                at,
+                scope,
+            );
+            return member_failure(&mut session, frame, argument, error);
+        }
+        (argument, term, primary, input, at, name)
+    };
+    let cached = host.borrow().retained_members.get(&(term, name)).cloned();
+    let value = if let Some(value) = cached {
+        value
+    } else {
+        if jobs.borrow().get(&term).is_none() {
+            let depth = job.plan.depth.saturating_add(1);
+            let mut session = host.borrow_mut();
+            if let Err(error) = session.budget(depth, at, scope) {
+                session.store.counters.retained_context_limits += 1;
+                let mut value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+                value.reusable = false;
+                value.execution_complete = false;
+                return Output::Value(Rc::new(ValueUse::closed(value)));
+            }
+            let child = match session.retained_job(term, primary, input, at, scope, depth) {
+                Ok(child) => child,
+                Err(error) => {
+                    let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+                    return Output::Value(Rc::new(ValueUse::closed(value)));
+                }
+            };
+            jobs.borrow_mut().insert(term, child);
+        }
+        job.call_targets
+            .borrow_mut()
+            .insert(key.operation, (term, false));
+        let output = context
+            .request(Key {
+                application: term,
+                environment: input,
+                operation: Operation::Member(name),
+            })
+            .await;
+        let Output::Value(value) = output.as_ref() else {
+            unreachable!()
+        };
+        value.canonical.clone()
+    };
+    let mut session = host.borrow_mut();
+    if value.failure.is_some() {
+        let mut failed = value.as_ref().clone();
+        failed.facets = [session.guard_proofs.closed_recipe(); 6];
+        return Output::Value(Rc::new(ValueUse::closed(failed)));
+    }
+    // Bind the bound family's formals to the projector's Argument children.
+    let Term::Application { family, .. } = *session.store.term(term) else {
+        unreachable!()
+    };
+    let Term::Family { signature, .. } = *session.store.term(family) else {
+        unreachable!()
+    };
+    let formals: Vec<_> = session
+        .store
+        .signature_of(signature)
+        .formals
+        .iter()
+        .map(|formal| formal.symbol)
+        .collect();
+    let mut bindings = Vec::with_capacity(formals.len());
+    for (index, symbol) in formals.into_iter().enumerate() {
+        match session.argument_child_use(argument, index) {
+            Ok(child) => bindings.push((symbol, child)),
+            Err(error) => {
+                let error = session.diagnostic(error, at, scope);
+                let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+                return Output::Value(Rc::new(ValueUse::closed(value)));
+            }
+        }
+    }
+    let empty = session.uses.empty_environment();
+    let environment = session.uses.extend_environment(empty, bindings);
+    let site = session.use_site(call.source, scope);
+    let mut canonical = value.as_ref().clone();
+    canonical.obligations = Vec::new();
+    let mut dependent = [false; 6];
+    // Which module supplies the member is itself an input of every facet, as
+    // the legacy use evaluator joins the receiver's member evidence into each.
+    let receiver = session.uses.get(argument).member_evidence;
+    let current = &mut **session;
+    let receiver_dependent = match current.uses.contains(receiver, frame.context.token, &mut current.store) {
+        Ok(value) => value,
+        Err(error) => {
+            let error = session.diagnostic(error, at, scope);
+            let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+            return Output::Value(Rc::new(ValueUse::closed(value)));
+        }
+    };
+    let markers = std::mem::take(&mut session.guard_proofs.seeds[frame.seed as usize].markers);
+    let receiver_cause = session.abstract_guard_proof(receiver, &markers, &mut crate::intern::map(), 0);
+    session.guard_proofs.seeds[frame.seed as usize].markers = markers;
+    let receiver_cause = match receiver_cause {
+        Ok(cause) => cause,
+        Err(error) => {
+            let error = session.diagnostic(error, at, scope);
+            let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+            return Output::Value(Rc::new(ValueUse::closed(value)));
+        }
+    };
+    for index in 0..6 {
+        let composition = super::super::guard_proofs::Composition {
+            inner: value.facets[index],
+            primary,
+            token: frame.context.token,
+            environment,
+            semantic: input,
+            site,
+            parent_seed: frame.seed,
+        };
+        match session.retained_compose(composition, 0, frame.context.token) {
+            Ok((recipe, permission)) => {
+                canonical.facets[index] = session.guard_proofs.join(recipe, receiver_cause);
+                dependent[index] = permission || receiver_dependent;
+            }
+            Err(error) => {
+                let error = session.diagnostic(error, at, scope);
+                let value = RetainedValue::failed(session.guard_proofs.closed_recipe(), error);
+                return Output::Value(Rc::new(ValueUse::closed(value)));
+            }
+        }
+    }
+    if canonical.value.is_none() {
+        canonical.obligations.push(RetainedObligation {
+            stage: CandidateState::GuardRejected,
+            source: call.source as *const Value as usize,
+            scope,
+            environment: frame.environment,
+        });
+    }
+    session.sync_retained_set_metrics();
+    Output::Value(Rc::new(ValueUse {
+        canonical: Rc::new(canonical),
+        dependent,
+    }))
+}
+
+/// A member the bound module does not declare is a hard E_MEMBER at the
+/// member step, as the legacy route reports it; it never rejects softly.
+fn member_failure<'a>(
+    session: &mut Session<'a>,
+    _frame: &EvaluationFrame<'a>,
+    _argument: super::super::uses::UseId,
+    error: crate::declarations::model::Diagnostic,
+) -> Output {
+    let closed = session.guard_proofs.closed_recipe();
+    Output::Value(Rc::new(ValueUse::closed(RetainedValue::failed(closed, error))))
 }

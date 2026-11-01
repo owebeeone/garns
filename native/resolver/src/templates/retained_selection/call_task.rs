@@ -24,6 +24,19 @@ pub(super) async fn run<'run, 'a: 'run>(
         _ => unreachable!(),
     };
     let frame = job.evaluations.borrow()[&owner].clone();
+    if call.formal {
+        return member_task::formal_call(
+            &context,
+            key,
+            &host,
+            &jobs,
+            &job,
+            &frame,
+            &call,
+            expression_plan.scope,
+        )
+        .await;
+    }
     let concept = host.borrow().core.symbol(call.primary).kind() == Kind::Concept;
     if concept {
         host.borrow_mut().store.counters.retained_concept_requests += 1;

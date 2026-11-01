@@ -234,6 +234,7 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
+        self.legacy_route("use-application");
         let closed = self.uses.closed();
         let Binding::Bound {
             arguments,

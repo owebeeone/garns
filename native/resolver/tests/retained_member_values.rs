@@ -11,16 +11,20 @@ mod support;
 use garns_resolver::templates::Session;
 use support::{program, resolve};
 
-/// (alias; expected alias, or "" for an error; error code; whether the cold
-/// root query runs as one M1 member graph). An M1 query makes exactly one
-/// member root, at most two retained runs (the legacy bracket's own selection
-/// of the root application, then the member graph) independent of depth, and
-/// no legacy transition inside the graph except scalar leaves.
-type Check = (&'static str, &'static str, &'static str, bool, Escapes);
-/// The exact legacy transitions made inside the graph by a cold M1 query:
+/// (alias; expected alias, or "" for an error; error code; member roots made
+/// by the cold query; exact in-graph legacy transitions). Each member root is
+/// one retained run containing its own selection (M1b), every nested member
+/// call and every member read on a captured module formal; a query whose
+/// family is not certified makes no root, or one root per member read that
+/// legacy evaluation of its body performs.
+type Check = (&'static str, &'static str, &'static str, u64, Escapes);
+/// The exact legacy transitions made inside graphs by a cold query:
 /// `reference` is a value formal's constraint resolved by legacy `slot_for`
-/// (escape E1, backlog M3); `use-reference` is a scalar leaf read through the
-/// use evaluator (E4, backlog M5). Strict: any other transition fails.
+/// (escape E1, backlog M3); `admission` is candidate admission (E3, M3);
+/// `use-reference` is a scalar leaf read through the use evaluator (E4, M5);
+/// `use-argument` is argument formation by the legacy binder (E5, M4).
+/// `nested-run` would be a retained run started inside a running one.
+/// Strict: any other transition fails.
 type Escapes = &'static [(&'static str, u64)];
 const NONE: Escapes = &[];
 
@@ -42,13 +46,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             format!("{COUNT}\n{SUM}
             module Test {{ public alias Zero = Count[].Result; public alias Three = Count[Integer, Text, Boolean].Result;
                 public alias Six = Sum[1, 2, 3].Result; public alias E0 = 0; public alias E3 = 3; public alias E6 = 6 }}"),
-            vec![("Zero", "E0", "", true, NONE), ("Three", "E3", "", true, NONE), ("Six", "E6", "", true, &[("reference", 3), ("use-reference", 6)])],
+            vec![("Zero", "E0", "", 1, NONE), ("Three", "E3", "", 1, &[("admission", 6)]), ("Six", "E6", "", 1, &[("admission", 6), ("reference", 3), ("use-reference", 6)])],
         ),
         (
             "nested member failure stays hard",
             format!("{SUM}
             module Test {{ public alias Bad = Sum[1, \"x\"].Result }}"),
-            vec![("Bad", "", "E_NO_SPECIALIZATION", true, &[("reference", 2), ("use-reference", 2)])],
+            vec![("Bad", "", "E_NO_SPECIALIZATION", 1, &[("admission", 4), ("reference", 2), ("use-reference", 2)])],
         ),
         (
             "member values through several families",
@@ -56,7 +60,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Twice[value N:Integer] {{ public alias Result = N + N }}
             module Mix[...Xs] {{ public alias Result = Sum[Xs...].Result * 2 + Twice[Sum[Xs...].Result].Result }}
             module Test {{ public alias A = Mix[1, 2].Result; public alias E = 12 }}"),
-            vec![("A", "E", "", true, &[("reference", 2), ("use-reference", 4)])],
+            vec![("A", "E", "", 2, &[("admission", 4), ("reference", 2), ("use-reference", 7)])],
         ),
         (
             "guarded specializations choose the member body",
@@ -66,14 +70,14 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias P = Sign[5].Result; public alias M = Sign[-5].Result; public alias Z = Sign[0].Result;
                 public alias One = 1; public alias MinusOne = -1; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("P", "One", "", true, &[("reference", 2), ("use-reference", 4)]), ("M", "MinusOne", "", true, &[("reference", 2), ("use-reference", 4)]), ("Z", "E0", "", true, &[("reference", 2), ("use-reference", 4)])],
+            vec![("P", "One", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)]), ("M", "MinusOne", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)]), ("Z", "E0", "", 1, &[("admission", 2), ("reference", 2), ("use-reference", 4)])],
         ),
         (
             "self-referential member is a cycle",
             "module Loop[value N:Integer] { public alias X = Loop[N].X }
             module Test { public alias A = Loop[1].X }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", false, NONE)],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("admission", 1), ("use-argument", 1), ("use-reference", 2)])],
         ),
         (
             "shared failing child reports each caller's site",
@@ -86,8 +90,8 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias A = G[-1].R; public alias B = H[-1].R }"
                 .to_owned(),
             vec![
-                ("A", "", "E_NO_SPECIALIZATION", true, &[("reference", 2), ("use-argument", 1), ("use-reference", 4)]),
-                ("B", "", "E_NO_SPECIALIZATION", true, &[("reference", 1), ("use-argument", 1), ("use-reference", 2)]),
+                ("A", "", "E_NO_SPECIALIZATION", 1, &[("admission", 3), ("reference", 2), ("use-argument", 1), ("use-reference", 4)]),
+                ("B", "", "E_NO_SPECIALIZATION", 1, &[("admission", 2), ("reference", 1), ("use-argument", 1), ("use-reference", 2)]),
             ],
         ),
         (
@@ -96,20 +100,28 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             specialize[value N:Integer] module Loop[N] requires evaluate(N > 0) { public alias X = Loop[N].X + 1 }
             module Test { public alias A = Loop[1].X; public alias B = Loop[0].X; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", true, &[("reference", 1), ("use-argument", 1), ("use-reference", 4)]), ("B", "E0", "", true, &[("reference", 1), ("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("admission", 2), ("reference", 1), ("use-argument", 1), ("use-reference", 4)]), ("B", "E0", "", 1, &[("admission", 1), ("reference", 1), ("use-reference", 2)])],
+        ),
+        (
+            "pack elements may be types; pack lengths are values",
+            "module Index[...Args] { public alias First = Args...[0]; public alias Size = pack_length[Args...] }
+            module Test { public alias First = Index[Integer, Text].First; public alias I = Integer;
+                public alias Size = Index[Integer, Text].Size; public alias Two = 2 }"
+                .to_owned(),
+            vec![("First", "I", "", 0, NONE), ("Size", "Two", "", 1, &[("use-reference", 1)])],
         ),
         (
             "type-valued members keep the existing route",
             "module Pick[type T] { public alias Result = T }
             module Test { public alias A = Pick[Integer].Result; public alias I = Integer }"
                 .to_owned(),
-            vec![("A", "I", "", false, NONE)],
+            vec![("A", "I", "", 0, NONE)],
         ),
     ]
 }
 
 fn check(session: &mut Session<'_>, scope: garns_resolver::declarations::model::ScopeId, item: Check, cold: bool, label: &str) {
-    let (alias, expected, code, graph, expected_escapes) = item;
+    let (alias, expected, code, expected_roots, expected_escapes) = item;
     let before = session.store.counters.retained_runs;
     let roots_before = session.store.counters.retained_member_roots;
     let audit = session.route_audit.clone();
@@ -130,9 +142,11 @@ fn check(session: &mut Session<'_>, scope: garns_resolver::declarations::model::
     if cold && !oracle() {
         let c = &session.store.counters;
         let roots = c.retained_member_roots - roots_before;
-        assert_eq!(roots, u64::from(graph), "{label}: {alias} member roots");
-        if graph {
-            assert!(c.retained_runs - before <= 2, "{label}: {alias} retained runs");
+        if std::env::var_os("G6AU_PRINT_ESCAPES").is_none() {
+            assert_eq!(roots, expected_roots, "{label}: {alias} member roots");
+        }
+        if expected_roots > 0 {
+            assert_eq!(c.retained_runs - before, roots, "{label}: {alias}: one run per root");
             let escapes: Vec<_> = session
                 .route_audit
                 .in_task
@@ -140,7 +154,11 @@ fn check(session: &mut Session<'_>, scope: garns_resolver::declarations::model::
                 .filter(|(entry, count)| audit.in_task.get(*entry).copied().unwrap_or(0) != **count)
                 .map(|(entry, count)| (*entry, count - audit.in_task.get(entry).copied().unwrap_or(0)))
                 .collect();
-            assert_eq!(escapes, expected_escapes, "{label}: {alias}: legacy transitions inside the graph");
+            if std::env::var_os("G6AU_PRINT_ESCAPES").is_some() {
+                eprintln!("ESCAPES|{label}|{alias}|{escapes:?}|{roots}");
+            } else {
+                assert_eq!(escapes, expected_escapes, "{label}: {alias}: legacy transitions inside the graph");
+            }
         }
     }
 }

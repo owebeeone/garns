@@ -43,8 +43,19 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         depth: usize,
     ) -> Answer<TermId> {
-        for step in steps {
-            term = self.reference_step(term, step, scope, environment, depth)?;
+        for (index, step) in steps.iter().enumerate() {
+            // M1b: `X[args].Name` defers X[args]'s selection to the member
+            // graph, keyed by this bracket's own syntax node.
+            let deferred = match (step, steps.get(index + 1)) {
+                (Step::Bracket { at, .. }, Some(Step::Member { name, .. })) => {
+                    Some((*at as *const Value as usize, (*name).to_owned()))
+                }
+                _ => None,
+            };
+            let previous = std::mem::replace(&mut self.deferred_member_bracket, deferred);
+            let result = self.reference_step(term, step, scope, environment, depth);
+            self.deferred_member_bracket = previous;
+            term = result?;
         }
         Ok(term)
     }

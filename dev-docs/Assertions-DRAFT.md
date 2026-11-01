@@ -22,6 +22,10 @@ The [metadata examples](examples/target-metadata/README.md) are motivating cases
 Their current source files remain unchanged until an assertion implementation is
 available.
 
+[Missing, typed nulls and defaults](Missing-TypedNulls-Defaults-DRAFT.md) treats
+presence and payload nullability separately. Known Missing and typed null are not
+pending assertions; contracts must explicitly check the property they require.
+
 ## Requirements established in the discussion
 
 - Static assertions are language constructs, usable inside imported libraries and

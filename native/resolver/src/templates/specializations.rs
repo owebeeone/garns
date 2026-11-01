@@ -16,6 +16,7 @@ impl<'a> Session<'a> {
         if self.registered {
             return self.registration_failure.clone().map_or(Ok(()), Err);
         }
+        self.legacy_route("registration");
         // Complete the pass and retain every declaration error. Public resolution
         // still reports the failure on later calls; a failed declaration never
         // becomes an accepted program merely because registration has run once.
