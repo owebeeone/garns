@@ -2059,3 +2059,124 @@ broader regression and requested moving on with the focused change; the wider
 resolver run was interrupted, not reported as passing. No benchmark was required.
 The first-slice graph/transport review waiver remains recorded separately.
 These follow-on changes are not committed or pushed.
+
+### Schema-side graph-rule probe — uncommitted
+
+The operator requested exploring Taut-side semantic metadata before continuing
+complete Rust publication. `GRAPH_RULES_PROBE` in the existing schema now drives
+a GARNS development generator that emits compiled Rust macro calls. Four Rust
+checks and four generator checks pass; existing generated transport sources are
+unchanged and both drift checks pass. The positive Rust fixture is produced by
+the strict scheduler, not an older evaluator. This proves reference/category and
+tagged-payload rule generation, not full graph publication or compiler semantic
+inference. Taut, grammar, parser behavior and dependency sources remain unchanged.
+See `ResolvedGraph-CompleteOutput.md` for scope, commands/files and limitations.
+No changes from this probe have been committed or pushed.
+
+### Taut property placement comparison — isolated and uncommitted
+
+Taut was cloned and registered into the active workspace with GWZ at the
+operator's request. They explicitly confirmed this is still a design probe.
+Taut's production source/IR/codecs/generators remain unchanged; isolated helpers
+in its `probes/application_properties` directory carry field/message-local
+namespaced properties through the existing DSL. GARNS's comparison script
+round-trips those properties through an explicit probe envelope and emits the
+same compiled Rust checks as the original table. Focused evidence: 9 Taut tests,
+5 generator tests, 4 compiled Rust tests, and both graph-codegen drift checks
+pass. Normal generated types and wire bytes remain unchanged. Full graph
+publication is still pending; no production annotation API, semantic policy,
+IR extension or release was adopted. No commits or pushes were made.
+
+### Fully specified reference-generation probe — uncommitted
+
+At the operator's instruction, the second annotation probe now declares the
+index, identity key, outer/nested tagged-payload mapping, target path and null/
+error policies explicitly. `tools/probes/explicit_graph_contract.py` compiles
+through the sibling Taut isolated generic compiler into direct typed Rust checks.
+No handwritten GARNS-aware runtime validator is supplied. Four strict-scheduler
+source/malformed-copy integration checks pass; seven Taut generator checks pass,
+including compiling/executing Rust for a differently named graph. Direct drift
+check passes. This proves the bounded reference case and corrects the first
+probe's overstatement; full graph publication and remaining semantics stay open.
+All changes remain isolated, uncommitted and unpushed.
+
+### Explicit validation lifecycle and revised API proposal — uncommitted
+
+The operator requested mutable drafts and caller-selected validation, with a
+revised proposal for field-local oneof syntax and backward-compatible API
+exposure. The sibling Taut note `OneOf-ExplicitValidation-PROPOSAL.md` recommends
+separate generated validator modules and no new implicit constructor/codec
+semantic checks. Public Case/report APIs remain proposed, not implemented.
+The direct Rust probe now passes five tests, including invalid oneof construction,
+existing record-codec round trip, explicit failure, in-place repair, explicit
+success and failure again after later mutation. Validation preserves the input.
+Production Taut source/IR/codecs, GARNS production publication/import, parser,
+grammar and dependency pins remain unchanged; no commit or push was made.
+
+### Explicit OneOf(enum) field and Case nominations — isolated syntax probe
+
+The operator clarified that the discriminator F must itself declare
+OneOf(Ref.Enum), with payload F declarations nominating it and an enum choice.
+The sibling Taut revised proposal now documents that exact API. A self-contained
+executable example and separate generated Rust validator are under its
+`probes/application_properties/oneof_fields*` files. Six focused checks pass,
+including Rust compilation/execution, nullable storage equivalence, normalized
+metadata retention, explicit validation and zero/false/empty/unit payloads.
+Seven earlier generic contract checks pass; generated-validator drift checks
+pass. This is a local DSL shim only: production DSL/IR and Python/report APIs
+remain unimplemented, and this first syntax probe rejects multiple groups.
+Ordinary construction/codecs and GARNS production publication are unchanged.
+No commit or push was made.
+
+### Qualified enum references and keyword Case nominations — isolated
+
+The operator requested defining ContentKind before schema and replacing both
+Case strings with Case(kind=ContentKind.text). The sibling Taut probe now
+supports named referenceable enum objects, OneOf(ContentKind), qualified members
+and exactly one keyword field nomination. Eight syntax/normalization checks pass,
+including rejecting a member from another enum with the same name. Generated
+Rust output remains unchanged under the drift check. The revised proposal
+records the API and compares Protobuf's implicit oneof case with the current
+explicit discriminator/opt-in validator policy. All work remains uncommitted.
+
+### Opt-in cross-language validation report probe — complete, uncommitted
+
+The operator specified OneOf(enum, virtual=False/True), then resumed the bounded
+validation implementation. The sibling Taut isolated probe now generates separate
+Rust/Python validator modules returning snapshot ValidationReport objects. They
+are called explicitly; normal data construction and codecs do not invoke them.
+Non-virtual groups require a stored enum discriminator. Virtual discriminators
+are removed from runtime/wire data and receive no first-cut validation or inferred
+case selection. No virtual-only validator is generated.
+
+All 37 focused Taut probe tests pass. Fifteen common cases have matching Rust/
+Python validity, issue codes, structured paths and messages. Tests cover repair,
+serialization before validation, unchanged input and old report snapshots,
+zero/false/empty/unit payloads, multiple issues and selected nested oneof paths.
+Unsupported nested constraint containers/wrappers fail generation. Older/new
+validator artifacts and normal GARNS Taut record artifacts pass drift checks.
+No production Taut DSL/IR/codecs/generator, dependency pin, GARNS resolver/graph
+producer, grammar or parser changed. This completes the probe, not full graph
+publication or production validation adoption. Everything remains uncommitted
+and unpushed. See the sibling OneOf-ExplicitValidation-PROPOSAL.md for the API.
+
+### Taut descriptor/oneof design checkpoint — publication requested
+
+The operator requested commit/push of the pending probes and documentation across
+Taut, GARNS and the workspace. The consolidated Taut build proposal completed the
+review-loop skill: independent Consistency+Surface and Safety GO/GO, zero findings,
+no remediation. See sibling taut/dev-docs/OneOf-ExplicitValidation-BuildProposal.md
+and TautBuild-Verdict.md. Exact reviewed bytes/checksum are recorded there.
+
+Latest contract: mandatory versioned descriptors on every newly generated message;
+optional instance validation methods; shared general reports; Boolean/report and
+local/recursive paths; schema-kind tags plus linked child descriptors; no mandatory
+message base/interface or reflection; explicit incompatible old-artifact errors;
+Python-first descriptor engine, all-nine completion; C++ noexcept and deliberate
+new-contract goldens. This is design acceptance only. Concrete adapter ABIs and
+runtime import wiring remain implementation-stage work.
+
+The implementation is to occur in a separate Taut-focused workspace, not in this
+GARNS lane. No such workspace is created by this checkpoint, no production feature
+implementation or version bump is claimed, and no feature release has occurred.
+The 42 focused probe tests are prior limited evidence, not production acceptance.

@@ -340,3 +340,41 @@ SCHEMA = schema(
         next_id=9,
     ),
 )
+
+
+# GARNS-specific development probe, not an upstream Taut option or wire field.
+# The probe generator verifies each record/field/discriminator against SCHEMA.
+# These annotations express graph integrity, not name lookup or evaluation.
+GRAPH_RULES_PROBE = {
+    "version": 1,
+    "references": {
+        "check_field_type": {
+            "record": "FieldDetails",
+            "fields": {
+                "declared_type": {"tag": "declaration", "view": "type_view"},
+            },
+        },
+        "check_binding": {
+            "record": "BindingRecord",
+            "fields": {
+                "formal": {"tag": "declaration", "kind": "parameter"},
+                "actual": {},
+            },
+        },
+        "check_alias": {
+            "record": "DeclarationRecord",
+            "fields": {
+                "alias_target": {},
+            },
+        },
+    },
+    "tagged_payloads": {
+        "check_node_payload": {
+            "record": "NodeRecord",
+            "discriminator": "tag",
+            # Same-name enum members and nullable record fields identify the
+            # arms. This explicit convention is validated, never guessed.
+            "arms": "enum_member_names",
+        },
+    },
+}
