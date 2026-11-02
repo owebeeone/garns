@@ -94,6 +94,29 @@ pub(super) async fn produce<'run, 'a: 'run>(
             );
         }
     };
+    // An empty actual pack does not establish closedness of a nested
+    // definition: its lexical owners may still have unbound formals.
+    let mut captured = Some(selected);
+    while let Some(owner) = captured {
+        let view = s.core.symbol(owner);
+        for &formal in &view.formals {
+            if s.store
+                .binding(environment, formal)
+                .is_none_or(|value| s.store.contains_dependent(value))
+            {
+                return s.fail(
+                    "E_SCHEDULER_UNSUPPORTED",
+                    "creation has an unbound lexical capture",
+                    at,
+                    scope,
+                );
+            }
+        }
+        captured = match s.core.scope(view.scope).role {
+            crate::declarations::model::ScopeRole::Owned(parent) => Some(parent),
+            _ => None,
+        };
+    }
     let target_kind = s.core.symbol(selected).kind();
     let mut lexical = scope;
     let mut consumer = None;

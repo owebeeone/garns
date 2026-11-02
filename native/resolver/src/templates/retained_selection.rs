@@ -104,6 +104,8 @@ enum Operation {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Key {
+    /// Creation is an ordinary source effect, never a signature/probe effect.
+    effects: bool,
     application: TermId,
     environment: EnvironmentId,
     operation: Operation,

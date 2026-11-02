@@ -22,7 +22,7 @@ pub(in crate::templates) enum Source {
     Member(TermId, u32, u32),
     PatternArguments(SignatureId, u32, bool),
 }
-pub(in crate::templates) type SourceKey = (Source, EnvironmentId);
+pub(in crate::templates) type SourceKey = (Source, EnvironmentId, bool);
 
 impl Source {
     pub(super) fn site(self) -> u32 {
@@ -90,18 +90,23 @@ impl<'a> Session<'a> {
         source: Source,
         environment: EnvironmentId,
     ) -> Answer<TermId> {
-        if let Some(result) = self.source_results.get(&(source, environment)) {
+        let effects = !matches!(
+            source,
+            Source::Registration(_) | Source::Signature(_, _) | Source::Alias(_, _)
+        );
+        if let Some(result) = self.source_results.get(&(source, environment, effects)) {
             return result.clone();
         }
         let empty = self.store.pack([]);
         let application = self.store.intern(Term::Pack(empty));
         self.source_depths.clear();
-        self.source_depths.insert((source, environment), 0);
+        self.source_depths.insert((source, environment, effects), 0);
         self.store.counters.retained_runs += 1;
         self.source_anchor = Some(application);
         let previous = std::mem::replace(&mut self.source_active, true);
         let result = self.run_graph(
             Key {
+                effects,
                 application,
                 environment,
                 operation: Operation::Source(source),
@@ -109,7 +114,6 @@ impl<'a> Session<'a> {
             Rc::new(RefCell::new(crate::intern::map())),
         );
         self.source_active = previous;
-        self.creation_contexts.clear();
         let Output::Term(result) = result.as_ref() else {
             unreachable!()
         };
@@ -139,12 +143,13 @@ impl<'a> Session<'a> {
         let pack = self.store.pack([]);
         let application = self.store.intern(Term::Pack(pack));
         self.source_depths.clear();
-        self.source_depths.insert((source, environment), 0);
+        self.source_depths.insert((source, environment, false), 0);
         self.source_active = true;
         self.source_anchor = Some(application);
         self.store.counters.retained_runs += 1;
         let output = self.run_graph(
             Key {
+                effects: false,
                 application,
                 environment,
                 operation: Operation::Source(source),
@@ -152,7 +157,6 @@ impl<'a> Session<'a> {
             Rc::new(RefCell::new(crate::intern::map())),
         );
         self.source_active = false;
-        self.creation_contexts.clear();
         let Output::Use(result) = output.as_ref() else {
             unreachable!()
         };
@@ -162,12 +166,35 @@ impl<'a> Session<'a> {
 
 pub(super) async fn request<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
-    _key: Key,
+    key: Key,
     host: &Rc<RefCell<&'run mut Session<'a>>>,
     source: Source,
     environment: EnvironmentId,
     depth: usize,
 ) -> Answer<Rc<Output>> {
+    let effects = key.effects
+        && !matches!(
+            source,
+            Source::Alias(_, _)
+                | Source::Signature(_, _)
+                | Source::Registration(_)
+                | Source::PatternArguments(_, _, _)
+                | Source::Causal(super::source_uses::Demand {
+                    operation: super::source_uses::UseOp::Probe(_)
+                        | super::source_uses::UseOp::Describe(_),
+                    ..
+                })
+        );
+    if matches!(source, Source::Creation(_, _)) && !effects {
+        let session = host.borrow();
+        let (at, scope) = session.syntax_nodes[source.site() as usize];
+        return session.fail(
+            "E_SCHEDULER_UNSUPPORTED",
+            "creation is unavailable in read-only source evaluation",
+            at,
+            scope,
+        );
+    }
     let (source, environment) = if let Source::Alias(symbol, site) = source {
         host.borrow_mut()
             .source_alias_key(symbol, site, environment)?
@@ -188,7 +215,7 @@ pub(super) async fn request<'run, 'a: 'run>(
         let owner = context.owner_key();
         let mut session = host.borrow_mut();
         let depth = if let Operation::Source(parent) = owner.operation {
-            let parent_depth = session.source_depths[&(parent, owner.environment)];
+            let parent_depth = session.source_depths[&(parent, owner.environment, owner.effects)];
             let syntax_child = source.site() != parent.site()
                 && matches!(
                     source,
@@ -211,7 +238,7 @@ pub(super) async fn request<'run, 'a: 'run>(
         };
         session
             .source_depths
-            .entry((source, environment))
+            .entry((source, environment, effects))
             .or_insert(depth);
         session.store.counters.source_peak_dependency_keys = session
             .store
@@ -222,6 +249,7 @@ pub(super) async fn request<'run, 'a: 'run>(
     let application = host.borrow().source_anchor.expect("source graph anchor");
     Ok(context
         .request(Key {
+            effects,
             application,
             environment,
             operation: Operation::Source(source),
@@ -289,12 +317,20 @@ pub(super) async fn run<'run, 'a: 'run>(
             .entry(source.name())
             .or_default() += 1;
         let (at, scope) = session.syntax_nodes[source.site() as usize];
-        (at, scope, session.source_depths[&(source, key.environment)])
+        (
+            at,
+            scope,
+            session.source_depths[&(source, key.environment, key.effects)],
+        )
     };
     // Reusing a completed producer or joining an in-flight one does not
     // consume another expansion frame. The Runtime invokes this only for a
     // new key; consult the cross-run memo before enforcing its work budget.
-    if let Some(value) = host.borrow().source_results.get(&(source, key.environment)) {
+    if let Some(value) = host
+        .borrow()
+        .source_results
+        .get(&(source, key.environment, key.effects))
+    {
         return Output::Term(value.clone());
     }
     let budget = host.borrow_mut().budget(depth, at, scope);
@@ -441,7 +477,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         let mut session = host.borrow_mut();
         if session
             .source_results
-            .insert((source, key.environment), result.clone())
+            .insert((source, key.environment, key.effects), result.clone())
             .is_none()
         {
             session.store.counters.source_cache_entries += 1;

@@ -212,7 +212,13 @@ async fn discharge<'run, 'a: 'run>(
                 return Ok(false);
             };
             let kind = s.core.symbol(requirement).kind();
-            if s.core.symbol(provided).kind() != kind {
+            if s.core.symbol(provided).kind() != kind
+                && !(kind == Kind::Type
+                    && matches!(
+                        s.store.category(supplied),
+                        Some(Category::Type | Category::Record)
+                    ))
+            {
                 return Ok(false);
             }
             (provided, environment, kind)

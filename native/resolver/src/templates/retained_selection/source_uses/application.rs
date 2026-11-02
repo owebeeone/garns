@@ -541,6 +541,7 @@ async fn complete<'run, 'a: 'run>(
         } else {
             let output = context
                 .request(Key {
+                    effects: false,
                     application,
                     environment: env,
                     operation: Operation::Concept,

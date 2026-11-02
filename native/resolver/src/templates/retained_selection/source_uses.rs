@@ -266,7 +266,7 @@ async fn symbol_use<'run, 'a: 'run>(
         let local = s.declaration_environment(symbol, key.environment);
         (values.0, values.1, values.2, local, values.3)
     };
-    if kind == Kind::Instance && !host.borrow().creation_contexts.contains_key(&uc.token) {
+    if kind == Kind::Instance && !key.effects {
         // Canonical aliases and probes cannot inherit ordinary application
         // effects. Their creation-obligation transport remains an explicit
         // unsupported surface, including after another query warms the cache.

@@ -58,6 +58,35 @@ pub(super) async fn signature<'run, 'a: 'run>(
                     Some(if role == FormalRole::Tagged(ParameterKind::Value) {
                         host.borrow_mut()
                             .defer_constant(node, prefix, key.environment)
+                    } else if role == FormalRole::Tagged(ParameterKind::Component) {
+                        // A signature records that a default exists; only the
+                        // binder may demand its value in the caller's effect mode.
+                        let mut s = host.borrow_mut();
+                        let reference =
+                            crate::declarations::references::spine(s.core.grammar(), node)
+                                .ok()
+                                .flatten()
+                                .ok_or_else(|| {
+                                    s.diagnostic(
+                                        Failure::new(
+                                            "E_SCHEDULER_UNSUPPORTED",
+                                            "component default must be an authored reference",
+                                        ),
+                                        node,
+                                        prefix,
+                                    )
+                                })?;
+                        let steps = reference.steps.len() as u32;
+                        let template = s.store.intern(Term::Variable {
+                            symbol: formal,
+                            domain: Domain::only(Category::Component),
+                        });
+                        let syntax = s.source_site(node, prefix);
+                        s.store.intern(Term::PendingReference {
+                            syntax,
+                            steps,
+                            template,
+                        })
                     } else {
                         let site = host.borrow_mut().source_site(node, prefix);
                         term(

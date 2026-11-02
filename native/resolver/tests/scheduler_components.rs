@@ -223,3 +223,146 @@ fn identical_arguments_under_distinct_parents_never_merge_children() {
         },
     );
 }
+
+#[test]
+fn signature_defaults_and_constraints_cannot_allocate_during_read_only_queries() {
+    for parameter in ["component C=provider", "component C:provider"] {
+        for warm_first in [false, true] {
+            program(
+                &format!(
+                    "module Provider {{}} create Provider as provider module Factory[{parameter}] {{}} module Pick[type T] {{}} specialize[type T] module Pick[T] requires supports(Factory[]) {{}} alias Hidden=Factory[] module Test {{alias A=Pick[Integer];alias Alias=Hidden;alias Real=provider;alias Good=Text}}"
+                ),
+                |s, scope| {
+                    if warm_first {
+                        resolve(s, scope, "Real").unwrap();
+                    }
+                    for _ in 0..2 {
+                        for name in ["A", "Alias"] {
+                            let before = s.store.counters.instances;
+                            assert_eq!(
+                                resolve(s, scope, name).unwrap_err().code,
+                                "E_SCHEDULER_UNSUPPORTED"
+                            );
+                            assert_eq!(s.store.counters.instances, before);
+                            resolve(s, scope, "Good").unwrap();
+                        }
+                        resolve(s, scope, "Real").unwrap();
+                    }
+                    assert_eq!(s.store.counters.instances, 1);
+                },
+            );
+        }
+    }
+}
+
+#[test]
+fn component_defaults_are_demanded_only_when_an_ordinary_binder_needs_them() {
+    for argument in ["", "[other]"] {
+        program(
+            &format!(
+                "module Provider {{public alias Item=Text}} module Other {{public alias Item=Integer}} create Provider as provider create Other as other module Factory[public component C=provider] {{public alias Item=C.Item}} create Factory{argument} as used module Test {{alias A=used.Item;alias I=Integer;alias T=Text}}"
+            ),
+            |s, scope| {
+                let expected =
+                    resolve(s, scope, if argument.is_empty() { "T" } else { "I" }).unwrap();
+                assert_eq!(resolve(s, scope, "A").unwrap(), expected);
+                assert_eq!(s.store.counters.instances, 2);
+            },
+        );
+    }
+}
+
+#[test]
+fn surface_constraints_check_selected_component_bindings_and_public_members() {
+    for (provider, argument, valid) in [
+        ("module Provider {public type Item=Text}", "", true),
+        ("module Provider {}", "", false),
+        ("module Provider {private type Item=Text}", "", false),
+        ("module Provider {public type Item=Integer}", "", false),
+        ("module Provider[public type Item] {}", "[Text]", true),
+        ("module Provider[public type Item] {}", "[Integer]", false),
+    ] {
+        program(
+            &format!(
+                "module Contract {{public type Item=Text}} {provider} module Need[component C:Contract.Surface] {{}} create Provider{argument} as provider create Need[provider] as needs module Test {{alias A=needs;alias Good=Text}}"
+            ),
+            |s, scope| {
+                let result = resolve(s, scope, "A");
+                if valid {
+                    assert!(matches!(
+                        s.store.term(result.unwrap()),
+                        Term::Component { .. }
+                    ));
+                } else {
+                    assert_eq!(result.unwrap_err().code, "E_CONSTRAINT");
+                }
+                resolve(s, scope, "Good").unwrap();
+            },
+        );
+    }
+}
+
+#[test]
+fn lexical_unbound_captures_do_not_allocate_a_completed_component() {
+    program(
+        "module Outer[type T] {public module Inner {public alias Item=T} public create Inner as child} module Forward[type U] {public alias Child=Outer[U].child} create Outer[Text] as text create Outer[Integer] as integer module Test {alias Open=Outer.child;alias Forwarded=Forward.Child;alias T=text.child.Item;alias I=integer.child.Item;alias TextType=Text;alias IntegerType=Integer}",
+        |s, scope| {
+            for warm in [false, true] {
+                for name in ["Open", "Forwarded"] {
+                    match resolve(s, scope, name) {
+                        Err(error) => {
+                            assert_eq!(error.code, "E_SCHEDULER_UNSUPPORTED");
+                        }
+                        Ok(term) => {
+                            assert!(
+                                s.store.contains_dependent(term),
+                                "{name}: {:?}",
+                                s.store.term(term)
+                            );
+                            assert!(!matches!(s.store.term(term), Term::Component { .. }));
+                        }
+                    }
+                }
+                assert_eq!(s.store.counters.instances, if warm { 4 } else { 0 });
+                assert_eq!(
+                    resolve(s, scope, "T").unwrap(),
+                    resolve(s, scope, "TextType").unwrap()
+                );
+                assert_eq!(
+                    resolve(s, scope, "I").unwrap(),
+                    resolve(s, scope, "IntegerType").unwrap()
+                );
+                assert_eq!(s.store.counters.instances, 4);
+            }
+        },
+    );
+}
+
+#[test]
+fn bare_family_and_canonical_signature_inspection_does_not_consume_component_defaults() {
+    program(
+        "module Provider {} create Provider as provider module Factory[component C=provider] {} module Pick[type T] {} specialize[type T] module Pick[T] requires supports(Factory) {} alias Inspect=Factory module Test {alias A=Pick[Integer];alias B=Inspect;alias Good=Text}",
+        |s, scope| {
+            for _ in 0..2 {
+                for name in ["A", "B"] {
+                    // This assertion concerns effect freedom, regardless of the
+                    // current bare-family description coverage result.
+                    let _ = resolve(s, scope, name);
+                    assert_eq!(s.store.counters.instances, 0);
+                    resolve(s, scope, "Good").unwrap();
+                }
+            }
+        },
+    );
+}
+
+#[test]
+fn unselected_nested_definition_still_cannot_fill_a_component_formal() {
+    program(
+        "module Outer {public module Inner {}} module Need[component C] {} create Need[Outer.Inner] as bad module Test {alias A=bad}",
+        |s, scope| {
+            assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_ARGUMENT_KIND");
+            assert_eq!(s.store.counters.instances, 0);
+        },
+    );
+}

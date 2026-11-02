@@ -67,7 +67,10 @@ impl<'a> Session<'a> {
             return Ok(CompatibilityPlan::Done(true));
         }
         if let Term::Surface(inner) = *self.store.term(expected) {
-            if self.store.category(actual) != Some(Category::Module) {
+            if !matches!(
+                self.store.category(actual),
+                Some(Category::Module | Category::Component)
+            ) {
                 return Ok(CompatibilityPlan::Done(false));
             }
             return Ok(CompatibilityPlan::Structural(actual, inner));

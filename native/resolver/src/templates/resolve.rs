@@ -90,9 +90,6 @@ pub struct Session<'a> {
     pub(super) source_anchor: Option<TermId>,
     pub(super) source_sites: Map<(usize, ScopeId), u32>,
     pub(super) source_results: Map<super::retained_selection::SourceKey, Answer<TermId>>,
-    /// Active ordinary source applications may realize creation arguments.
-    /// Canonical alias/probe frames never inherit this effect permission.
-    pub(super) creation_contexts: Map<uses::Token, ()>,
     pub(super) source_aliases: Map<
         (SymbolId, EnvironmentId),
         std::rc::Rc<super::retained_selection::source_alias::Record>,
@@ -225,7 +222,6 @@ impl<'a> Session<'a> {
             source_anchor: None,
             source_sites: map(),
             source_results: map(),
-            creation_contexts: map(),
             source_aliases: map(),
             zip_failures: Default::default(),
             source_alias_projections: Vec::new(),

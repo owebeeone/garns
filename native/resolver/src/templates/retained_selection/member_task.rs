@@ -251,6 +251,7 @@ pub(super) async fn call<'run, 'a: 'run>(
             .insert(key.operation, (prepared.application, false));
         let output = context
             .request(Key {
+                effects: false,
                 application: prepared.application,
                 environment: prepared.environment,
                 operation: Operation::Member(name, probe),
@@ -526,6 +527,7 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
             .insert(key.operation, (term, false));
         let output = context
             .request(Key {
+                effects: false,
                 application: term,
                 environment: input,
                 operation: Operation::Member(name, false),

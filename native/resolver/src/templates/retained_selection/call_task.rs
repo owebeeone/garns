@@ -187,6 +187,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             .insert(key.operation, (prepared.application, concept));
         let output = context
             .request(Key {
+                effects: false,
                 application: prepared.application,
                 environment: prepared.environment,
                 operation: if concept {
