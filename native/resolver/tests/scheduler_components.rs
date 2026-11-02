@@ -366,3 +366,183 @@ fn unselected_nested_definition_still_cannot_fill_a_component_formal() {
         },
     );
 }
+
+#[test]
+fn supplied_captured_definitions_are_checked_transitively_before_allocation() {
+    for receiver in ["Outer.Inner", "Outer[Text].Inner", "Outer[Integer].Inner"] {
+        program(
+            &format!(
+                "module Outer[type T] {{public module Inner {{public alias Item=T}}}} module Use[module M] {{public alias Item=M.Item}} create Use[{receiver}] as supplied module Test {{alias A=supplied;alias Item=supplied.Item;alias Good=Text;alias I=Integer}}"
+            ),
+            |s, scope| {
+                if receiver == "Outer.Inner" {
+                    for _ in 0..2 {
+                        assert_eq!(
+                            resolve(s, scope, "A").unwrap_err().code,
+                            "E_SCHEDULER_UNSUPPORTED"
+                        );
+                        assert_eq!(s.store.counters.instances, 0);
+                        resolve(s, scope, "Good").unwrap();
+                    }
+                } else {
+                    let value = resolve(s, scope, "A").unwrap();
+                    assert!(matches!(s.store.term(value), Term::Component { .. }));
+                    let expected = resolve(
+                        s,
+                        scope,
+                        if receiver.contains("Text") {
+                            "Good"
+                        } else {
+                            "I"
+                        },
+                    )
+                    .unwrap();
+                    assert_eq!(resolve(s, scope, "Item").unwrap(), expected);
+                    assert_eq!(resolve(s, scope, "A").unwrap(), value);
+                    assert_eq!(s.store.counters.instances, 1);
+                }
+            },
+        );
+    }
+    program(
+        "module Outer[type T] {public module Inner {}} module Use[...Ms] {} create Use[Outer.Inner,Outer.Inner] as bad module Test {alias A=bad}",
+        |s, scope| {
+            assert_eq!(
+                resolve(s, scope, "A").unwrap_err().code,
+                "E_SCHEDULER_UNSUPPORTED"
+            );
+            assert_eq!(s.store.counters.instances, 0);
+        },
+    );
+}
+
+#[test]
+fn first_class_family_interfaces_may_remain_open_but_lexical_captures_may_not() {
+    for (definition, family, valid) in [
+        ("module Provider[type T] {}", "Provider", true),
+        (
+            "module Outer[type T] {public module Provider[type U] {}}",
+            "Outer.Provider",
+            false,
+        ),
+        (
+            "module Outer[type T] {public module Provider[type U] {}}",
+            "Outer[Text].Provider",
+            true,
+        ),
+    ] {
+        program(
+            &format!(
+                "{definition} module Use[module F[type T]] {{}} create Use[{family}] as used module Test {{alias A=used;alias Good=Text}}"
+            ),
+            |s, scope| {
+                if valid {
+                    let actual = resolve(s, scope, "A").unwrap();
+                    assert!(matches!(s.store.term(actual), Term::Component { .. }));
+                    assert_eq!(s.store.counters.instances, 1);
+                } else {
+                    assert_eq!(
+                        resolve(s, scope, "A").unwrap_err().code,
+                        "E_SCHEDULER_UNSUPPORTED"
+                    );
+                    assert_eq!(s.store.counters.instances, 0);
+                }
+                resolve(s, scope, "Good").unwrap();
+            },
+        );
+    }
+}
+
+#[test]
+fn component_surface_projection_retains_selected_bindings_and_public_only_admission() {
+    for (provider, first, second, valid) in [
+        ("module Provider {public type Item=Text}", "", "", true),
+        (
+            "module Provider[public type Item] {}",
+            "[Text]",
+            "[Text]",
+            true,
+        ),
+        (
+            "module Provider[public type Item] {}",
+            "[Text]",
+            "[Integer]",
+            false,
+        ),
+    ] {
+        program(
+            &format!(
+                "{provider} module Need[component C,component D:C.Surface] {{}} create Provider{first} as first create Provider{second} as second create Need[first,second] as needs module Test {{alias A=needs;alias Surface=first.Surface;alias Good=Text}}"
+            ),
+            |s, scope| {
+                let surface = resolve(s, scope, "Surface").unwrap();
+                assert!(matches!(s.store.term(surface), Term::Surface(_)));
+                let before = s.store.counters.instances;
+                assert_eq!(resolve(s, scope, "Surface").unwrap(), surface);
+                assert_eq!(s.store.counters.instances, before);
+                for _ in 0..2 {
+                    if valid {
+                        let actual = resolve(s, scope, "A").unwrap();
+                        assert!(matches!(s.store.term(actual), Term::Component { .. }));
+                    } else {
+                        assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_CONSTRAINT");
+                    }
+                    resolve(s, scope, "Good").unwrap();
+                }
+            },
+        );
+    }
+}
+
+#[test]
+fn transitive_capture_failures_do_not_poison_concrete_calls_in_either_order() {
+    let source = "module Outer[type T] {public module Inner {public alias Item=T}} module Use[module M] {public alias Item=M.Item} create Use[Outer.Inner] as bad create Use[Outer[Text].Inner] as good module Forward[type U] {public create Use[Outer[U].Inner] as child} module Test {alias Bad=bad;alias Good=good.Item;alias Dependent=Forward.child;alias Healthy=Text}";
+    for order in [["Bad", "Good"], ["Good", "Bad"]] {
+        program(source, |s, scope| {
+            let text = resolve(s, scope, "Healthy").unwrap();
+            for _ in 0..2 {
+                for name in order {
+                    if name == "Bad" {
+                        assert_eq!(
+                            resolve(s, scope, name).unwrap_err().code,
+                            "E_SCHEDULER_UNSUPPORTED"
+                        );
+                    } else {
+                        assert_eq!(resolve(s, scope, name).unwrap(), text);
+                    }
+                }
+                assert_eq!(
+                    resolve(s, scope, "Dependent").unwrap_err().code,
+                    "E_SCHEDULER_UNSUPPORTED"
+                );
+                assert_eq!(s.store.counters.instances, 1);
+            }
+        });
+    }
+}
+
+#[test]
+fn component_derived_surfaces_reject_missing_and_private_members_without_recreation() {
+    for other in ["module Other {}", "module Other {private type Item=Text}"] {
+        program(
+            &format!(
+                "module Provider {{public type Item=Text}} {other} module Need[component C,component D:C.Surface] {{}} create Provider as first create Other as second create Need[first,second] as bad module Test {{alias A=bad;alias Good=Text}}"
+            ),
+            |s, scope| {
+                for _ in 0..2 {
+                    assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_CONSTRAINT");
+                    assert_eq!(s.store.counters.instances, 2);
+                    resolve(s, scope, "Good").unwrap();
+                }
+            },
+        );
+    }
+    program(
+        "module Provider {public type Item=Text} module Need[component C,component D:C.Surface] {} create Provider as provider create Need[provider,provider] as needs module Test {alias A=needs}",
+        |s, scope| {
+            let first = resolve(s, scope, "A").unwrap();
+            assert_eq!(resolve(s, scope, "A").unwrap(), first);
+            assert_eq!(s.store.counters.instances, 2);
+        },
+    );
+}

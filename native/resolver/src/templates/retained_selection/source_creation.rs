@@ -94,28 +94,13 @@ pub(super) async fn produce<'run, 'a: 'run>(
             );
         }
     };
-    // An empty actual pack does not establish closedness of a nested
-    // definition: its lexical owners may still have unbound formals.
-    let mut captured = Some(selected);
-    while let Some(owner) = captured {
-        let view = s.core.symbol(owner);
-        for &formal in &view.formals {
-            if s.store
-                .binding(environment, formal)
-                .is_none_or(|value| s.store.contains_dependent(value))
-            {
-                return s.fail(
-                    "E_SCHEDULER_UNSUPPORTED",
-                    "creation has an unbound lexical capture",
-                    at,
-                    scope,
-                );
-            }
-        }
-        captured = match s.core.scope(view.scope).role {
-            crate::declarations::model::ScopeRole::Owned(parent) => Some(parent),
-            _ => None,
-        };
+    if !closed_inputs(&mut s, selected, environment) {
+        return s.fail(
+            "E_SCHEDULER_UNSUPPORTED",
+            "creation has an unbound captured input",
+            at,
+            scope,
+        );
     }
     let target_kind = s.core.symbol(selected).kind();
     let mut lexical = scope;
@@ -195,4 +180,117 @@ pub(super) async fn produce<'run, 'a: 'run>(
         instance,
         definition,
     }))
+}
+
+// Closedness concerns captured semantic inputs, not just an application's
+// explicit actual pack. Each interned term/context is visited once, and a
+// first-class family's own unbound formal interface is intentionally retained.
+fn closed_inputs(s: &mut Session<'_>, selected: SymbolId, environment: EnvironmentId) -> bool {
+    enum Input {
+        Term(TermId),
+        Context(SymbolId, EnvironmentId, bool),
+    }
+    let mut terms = crate::intern::map();
+    let mut contexts = crate::intern::map();
+    let mut pending = vec![Input::Context(selected, environment, true)];
+    while let Some(input) = pending.pop() {
+        match input {
+            Input::Context(symbol, environment, own) => {
+                let parent = |symbol| match s.core.scope(s.core.symbol(symbol).scope).role {
+                    crate::declarations::model::ScopeRole::Owned(owner) => Some(owner),
+                    _ => None,
+                };
+                let mut owner = if own { Some(symbol) } else { parent(symbol) };
+                while let Some(symbol) = owner {
+                    if contexts.insert((symbol, environment), ()).is_some() {
+                        break;
+                    }
+                    s.store.counters.frames += 1;
+                    let view = s.core.symbol(symbol);
+                    for &formal in &view.formals {
+                        let Some(value) = s.store.binding(environment, formal) else {
+                            return false;
+                        };
+                        pending.push(Input::Term(value));
+                    }
+                    owner = parent(symbol);
+                }
+            }
+            Input::Term(term) => {
+                if terms.insert(term, ()).is_some() {
+                    continue;
+                }
+                s.store.counters.frames += 1;
+                if s.store.contains_dependent(term) {
+                    return false;
+                }
+                match *s.store.term(term) {
+                    Term::Bound {
+                        symbol,
+                        environment,
+                        ..
+                    } => {
+                        pending.push(Input::Context(symbol, environment, true));
+                    }
+                    Term::Family {
+                        symbol,
+                        environment,
+                        ..
+                    } => {
+                        pending.push(Input::Context(symbol, environment, false));
+                    }
+                    Term::Nominal { symbol, .. } => {
+                        pending.push(Input::Context(symbol, s.store.empty_environment(), true));
+                    }
+                    Term::Application {
+                        family,
+                        arguments,
+                        category,
+                    } => {
+                        pending.push(Input::Term(family));
+                        pending.extend(s.store.elements(arguments).map(Input::Term));
+                        if let Some(&(symbol, environment)) = s.selected.get(&term) {
+                            pending.push(Input::Context(symbol, environment, true));
+                        } else if matches!(category, Category::Module | Category::Component) {
+                            return false;
+                        }
+                    }
+                    Term::Component { definition, .. } | Term::Surface(definition) => {
+                        pending.push(Input::Term(definition));
+                    }
+                    Term::Alias { reference, target }
+                    | Term::Declared {
+                        reference, target, ..
+                    } => {
+                        pending.push(Input::Term(reference));
+                        pending.push(Input::Term(target));
+                    }
+                    Term::FamilyView {
+                        family,
+                        formal,
+                        environment,
+                        ..
+                    } => {
+                        pending.push(Input::Term(family));
+                        pending.push(Input::Context(formal, environment, false));
+                    }
+                    Term::Pack(pack) => {
+                        pending.extend(s.store.elements(pack).map(Input::Term));
+                    }
+                    Term::Sequence { fixed, tail } => {
+                        pending.extend(s.store.elements(fixed).map(Input::Term));
+                        pending.extend(tail.map(Input::Term));
+                    }
+                    Term::Constant { ty, .. } => {
+                        pending.push(Input::Term(ty));
+                    }
+                    Term::PackBuiltin(_) => {}
+                    _ => {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    true
 }

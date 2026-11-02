@@ -1108,6 +1108,9 @@ pub(super) fn surface_member(
     let mut cursor = base;
     let symbol = loop {
         match *session.store.term(cursor) {
+            Term::Component { definition, .. } => {
+                cursor = definition;
+            }
             Term::Application { family, .. } | Term::PendingApplication { family, .. } => {
                 cursor = family
             }
