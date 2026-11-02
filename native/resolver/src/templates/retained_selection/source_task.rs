@@ -280,6 +280,7 @@ pub(super) async fn run<'run, 'a: 'run>(
     }
     let budget = host.borrow_mut().budget(depth, at, scope);
     if let Err(error) = budget {
+        host.borrow_mut().store.counters.retained_context_limits += 1;
         return failed(&host.borrow(), source, error);
     }
     if let Source::Causal(demand) = source {

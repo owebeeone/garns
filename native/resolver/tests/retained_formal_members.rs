@@ -278,10 +278,15 @@ fn signature_sites_and_depth_limits_follow_the_contract() {
         module Test {{ public alias A = Walk[8].R; public alias B = Walk[4].R }}");
     for limit in [16usize, 20, 24, 28, 32, 40] {
         program_with_depth(&source, limit, |s, scope| {
+            let mut failures = 0;
             for alias in ["A", "B"] {
                 if let Err(e) = resolve(s, scope, alias) {
+                    failures += 1;
                     assert_eq!(e.code, "E_ALIAS_LIMIT", "depth {limit}: {e:?}");
                 }
+            }
+            if limit == 16 {
+                assert!(failures > 0, "the over-limit chain must fail");
             }
             support::assert_scheduler_roots(s);
         });

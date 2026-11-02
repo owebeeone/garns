@@ -392,6 +392,10 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         environment: EnvironmentId,
     ) -> Answer<SupportResult<'a>> {
+        let contextual = matches!(
+            failure.diagnostic.code,
+            "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
+        );
         let semantic = Failure::new(failure.diagnostic.code, failure.diagnostic.message.clone());
         let rejected = self
             .substitution
@@ -399,7 +403,7 @@ impl<'a> Session<'a> {
             .map_err(|error| self.diagnostic(error, source, scope))?;
         Ok(SupportResult {
             stage: RetainedStage {
-                execution_complete: true,
+                execution_complete: !contextual,
                 state: CandidateState::GuardRejected,
                 outcome: Some(if rejected {
                     RetainedOutcome::Rejected
@@ -416,7 +420,7 @@ impl<'a> Session<'a> {
                 canonical_cause: None,
                 failure: (!rejected).then(|| failure.diagnostic.clone()),
                 failure_at_callsite: false,
-                contextual_failure: false,
+                contextual_failure: contextual,
                 obligations: Vec::new(),
             },
             child_failure: Some(failure.diagnostic),

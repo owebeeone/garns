@@ -4,7 +4,7 @@ use super::guard_proofs::Facet;
 use super::reference_uses::UseContext;
 use super::uses::{ArgumentUse, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
 use super::*;
-use crate::declarations::model::SymbolId;
+use crate::declarations::model::{ScopeId, SymbolId};
 use crate::intern::{Map, map};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -61,6 +61,47 @@ impl ProjectionSeed {
 }
 
 impl<'a> Session<'a> {
+    /// A nested probe may decorate this candidate's own inputs, but lexical
+    /// bindings remain independent of it. A global environment decoration would
+    /// give the probe permission to swallow a fixed lexical contradiction.
+    pub(super) fn probe_environment(
+        &mut self,
+        context: UseContext,
+        token: Token,
+        scope: ScopeId,
+    ) -> Result<UseEnvironmentId> {
+        let decoration = self.uses.token(token);
+        let owner = self
+            .guard_proofs
+            .context_seeds
+            .get(&context.token)
+            .and_then(|&seed| self.guard_proofs.seeds[seed as usize].permission_owner);
+        let Some(owner) = owner else {
+            return Ok(self
+                .uses
+                .decorate_environment(context.environment, decoration));
+        };
+        let mut formals = self.core.symbol(owner).formals.clone();
+        let mut local = Some(scope);
+        while let Some(scope) = local {
+            let view = self.core.scope(scope);
+            if let crate::declarations::model::ScopeRole::Owned(symbol) = view.role {
+                formals.extend(self.core.symbol(symbol).formals.iter().copied());
+                break;
+            }
+            local = view.parent;
+        }
+        formals.sort_unstable();
+        formals.dedup();
+        let mut bindings = Vec::with_capacity(formals.len());
+        for symbol in formals {
+            if let Some(argument) = self.use_binding(context.environment, symbol)? {
+                bindings.push((symbol, self.uses.decorate_argument(argument, decoration)));
+            }
+        }
+        Ok(self.uses.extend_environment(context.environment, bindings))
+    }
+
     pub(super) fn guard_projection_environment(
         &mut self,
         environment: EnvironmentId,

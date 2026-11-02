@@ -62,6 +62,10 @@ impl<'a> Session<'a> {
             })?;
         let mut captured = Vec::with_capacity(concrete.len());
         let mut shape = closed;
+        let mut first = None;
+        let mut independent = None;
+        let mut mismatch = None;
+        let mut independent_mismatch = None;
         for &(symbol, terms) in &concrete {
             let prior = self
                 .use_binding(context.environment, symbol)
@@ -94,12 +98,40 @@ impl<'a> Session<'a> {
                 )
             };
             shape = self.uses.join(shape, length_evidence);
+            let length = self.store.len(terms);
+            let dependent = self
+                .uses
+                .contains(length_evidence, context.token, &mut self.store)
+                .map_err(|error| UseFailure {
+                    diagnostic: self.diagnostic(error, at, scope),
+                    evidence: closed,
+                })?;
+            if let Some((prior_length, evidence)) = first {
+                if prior_length != length && mismatch.is_none() {
+                    mismatch = Some(self.uses.join(evidence, length_evidence));
+                }
+            } else {
+                first = Some((length, length_evidence));
+            }
+            // A contradiction among fixed packs cannot borrow permission
+            // from a third pack owned by the current candidate. Keep the
+            // successful expansion's aggregate shape separate from this
+            // decisive failure witness. The scan remains linear in packs.
+            if !dependent {
+                if let Some((prior_length, evidence)) = independent {
+                    if prior_length != length && independent_mismatch.is_none() {
+                        independent_mismatch = Some(self.uses.join(evidence, length_evidence));
+                    }
+                } else {
+                    independent = Some((length, length_evidence));
+                }
+            }
             captured.push((symbol, pack));
         }
         self.check_expansion_lengths(&concrete, at, scope)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: shape,
+                evidence: independent_mismatch.or(mismatch).unwrap_or(shape),
             })?;
         Ok((
             ExpansionBindingsUse {

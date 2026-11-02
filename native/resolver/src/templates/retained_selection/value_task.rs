@@ -35,12 +35,21 @@ pub(super) async fn run<'run, 'a: 'run>(
                 operation,
                 frame.environment,
                 frame.context,
-                // Application expansion is budgeted by its shared job.
-                // Source wrappers have their own bounded structural walk;
-                // they must not charge that application depth a second time.
-                0,
+                // Keep the selecting application's contextual budget across
+                // the expression/source bridge. This adapter adds no frame;
+                // new source operands and applications charge their own work.
+                job.plan.depth,
             )
-            .await;
+            .await
+            .map_err(|mut failure| {
+                let session = host.borrow();
+                if failure.diagnostic.code == "E_ALIAS_LIMIT"
+                    && session.core.symbol(job.plan.primary).kind() == Kind::Concept
+                {
+                    failure.diagnostic.code = "E_CONCEPT_LIMIT";
+                }
+                failure
+            });
             Rc::new(
                 host.borrow_mut()
                     .retained_value_from_use(&frame, source, result),

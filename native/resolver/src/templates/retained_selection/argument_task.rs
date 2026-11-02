@@ -25,7 +25,7 @@ pub(super) async fn prepare<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
     host: &Rc<RefCell<&'run mut Session<'a>>>,
-    _job: &Rc<Job<'a>>,
+    job: &Rc<Job<'a>>,
     caller: Caller,
     primary: SymbolId,
     signature: Answer<SignatureId>,
@@ -48,9 +48,12 @@ pub(super) async fn prepare<'run, 'a: 'run>(
                 .context_seeds
                 .insert(token, caller.seed);
             let decoration = session.uses.token(token);
-            let environment = session
-                .uses
-                .decorate_environment(caller.context.environment, decoration);
+            let environment = match session.probe_environment(caller.context, token, scope) {
+                Ok(environment) => environment,
+                Err(error) => {
+                    return Prepared::Probe(Err(session.diagnostic(error, source, scope)));
+                }
+            };
             (
                 UseContext { token, environment },
                 Some(token),
@@ -104,7 +107,7 @@ pub(super) async fn prepare<'run, 'a: 'run>(
             bind_context,
             bind_context,
             site,
-            0,
+            job.plan.depth,
             None,
             actual_origins,
             false,
@@ -121,7 +124,16 @@ pub(super) async fn prepare<'run, 'a: 'run>(
             caller.seed,
         );
     }
-    .await;
+    .await
+    .map_err(|mut failure: UseFailure| {
+        let session = host.borrow();
+        if failure.diagnostic.code == "E_ALIAS_LIMIT"
+            && session.core.symbol(primary).kind() == Kind::Concept
+        {
+            failure.diagnostic.code = "E_CONCEPT_LIMIT";
+        }
+        failure
+    });
     if probe {
         let boundary = bounded(host);
         let prepared = host.borrow_mut().retained_support_preparation(

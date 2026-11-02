@@ -24,12 +24,15 @@ pub(super) fn task<'run, 'a: 'run>(
             Operation::Slot(formal) => {
                 let site = host.borrow_mut().source_site(plan.at, plan.scope);
                 host.borrow_mut().store.counters.retained_slot_nodes += 1;
-                Output::Slot(source_signature::slot(&context, key, &host, formal, site, 0).await)
+                Output::Slot(
+                    source_signature::slot(&context, key, &host, formal, site, plan.depth).await,
+                )
             }
             Operation::Signature(primary) => {
                 let site = host.borrow_mut().source_site(plan.at, plan.scope);
                 Output::Signature(
-                    source_signature::signature(&context, key, &host, primary, site, 0).await,
+                    source_signature::signature(&context, key, &host, primary, site, plan.depth)
+                        .await,
                 )
             }
             Operation::Expression(owner, expression) => {
@@ -354,7 +357,7 @@ pub(super) fn task<'run, 'a: 'run>(
                             source_uses::UseOp::Form(site, expected),
                             env,
                             uc,
-                            0,
+                            plan.depth,
                         )
                         .await,
                     )
@@ -414,8 +417,16 @@ pub(super) fn task<'run, 'a: 'run>(
                         source_uses::UseOp::Replay(pattern, site)
                     }
                 };
-                let result =
-                    source_uses::request(&context, key, &host, operation, environment, uc, 0).await;
+                let result = source_uses::request(
+                    &context,
+                    key,
+                    &host,
+                    operation,
+                    environment,
+                    uc,
+                    plan.depth,
+                )
+                .await;
                 let mut frame = frames[index].borrow_mut();
                 let frame = frame.as_mut().unwrap();
                 Output::Check(

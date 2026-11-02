@@ -213,7 +213,11 @@ impl CandidateFrame {
     }
 
     fn set_failure(&mut self, diagnostic: Diagnostic) {
-        self.contextual_failure = false;
+        self.contextual_failure = matches!(
+            diagnostic.code,
+            "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
+        );
+        self.execution_complete &= !self.contextual_failure;
         self.failure_at_callsite =
             diagnostic.cycle_origin.is_none() && diagnostic.source_node == Some(self.callsite);
         self.failure = Some(diagnostic);

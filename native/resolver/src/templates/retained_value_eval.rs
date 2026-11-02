@@ -92,6 +92,13 @@ impl<'a> Session<'a> {
                 }
             }
             Err(error) => {
+                if matches!(
+                    error.diagnostic.code,
+                    "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
+                ) {
+                    value.reusable = false;
+                    value.execution_complete = false;
+                }
                 proofs[0] = error.evidence;
                 proofs[3] = error.evidence;
                 value.failure = Some(error.diagnostic);

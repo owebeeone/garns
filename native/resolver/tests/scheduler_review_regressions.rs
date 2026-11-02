@@ -1,0 +1,204 @@
+//! Counterexamples from the independent phase-two Code/State review.
+mod support;
+use support::{program, program_with_depth, resolve};
+
+#[test]
+fn requirement_source_expansions_preserve_contextual_depth() {
+    let source = concat!(
+        "module Step[value N:Integer] {public alias Value=1}\n",
+        "specialize[value N:Integer] module Step[N] ",
+        "requires evaluate(N < 40) and evaluate(Step[N + 1].Value > 0) ",
+        "{public alias Value=1}\n",
+        "module Test {public alias A=Step[0]; public alias Good=Integer}\n",
+    );
+    for limit in [64, 4096] {
+        for order in [["A", "Good"], ["Good", "A"]] {
+            program_with_depth(source, limit, |s, scope| {
+                for _ in 0..2 {
+                    for name in order {
+                        let result = resolve(s, scope, name);
+                        if name == "A" && limit == 64 {
+                            assert_eq!(result.unwrap_err().code, "E_ALIAS_LIMIT");
+                        } else {
+                            result.unwrap();
+                        }
+                    }
+                }
+            });
+        }
+    }
+}
+
+#[test]
+fn expansion_failures_do_not_hide_hard_expansion_siblings() {
+    for reverse in [false, true] {
+        for hard in [false, true] {
+            let second = if hard {
+                "Pair[Items, Empty.Missing]..."
+            } else {
+                "Items.AlsoMissing..."
+            };
+            let arguments = if reverse {
+                format!("{second}, Items.Missing...")
+            } else {
+                format!("Items.Missing..., {second}")
+            };
+            let source = format!(
+                "module Empty {{}}\nmodule Bag[...Items] {{}}\nmodule Pair[module X, type Y] {{}}\n\
+                module Select[...Items] {{public alias Result=Text}}\n\
+                specialize[...Items] module Select[Items...] requires supports(Bag[{arguments}]) {{public alias Result=Integer}}\n\
+                module Test {{public alias A=Select[Empty].Result; public alias Good=Text}}"
+            );
+            program(&source, |s, scope| {
+                for _ in 0..2 {
+                    let actual = resolve(s, scope, "A");
+                    if hard {
+                        assert_eq!(actual.unwrap_err().code, "E_MEMBER");
+                    } else {
+                        assert_eq!(actual.unwrap(), resolve(s, scope, "Good").unwrap());
+                    }
+                    resolve(s, scope, "Good").unwrap();
+                }
+            });
+        }
+    }
+}
+
+#[test]
+fn unrelated_pack_cannot_soften_a_fixed_zip_contradiction() {
+    for pattern in [
+        "Triple[As, Bs, Cs]",
+        "Triple[Cs, As, Bs]",
+        "Triple[Bs, Cs, As]",
+    ] {
+        for indexed in [false, true] {
+            for arguments in ["3", "3,4", "3,4,5"] {
+                let expansion = if indexed {
+                    format!("{pattern}...[0]")
+                } else {
+                    format!("{pattern}...")
+                };
+                let source = format!(
+                    "module Triple[value A:Integer, value B:Integer, value C:Integer] {{}}\n\
+                    module Bag[...Items] {{}}\n\
+                    module Outer[...As] {{public module Inner[...Bs] {{\n\
+                        public module Pick[...Cs] {{public alias Result=Text}}\n\
+                        specialize[...Cs] module Pick[Cs...] requires supports(Bag[{expansion}]) {{public alias Result=Integer}}\n\
+                    }}}}\n\
+                    module Test {{public alias A=Outer[1].Inner[1,2].Pick[{arguments}].Result; public alias Good=Integer}}"
+                );
+                for order in [["A", "Good"], ["Good", "A"]] {
+                    program(&source, |s, scope| {
+                        for _ in 0..2 {
+                            for name in order {
+                                let result = resolve(s, scope, name);
+                                if name == "A" {
+                                    assert_eq!(
+                                        result.unwrap_err().code,
+                                        "E_PACK_LENGTH_MISMATCH",
+                                        "{pattern} indexed={indexed} args={arguments}"
+                                    );
+                                } else {
+                                    result.unwrap();
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn genuinely_dependent_zip_mismatch_remains_a_rejection() {
+    for indexed in [false, true] {
+        let pattern = if indexed {
+            "Pair[As, Cs]...[0]"
+        } else {
+            "Pair[As, Cs]..."
+        };
+        let source = format!(
+            "module Pair[value A:Integer, value B:Integer] {{}}\n\
+            module Bag[...Items] {{}}\n\
+            module Outer[...As] {{\n\
+                public module Pick[...Cs] {{public alias Result=Text}}\n\
+                specialize[...Cs] module Pick[Cs...] requires supports(Bag[{pattern}]) {{public alias Result=Integer}}\n\
+            }}\n\
+            module Test {{public alias A=Outer[1].Pick[2,3].Result; public alias Good=Text}}"
+        );
+        program(&source, |s, scope| {
+            for _ in 0..2 {
+                assert_eq!(
+                    resolve(s, scope, "A").unwrap(),
+                    resolve(s, scope, "Good").unwrap()
+                );
+            }
+        });
+    }
+}
+
+/// Run the unbounded input in a subprocess so a recurrence of the depth reset
+/// fails with a deadline rather than hanging the suite or exhausting its memory.
+#[test]
+fn increasing_requirement_expansions_hit_a_resource_limit() {
+    const CHILD: &str = "GARNS_REVIEW_DEPTH_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        for entry in ["Loop[0]", "Pick[0]"] {
+            let source = format!(
+                "module Loop[value N:Integer] requires evaluate(Loop[N + 1].Value > 0) {{public alias Value=1}}\n\
+                module Pick[value N:Integer] {{}}\n\
+                specialize[value K:Integer,value Extra=Loop[K].Value] module Pick[K] {{}}\n\
+                module Test {{public alias A={entry}; public alias Good=Integer}}\n"
+            );
+            for order in [["A", "Good"], ["Good", "A"]] {
+                program_with_depth(&source, 64, |s, scope| {
+                    for _ in 0..2 {
+                        for name in order {
+                            let before = s.store.counters.retained_tasks;
+                            let limits = s.store.counters.retained_context_limits;
+                            let result = resolve(s, scope, name);
+                            if name == "A" {
+                                assert_eq!(result.unwrap_err().code, "E_ALIAS_LIMIT");
+                                assert!(
+                                    s.store.counters.retained_context_limits > limits,
+                                    "contextual failures must be retried, not memoized"
+                                );
+                            } else {
+                                result.unwrap();
+                            }
+                            assert!(s.store.counters.retained_tasks - before < 10_000);
+                        }
+                    }
+                    support::assert_scheduler_roots(s);
+                });
+            }
+        }
+        return;
+    }
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "increasing_requirement_expansions_hit_a_resource_limit",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            assert!(
+                status.success(),
+                "resource-boundary subprocess failed: {status}"
+            );
+            break;
+        }
+        if std::time::Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("increasing requirements did not terminate within 15 seconds");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}

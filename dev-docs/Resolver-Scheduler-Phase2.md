@@ -1,6 +1,6 @@
 # Phase two: one scheduler-driven Rust resolver
 
-Status: implementation and verification complete. Independent review loop: not run.
+Status: independent review round 1 returned NO-GO (Code: one P2; State: two P2). One merged remediation patch is under verification; closure is pending. See `Resolver-Scheduler-Phase2-ReviewPackage.md`, both filed reports, and `Resolver-Scheduler-Phase2-RemPlan-1.md`.
 
 ## Authorized boundary
 

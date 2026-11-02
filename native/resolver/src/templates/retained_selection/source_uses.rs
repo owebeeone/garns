@@ -627,8 +627,10 @@ async fn probe<'run, 'a: 'run>(
         if let Some(&seed) = s.guard_proofs.context_seeds.get(&uc.token) {
             s.guard_proofs.context_seeds.insert(token, seed);
         }
-        let decoration = s.uses.token(token);
-        let environment = s.uses.decorate_environment(uc.environment, decoration);
+        let (_, scope) = s.syntax_nodes[site as usize];
+        let environment = s
+            .probe_environment(uc, token, scope)
+            .map_err(|error| failure(&s, site, error.code, error.message))?;
         UseContext { token, environment }
     };
     let result = description::request_description(context, key, host, site, probe, depth + 1).await;

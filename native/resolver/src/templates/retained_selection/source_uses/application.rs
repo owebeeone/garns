@@ -1,8 +1,9 @@
 //! Causal arguments drive the same resumable binder and selection dependency.
+use super::super::super::expansion_uses::ExpansionUse;
 use super::super::super::source_binding::BindingRequest;
 use super::super::super::uses::UsePackId;
 use super::*;
-use crate::intern::map;
+use crate::intern::{Map, map};
 
 mod pending;
 
@@ -782,8 +783,10 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             let (plan, pending) = match checked {
                 Ok(value) => value,
                 Err(error) => {
-                    check_expansion_siblings(context, key, host, &written, site, uc, depth, &error)
-                        .await?;
+                    check_expansion_siblings(
+                        context, key, host, &written, node, None, site, uc, depth, &error,
+                    )
+                    .await?;
                     return Err(error);
                 }
             };
@@ -818,8 +821,19 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             {
                 Ok(value) => value,
                 Err(error) => {
-                    check_expansion_siblings(context, key, host, &written, site, uc, depth, &error)
-                        .await?;
+                    check_expansion_siblings(
+                        context,
+                        key,
+                        host,
+                        &written,
+                        node,
+                        Some(&expanded),
+                        site,
+                        uc,
+                        depth,
+                        &error,
+                    )
+                    .await?;
                     return Err(error);
                 }
             };
@@ -868,6 +882,8 @@ async fn check_expansion_siblings<'run, 'a: 'run>(
     key: Key,
     host: &Rc<RefCell<&'run mut Session<'a>>>,
     written: &[&'a Value],
+    failed: &'a Value,
+    completed: Option<&Map<usize, ExpansionUse>>,
     site: u32,
     uc: UseContext,
     depth: usize,
@@ -878,20 +894,47 @@ async fn check_expansion_siblings<'run, 'a: 'run>(
     }
     let (_, scope) = host.borrow().syntax_nodes[site as usize];
     for &sibling in written {
-        if host.borrow().core.grammar().is(sibling, "pack_expansion") {
+        if std::ptr::eq(sibling, failed)
+            || completed
+                .is_some_and(|values| values.contains_key(&(sibling as *const Value as usize)))
+        {
             continue;
         }
-        let child = host.borrow_mut().source_site(sibling, scope);
-        if let Err(later) = request(
-            context,
-            key,
-            host,
-            UseOp::Form(child, None),
-            key.environment,
-            uc,
-            depth + 1,
-        )
-        .await
+        let result = if host.borrow().core.grammar().is(sibling, "pack_expansion") {
+            let pattern = crate::cst::nodes(sibling).next().unwrap();
+            // Shape validation is synchronous; concrete element formation
+            // joins the same source producers as the ordinary expansion path.
+            let plan = host.borrow_mut().expansion_bindings_partial_use(
+                vec![pattern],
+                key.environment,
+                uc,
+                sibling,
+                scope,
+            );
+            match plan {
+                Err(error) => Err(error),
+                Ok((_, true)) => Ok(()),
+                Ok((_, false)) => {
+                    expand(context, key, host, pattern, sibling, scope, uc, depth + 1)
+                        .await
+                        .map(|_| ())
+                }
+            }
+        } else {
+            let child = host.borrow_mut().source_site(sibling, scope);
+            request(
+                context,
+                key,
+                host,
+                UseOp::Form(child, None),
+                key.environment,
+                uc,
+                depth + 1,
+            )
+            .await
+            .map(|_| ())
+        };
+        if let Err(later) = result
             && !super::scalar::soft(&mut host.borrow_mut(), &later, uc, site)?
         {
             return Err(later);
