@@ -1,7 +1,6 @@
 //! Continue independent written checks after a substituted receiver fails.
 use super::*;
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_values::Constant;
 
 pub(super) async fn later<'run, 'a: 'run>(

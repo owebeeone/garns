@@ -11,7 +11,6 @@ use super::*;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::{Map, map};
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_syntax::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

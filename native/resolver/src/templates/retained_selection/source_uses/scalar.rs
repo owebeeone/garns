@@ -6,7 +6,6 @@ use super::super::super::uses::EvidenceId;
 use super::*;
 use crate::cst::{child_tokens, nodes};
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{Constant, Dependence, ErrorCode, EvalError};
 

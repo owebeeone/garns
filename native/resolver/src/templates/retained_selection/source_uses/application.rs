@@ -5,7 +5,6 @@ use super::super::super::uses::UsePackId;
 use super::*;
 use crate::intern::{Map, map};
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 
 mod pending;
 

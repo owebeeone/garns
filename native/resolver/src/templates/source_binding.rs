@@ -8,7 +8,6 @@ use super::*;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::Map;
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_syntax::Value;
 
 struct SourceUses {

@@ -6,7 +6,6 @@ use super::super::super::retained_value_operator::{
 use super::*;
 use crate::cst::{child_tokens, nodes};
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_values::validity::{Description, Leaf, ValidType};
 use garns_values::{Dependence, ErrorCode, EvalError};
 

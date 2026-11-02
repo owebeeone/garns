@@ -7,7 +7,6 @@ use super::*;
 use crate::declarations::model::Entity;
 use crate::declarations::references::{Step, spine};
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_values::ConstantType;
 
 pub(super) mod application;

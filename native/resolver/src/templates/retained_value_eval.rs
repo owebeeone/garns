@@ -11,7 +11,6 @@ use super::uses::EvidenceId;
 use super::*;
 use crate::intern::map;
 use crate::templates::reference_uses::FailureCause;
-use FailureCause;
 use garns_syntax::Value;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{ConstantType, Dependence, ErrorCode, EvalError};
