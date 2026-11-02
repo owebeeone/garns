@@ -143,6 +143,57 @@ impl ResolvedGraph {
                 ));
             }
             let view = match declaration.view {
+                r::DeclarationView::Resource if kind == Kind::Target => {
+                    let details = declaration
+                        .resource
+                        .as_ref()
+                        .ok_or_else(|| bad("missing resource details"))?;
+                    if details.target_name.is_some()
+                        || !sequence(&records, &details.constraints)?.is_empty()
+                    {
+                        return Err(bad(
+                            "resource attachments and constraints are not yet imported",
+                        ));
+                    }
+                    let fields = sequence(&records, &details.fields)?;
+                    let row_type = if let Some(row) = &details.row_type {
+                        let row_record = records
+                            .nodes
+                            .get(&row.node_id)
+                            .and_then(|node| node.declaration.as_ref())
+                            .filter(|row| row.view == r::DeclarationView::TypeView)
+                            .and_then(|row| row.type_details.as_ref())
+                            .ok_or_else(|| bad("resource row must be a type view"))?;
+                        if fields != sequence(&records, &row_record.fields)? {
+                            return Err(bad("resource fields disagree with row type"));
+                        }
+                        Some(lookup(&identities, row)?)
+                    } else {
+                        if !fields.is_empty() {
+                            return Err(bad("resource without row type has fields"));
+                        }
+                        None
+                    };
+                    View::Resource {
+                        row_type,
+                        identity_paths: details.identity_paths.as_ref().map(|paths| {
+                            paths.iter().map(|path| path.components.clone()).collect()
+                        }),
+                    }
+                }
+
+                r::DeclarationView::World if kind == Kind::World => {
+                    let details = declaration
+                        .world
+                        .as_ref()
+                        .ok_or_else(|| bad("missing world details"))?;
+                    let declarations = sequence(&records, &details.declarations)?
+                        .iter()
+                        .map(|reference| lookup(&identities, reference))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    View::World { declarations }
+                }
+
                 r::DeclarationView::TypeView => {
                     let details = declaration
                         .type_details
@@ -176,12 +227,17 @@ impl ResolvedGraph {
                         declared_type: lookup(&identities, &field.declared_type)?,
                     }
                 }
-                r::DeclarationView::Declaration if kind == Kind::NameAlias => {
+                r::DeclarationView::Declaration
+                    if matches!(kind, Kind::NameAlias | Kind::Instance) =>
+                {
                     let target = declaration
                         .alias_target
                         .as_ref()
                         .ok_or_else(|| bad("alias declaration needs a target"))?;
                     if let Some(&value) = value_ids.get(target.node_id.as_str()) {
+                        if kind == Kind::Instance {
+                            return Err(bad("a creation must select a module declaration"));
+                        }
                         if declaration.constant_value.as_ref() != Some(target) {
                             return Err(bad(
                                 "constant alias must reference its value consistently",
@@ -198,13 +254,20 @@ impl ResolvedGraph {
                     }
                 }
                 r::DeclarationView::Declaration
-                    if matches!(kind, Kind::Module | Kind::Parameter) =>
+                    if matches!(
+                        kind,
+                        Kind::Module
+                            | Kind::World
+                            | Kind::Build
+                            | Kind::Deployment
+                            | Kind::Parameter
+                    ) =>
                 {
                     View::Base
                 }
                 _ => return Err(bad("declaration view not yet imported")),
             };
-            if kind != Kind::NameAlias
+            if !matches!(kind, Kind::NameAlias | Kind::Instance)
                 && (declaration.alias_target.is_some() || declaration.constant_value.is_some())
             {
                 return Err(bad(
@@ -243,16 +306,75 @@ impl ResolvedGraph {
                 }
             }
             match &node.view {
+                View::Resource {
+                    row_type,
+                    identity_paths,
+                } => {
+                    if let Some(row) = row_type {
+                        if !matches!(nodes[*row].kind, Kind::Record | Kind::BuiltinType)
+                            || !matches!(nodes[*row].view, View::Type { .. }) {
+                            return Err(bad("invalid resource row category or type details"));
+                        }
+                    }
+                    if let Some(paths) = identity_paths {
+                        for path in paths {
+                            if row_type.and_then(|row| field_path(&nodes, row, path)).is_none() {
+                                return Err(bad(
+                                    "resource identity path does not select a published field",
+                                ));
+                            }
+                        }
+                    }
+                }
+                View::World { declarations } => {
+                    let prefix = &node.path[..node.path.len().saturating_sub(1)];
+                    let mut members = BTreeSet::new();
+                    let mut paths = BTreeSet::new();
+                    let mut fields = BTreeSet::new();
+                    for &member in declarations {
+                        let declaration = &nodes[member];
+                        if !members.insert(member)
+                            || !paths.insert(&declaration.path)
+                            || !matches!(
+                                declaration.kind,
+                                Kind::Record | Kind::Field | Kind::Instance | Kind::Target
+                            )
+                            || declaration.path.len() <= prefix.len()
+                            || !declaration.path.starts_with(prefix)
+                        {
+                            return Err(bad("invalid world declaration inventory"));
+                        }
+                        if let View::Type { fields: owned } = &declaration.view {
+                            fields.extend(owned.iter().copied());
+                        }
+                    }
+                    if !fields.is_subset(&members)
+                        || declarations.iter().any(|member| {
+                            nodes[*member].kind == Kind::Field && !fields.contains(member)
+                        })
+                    {
+                        return Err(bad("world field inventory disagrees with record ownership"));
+                    }
+                }
                 View::Base => {}
                 View::ValueAlias { .. } => {}
                 View::Alias { target } => {
-                    if !matches!(nodes[*target].kind, Kind::BuiltinType | Kind::Module) {
+                    let supported = if node.kind == Kind::Instance {
+                        nodes[*target].kind == Kind::Module
+                            && matches!(nodes[*target].view, View::Base)
+                            && nodes[*target].path.len() == node.path.len() + 1
+                            && nodes[*target].path.starts_with(&node.path)
+                    } else {
+                        matches!(nodes[*target].kind, Kind::BuiltinType | Kind::Module)
+                    };
+                    if !supported {
                         return Err(bad("invalid completed alias target category"));
                     }
                 }
                 View::Field { declared_type } => {
-                    if nodes[*declared_type].kind != Kind::BuiltinType {
-                        return Err(bad("this slice requires a scalar builtin field type"));
+                    if !matches!(nodes[*declared_type].kind, Kind::BuiltinType | Kind::Record)
+                        || !matches!(nodes[*declared_type].view, View::Type { .. }) {
+                        return Err(bad("field type must reference a published type declaration"));
                     }
                 }
                 View::Type { fields } => {
@@ -358,7 +480,15 @@ impl ResolvedGraph {
                             && matches!(nodes[id].view, View::Base)
                             && nodes[id].context.arguments.is_empty()
                             && nodes[id].context.bindings.is_empty());
-                    if !supported || root.selector != nodes[id].path {
+                    let world = root.role == r::RootRole::World
+                        && nodes[id].kind == Kind::World
+                        && matches!(nodes[id].view, View::World { .. })
+                        && nodes[id].path.len() > 1
+                        && root.selector == nodes[id].path[..nodes[id].path.len() - 1];
+                    let library = root.role == r::RootRole::Library
+                        && supported
+                        && root.selector == nodes[id].path;
+                    if !world && !library {
                         return Err(bad("root must select its authored declaration path"));
                     }
                     Some(id)
@@ -390,6 +520,10 @@ impl ResolvedGraph {
                 return Err(bad("empty root selector"));
             }
             roots.push(Root {
+                role: match root.role {
+                    r::RootRole::Library => "library",
+                    r::RootRole::World => "world",
+                },
                 request: RootRequest {
                     file,
                     selector: root.selector.clone(),

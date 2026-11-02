@@ -212,6 +212,90 @@ impl NativeGraphField {
     }
 }
 
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
+pub struct NativeGraphResource;
+
+#[pymethods]
+impl NativeGraphResource {
+    #[getter]
+    fn row_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        this.into_super().inner.row_type().map(|value| declaration(py, value)).transpose()
+    }
+
+    fn fields<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let fields = parent.inner.resource_fields().ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: resource has no field view"))?;
+        let values = fields.map(|value| declaration(py, value)).collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+
+    #[getter]
+    fn identity_paths<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Option<Bound<'py, PyTuple>>> {
+        let parent = this.into_super();
+        parent.inner.identity_paths().map(|paths| {
+            let values = paths.iter().map(|path| PyTuple::new(py, path)).collect::<PyResult<Vec<_>>>()?;
+            PyTuple::new(py, values)
+        }).transpose()
+    }
+
+    #[getter]
+    fn target_name(&self) -> Option<String> {
+        None
+    }
+
+    fn constraints<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
+pub struct NativeGraphWorld;
+
+#[pymethods]
+impl NativeGraphWorld {
+    fn declarations<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let members = parent
+            .inner
+            .declarations()
+            .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: world has no inventory"))?;
+        let values = members
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+
+    fn resources<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let members = parent.inner.declarations().ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: world has no inventory"))?;
+        let values = members.filter(|value| value.resource_fields().is_some())
+            .map(|value| declaration(py, value)).collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+
+    fn callables<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
+        PyTuple::empty(py)
+    }
+
+    fn find(
+        this: PyRef<'_, Self>,
+        py: Python<'_>,
+        path_components: Vec<String>,
+    ) -> PyResult<Py<PyAny>> {
+        if path_components.is_empty() || path_components.iter().any(|part| part.is_empty()) {
+            return Err(pyo3::exceptions::PyTypeError::new_err(
+                "lookup requires nonempty name components",
+            ));
+        }
+        let parent = this.into_super();
+        let found = parent
+            .inner
+            .find(&path_components)
+            .ok_or_else(|| PyLookupError::new_err("world has no declaration at this path"))?;
+        declaration(py, found)
+    }
+}
+
 fn diagnostic_view(py: Python<'_>, diagnostic: &graph::GraphDiagnostic) -> PyResult<Py<PyAny>> {
     let data = PyDict::new(py);
     data.set_item("severity", "error")?;
@@ -289,7 +373,15 @@ fn constant(py: Python<'_>, value: &graph::Constant) -> PyResult<Py<PyAny>> {
 }
 
 fn declaration(py: Python<'_>, value: graph::Declaration) -> PyResult<Py<PyAny>> {
-    if value.fields().is_some() {
+    if value.declarations().is_some() {
+        Ok(Py::new(
+            py,
+            (NativeGraphWorld, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
+    } else if value.resource_fields().is_some() {
+        Ok(Py::new(py, (NativeGraphResource, NativeGraphDeclaration { inner: value }))?.into_any())
+    } else if value.fields().is_some() {
         Ok(Py::new(
             py,
             (NativeGraphType, NativeGraphDeclaration { inner: value }),
@@ -315,7 +407,7 @@ pub struct NativeGraphRoot {
 impl NativeGraphRoot {
     #[getter]
     fn role(&self) -> &str {
-        "library"
+        self.inner.role()
     }
 
     #[getter]
@@ -387,15 +479,25 @@ impl NativeResolvedGraph {
         )
     }
 
-    fn worlds<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        // The Rust producer/importer currently admit library roots only.
-        PyTuple::empty(py)
+    fn worlds<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let worlds = self
+            .inner
+            .worlds()
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, worlds)
     }
 
-    fn world(&self, name: &str) -> PyResult<()> {
-        Err(PyLookupError::new_err(format!(
-            "expected one world named {name:?}; found 0"
-        )))
+    fn world(&self, py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
+        let mut worlds = self.inner.worlds().filter(|world| world.name() == name);
+        let first = worlds.next();
+        let count = usize::from(first.is_some()) + worlds.count();
+        if count != 1 {
+            return Err(PyLookupError::new_err(format!(
+                "expected one world named {name:?}; found {count}"
+            )));
+        }
+        declaration(py, first.unwrap())
     }
 
     #[getter]
@@ -477,6 +579,24 @@ pub fn resolve_library_sources(
     })
 }
 
+/// Select conventional consumers and publish supported application worlds.
+#[pyfunction]
+#[pyo3(signature = (files, entry, max_depth=128))]
+pub fn resolve_application_sources(
+    py: Python<'_>,
+    files: Vec<(String, String)>,
+    entry: String,
+    max_depth: usize,
+) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        let parser = source_parser()?;
+        let inner = py
+            .detach(|| graph::resolve_application_program(parser, &files, &entry, max_depth))
+            .map_err(|error| graph_error(py, error))?;
+        Ok(NativeResolvedGraph { inner })
+    })
+}
+
 #[pyfunction]
 pub fn import_graph_json(py: Python<'_>, text: &str) -> PyResult<NativeResolvedGraph> {
     guarded(|| {
@@ -500,10 +620,13 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeGraphDeclaration>()?;
     module.add_class::<NativeGraphType>()?;
     module.add_class::<NativeGraphField>()?;
+    module.add_class::<NativeGraphWorld>()?;
+    module.add_class::<NativeGraphResource>()?;
     module.add_class::<NativeGraphRoot>()?;
     module.add_class::<NativeResolvedGraph>()?;
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_library_sources, module)?)?;
+    module.add_function(wrap_pyfunction!(resolve_application_sources, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
     module.add("RESOLVED_GRAPH_API_VERSION", 2)?;

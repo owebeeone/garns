@@ -7,8 +7,10 @@ use crate::declarations::Core;
 use crate::declarations::files;
 use crate::declarations::model::{Entity, SymbolId};
 use crate::intern::{Map, map};
-use crate::templates::{EnvironmentId, PackId, Session, Term, TermId};
+use crate::templates::{EnvironmentId, InstanceId, PackId, Session, Term, TermId};
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
+
+mod application;
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
 pub fn resolve_program(
@@ -29,7 +31,19 @@ pub fn resolve_library_program(
     max_depth: usize,
 ) -> Result<ResolvedGraph, Error> {
     let documents = parse_sources(parser, files)?;
-    resolve_document_selection(parser, &documents, None, max_depth)
+    resolve_document_selection(parser, &documents, None, max_depth, None)
+}
+
+/// Resolve selected application worlds without invoking Python semantics.
+/// Publication coverage remains explicit: unsupported selected bodies fail.
+pub fn resolve_application_program(
+    parser: &Parser,
+    files: &[(String, String)],
+    entry: &str,
+    max_depth: usize,
+) -> Result<ResolvedGraph, Error> {
+    let documents = parse_sources(parser, files)?;
+    resolve_document_selection(parser, &documents, None, max_depth, Some(entry))
 }
 
 fn parse_sources(
@@ -62,7 +76,7 @@ pub fn resolve_documents(
     requests: &[RootRequest],
     max_depth: usize,
 ) -> Result<ResolvedGraph, Error> {
-    resolve_document_selection(parser, documents, Some(requests), max_depth)
+    resolve_document_selection(parser, documents, Some(requests), max_depth, None)
 }
 
 fn resolve_document_selection(
@@ -70,6 +84,7 @@ fn resolve_document_selection(
     documents: &[(String, Value)],
     selection: Option<&[RootRequest]>,
     max_depth: usize,
+    application_entry: Option<&str>,
 ) -> Result<ResolvedGraph, Error> {
     crate::stack::run(max_depth.max(documents.len()).max(MAX_CST_DEPTH), || {
         if selection.is_some_and(|requests| requests.is_empty()) {
@@ -89,7 +104,9 @@ fn resolve_document_selection(
             ));
         }
         let discovered;
-        let requests = if let Some(requests) = selection {
+        let requests = if application_entry.is_some() {
+            &[][..]
+        } else if let Some(requests) = selection {
             requests
         } else {
             discovered = super::roots::library_roots(&core)?;
@@ -108,6 +125,10 @@ fn resolve_document_selection(
             .collect();
         let mut session = Session::new(core, max_depth)
             .map_err(|failure| error(failure.code, failure.message, None))?;
+        let application = application_entry
+            .map(|entry| crate::application::targets(&mut session, entry))
+            .transpose()
+            .map_err(|diagnostic| semantic(vec![diagnostic]))?;
         let mut builder = Builder {
             session: &mut session,
             nodes: Vec::new(),
@@ -118,10 +139,15 @@ fn resolve_document_selection(
             pack_ids: map(),
             terms: map(),
             definitions: map(),
+            components: map(),
+            owned_records: map(),
             diagnostics: Vec::new(),
             diagnostic_ids: map(),
             work: Work::default(),
         };
+        if let Some(targets) = application {
+            return builder.application_graph(targets);
+        }
         let mut roots = Vec::with_capacity(requests.len());
         for request in requests {
             let mut scope = *file_scopes.get(&files::key(&request.file)).ok_or_else(|| {
@@ -165,13 +191,37 @@ fn resolve_document_selection(
                 Err(failure) => return Err(failure),
             };
             roots.push(Root {
+                role: "library",
                 request: request.clone(),
                 declaration,
                 diagnostics,
             });
         }
-        if !builder.session.route_audit.root.is_empty()
-            || !builder.session.route_audit.in_task.is_empty()
+        builder.finish(roots)
+    })
+    .map_err(|message| error("E_INTERNAL", message, None))?
+}
+
+struct Builder<'s, 'a> {
+    session: &'s mut Session<'a>,
+    nodes: Vec<Node>,
+    identities: Map<SymbolId, usize>,
+    values: Vec<Constant>,
+    value_ids: Map<Constant, usize>,
+    packs: Vec<Vec<Target>>,
+    pack_ids: Map<PackId, usize>,
+    terms: Map<TermId, Target>,
+    definitions: Map<SymbolId, usize>,
+    components: Map<InstanceId, usize>,
+    owned_records: Map<(SymbolId, EnvironmentId), usize>,
+    diagnostics: Vec<GraphDiagnostic>,
+    diagnostic_ids: Map<String, usize>,
+    work: Work,
+}
+
+impl<'a> Builder<'_, 'a> {
+    fn finish(mut self, mut roots: Vec<Root>) -> Result<ResolvedGraph, Error> {
+        if !self.session.route_audit.root.is_empty() || !self.session.route_audit.in_task.is_empty()
         {
             return Err(error(
                 "E_INTERNAL",
@@ -179,7 +229,7 @@ fn resolve_document_selection(
                 None,
             ));
         }
-        let mut ordered: Vec<_> = builder.diagnostics.into_iter().enumerate().collect();
+        let mut ordered: Vec<_> = self.diagnostics.into_iter().enumerate().collect();
         ordered.sort_by_key(|(_, diagnostic)| {
             (
                 diagnostic
@@ -204,41 +254,23 @@ fn resolve_document_selection(
                 *diagnostic = remap[*diagnostic];
             }
         }
-        builder.work.published_nodes =
-            (builder.nodes.len() + builder.values.len() + builder.packs.len()) as u64;
+        self.work.published_nodes =
+            (self.nodes.len() + self.values.len() + self.packs.len()) as u64;
         Ok(ResolvedGraph {
             data: Arc::new(Data {
                 identity: Arc::new(()),
                 roots,
                 diagnostics,
-                nodes: builder.nodes,
-                values: builder.values,
-                packs: builder.packs,
-                audit: builder.session.route_audit.clone(),
-                work: builder.work,
+                nodes: self.nodes,
+                values: self.values,
+                packs: self.packs,
+                audit: self.session.route_audit.clone(),
+                work: self.work,
                 imported_text: None,
             }),
         })
-    })
-    .map_err(|message| error("E_INTERNAL", message, None))?
-}
+    }
 
-struct Builder<'s, 'a> {
-    session: &'s mut Session<'a>,
-    nodes: Vec<Node>,
-    identities: Map<SymbolId, usize>,
-    values: Vec<Constant>,
-    value_ids: Map<Constant, usize>,
-    packs: Vec<Vec<Target>>,
-    pack_ids: Map<PackId, usize>,
-    terms: Map<TermId, Target>,
-    definitions: Map<SymbolId, usize>,
-    diagnostics: Vec<GraphDiagnostic>,
-    diagnostic_ids: Map<String, usize>,
-    work: Work,
-}
-
-impl<'a> Builder<'_, 'a> {
     fn diagnostic(&mut self, diagnostic: Diagnostic) -> usize {
         let related: Vec<_> = diagnostic
             .related

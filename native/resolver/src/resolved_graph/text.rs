@@ -124,9 +124,10 @@ impl ResolvedGraph {
                 let sequence = emit_sequence(&mut ids, &mut nodes, items)?;
                 declaration["arguments"] = reference(&sequence);
             }
-            if !node.context.bindings.is_empty() {
-                let mut bindings = Vec::with_capacity(node.context.bindings.len());
-                for &(formal, actual) in &node.context.bindings {
+            let context_bindings = &binding_context(&self.data, index).bindings;
+            if !context_bindings.is_empty() {
+                let mut bindings = Vec::with_capacity(context_bindings.len());
+                for &(formal, actual) in context_bindings {
                     let payload = json!({"formal":reference(&declarations[formal]),"actual":target_ref(actual)});
                     let id =
                         ids.assign("n", &json!(["garns.graph.identity", 2, "binding", payload]))?;
@@ -137,6 +138,39 @@ impl ResolvedGraph {
                 declaration["bindings"] = reference(&sequence);
             }
             match &node.view {
+                View::Resource {
+                    row_type,
+                    identity_paths,
+                } => {
+                    let fields = row_type
+                        .map(|row| {
+                            let View::Type { fields } = &self.data.nodes[row].view else {
+                                unreachable!();
+                            };
+                            fields
+                                .iter()
+                                .map(|&field| reference(&declarations[field]))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    let sequence = emit_sequence(&mut ids, &mut nodes, fields)?;
+                    declaration["view"] = json!("resource");
+                    declaration["resource"] = json!({"row_type":row_type.map(|row| reference(&declarations[row])),
+                        "fields":reference(&sequence), "identity_paths":identity_paths.as_ref().map(|paths| paths.iter().map(|path| json!({"components":path})).collect::<Vec<_>>()),
+                        "constraints":reference(&empty), "target_name":null});
+                }
+
+                View::World {
+                    declarations: members,
+                } => {
+                    let items = members
+                        .iter()
+                        .map(|&member| reference(&declarations[member]))
+                        .collect();
+                    let sequence = emit_sequence(&mut ids, &mut nodes, items)?;
+                    declaration["view"] = json!("world");
+                    declaration["world"] = json!({"declarations":reference(&sequence)});
+                }
                 View::Base => {
                     declaration["view"] = json!("declaration");
                 }
@@ -199,7 +233,7 @@ impl ResolvedGraph {
         }
         let roots: Vec<_> = self.data.roots.iter().map(|root| {
             let diagnostic_refs: Vec<_> = root.diagnostics.iter().map(|&index| &diagnostic_ids[index]).collect();
-            json!({"role":"library","selector":root.request.selector,"state":if root.declaration.is_some() {"complete"} else {"failed"},"source_id":sources[&root.request.file],"node":root.declaration.map(|index| reference(&declarations[index])),"diagnostics":diagnostic_refs,"generic_dependencies":[]})
+            json!({"role":root.role,"selector":root.request.selector,"state":if root.declaration.is_some() {"complete"} else {"failed"},"source_id":sources[&root.request.file],"node":root.declaration.map(|index| reference(&declarations[index])),"diagnostics":diagnostic_refs,"generic_dependencies":[]})
         }).collect();
         let sources: Vec<_> = sources
             .into_iter()

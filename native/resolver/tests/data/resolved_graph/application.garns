@@ -1,0 +1,12 @@
+module Data[type T] {
+    public record Key { id: T }
+    public record Row { key: Key; alternate: Key }
+    resource Rows of Row { identity(key.id) supplied }
+}
+world App {
+    create Data[Text] as left
+    create Data[Text] as right
+}
+create App as app
+build mainBuild { world app }
+deployment mainDeployment { world app }

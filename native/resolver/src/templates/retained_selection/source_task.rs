@@ -85,6 +85,19 @@ impl<'a> Session<'a> {
         self.run_source(Source::Entry(site), environment)
     }
 
+    /// Complete an ordinary zero-written-argument application outside a running
+    /// scheduler. Application consumers use this for concrete consumer headers.
+    pub(crate) fn apply_scheduled(
+        &mut self,
+        receiver: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<TermId> {
+        let site = self.source_site(at, scope);
+        self.run_source(Source::Apply(receiver, site), environment)
+    }
+
     pub(in crate::templates) fn run_source(
         &mut self,
         source: Source,

@@ -26,7 +26,9 @@ use crate::declarations::kinds::Kind;
 use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
-pub use build::{resolve_documents, resolve_library_program, resolve_program};
+pub use build::{
+    resolve_application_program, resolve_documents, resolve_library_program, resolve_program,
+};
 pub use garns_values::Constant;
 pub use text::{read_records, write_records};
 
@@ -73,10 +75,25 @@ impl Hash for Identity {
 #[derive(Debug)]
 enum View {
     Base,
-    Type { fields: Vec<usize> },
-    Field { declared_type: usize },
-    Alias { target: usize },
-    ValueAlias { value: usize },
+    World {
+        declarations: Vec<usize>,
+    },
+    Resource {
+        row_type: Option<usize>,
+        identity_paths: Option<Vec<Vec<String>>>,
+    },
+    Type {
+        fields: Vec<usize>,
+    },
+    Field {
+        declared_type: usize,
+    },
+    Alias {
+        target: usize,
+    },
+    ValueAlias {
+        value: usize,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -107,6 +124,7 @@ struct Node {
 
 #[derive(Debug)]
 struct Root {
+    role: &'static str,
     request: RootRequest,
     declaration: Option<usize>,
     diagnostics: Vec<usize>,
@@ -137,6 +155,51 @@ struct Data {
     imported_text: Option<String>,
 }
 
+// Follow declared field links only; this inspects an immutable published graph
+// and never resumes name resolution. Work is bounded by the supplied path.
+fn field_path(nodes: &[Node], mut node: usize, parts: &[String]) -> Option<usize> {
+    if parts.is_empty() {
+        return None;
+    }
+    for (index, part) in parts.iter().enumerate() {
+        if let View::Resource { row_type, .. } = &nodes[node].view {
+            node = (*row_type)?;
+        }
+        let View::Type { fields } = &nodes[node].view else {
+            return None;
+        };
+        let field = fields.iter().copied().find(|&field| nodes[field].name == *part)?;
+        node = field;
+        if index + 1 < parts.len() {
+            let View::Field { declared_type } = nodes[field].view else {
+                return None;
+            };
+            node = declared_type;
+        }
+    }
+    Some(node)
+}
+
+// Owned records and fields share their component's captured binding table in
+// memory. The portable writer emits the same shared binding-sequence identity.
+fn binding_context(data: &Data, mut node: usize) -> &Context {
+    loop {
+        let context = &data.nodes[node].context;
+        if !context.bindings.is_empty()
+            || !matches!(
+                context.role,
+                "owned_record" | "owned_field" | "owned_resource"
+            )
+        {
+            return context;
+        }
+        let Some(owner) = context.identity_owner else {
+            return context;
+        };
+        node = owner;
+    }
+}
+
 /// Published graph. Construction has finished; no semantic session is retained.
 /// Clones and declaration views share ownership of the same immutable arena.
 #[derive(Clone, Debug)]
@@ -150,6 +213,19 @@ impl ResolvedGraph {
             data: self.data.clone(),
             index,
         })
+    }
+
+    pub fn worlds(&self) -> impl Iterator<Item = Declaration> + '_ {
+        let mut seen = std::collections::BTreeSet::new();
+        self.data
+            .roots
+            .iter()
+            .filter(|root| root.role == "world")
+            .filter_map(move |root| root.declaration.filter(|node| seen.insert(*node)))
+            .map(|node| Declaration {
+                data: self.data.clone(),
+                node,
+            })
     }
 
     pub fn node_count(&self) -> usize {
@@ -190,6 +266,10 @@ pub struct RootView {
 }
 
 impl RootView {
+    pub fn role(&self) -> &'static str {
+        self.data.roots[self.index].role
+    }
+
     pub fn request(&self) -> &RootRequest {
         &self.data.roots[self.index].request
     }
@@ -274,8 +354,7 @@ impl Declaration {
     }
 
     pub fn bindings(&self) -> impl ExactSizeIterator<Item = (Declaration, ArgumentView)> + '_ {
-        self.data.nodes[self.node]
-            .context
+        binding_context(&self.data, self.node)
             .bindings
             .iter()
             .map(|&(formal, target)| {
@@ -313,6 +392,108 @@ impl Declaration {
             data: self.data.clone(),
             node,
         }))
+    }
+
+    pub fn declarations(&self) -> Option<impl Iterator<Item = Declaration> + '_> {
+        let View::World { declarations } = &self.data.nodes[self.node].view else {
+            return None;
+        };
+        Some(
+            declarations
+                .iter()
+                .copied()
+                .filter(|&node| self.data.nodes[node].kind != Kind::Instance)
+                .map(|node| Declaration {
+                    data: self.data.clone(),
+                    node,
+                }),
+        )
+    }
+
+    pub fn find(&self, parts: &[String]) -> Option<Declaration> {
+        let View::World { declarations } = &self.data.nodes[self.node].view else {
+            return None;
+        };
+        if parts.is_empty() || parts.iter().any(String::is_empty) {
+            return None;
+        }
+        let prefix = &self.path()[..self.path().len() - 1];
+        declarations
+            .iter()
+            .copied()
+            .find(|&node| {
+                let path = &self.data.nodes[node].path;
+                path.len() == prefix.len() + parts.len()
+                    && path.starts_with(prefix)
+                    && path[prefix.len()..] == *parts
+            })
+            .or_else(|| {
+                declarations.iter().copied().find_map(|node| {
+                    let path = &self.data.nodes[node].path;
+                    if !path.starts_with(prefix) || path.len() < prefix.len() {
+                        return None;
+                    }
+                    let relative = &path[prefix.len()..];
+                    if parts.len() <= relative.len() || !parts.starts_with(relative) {
+                        return None;
+                    }
+                    field_path(&self.data.nodes, node, &parts[relative.len()..])
+                })
+            })
+            .map(|node| {
+                let node = if self.data.nodes[node].kind == Kind::Instance {
+                    if let View::Alias { target } = self.data.nodes[node].view {
+                        target
+                    } else {
+                        node
+                    }
+                } else {
+                    node
+                };
+                Declaration {
+                    data: self.data.clone(),
+                    node,
+                }
+            })
+    }
+
+    pub fn row_type(&self) -> Option<Declaration> {
+        let View::Resource {
+            row_type: Some(node),
+            ..
+        } = self.data.nodes[self.node].view
+        else {
+            return None;
+        };
+        Some(Declaration {
+            data: self.data.clone(),
+            node,
+        })
+    }
+
+    pub fn resource_fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
+        let View::Resource { row_type, .. } = self.data.nodes[self.node].view else {
+            return None;
+        };
+        let fields: &[usize] = if let Some(row) = row_type {
+            let View::Type { fields } = &self.data.nodes[row].view else {
+                return None;
+            };
+            fields
+        } else {
+            &[]
+        };
+        Some(fields.iter().map(|&node| Declaration {
+            data: self.data.clone(),
+            node,
+        }))
+    }
+
+    pub fn identity_paths(&self) -> Option<&[Vec<String>]> {
+        let View::Resource { identity_paths, .. } = &self.data.nodes[self.node].view else {
+            return None;
+        };
+        identity_paths.as_deref()
     }
 
     pub fn declared_type(&self) -> Option<Declaration> {

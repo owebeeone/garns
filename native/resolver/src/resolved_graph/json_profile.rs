@@ -99,6 +99,8 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     .ok_or_else(|| bad("missing declaration view"))?
                     .to_owned();
                 let arm = match view.as_str() {
+                    "world" => "world",
+                    "resource" => "resource",
                     "type_view" => "type_details",
                     "field" => "field",
                     "declaration" => "",
@@ -124,6 +126,14 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                         && !value.is_null()
                     {
                         return Err(bad("mismatched declaration details"));
+                    }
+                }
+                let mut details = details;
+                if view == "resource" {
+                    if let Some(paths) = details["identity_paths"].as_array_mut() {
+                        for path in paths {
+                            *path = path["components"].take();
+                        }
                     }
                 }
                 map.insert("details".to_owned(), details);
@@ -259,11 +269,13 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
             keys.push("source");
         }
         exact(root, &keys)?;
-        if root["role"] != "library"
+        if root["role"] != "library" && root["role"] != "world"
             || !matches!(root["state"].as_str(), Some("complete" | "failed"))
             || root["generic_dependencies"] != json!([])
         {
-            return Err(bad("only complete or failed library roots are supported"));
+            return Err(bad(
+                "only complete or failed library/world roots are supported",
+            ));
         }
         let map = root.as_object_mut().unwrap();
         let source = map.remove("source").unwrap_or(Value::Null);
@@ -331,13 +343,43 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         "type_details",
                         &["base_type", "requires", "fields"],
                     ),
+                    "world" => ("world", "world", &["declarations"]),
+                    "resource" => (
+                        "resource",
+                        "resource",
+                        &[
+                            "row_type",
+                            "fields",
+                            "identity_paths",
+                            "constraints",
+                            "target_name",
+                        ],
+                    ),
                     "field" => ("field", "field", &["declared_type"]),
                     "declaration" => ("declaration", "", &[]),
                     _ => return Err(bad("declaration view not yet supported")),
                 };
                 exact(&payload["details"], keys)?;
                 let map = payload.as_object_mut().unwrap();
-                let details = map.remove("details").unwrap();
+                let mut details = map.remove("details").unwrap();
+                if view == "resource" && !details["identity_paths"].is_null() {
+                    let paths = details["identity_paths"]
+                        .as_array_mut()
+                        .ok_or_else(|| bad("identity paths must be an array or null"))?;
+                    for path in paths {
+                        let parts = path
+                            .as_array()
+                            .ok_or_else(|| bad("identity path must be an array"))?;
+                        if parts.is_empty()
+                            || parts
+                                .iter()
+                                .any(|part| part.as_str().is_none_or(str::is_empty))
+                        {
+                            return Err(bad("identity path requires nonempty text components"));
+                        }
+                        *path = json!({"components":path.take()});
+                    }
+                }
                 map.insert("view".to_owned(), json!(native));
                 if !arm.is_empty() {
                     map.insert(arm.to_owned(), details);

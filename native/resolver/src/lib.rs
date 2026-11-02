@@ -12,4 +12,5 @@ pub mod declarations;
 pub mod stack;
 pub mod templates;
 pub mod resolved_graph;
+pub(crate) mod application;
 extern crate alloc;

@@ -32,6 +32,10 @@ def _bindings():
     api.Declaration.register(module.NativeGraphDeclaration)
     api.Type.register(module.NativeGraphType)
     api.Field.register(module.NativeGraphField)
+    if hasattr(module, "NativeGraphWorld"):
+        api.World.register(module.NativeGraphWorld)
+    if hasattr(module, "NativeGraphResource"):
+        api.Resource.register(module.NativeGraphResource)
     return module
 
 
@@ -89,6 +93,27 @@ def resolve_library_sources(documents, *, max_depth=128):
     if not callable(resolve):
         raise NativeGraphUnavailable("Native library-root discovery is unavailable; rebuild the extension")
     return resolve(files, max_depth)
+
+
+def resolve_application_sources(documents, entry, *, max_depth=128):
+    """Select conventional consumers and publish supported worlds in Rust.
+
+    This preparatory graph entry is not the production analyzer. Selected-body
+    publication coverage is checked explicitly; unsupported worlds raise rather
+    than appearing as empty results. No Python semantic fallback is used.
+    """
+    if type(max_depth) is not int or max_depth < 1:
+        raise ValueError("max_depth must be a positive integer")
+    pairs = documents.items() if isinstance(documents, Mapping) else documents
+    files = []
+    for path, source in pairs:
+        if not isinstance(source, str):
+            raise TypeError("Sources must be text")
+        files.append((_path(path), source))
+    resolve = getattr(_bindings(), "resolve_application_sources", None)
+    if not callable(resolve):
+        raise NativeGraphUnavailable("Native application-world publication is unavailable; rebuild the extension")
+    return resolve(files, _path(entry), max_depth)
 
 
 def from_graph_json(text):

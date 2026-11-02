@@ -936,6 +936,16 @@ impl Store {
     }
 
     /// Persistent creation paths: extending a path never copies its ancestors.
+    pub(crate) fn creation_sites(
+        &self,
+        creation: CreationId,
+    ) -> impl Iterator<Item = SymbolId> + '_ {
+        std::iter::successors(Some(creation), |id| {
+            self.creations.get(id.0).map(|(parent, _)| parent)
+        })
+        .filter_map(|id| self.creations.get(id.0).map(|(_, site)| site))
+    }
+
     pub fn creation(&mut self, parent: CreationId, site: SymbolId) -> CreationId {
         CreationId(self.creations.intern(Some((parent, site))).0)
     }

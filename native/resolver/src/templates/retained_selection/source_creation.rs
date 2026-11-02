@@ -176,6 +176,7 @@ pub(super) async fn produce<'run, 'a: 'run>(
         surface: false,
         role_owner: owner,
     });
+    s.component_definitions.insert(instance, definition);
     Ok(s.store.intern(Term::Component {
         instance,
         definition,

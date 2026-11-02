@@ -39,6 +39,7 @@ pub struct Session<'a> {
     lexical_environments: Map<(EnvironmentId, SymbolId), EnvironmentId>,
     pub(super) registries: Map<SymbolId, Registry>,
     pub(super) selected: Map<TermId, (SymbolId, EnvironmentId)>,
+    pub(super) component_definitions: Map<InstanceId, TermId>,
     pub(super) retained_expression_plans: super::retained_expression_plan::ExpressionPlans<'a>,
     pub(super) retained_interface_proofs: Map<TermId, super::guard_proofs::RecipeId>,
     pub(super) retained_failure_proofs: Map<TermId, super::guard_proofs::RecipeId>,
@@ -172,6 +173,10 @@ impl<'a> Session<'a> {
         self.selected.get(&term).copied()
     }
 
+    pub(crate) fn published_component(&self, instance: InstanceId) -> Option<TermId> {
+        self.component_definitions.get(&instance).copied()
+    }
+
     pub(crate) fn published_application_environment(&self, term: TermId) -> Option<EnvironmentId> {
         self.application_environments.get(&term).copied()
     }
@@ -191,6 +196,7 @@ impl<'a> Session<'a> {
             lexical_environments: map(),
             registries: map(),
             selected: map(),
+            component_definitions: map(),
             retained_expression_plans: Default::default(),
             retained_interface_proofs: map(),
             retained_failure_proofs: map(),
@@ -305,7 +311,7 @@ impl<'a> Session<'a> {
         })
     }
 
-    pub(super) fn declaration_environment(
+    pub(crate) fn declaration_environment(
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,
