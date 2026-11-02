@@ -1,6 +1,6 @@
 # Native selected-component construction
 
-Status: implementation in progress; no production consumer switch or phase-three completion claimed.
+Status: constructor checkpoint accepted at the tuple below; no production consumer switch or phase-three completion claimed.
 
 Authority: the operator authorized completing native application semantics, switching Python consumers, and end-to-end verification. This work remains in GARNS resolver/model/source scheduler, native publication/bindings where required, synthetic tests and evidence. Taut, grammar, dependency manifests and public graph schema are reference-only.
 
@@ -44,3 +44,9 @@ The fresh remediation-1 pair closed the initial effect/admission cases but retai
 The closedness walk now visits interned terms and captured contexts transitively, including packs, aliases, application environments and nested family captures. Identity sets prevent repeated traversal of the same term/context; environments are not flattened or copied. A first-class family's own formal interface remains open by design while its lexical captures must be bound. The walk counts work through the existing frame counter. Component Surface recognition follows the selected definition but retains the component receiver in the projected term, preserving its selected bindings and public-only admission.
 
 The full focused run `/tmp/garns-components-rem2final.log` passes 73 unique tests: 22 constructor, 5 library-entry, 18 graph, 6 alias, 10 existing scheduler-growth and 12 scheduler-review tests. The nested subprocess is counted once. This is not a full resolver matrix or evidence for deep new component ancestry growth. Disabled-branch syntax and source whitespace checks pass. This is the second merged remediation round; the same replacement reviewers must verify the original transitive-capture and Surface counterexamples and prior closures before acceptance. Full phase three remains unfinished.
+
+## Accepted constructor checkpoint
+
+Status: **accepted at workspace `283ab667aa8ae3fcac7871ccaf4032b180a874d8`, GARNS `7ca95a054e947b9a2893cb8d0a53f79376805d7f`, Taut `5b5280ec472e891b34b10029647c6cb0fb90a40a`, after `Resolver-Application-Components-ReviewCode-2.md` and `Resolver-Application-Components-ReviewState-2.md` reported GO. This accepts native selected-component construction only.**
+
+Two merged remediation rounds closed the concrete effect, captured-input and structural projection/admission findings. No review-loop architectural stop was established; zero blocking findings remain for this checkpoint. See the closure tables and `Resolver-Application-Components-ReviewVerdict.md`. These are local source checkpoints, not a push/release claim. Remaining application publication, selected-body semantics, reports, consumer switching, pending/canonical creation support and new deep component-tree growth verification remain required within phase three.

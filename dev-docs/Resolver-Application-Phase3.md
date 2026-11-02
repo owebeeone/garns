@@ -53,3 +53,7 @@ Status: **accepted at workspace `f7199827aca858591493f68b787ecb7d4c350d18`, GARN
 One merged remediation round closed two distinct P2 defects (the module-root defect was independently found on both axes). Zero blocking findings remain for this checkpoint. Evidence and bounds are recorded above; no whole-language application acceptance is claimed. Review reports retain their exact original text, including Markdown hard-break spaces.
 
 Next stage: publish and check the world/creation/build/deployment semantics needed by the existing application contracts before replacing their Python consumers. Production consumers still use the Python semantic implementation; they have not silently switched or acquired a native-failure fallback. Taut remains pinned and unchanged. The accepted native-entry source is locally committed; no phase-three push or release is claimed.
+
+## Native constructor progress
+
+The selected-component constructor is now accepted at GARNS `7ca95a054e947b9a2893cb8d0a53f79376805d7f` after dual GO verdicts, with 73 focused tests passing. See `Resolver-Application-Components.md` and its review verdict for the exact tuple, resolved findings and explicit coverage limits. Production Python check/analyze/graph consumers remain unchanged. Native application-root selection and world publication are next; this is not completion of phase three.
