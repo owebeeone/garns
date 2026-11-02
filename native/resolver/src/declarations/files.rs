@@ -5,7 +5,9 @@
 //! an import that name the same place always meet. The supplied spelling is kept for
 //! diagnostics and output. The contract:
 //!
-//! - '/' and '\' both separate components; empty and '.' components are dropped.
+//! - Supplied document paths accept either slash separator; empty and '.'
+//!   components are dropped. Authored import filenames must use '/' only;
+//!   the linker rejects backslashes before this normalization layer.
 //! - '..' removes the previous component and stops at a root. A relative path keeps
 //!   leading '..' components.
 //! - Roots: POSIX '/', a drive ('C:'), and a UNC share ('//server/share'). A drive

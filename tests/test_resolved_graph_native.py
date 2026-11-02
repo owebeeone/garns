@@ -24,6 +24,15 @@ def live():
 
 
 class NativeGraphViewsTests(unittest.TestCase):
+    def test_backslash_import_is_a_positioned_native_diagnostic(self):
+        source = 'import ' + json.dumps('lib\\types.garns') + ' as Types module Data {record Row {id:Integer}}'
+        with self.assertRaises(ValueError) as failure:
+            resolve_sources({"main.garns": source}, [("main.garns", ("Data", "Row"))])
+        self.assertEqual(failure.exception.code, "E_IMPORT_PATH")
+        self.assertEqual(failure.exception.origin["file"], "main.garns")
+        self.assertEqual(failure.exception.origin["line"], 1)
+
+
     def test_graph_dump_is_stable_across_processes_and_working_directories(self):
         source = (DATA.parent / "templates/peeling.garns").read_text(encoding="utf-8")
         script = (

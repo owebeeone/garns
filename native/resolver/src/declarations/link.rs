@@ -76,6 +76,14 @@ impl<'a> Core<'a> {
     }
 
     fn link_import(&mut self, import: &ImportView<'a>, file: FileId, scope: ScopeId, exports: Option<ExportsId>) {
+        if import.path.contains('\\') {
+            let _ = self.error(
+                "E_IMPORT_PATH",
+                "import paths must use forward slashes; backslashes are not allowed".to_owned(),
+                import.node, scope, &[],
+            );
+            return;
+        }
         let Some(target) = self.file_index.import(&self.files[file].path, &import.path) else {
             let _ = self.error("E_IMPORT_MISSING", format!("missing import {}", import.literal), import.node, scope, &[]);
             return;

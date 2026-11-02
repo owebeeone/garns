@@ -1,6 +1,6 @@
 # Resolved graph JSON golden migration
 
-Status: partial implementation, uncommitted.
+Status: partial implementation. The scalar-golden/ABI3 checkpoint is committed locally; remaining migration is open.
 
 Scope: replace custom resolver-result renderers with snapshots from the normal
 strict-scheduler graph publication API, then round-trip through Rust import and

@@ -5,6 +5,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 import json
 
+from .import_paths import import_path_error
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, ArgumentSite, Diagnostic, Ref, Scope,
                     StopResolution, Symbol, children, first, spelling, tokens, walk)
 from ..cst import (declaration_body, declared_syntax, parameter_kind, after_token,
@@ -323,7 +324,12 @@ class Resolver:
 
     def link_import(self, node, path, scope, chain, exports=None):
         literal = next(c['text'] for c in node['children'] if c.get('token') == 'STRING')
-        target = (path.parent / json.loads(literal)).resolve()
+        imported_path = json.loads(literal)
+        message = import_path_error(imported_path)
+        if message:
+            self.attempt(self.error, 'E_IMPORT_PATH', message, node, scope)
+            return
+        target = (path.parent / imported_path).resolve()
         if target not in self.files:
             self.attempt(self.error, 'E_IMPORT_MISSING', 'missing import '+literal, node, scope)
             return
