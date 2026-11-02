@@ -26,3 +26,7 @@ Initial dual review returned NO-GO: Code found skipped selected-consumer declara
 The existing transport/API shape, opaque external IDs, Taut source and generated outputs are unchanged. Shared/external record ownership remains unsupported rather than being inferred or silently admitted. This is a validation correction to the preparatory entry, not a complete application checker or permission to switch production consumers.
 
 Focused evidence: 12 Rust application graph, 5 library-entry and 18 existing graph tests pass (`/tmp/garns-world-rem1-final-rust.log`); 19 rebuilt-extension application, 13 existing graph and 7 library-entry Python tests pass (`/tmp/garns-world-rem1-final-python.log`, `-existing-python.log`, `-entry-python.log`). Four internal application-selection tests are checked separately. Changed Rust files pass the disabled-branch conditional-boundary scanner and whitespace checks. Original reviewer closure is required; this entry is not acceptance.
+
+## Accepted publication checkpoint
+
+Status: **accepted at workspace 6741a452e7f134ee99be25e22f536c82004bb70a, GARNS c340bfc7f0d11026401b8ac0f0e48559b99a5f5d, Taut 5b5280ec472e891b34b10029647c6cb0fb90a40a after Code-1 and State-1 reported GO. This accepts the preparatory application/world/resource graph entry only.** See the ReviewVerdict for exact report names, scope, finding closure and 78-test evidence. Earlier “awaiting reviewer closure” wording records the pre-verdict history. Production consumers and complete application semantics/reporting remain unfinished.

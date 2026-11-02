@@ -57,3 +57,16 @@ Next stage: publish and check the world/creation/build/deployment semantics need
 ## Native constructor progress
 
 The selected-component constructor is now accepted at GARNS `7ca95a054e947b9a2893cb8d0a53f79376805d7f` after dual GO verdicts, with 73 focused tests passing. See `Resolver-Application-Components.md` and its review verdict for the exact tuple, resolved findings and explicit coverage limits. Production Python check/analyze/graph consumers remain unchanged. Native application-root selection and world publication are next; this is not completion of phase three.
+
+## Accepted native application publication checkpoint
+
+Native target/world selection and owned record/field/resource publication are accepted at GARNS c340bfc7f0d11026401b8ac0f0e48559b99a5f5d after dual Code/State GO verdicts. See Resolver-Application-WorldPublication-ReviewVerdict.md. Three distinct import/coverage defects were corrected in one merged remediation; 78 focused tests pass. This remains a preparatory graph entry, with explicit unsupported coverage and no production-consumer switch.
+
+Remaining phase-three deliverables:
+
+1. Finish required native selected-body semantics and graph coverage. A confirmed gap is module-formal projection of a selected component to its applied definition, preserving selected identity for component formals. Runtime expressions/callables, richer type/constraint forms, inherited/shared/canonical component paths and pending construction still require coverage against the existing language contract.
+2. Produce the existing check/analyze reports from native results: diagnostics and incomplete obligations, target/selection data, reference usage and coverage, external bindings, relations, read dependencies and renamer inputs/proposals. Do not synthesize successful or empty reports for missing coverage.
+3. Switch production validator, analyzer and graph adapter to the native services. No silent Python semantic fallback; retain the old semantic implementation only as a test oracle where appropriate.
+4. Verify representative complete programs, errors/pending results, existing graph goldens, live/imported Python views and the actual command-line consumers. Perform the final review and record acceptance before declaring the migration complete. No Taut/compiler, parser/grammar or dependency changes are implied.
+
+The native publication source checkpoint and its evidence are local commits; no phase-three push or release is claimed.
