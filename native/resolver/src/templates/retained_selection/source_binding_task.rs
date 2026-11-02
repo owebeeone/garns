@@ -19,9 +19,10 @@ pub(super) async fn apply<'run, 'a: 'run>(
             token: s.substitution.fresh_token(),
             environment: s.uses.empty_environment(),
         };
+        s.creation_contexts.insert(uc.token, ());
         (receiver, uc)
     };
-    let id = super::source_uses::request(
+    let result = super::source_uses::request(
         context,
         key,
         host,
@@ -30,8 +31,9 @@ pub(super) async fn apply<'run, 'a: 'run>(
         uc,
         depth,
     )
-    .await
-    .map_err(|e| e.diagnostic)?;
+    .await;
+    host.borrow_mut().creation_contexts.remove(&uc.token);
+    let id = result.map_err(|e| e.diagnostic)?;
     Ok(host.borrow().uses.get(id).term)
 }
 pub(super) async fn select<'run, 'a: 'run>(

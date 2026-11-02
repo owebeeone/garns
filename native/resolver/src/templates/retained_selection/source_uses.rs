@@ -266,6 +266,17 @@ async fn symbol_use<'run, 'a: 'run>(
         let local = s.declaration_environment(symbol, key.environment);
         (values.0, values.1, values.2, local, values.3)
     };
+    if kind == Kind::Instance && !host.borrow().creation_contexts.contains_key(&uc.token) {
+        // Canonical aliases and probes cannot inherit ordinary application
+        // effects. Their creation-obligation transport remains an explicit
+        // unsupported surface, including after another query warms the cache.
+        return Err(failure(
+            &host.borrow(),
+            site,
+            "E_SCHEDULER_UNSUPPORTED",
+            "direct creation references in canonical or probe evaluation are not yet supported",
+        ));
+    }
     if authored && !formals && matches!(kind, Kind::NameAlias | Kind::Type) {
         let closed_lexical = {
             let s = host.borrow();

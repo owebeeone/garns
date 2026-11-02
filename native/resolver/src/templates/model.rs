@@ -74,6 +74,12 @@ pub enum PackBuiltin {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Term {
+    /// A selected component has its own identity; its applied definition is not
+    /// interchangeable with that component or another creation of it.
+    Component {
+        instance: InstanceId,
+        definition: TermId,
+    },
     Alias {
         reference: TermId,
         target: TermId,
@@ -172,6 +178,7 @@ pub struct InstanceKey {
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Environment {
+    instance: Option<InstanceId>,
     parent: Option<EnvironmentId>,
     owner: Option<SymbolId>,
     bindings: Vec<(SymbolId, TermId)>,
@@ -556,6 +563,7 @@ impl Store {
         let empty_environment = EnvironmentId(
             environments
                 .intern(Environment {
+                    instance: None,
                     parent: None,
                     owner: None,
                     bindings: Vec::new(),
@@ -617,7 +625,10 @@ impl Store {
                         || tail.is_some_and(|term| self.contains_dependent(term))
                 }
                 Term::FamilyView { family, .. } => self.contains_dependent(*family),
-                Term::Surface(inner) => self.contains_dependent(*inner),
+                Term::Surface(inner)
+                | Term::Component {
+                    definition: inner, ..
+                } => self.contains_dependent(*inner),
                 Term::Alias { reference, target }
                 | Term::Declared {
                     reference, target, ..
@@ -645,9 +656,11 @@ impl Store {
                         || tail.is_some_and(|tail| self.requires_replay(tail))
                 }
                 Term::Member { receiver, .. } => self.requires_replay(*receiver),
-                Term::Surface(inner) | Term::FamilyView { family: inner, .. } => {
-                    self.requires_replay(*inner)
-                }
+                Term::Surface(inner)
+                | Term::FamilyView { family: inner, .. }
+                | Term::Component {
+                    definition: inner, ..
+                } => self.requires_replay(*inner),
                 _ => false,
             };
             self.replay_required.push(replay);
@@ -824,11 +837,37 @@ impl Store {
         &mut self,
         parent: Option<EnvironmentId>,
         owner: Option<SymbolId>,
+        bindings: Vec<(SymbolId, TermId)>,
+    ) -> EnvironmentId {
+        let instance = parent.and_then(|parent| self.environment_instance(parent));
+        self.intern_component_environment(parent, owner, bindings, instance)
+    }
+
+    /// Bind the selected definition's members to their actual owning component.
+    pub fn component_environment(
+        &mut self,
+        parent: EnvironmentId,
+        owner: SymbolId,
+        instance: InstanceId,
+    ) -> EnvironmentId {
+        self.intern_component_environment(Some(parent), Some(owner), Vec::new(), Some(instance))
+    }
+
+    pub fn environment_instance(&self, environment: EnvironmentId) -> Option<InstanceId> {
+        self.environments.get(environment.0).instance
+    }
+
+    fn intern_component_environment(
+        &mut self,
+        parent: Option<EnvironmentId>,
+        owner: Option<SymbolId>,
         mut bindings: Vec<(SymbolId, TermId)>,
+        instance: Option<InstanceId>,
     ) -> EnvironmentId {
         bindings.sort_unstable_by_key(|&(symbol, _)| symbol);
         assert!(bindings.windows(2).all(|pair| pair[0].0 != pair[1].0));
         let (id, fresh) = self.environments.intern(Environment {
+            instance,
             parent,
             owner,
             bindings,
@@ -956,6 +995,7 @@ impl Store {
         }
         let category = match self.term(id) {
             Term::Declared { .. } => Some(Category::Type),
+            Term::Component { .. } => Some(Category::Component),
             Term::Nominal { category, .. }
             | Term::Bound { category, .. }
             | Term::Application { category, .. } => Some(*category),

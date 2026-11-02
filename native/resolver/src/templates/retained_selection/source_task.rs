@@ -16,6 +16,7 @@ pub(in crate::templates) enum Source {
     Reference(u32, bool),
     Symbol(SymbolId, u32),
     Alias(SymbolId, u32),
+    Creation(SymbolId, u32),
     Signature(SymbolId, u32),
     Apply(TermId, u32),
     Member(TermId, u32, u32),
@@ -32,6 +33,7 @@ impl Source {
             | Self::Registration(s)
             | Self::Reference(s, _)
             | Self::Symbol(_, s)
+            | Self::Creation(_, s)
             | Self::Alias(_, s)
             | Self::Signature(_, s)
             | Self::Apply(_, s)
@@ -49,6 +51,7 @@ impl Source {
             Self::Reference(_, true) => "pattern",
             Self::Symbol(_, _) => "symbol",
             Self::Alias(_, _) => "alias",
+            Self::Creation(_, _) => "creation",
             Self::Signature(_, _) => "signature",
             Self::Apply(_, _) => "application",
             Self::Member(_, _, _) => "member",
@@ -106,6 +109,7 @@ impl<'a> Session<'a> {
             Rc::new(RefCell::new(crate::intern::map())),
         );
         self.source_active = previous;
+        self.creation_contexts.clear();
         let Output::Term(result) = result.as_ref() else {
             unreachable!()
         };
@@ -148,6 +152,7 @@ impl<'a> Session<'a> {
             Rc::new(RefCell::new(crate::intern::map())),
         );
         self.source_active = false;
+        self.creation_contexts.clear();
         let Output::Use(result) = output.as_ref() else {
             unreachable!()
         };
@@ -166,6 +171,16 @@ pub(super) async fn request<'run, 'a: 'run>(
     let (source, environment) = if let Source::Alias(symbol, site) = source {
         host.borrow_mut()
             .source_alias_key(symbol, site, environment)?
+    } else if let Source::Creation(symbol, _) = source {
+        let mut session = host.borrow_mut();
+        let view = session.core.symbol(symbol);
+        let at = view.origin.node().expect("authored creation");
+        let scope = view.scope;
+        let environment = session.declaration_environment(symbol, environment);
+        (
+            Source::Creation(symbol, session.source_site(at, scope)),
+            environment,
+        )
     } else {
         (source, environment)
     };
@@ -187,7 +202,10 @@ pub(super) async fn request<'run, 'a: 'run>(
                 );
             // Continuation adapters do not expand the language program.
             // Charge an alias producer or a nested syntax operand once.
-            parent_depth + usize::from(matches!(source, Source::Alias(_, _)) || syntax_child)
+            parent_depth
+                + usize::from(
+                    matches!(source, Source::Alias(_, _) | Source::Creation(_, _)) || syntax_child,
+                )
         } else {
             depth
         };
@@ -386,6 +404,9 @@ pub(super) async fn run<'run, 'a: 'run>(
         }
         Source::Symbol(symbol, site) => {
             evaluate_symbol(&context, key, &host, symbol, site, depth).await
+        }
+        Source::Creation(symbol, site) => {
+            super::source_creation::produce(&context, key, &host, symbol, site, depth).await
         }
         Source::Alias(symbol, site) => {
             super::source_alias::produce(&context, key, &host, symbol, site, depth).await
@@ -756,6 +777,17 @@ async fn evaluate_symbol<'run, 'a: 'run>(
             }
         }));
     }
+    if kind == Kind::Instance {
+        return term(
+            context,
+            key,
+            host,
+            Source::Creation(symbol, site),
+            environment,
+            depth + 1,
+        )
+        .await;
+    }
     let category = super::super::resolve::category(kind).unwrap_or(Category::Module);
     let empty = host.borrow().store.empty_environment();
     let reference = host.borrow_mut().store.intern(if environment == empty {
@@ -837,12 +869,14 @@ pub(super) fn cycle_error(
 ) -> Option<Diagnostic> {
     let mut origin = None;
     let mut concept = false;
+    let mut creation = false;
     for member in members {
         *visits += 1;
         if let Some(job) = jobs.get(&member.application) {
             concept |= session.core.symbol(job.plan.primary).kind() == Kind::Concept;
         }
         if let Operation::Source(source) = member.operation {
+            creation |= matches!(source, Source::Creation(_, _));
             let (at, scope) = session.syntax_nodes[source.site() as usize];
             let rank = match source {
                 Source::Apply(_, _) => 0,
@@ -865,7 +899,9 @@ pub(super) fn cycle_error(
     let (_, at, scope) = origin?;
     Some(session.diagnostic(
         Failure::new(
-            if concept {
+            if creation {
+                "E_INSTANCE_CYCLE"
+            } else if concept {
                 "E_CONCEPT_CYCLE"
             } else {
                 "E_ALIAS_CYCLE"
@@ -889,9 +925,19 @@ pub(super) fn member_identity(
     while let Term::Declared { reference, .. } = *session.store.term(base) {
         base = session.store.unalias(reference);
     }
-    let (base, surface) = match *session.store.term(base) {
+    let (mut base, surface) = match *session.store.term(base) {
         Term::Surface(inner) => (inner, true),
         _ => (base, false),
+    };
+    let component = if let Term::Component {
+        instance,
+        definition,
+    } = *session.store.term(base)
+    {
+        base = session.store.unalias(definition);
+        Some(instance)
+    } else {
+        None
     };
     let (symbol, environment) = match *session.store.term(base) {
         Term::Application { .. } => session.selected.get(&base).copied().ok_or_else(|| {
@@ -934,6 +980,13 @@ pub(super) fn member_identity(
         _ => {
             return Ok(None);
         }
+    };
+    let environment = if let Some(instance) = component {
+        session
+            .store
+            .component_environment(environment, symbol, instance)
+    } else {
+        environment
     };
     let found = session
         .core

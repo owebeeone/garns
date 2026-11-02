@@ -184,6 +184,7 @@ type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
 pub(in crate::templates) mod source_alias;
 mod source_contract;
+mod source_creation;
 mod source_patterns;
 pub(in crate::templates) mod source_task;
 pub(in crate::templates) mod source_uses;
