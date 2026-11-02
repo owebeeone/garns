@@ -458,7 +458,7 @@ fn scalar_alias_roots_preserve_targets_and_reject_unpublished_results() {
         assert!(roots[0].fields().is_none());
         assert!(roots[0].alias_target().unwrap().alias_target().is_none());
     }
-    let error = graph("module Data {public alias A = 1}", &[&["Data", "A"]]).unwrap_err();
+    let error = graph("module Data {public alias A = [1]}", &[&["Data", "A"]]).unwrap_err();
     assert_eq!(error.code(), "E_GRAPH_UNSUPPORTED");
     let mut malformed: serde_json::Value = serde_json::from_str(&text).unwrap();
     let alias = malformed["roots"][0]["node"]["ref"]
@@ -534,6 +534,48 @@ fn serialized_node_order_is_stable_across_root_and_input_file_traversal() {
                 .to_json()
                 .unwrap(),
             original
+        );
+    }
+}
+
+#[test]
+fn exact_value_nodes_preserve_sharing_types_and_lifetime() {
+    use garns_resolver::resolved_graph::{Constant, ResolvedGraph};
+    let live = graph(
+        "module Data {public alias A=0; public alias B=0; public alias C=false; public alias D=999999999999999999999999999999999999999; public alias E=\"\"}",
+        &[&["Data", "A"], &["Data", "B"], &["Data", "C"], &["Data", "D"], &["Data", "E"]],
+    ).unwrap();
+    let text = live.to_json().unwrap();
+    let imported = ResolvedGraph::from_json(&text).unwrap();
+    for graph in [live, imported] {
+        assert_eq!(graph.node_count(), 9);
+        let values: Vec<_> = graph
+            .roots()
+            .map(|root| root.declaration().alias_value().unwrap())
+            .collect();
+        assert_eq!(values[0].identity(), values[1].identity());
+        assert_ne!(values[0].identity(), values[2].identity());
+        assert!(matches!(values[2].constant(), Constant::Boolean(false)));
+        assert!(
+            matches!(values[3].constant(), Constant::Integer(value) if value.to_string()=="999999999999999999999999999999999999999")
+        );
+        drop(graph);
+        assert!(matches!(values[4].constant(), Constant::Text(value) if value.as_str().is_empty()));
+    }
+    for malformed in ["00", "-0", "+1", "1.0"] {
+        let mut document: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let value = document["nodes"]
+            .as_object_mut()
+            .unwrap()
+            .values_mut()
+            .find(|node| node["tag"] == "value" && node["kind"] == "integer")
+            .unwrap();
+        value["value"] = serde_json::json!(malformed);
+        assert_eq!(
+            ResolvedGraph::from_json(&document.to_string())
+                .unwrap_err()
+                .code(),
+            "E_GRAPH_FORMAT"
         );
     }
 }

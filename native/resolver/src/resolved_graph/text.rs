@@ -87,6 +87,25 @@ impl ResolvedGraph {
         let empty = ids.assign("n", &json!(["garns.graph.identity", 2, "sequence", []]))?;
         nodes.insert(empty.clone(), json!({"tag":"sequence", "sequence":{"length":"0","representation":"items","items":{"items":[]}}}));
         let reference = |id: &str| json!({"node_id":id});
+        let values: Vec<_> = self
+            .data
+            .values
+            .iter()
+            .map(|value| {
+                let payload = match value {
+                    Constant::Integer(value) => {
+                        json!({"kind":"integer","integer_value":value.to_string()})
+                    }
+                    Constant::Boolean(value) => json!({"kind":"boolean","boolean_value":value}),
+                    Constant::Text(value) => json!({"kind":"text","text_value":value.as_str()}),
+                    Constant::List(_) => return Err(bad("list values are not yet published")),
+                };
+                let id = ids.assign("n", &json!(["garns.graph.identity", 2, "value", payload]))?;
+                nodes.insert(id.clone(), json!({"tag":"value","value":payload}));
+                Ok(id)
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+
         for (index, node) in self.data.nodes.iter().enumerate() {
             let position = node.origin.as_ref().map(|o| json!({"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}));
             let mut declaration = json!({"view":"type_view", "kind":node.kind.as_str(), "name":node.name, "path":node.path, "origin":position,
@@ -106,6 +125,11 @@ impl ResolvedGraph {
                         id
                     };
                     declaration["type_details"] = json!({"base_type":null,"requires":reference(&empty),"fields":reference(&fields_id)});
+                }
+                View::ValueAlias { value } => {
+                    declaration["view"] = json!("declaration");
+                    declaration["alias_target"] = reference(&values[*value]);
+                    declaration["constant_value"] = reference(&values[*value]);
                 }
                 View::Alias { target } => {
                     declaration["view"] = json!("declaration");

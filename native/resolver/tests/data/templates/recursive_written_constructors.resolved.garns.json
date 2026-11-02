@@ -1,0 +1,133 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-3126c1f95414d04e": {
+      "kind": "integer",
+      "tag": "value",
+      "value": "0"
+    },
+    "n-a0c9860df7c501a6": {
+      "kind": "integer",
+      "tag": "value",
+      "value": "4"
+    },
+    "n-a9720e2fabdcba4d": {
+      "alias_target": {
+        "ref": "n-3126c1f95414d04e"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": {
+        "ref": "n-3126c1f95414d04e"
+      },
+      "details": {},
+      "kind": "name_alias",
+      "name": "Empty",
+      "origin": {
+        "column": 244,
+        "end_column": 277,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "Empty"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f62bb2c7a83e39ad": {
+      "alias_target": {
+        "ref": "n-a0c9860df7c501a6"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": {
+        "ref": "n-a0c9860df7c501a6"
+      },
+      "details": {},
+      "kind": "name_alias",
+      "name": "Many",
+      "origin": {
+        "column": 286,
+        "end_column": 325,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "Many"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-a9720e2fabdcba4d"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "Empty"
+      ],
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-f62bb2c7a83e39ad"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "Many"
+      ],
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

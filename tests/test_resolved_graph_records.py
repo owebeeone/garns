@@ -16,7 +16,7 @@ GOLDEN = Path(__file__).resolve().parents[1] / "native/resolver/tests/data/resol
 
 class RecordBindingsTests(unittest.TestCase):
     def test_migrated_scheduler_goldens_use_the_same_python_record_io(self):
-        for name in ("peeling", "alias_patterns", "argument_probes", "family_probes", "nested_probes"):
+        for name in ("peeling", "alias_patterns", "argument_probes", "family_probes", "nested_probes", "alias_probes", "index_probes", "recursive_written_constructors", "member_values"):
             path = GOLDEN.parent.parent / "templates" / f"{name}.resolved.garns.json"
             with self.subTest(fixture=name):
                 text = path.read_text(encoding="utf-8")

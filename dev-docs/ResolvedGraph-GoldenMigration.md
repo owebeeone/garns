@@ -17,9 +17,11 @@ operator separately authorized the native stable-ABI build configuration change.
 | argument_probes | 28 | argument_probes.resolved.garns.json |
 | family_probes | 6 | family_probes.resolved.garns.json |
 | nested_probes | 59 | nested_probes.resolved.garns.json |
+| alias_probes | 10 | alias_probes.resolved.garns.json |
+| index_probes | 10 | index_probes.resolved.garns.json |
 
 Snapshots live beside the original source fixtures under
-`native/resolver/tests/data/templates/`. The 102 scalar target types were compared
+`native/resolver/tests/data/templates/`. The initial 102 scalar target types were compared
 with the former text expectations during migration. Those files remain as
 historical references; the converted test calls no longer read them. The legacy
 aggregate no longer repeats these four converted scalar groups; peeling has a
@@ -43,11 +45,11 @@ not proof that all internal template contexts or the whole program are published
 
 - defaults and expansions: publish instantiated modules, ordered arguments,
   bindings, and captured families without collapsing distinct semantic roles.
-- alias_probes and index_probes: publish exact constant/value targets.
 - family_patterns: also publish per-root failures and diagnostics within a graph
   containing successful roots.
-- Inline scheduler goldens: convert the remaining custom text comparisons after
-  these same production paths work. Keep direct causal/routing/work assertions.
+- Inline scheduler goldens: recursive constructor counts and member value checks
+  now use JSON snapshots too. Convert the remaining custom text comparisons after
+  the application and failure paths work. Keep direct causal/routing/work assertions.
 
 Existing comparisons remain active until their graph equivalents exist; no test
 is skipped or replaced by an expectation that publication is unsupported.
@@ -78,3 +80,27 @@ template golden suites), with no failures or ignores. The exact same built
 `cp310-abi3` wheel passes 17 Python tests plus 12 subtests under each of Python
 3.11 and 3.14. Generated Taut drift and whitespace checks pass. Changes remain
 uncommitted; no release was attempted.
+
+## Exact value publication slice
+
+Alias targets now include scalar integer, Boolean and text value nodes in the
+Rust-owned arena. Values are interned by typed content: repeated zero values share
+identity, while zero and false remain distinct. Rust ValueView handles preserve
+identity and graph lifetime. The text writer emits exact decimal strings for
+integers and distinct Boolean/text payloads; the importer rejects noncanonical
+numbers and text without re-evaluating source.
+
+Python exposes these scalar targets through existing immutable `garns.values`
+classes; declarations and graph data remain Rust-owned. Hexadecimal conversion at
+the binding boundary avoids CPython's decimal integer conversion limit. Tests
+include a 5,000-digit integer, false, zero, empty text, shared identities, imported
+views and retained value handles after dropping the graph.
+
+The alias_probes and index_probes snapshots preserve all 20 former results. Two
+inline scalar groups also use JSON: recursive_written_constructors and member_values.
+Seven of ten shared groups are converted; applications/families and mixed failed
+roots remain open. Application/family and failed-root publication remain separate unfinished work.
+
+Value checkpoint validation: 49 focused Rust tests and 19 Python tests (16
+subtests) pass. The checked-in generated Taut sources match regeneration. The
+three remaining shared fixtures and remaining inline text goldens stay active.

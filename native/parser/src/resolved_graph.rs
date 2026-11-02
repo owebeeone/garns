@@ -140,15 +140,21 @@ impl NativeGraphDeclaration {
 
     #[getter]
     fn alias_target(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        if let Some(target) = self.inner.alias_target() {
+            return declaration(py, target).map(Some);
+        }
         self.inner
-            .alias_target()
-            .map(|target| declaration(py, target))
+            .alias_value()
+            .map(|value| constant(py, value.constant()))
             .transpose()
     }
 
     #[getter]
-    fn constant_value(&self) -> Option<()> {
-        None
+    fn constant_value(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        self.inner
+            .alias_value()
+            .map(|value| constant(py, value.constant()))
+            .transpose()
     }
 }
 
@@ -193,6 +199,30 @@ impl NativeGraphField {
             .declared_type()
             .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: field has no declared type"))?;
         declaration(py, ty)
+    }
+}
+
+fn constant(py: Python<'_>, value: &graph::Constant) -> PyResult<Py<PyAny>> {
+    let types = py.import("garns.values")?;
+    match value {
+        graph::Constant::Integer(value) => {
+            // Hex conversion avoids CPython's configurable decimal digit limit.
+            let integer = py
+                .import("builtins")?
+                .getattr("int")?
+                .call1((value.to_str_radix(16), 16))?;
+            Ok(types.getattr("IntegerValue")?.call1((integer,))?.unbind())
+        }
+        graph::Constant::Boolean(value) => {
+            Ok(types.getattr("BooleanValue")?.call1((*value,))?.unbind())
+        }
+        graph::Constant::Text(value) => Ok(types
+            .getattr("StringValue")?
+            .call1((value.as_str(),))?
+            .unbind()),
+        graph::Constant::List(_) => Err(PyValueError::new_err(
+            "E_GRAPH_UNSUPPORTED: list values are not yet published",
+        )),
     }
 }
 

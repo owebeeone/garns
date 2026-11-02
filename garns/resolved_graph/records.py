@@ -76,6 +76,13 @@ def _expand(document):
             node["origin"] = _origin(node["origin"], False)
             node.pop("tag")
             payload = node
+        elif tag == "value":
+            _exact(node, ["tag", "kind", "value"])
+            kind = node["kind"]
+            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
+            if arm is None:
+                raise ValueError("Value kind not yet supported")
+            payload = {"kind": kind, arm: node["value"]}
         elif tag == "sequence":
             _exact(node, ["tag", "length", "representation"])
             _exact(node["representation"], ["kind", "items"])
@@ -111,6 +118,12 @@ def _flatten(document):
             payload["details"] = details
             payload["view"] = "type" if view == "type_view" else view
             payload["origin"] = _origin(payload["origin"], True)
+        elif tag == "value":
+            kind = payload["kind"]
+            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
+            if arm is None or payload[arm] is None:
+                raise ValueError("Missing or unsupported scalar value")
+            payload = {"kind": kind, "value": payload[arm]}
         elif tag == "sequence":
             if payload["representation"] != "items" or payload["slice"] is not None or payload["concat"] is not None or payload["items"] is None:
                 raise ValueError("Missing or unsupported sequence payload")

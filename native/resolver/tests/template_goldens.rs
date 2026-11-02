@@ -73,16 +73,6 @@ fn reviewed_template_examples_match_their_expected_results() {
             include_str!("data/templates/family_patterns.garns"),
             include_str!("data/templates/family_patterns.expected"),
         ),
-        (
-            "alias probes",
-            include_str!("data/templates/alias_probes.garns"),
-            include_str!("data/templates/alias_probes.expected"),
-        ),
-        (
-            "index probes",
-            include_str!("data/templates/index_probes.garns"),
-            include_str!("data/templates/index_probes.expected"),
-        ),
     ] {
         support::program(source, |session, scope| {
             let queries: Vec<_> = session

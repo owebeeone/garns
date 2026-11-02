@@ -70,6 +70,8 @@ pub fn resolve_documents(
             session: &mut session,
             nodes: Vec::new(),
             identities: map(),
+            values: Vec::new(),
+            value_ids: map(),
             work: Work::default(),
         };
         let mut roots = Vec::with_capacity(requests.len());
@@ -116,12 +118,13 @@ pub fn resolve_documents(
                 None,
             ));
         }
-        builder.work.published_nodes = builder.nodes.len() as u64;
+        builder.work.published_nodes = (builder.nodes.len() + builder.values.len()) as u64;
         Ok(ResolvedGraph {
             data: Arc::new(Data {
                 identity: Arc::new(()),
                 roots,
                 nodes: builder.nodes,
+                values: builder.values,
                 audit: builder.session.route_audit.clone(),
                 work: builder.work,
                 imported_text: None,
@@ -135,6 +138,8 @@ struct Builder<'s, 'a> {
     session: &'s mut Session<'a>,
     nodes: Vec<Node>,
     identities: Map<SymbolId, usize>,
+    values: Vec<Constant>,
+    value_ids: Map<Constant, usize>,
     work: Work,
 }
 
@@ -240,6 +245,25 @@ impl<'a> Builder<'_, 'a> {
         let mut term = self.session.store.unalias(term);
         while let Term::Declared { reference, .. } = *self.session.store.term(term) {
             term = self.session.store.unalias(reference);
+        }
+        if let Term::Constant { .. } = self.session.store.term(term) {
+            let constant = self
+                .session
+                .constant_value(term)
+                .ok_or_else(|| self.unsupported(symbol, "constant alias has no evaluated value"))?
+                .clone();
+            if matches!(constant, Constant::List(_)) {
+                return Err(self.unsupported(symbol, "list value aliases are not yet published"));
+            }
+            let value = if let Some(&index) = self.value_ids.get(&constant) {
+                index
+            } else {
+                let index = self.values.len();
+                self.values.push(constant.clone());
+                self.value_ids.insert(constant, index);
+                index
+            };
+            return Ok(self.insert(symbol, View::ValueAlias { value }));
         }
         let Term::Nominal { symbol: target, .. } = *self.session.store.term(term) else {
             return Err(self.unsupported(symbol, "alias result is not yet published"));

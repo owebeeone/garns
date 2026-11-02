@@ -24,6 +24,31 @@ def live():
 
 
 class NativeGraphViewsTests(unittest.TestCase):
+    def test_value_aliases_use_exact_immutable_values_on_live_and_imported_graphs(self):
+        from garns.values import IntegerValue, BooleanValue, StringValue
+        source = 'module Data {public alias A=999999999999999999999999999999999999999; public alias B=0; public alias C=false; public alias D=""}'
+        requests = [("main.garns", ("Data", name)) for name in ("A", "B", "C", "D")]
+        live = resolve_sources({"main.garns": source}, requests)
+        for graph in (live, from_graph_json(live.to_json())):
+            values = [root.declaration.alias_target for root in graph.roots()]
+            self.assertEqual(values, [IntegerValue(999999999999999999999999999999999999999), IntegerValue(0), BooleanValue(False), StringValue("")])
+            self.assertEqual([root.declaration.constant_value for root in graph.roots()], values)
+            with self.assertRaises((AttributeError, TypeError)):
+                values[0].value = 3
+        huge = resolve_sources({"main.garns": 'module Data {public alias Huge=' + '9' * 5000 + '}'},
+                               [("main.garns", ("Data", "Huge"))])
+        for graph in (huge, from_graph_json(huge.to_json())):
+            self.assertEqual(graph.roots()[0].declaration.alias_target, IntegerValue(10 ** 5000 - 1))
+        for name in ("alias_probes", "index_probes"):
+            directory = DATA.parent / "templates"
+            expected = (directory / f"{name}.resolved.garns.json").read_text(encoding="utf-8")
+            selectors = [tuple(root["selector"]) for root in json.loads(expected)["roots"]]
+            live = resolve_sources({"main.garns": (directory / f"{name}.garns").read_text(encoding="utf-8")},
+                                   [("main.garns", selector) for selector in selectors], max_depth=4096)
+            self.assertEqual(live.to_json(), expected)
+            self.assertEqual(from_graph_json(expected).to_json(), expected)
+
+
     def test_backslash_import_is_a_positioned_native_diagnostic(self):
         source = 'import ' + json.dumps('lib\\types.garns') + ' as Types module Data {record Row {id:Integer}}'
         with self.assertRaises(ValueError) as failure:

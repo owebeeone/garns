@@ -303,9 +303,10 @@ fn formal_dependent_constraints_and_closed_failures_use_graph_dependencies() {
 
 #[test]
 fn recursive_written_constructors_reach_the_result_in_one_scheduler() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Items] {} module Len[module X]; specialize module Len[Tuple[]] { public alias Result = 0 } specialize[value H:Integer, ...T] module Len[Tuple[H, T...]] { public alias Result = Len[Tuple[T...]].Result + 1 } module Test { public alias Empty = Len[Tuple[]].Result; public alias Many = Len[Tuple[1,2,3,4]].Result }",
-        "Empty = 0\nMany = 4",
+        &[&["Test", "Empty"], &["Test", "Many"]],
+        "templates/recursive_written_constructors.resolved.garns.json",
     );
 }
 #[test]
@@ -348,9 +349,21 @@ fn alias_patterns_are_scheduler_only() {
 }
 #[test]
 fn alias_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/alias_probes.garns"),
-        include_str!("data/templates/alias_probes.expected"),
+        &[
+            &["Test", "present"],
+            &["Test", "absent"],
+            &["Test", "mismatch"],
+            &["Test", "forwarded_present"],
+            &["Test", "forwarded_absent"],
+            &["Test", "computed"],
+            &["Test", "computed_value"],
+            &["Test", "computed_mismatch"],
+            &["Test", "indexed_alias"],
+            &["Test", "indexed_value"],
+        ],
+        "templates/alias_probes.resolved.garns.json",
     );
 }
 #[test]
@@ -392,9 +405,21 @@ fn argument_probes_are_scheduler_only() {
 }
 #[test]
 fn index_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/index_probes.garns"),
-        include_str!("data/templates/index_probes.expected"),
+        &[
+            &["Test", "fixed_short"],
+            &["Test", "fixed_long"],
+            &["Test", "indexed"],
+            &["Test", "indexed_far"],
+            &["Test", "forwarded"],
+            &["Test", "forwarded_far"],
+            &["Test", "literal"],
+            &["Test", "matrix"],
+            &["Test", "matrix_value"],
+            &["Test", "unreached_expected_type"],
+        ],
+        "templates/index_probes.resolved.garns.json",
     );
 }
 #[test]
@@ -587,9 +612,10 @@ fn failed_prefix_formation_precedes_tail_construction() {
 
 #[test]
 fn member_support_and_member_values_have_distinct_cached_results() {
-    golden(
+    graph_golden::check(
         "module Read[value N] {public alias Result=N} module Pick[value N] {public alias Result=Integer} specialize[value N] module Pick[N] requires supports(Read[N].Result) {public alias Result=Text} module Test {public alias zero=Read[0].Result; public alias no=Read[false].Result; public alias zero_exists=Pick[0].Result; public alias no_exists=Pick[false].Result}",
-        "zero = 0\nno = false\nzero_exists = Text\nno_exists = Text",
+        &[&["Test", "zero"], &["Test", "no"], &["Test", "zero_exists"], &["Test", "no_exists"]],
+        "templates/member_values.resolved.garns.json",
     );
 }
 

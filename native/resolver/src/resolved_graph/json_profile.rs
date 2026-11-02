@@ -143,6 +143,23 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
             }
+            "value" => {
+                let kind = payload["kind"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing value kind"))?;
+                let field = match kind {
+                    "integer" => "integer_value",
+                    "boolean" => "boolean_value",
+                    "text" => "text_value",
+                    _ => return Err(bad("value kind not yet supported")),
+                };
+                let value = payload
+                    .get(field)
+                    .filter(|value| !value.is_null())
+                    .ok_or_else(|| bad("missing scalar value"))?
+                    .clone();
+                payload = json!({"kind":kind,"value":value});
+            }
             _ => return Err(bad("node kind not yet supported by this JSON slice")),
         }
         payload
@@ -288,6 +305,19 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     return Err(bad("only item sequences are supported"));
                 }
                 payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
+            }
+            "value" => {
+                exact(&payload, &["tag", "kind", "value"])?;
+                let kind = payload["kind"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing value kind"))?;
+                let field = match kind {
+                    "integer" => "integer_value",
+                    "boolean" => "boolean_value",
+                    "text" => "text_value",
+                    _ => return Err(bad("value kind not yet supported")),
+                };
+                payload = json!({"kind":kind,field:payload["value"]});
             }
             _ => return Err(bad("node kind not yet supported")),
         }

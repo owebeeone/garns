@@ -1,7 +1,7 @@
 //! Owned, read-only views of published scheduler results.
 //!
 //! Supported roots are plain records with scalar builtin field types and
-//! non-generic aliases resolving to scalar builtin types. Unsupported graph features fail explicitly. Transport records,
+//! non-generic aliases resolving to scalar builtin types or exact scalar values. Unsupported graph features fail explicitly. Transport records,
 //! portable hash IDs and Python wrappers are separate consumers of this API.
 
 mod build;
@@ -26,6 +26,7 @@ use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
 pub use build::{resolve_documents, resolve_program};
+pub use garns_values::Constant;
 pub use text::{read_records, write_records};
 
 /// A requested authored declaration, with structured, case-preserving names.
@@ -73,6 +74,7 @@ enum View {
     Type { fields: Vec<usize> },
     Field { declared_type: usize },
     Alias { target: usize },
+    ValueAlias { value: usize },
 }
 
 #[derive(Debug)]
@@ -104,6 +106,7 @@ pub struct Work {
 struct Data {
     identity: Arc<()>,
     nodes: Vec<Node>,
+    values: Vec<Constant>,
     roots: Vec<Root>,
     audit: RouteAudit,
     work: Work,
@@ -128,7 +131,7 @@ impl ResolvedGraph {
     }
 
     pub fn node_count(&self) -> usize {
-        self.data.nodes.len()
+        self.data.nodes.len() + self.data.values.len()
     }
 
     pub fn route_audit(&self) -> &RouteAudit {
@@ -203,6 +206,17 @@ impl Declaration {
         })
     }
 
+    /// Exact immutable value target of a scalar-valued alias.
+    pub fn alias_value(&self) -> Option<ValueView> {
+        let View::ValueAlias { value } = self.data.nodes[self.node].view else {
+            return None;
+        };
+        Some(ValueView {
+            data: self.data.clone(),
+            index: value,
+        })
+    }
+
     /// Type-view fields; None means this declaration does not expose a type view.
     /// Supported scalar builtin types have an empty field collection.
     pub fn fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
@@ -257,3 +271,23 @@ impl std::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+/// Read-only value node retaining its Rust graph and shared identity.
+#[derive(Clone, Debug)]
+pub struct ValueView {
+    data: Arc<Data>,
+    index: usize,
+}
+
+impl ValueView {
+    pub fn constant(&self) -> &Constant {
+        &self.data.values[self.index]
+    }
+
+    pub fn identity(&self) -> Identity {
+        Identity {
+            owner: self.data.identity.clone(),
+            node: self.data.nodes.len() + self.index,
+        }
+    }
+}

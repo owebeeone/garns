@@ -120,7 +120,8 @@ handles are frozen views retaining the Rust arena, not Python graph copies.
 check shared nodes; Python wrapper object identity is not significant.
 
 This currently supports plain records with scalar builtin field types and
-non-generic alias roots resolving to scalar builtin types. Alias targets retain
+non-generic alias roots resolving to scalar builtin types or integer/Boolean/text
+values. Exact value targets use the existing immutable Python Value classes. Alias targets retain
 shared graph identity in live and imported views. Worlds,
 expressions, generic bindings and the normal application entry switchover are
 not implemented by this slice. Unsupported forms raise errors without falling

@@ -28,10 +28,26 @@ impl ResolvedGraph {
                 identities.insert(id.as_str(), identities.len());
             }
         }
+        let mut values = Vec::new();
+        let mut value_ids = BTreeMap::new();
+        for (id, node) in &records.nodes {
+            if node.tag == r::NodeTag::Value {
+                let value = scalar_value(
+                    node.value
+                        .as_ref()
+                        .ok_or_else(|| bad("missing value payload"))?,
+                )?;
+                value_ids.insert(id.as_str(), values.len());
+                values.push(value);
+            }
+        }
         let mut nodes = Vec::with_capacity(identities.len());
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
                 sequence_record(node)?;
+                continue;
+            }
+            if node.tag == r::NodeTag::Value {
                 continue;
             }
             let declaration = node
@@ -49,9 +65,6 @@ impl ResolvedGraph {
                         "bindings, arguments, requirements and targets are not yet imported",
                     ));
                 }
-            }
-            if declaration.constant_value.is_some() {
-                return Err(bad("constant declarations are not yet imported"));
             }
             let kind =
                 Kind::parse(&declaration.kind).ok_or_else(|| bad("unknown declaration kind"))?;
@@ -92,18 +105,32 @@ impl ResolvedGraph {
                         declared_type: lookup(&identities, &field.declared_type)?,
                     }
                 }
-                r::DeclarationView::Declaration if kind == Kind::NameAlias => View::Alias {
-                    target: lookup(
-                        &identities,
-                        declaration
-                            .alias_target
-                            .as_ref()
-                            .ok_or_else(|| bad("alias declaration needs a target"))?,
-                    )?,
-                },
+                r::DeclarationView::Declaration if kind == Kind::NameAlias => {
+                    let target = declaration
+                        .alias_target
+                        .as_ref()
+                        .ok_or_else(|| bad("alias declaration needs a target"))?;
+                    if let Some(&value) = value_ids.get(target.node_id.as_str()) {
+                        if declaration.constant_value.as_ref() != Some(target) {
+                            return Err(bad(
+                                "constant alias must reference its value consistently",
+                            ));
+                        }
+                        View::ValueAlias { value }
+                    } else {
+                        if declaration.constant_value.is_some() {
+                            return Err(bad("nonconstant alias must not claim a constant value"));
+                        }
+                        View::Alias {
+                            target: lookup(&identities, target)?,
+                        }
+                    }
+                }
                 _ => return Err(bad("declaration view not yet imported")),
             };
-            if kind != Kind::NameAlias && declaration.alias_target.is_some() {
+            if kind != Kind::NameAlias
+                && (declaration.alias_target.is_some() || declaration.constant_value.is_some())
+            {
                 return Err(bad(
                     "only alias declarations may carry alias targets in this slice",
                 ));
@@ -130,6 +157,7 @@ impl ResolvedGraph {
         // avoids recursive graph reconstruction and preserves shared links.
         for node in &nodes {
             match &node.view {
+                View::ValueAlias { .. } => {}
                 View::Alias { target } => {
                     if nodes[*target].kind != Kind::BuiltinType {
                         return Err(bad("this slice requires a scalar builtin alias target"));
@@ -186,7 +214,7 @@ impl ResolvedGraph {
             });
         }
         let work = Work {
-            published_nodes: nodes.len() as u64,
+            published_nodes: (nodes.len() + values.len()) as u64,
             retained_transport_bytes: canonical.len() as u64,
             ..Work::default()
         };
@@ -194,6 +222,7 @@ impl ResolvedGraph {
             data: Arc::new(Data {
                 identity: Arc::new(()),
                 nodes,
+                values,
                 roots,
                 work,
                 audit: RouteAudit::default(),
@@ -281,4 +310,42 @@ fn valid_id(id: &str, prefix: &str) -> bool {
             || (!parts[2].starts_with('0')
                 && !parts[2].is_empty()
                 && parts[2].bytes().all(|b| b.is_ascii_digit())))
+}
+
+fn scalar_value(value: &r::ValueRecord) -> Result<Constant, Error> {
+    match value.kind {
+        r::ValueKind::Integer => {
+            let text = value
+                .integer_value
+                .as_ref()
+                .ok_or_else(|| bad("missing integer value"))?;
+            let integer = text.parse().map_err(|_| bad("invalid integer value"))?;
+            let constant = Constant::Integer(integer);
+            if let Constant::Integer(integer) = &constant {
+                if integer.to_string() != *text {
+                    return Err(bad("noncanonical integer value"));
+                }
+            }
+            Ok(constant)
+        }
+        r::ValueKind::Boolean => Ok(Constant::Boolean(
+            value
+                .boolean_value
+                .ok_or_else(|| bad("missing Boolean value"))?,
+        )),
+        r::ValueKind::Text => {
+            let text = value
+                .text_value
+                .as_ref()
+                .ok_or_else(|| bad("missing text value"))?;
+            let constant = Constant::text(text).map_err(|error| bad(error.to_string()))?;
+            if let Constant::Text(normalized) = &constant {
+                if normalized.as_str() != text {
+                    return Err(bad("noncanonical text value"));
+                }
+            }
+            Ok(constant)
+        }
+        r::ValueKind::ListValue => Err(bad("list values are not yet imported")),
+    }
 }

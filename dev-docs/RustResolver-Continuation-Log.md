@@ -2216,3 +2216,17 @@ The other five fixture groups and inline text goldens remain active and still
 need publication of values, applications/families and per-root diagnostics. Full
 graph publication and golden migration are not complete. New work is uncommitted
 and has not been pushed. See ResolvedGraph-GoldenMigration.md for the inventory.
+
+## Exact value-node publication checkpoint — 2 November 2026
+
+The normal graph producer now publishes scalar integer, Boolean and text alias
+targets. Rust-owned value views retain shared identity and lifetime; JSON and
+Python views preserve exact values, including zero, false, empty text and a
+5,000-digit integer. Import validates canonical numbers/text without evaluation.
+The alias_probes and index_probes groups plus two inline scalar cases now compare
+whole graph JSON. Seven of ten shared groups and two inline cases are migrated;
+applications, captured families and per-root failures remain open.
+
+49 focused Rust tests and 19 Python tests with 16 subtests pass. Regeneration drift
+and whitespace checks pass. The operator requested a local commit, without push.
+No parser/grammar or Taut implementation changes are part of this value slice.
