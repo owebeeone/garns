@@ -795,8 +795,9 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             }
         }
     }
+    let mut expanded = map();
     if !pending_expansions.is_empty() {
-        return pending::bind(
+        let result = pending::bind(
             context,
             key,
             host,
@@ -808,12 +809,28 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             depth,
             &written,
             &pending_expansions,
+            &mut expanded,
             actual_origins,
             term_only,
         )
         .await;
+        if let Err(error) = &result {
+            check_expansion_siblings(
+                context,
+                key,
+                host,
+                &written,
+                at,
+                Some(&expanded),
+                site,
+                uc,
+                depth,
+                error,
+            )
+            .await?;
+        }
+        return result;
     }
-    let mut expanded = map();
     for &node in &written {
         if host.borrow().core.grammar().is(node, "pack_expansion") {
             let pattern = crate::cst::nodes(node).next().unwrap();

@@ -29,3 +29,7 @@ The committed brief records the isolated resolver run (503 passed, one preexisti
 ## Round-one disposition
 
 Code P2-1 and State P2-1/P2-2 are mapped in `Resolver-Scheduler-Phase2-RemPlan-1.md`. Source/test corrections are one patch. The original reports are filed verbatim. The replacement pair will inherit the original counterexamples because expansion recovery changes the dependency graph. The final combined resolver run is in progress; the owner will record its exit status before acceptance. No source edits are allowed during re-review; only review outputs and final test evidence may change.
+
+## Second remediation checkpoint
+
+Round-two Code reported GO; State kept P2-1 open for the pending route and closed P2-2 on its then-reviewed counterexample. The combined run subsequently found three regressions caused by that correction's broad probe restriction. Both the pending bypass and the restriction are corrected together in remediation two; see `Resolver-Scheduler-Phase2-RemPlan-2.md`. Original reports remain verbatim. Fresh replacement Code/State reviewers will inspect the changed dependency/evidence boundaries, inherit all prior finding closure duties, and assess new-root classification independently. No acceptance or passing combined matrix is claimed yet.

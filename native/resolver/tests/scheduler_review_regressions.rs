@@ -202,3 +202,56 @@ fn increasing_requirement_expansions_hit_a_resource_limit() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
+
+#[test]
+fn pending_pack_does_not_hide_a_hard_sibling_after_soft_formation_failure() {
+    for hard in [
+        "Pair[Items, Empty.Missing]...",
+        "Empty.Missing",
+        "Items.AlsoMissing...",
+    ] {
+        for order in [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ] {
+            for outer in ["Holder", "Holder[1]"] {
+                let parts = ["Items.Missing...", "Ys...", hard];
+                let args = order.map(|i| parts[i]).join(", ");
+                let source = format!(
+                    "module Empty {{}}\nmodule Bag[...Items] {{}}\nmodule Pair[module X, type Y] {{}}\n\
+                    module Holder[...Ys] {{\n\
+                    public module Select[...Items] {{public alias Result=Text}}\n\
+                    specialize[...Items] module Select[Items...] requires supports(Bag[{args}]) {{public alias Result=Integer}}\n\
+                    public alias Result=Select[Empty].Result\n}}\n\
+                    module Test {{public alias A={outer}.Result; public alias Good=Text}}"
+                );
+                program(&source, |s, scope| {
+                    for _ in 0..2 {
+                        resolve(s, scope, "Good").unwrap();
+                        let actual = resolve(s, scope, "A");
+                        if hard.starts_with("Items.") {
+                            assert_eq!(actual.unwrap(), resolve(s, scope, "Good").unwrap());
+                        } else {
+                            let error = actual.unwrap_err();
+                            assert_eq!(error.code, "E_MEMBER", "{args} via {outer}");
+                            let offset = source.find("Empty.Missing").unwrap();
+                            let line = source[..offset].bytes().filter(|&b| b == b'\n').count() + 1;
+                            let start = source[..offset].rfind('\n').map_or(0, |i| i + 1);
+                            let column = offset - start + 1;
+                            assert_eq!(error.line, line);
+                            assert!(
+                                (column..column + "Empty.Missing".len()).contains(&error.column),
+                                "{error:?}"
+                            );
+                        }
+                        resolve(s, scope, "Good").unwrap();
+                    }
+                });
+            }
+        }
+    }
+}

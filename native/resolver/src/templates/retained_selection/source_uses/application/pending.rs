@@ -17,6 +17,7 @@ pub(super) async fn bind<'run, 'a: 'run>(
     depth: usize,
     written: &[&'a Value],
     pending: &Map<usize, EvidenceId>,
+    expanded: &mut Map<usize, ExpansionUse>,
     actual_origins: bool,
     term_only: bool,
 ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
@@ -25,7 +26,6 @@ pub(super) async fn bind<'run, 'a: 'run>(
         .iter()
         .position(|node| pending.contains_key(&(*node as *const Value as usize)))
         .unwrap();
-    let mut expanded = map();
     let mut length = 0;
     for &node in &written[..first] {
         if host.borrow().core.grammar().is(node, "pack_expansion") {
@@ -65,44 +65,7 @@ pub(super) async fn bind<'run, 'a: 'run>(
     )
     .await?;
     let preformed = host.borrow().source_binding_preformed(&state);
-    if let Err(error) = super::finish(context, key, host, uc, depth, state).await {
-        if !super::super::scalar::soft(&mut host.borrow_mut(), &error, uc, site)? {
-            return Err(error);
-        }
-        // As with ordinary binding, a substituted prefix failure cannot hide a
-        // later independent expression error. Positions after an unknown pack
-        // are not admitted against guessed slots.
-        for &node in &written[first..] {
-            if pending.contains_key(&(node as *const Value as usize)) {
-                continue;
-            }
-            let result = if host.borrow().core.grammar().is(node, "pack_expansion") {
-                let pattern = crate::cst::nodes(node).next().unwrap();
-                super::expand(context, key, host, pattern, node, scope, uc, depth + 1)
-                    .await
-                    .map(|_| ())
-            } else {
-                let child = host.borrow_mut().source_site(node, scope);
-                request(
-                    context,
-                    key,
-                    host,
-                    UseOp::Form(child, None),
-                    key.environment,
-                    uc,
-                    depth + 1,
-                )
-                .await
-                .map(|_| ())
-            };
-            if let Err(later) = result {
-                if !super::super::scalar::soft(&mut host.borrow_mut(), &later, uc, site)? {
-                    return Err(later);
-                }
-            }
-        }
-        return Err(error);
-    }
+    super::finish(context, key, host, uc, depth, state).await?;
     let mut segments = Vec::new();
     let mut uses = host.borrow_mut().uses.pack([]);
     for &node in written {
@@ -120,11 +83,14 @@ pub(super) async fn bind<'run, 'a: 'run>(
             let one = s.uses.pack([id]);
             uses = s.uses.concat(uses, one);
         } else if host.borrow().core.grammar().is(node, "pack_expansion") {
-            let value = if let Some(value) = expanded.remove(&ptr) {
+            let value = if let Some(value) = expanded.get(&ptr).copied() {
                 value
             } else {
                 let pattern = crate::cst::nodes(node).next().unwrap();
-                super::expand(context, key, host, pattern, node, scope, uc, depth + 1).await?
+                let value =
+                    super::expand(context, key, host, pattern, node, scope, uc, depth + 1).await?;
+                expanded.insert(ptr, value);
+                value
             };
             segments.push(Segment::Known(value.terms));
             uses = host.borrow_mut().uses.concat(uses, value.uses);

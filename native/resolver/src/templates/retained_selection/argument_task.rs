@@ -48,12 +48,9 @@ pub(super) async fn prepare<'run, 'a: 'run>(
                 .context_seeds
                 .insert(token, caller.seed);
             let decoration = session.uses.token(token);
-            let environment = match session.probe_environment(caller.context, token, scope) {
-                Ok(environment) => environment,
-                Err(error) => {
-                    return Prepared::Probe(Err(session.diagnostic(error, source, scope)));
-                }
-            };
+            let environment = session
+                .uses
+                .decorate_environment(caller.context.environment, decoration);
             (
                 UseContext { token, environment },
                 Some(token),
