@@ -1,6 +1,6 @@
 # Phase two: one scheduler-driven Rust resolver
 
-Status: NO-GO. Depth and sibling-recovery findings are closed by review; State P2-2 remains open across canonical alias/caller ownership. The third bounded correction has a preserved failing counterexample and is being reviewed for the architectural stop boundary. See the review package and remediation records.
+Status: **NO-GO; implementation stopped under the review-loop architectural cap.** Depth and mandatory sibling recovery are closed. Canonical zip-failure evidence remains insufficient across caller ownership; the enabled regression fails. Both final reviewers require an operator redesign-or-accept decision. See `Resolver-Scheduler-Phase2-ReviewVerdict.md`.
 
 ## Authorized boundary
 
