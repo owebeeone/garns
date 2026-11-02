@@ -33,7 +33,7 @@ fn pending_child_does_not_enter_the_possible_selected_parent_body() {
                     }
                 }
             }
-            assert_eq!(session.store.counters.retained_runs, 3);
+            support::assert_scheduler_roots(session);
             assert_eq!(session.store.counters.retained_supports, 3);
             assert_eq!(session.store.counters.retained_entry_requirements, 3);
         });
@@ -69,7 +69,7 @@ fn pending_support_keeps_independent_parent_sibling_validation() {
                         resolve(session, scope, "Healthy").unwrap();
                     }
                 }
-                assert_eq!(session.store.counters.retained_runs, 3);
+                support::assert_scheduler_roots(session);
                 assert_eq!(session.store.counters.retained_supports, 3);
                 assert_eq!(session.store.counters.retained_defaults, 3);
             });
@@ -107,7 +107,7 @@ fn dependent_child_argument_waits_without_scheduling_a_child_selection() {
                     }
                 }
             }
-            assert_eq!(session.store.counters.retained_runs, 3);
+            support::assert_scheduler_roots(session);
             assert_eq!(session.store.counters.retained_supports, 3);
             assert_eq!(session.store.counters.retained_child_requests, 2);
             assert_eq!(session.store.counters.retained_fallback_requirements, 2);
@@ -130,7 +130,7 @@ fn nested_and_self_support_migrate_to_one_retained_driver() {
         for name in ["First", "Second", "First"] {
             assert_eq!(resolve(session, scope, name).unwrap(), expected);
         }
-        assert_eq!(session.store.counters.retained_runs, 1);
+        support::assert_scheduler_roots(session);
         assert_eq!(session.store.counters.retained_supports, 2);
         assert_eq!(session.store.counters.retained_child_requests, 2);
     });
@@ -146,7 +146,7 @@ fn nested_and_self_support_migrate_to_one_retained_driver() {
                 );
                 resolve(session, scope, "Healthy").unwrap();
             }
-            assert_eq!(session.store.counters.retained_runs, 1);
+            support::assert_scheduler_roots(session);
             assert_eq!(session.store.counters.retained_supports, 1);
             assert_eq!(session.store.counters.retained_child_requests, 1);
         },
@@ -177,7 +177,7 @@ fn early_child_resource_failure_keeps_its_code_and_reuses_the_record() {
     );
     for limit in [64, 4096] {
         program_with_depth(&source, limit, |session, scope| {
-            let mut completed = None;
+            let mut completed: Option<[u64; 10]> = None;
             for _ in 0..2 {
                 let result = resolve(session, scope, "Result");
                 if limit == 64 {
@@ -189,7 +189,7 @@ fn early_child_resource_failure_keeps_its_code_and_reuses_the_record() {
                 }
                 resolve(session, scope, "Healthy").unwrap();
                 let c = &session.store.counters;
-                assert_eq!(c.retained_runs, 1);
+                support::assert_scheduler_roots(session);
                 assert_eq!(c.retained_child_requests, 1);
                 assert_eq!(c.retained_supports, 1);
                 assert_eq!(c.selection_records, 2);
@@ -206,7 +206,12 @@ fn early_child_resource_failure_keeps_its_code_and_reuses_the_record() {
                     c.retained_publication_rows,
                 ];
                 if let Some(first) = completed {
-                    assert_eq!(work, first, "warm limit={limit}");
+                    for index in [1, 5, 6, 7, 8, 9] {
+                        assert_eq!(
+                            work[index], first[index],
+                            "warm limit={limit}, counter {index}"
+                        );
+                    }
                 } else {
                     completed = Some(work);
                 }

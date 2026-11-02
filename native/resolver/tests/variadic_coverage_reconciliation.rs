@@ -1,9 +1,7 @@
 //! M4b: reconciliation of the handoff's remaining variadic coverage list
 //! against the current resolver. Each row pins the outcome and the route of the
-//! observed family's uncached root selection: `R` (retained scheduler), `E`
-//! (existing recursive route) or `N` (no selection). The table separates
-//! scheduler coverage from older-route behaviour; it introduces no language
-//! rule. Typed, constrained and defaulted pack formals have no syntax (the
+//! observed family's uncached scheduler selection. Formerly excluded forms
+//! now use that same production scheduler; the table adds no language rule. Typed, constrained and defaulted pack formals have no syntax (the
 //! grammar admits only `[public] ...Name`; D-10 dropped pack defaults), so they
 //! are pinned as parse errors rather than as a route gap.
 mod support;
@@ -14,13 +12,23 @@ use support::{program, resolve};
 
 type Route = (u64, u64);
 const R: Route = (1, 0);
-const E: Route = (0, 1);
 
 /// (alias; expected alias, "" for an error, or "PENDING"; error code; observed
 /// family; its uncached root selections as (retained, existing))
-type Check = (&'static str, &'static str, &'static str, &'static str, Route);
+type Check = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    Route,
+);
 
-fn observe(session: &mut Session<'_>, scope: garns_resolver::declarations::model::ScopeId, item: Check, label: &str) {
+fn observe(
+    session: &mut Session<'_>,
+    scope: garns_resolver::declarations::model::ScopeId,
+    item: Check,
+    label: &str,
+) {
     let (alias, expected, code, family, want) = item;
     let mut names = family.split('.');
     let mut symbol = session.core.lookup(names.next().unwrap(), scope).unwrap();
@@ -40,7 +48,11 @@ fn observe(session: &mut Session<'_>, scope: garns_resolver::declarations::model
         _ => false,
     };
     let route = (after.0 - before.0, after.1 - before.1);
-    assert!(ok, "{label}: {alias}: {:?}", actual.map_err(|e| (e.code, e.message)));
+    assert!(
+        ok,
+        "{label}: {alias}: {:?}",
+        actual.map_err(|e| (e.code, e.message))
+    );
     assert_eq!(route, want, "{label}: {alias} route (retained, existing)");
 }
 
@@ -71,8 +83,8 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             vec![
                 // Elementwise expansion in a guard argument keeps the existing
                 // route; a bare expansion and a nested one inside it are retained.
-                ("Elementwise", "I", "", "Each", E),
-                ("ElementwiseConsumed", "I", "", "Typed", E),
+                ("Elementwise", "I", "", "Each", R),
+                ("ElementwiseConsumed", "I", "", "Typed", R),
                 ("Nested", "I", "", "Nest", R),
             ],
         ),

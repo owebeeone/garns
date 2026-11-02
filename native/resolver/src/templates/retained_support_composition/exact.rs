@@ -104,13 +104,13 @@ impl Session<'_> {
         composition: Composition,
     ) -> Result<Option<(u32, Rc<Transform>, usize)>> {
         self.store.counters.composition_map_steps += 1;
-        let formals = &self.core.symbol(composition.primary).formals;
+        let formals = self.composition_formals(composition);
         // Fixed formals are projected by exact_leaf in the current caller.
         // Only direct elements of this pack participate in cached images;
         // mixed ancestors remain nonreusable. A fixed prefix must not force
         // every shared pack subtree back through eager materialization.
         let mut pack_formal = None;
-        for &symbol in formals {
+        for &symbol in &formals {
             self.store.counters.composition_map_steps += 1;
             if matches!(&self.core.symbol(symbol).entity, crate::declarations::model::Entity::Formal(view) if view.role == crate::declarations::model::FormalRole::Pack)
             {
@@ -122,7 +122,7 @@ impl Session<'_> {
         let Some(symbol) = pack_formal else {
             return Ok(None);
         };
-        let Some(argument) = self.use_binding(composition.environment, symbol) else {
+        let Some(argument) = self.use_binding(composition.environment, symbol)? else {
             return Ok(None);
         };
         let argument = self.uses.get(argument);
@@ -197,12 +197,7 @@ impl Session<'_> {
         self.store.counters.composition_materialized_atoms += 1;
         self.store.counters.support_rebase_slots += 1;
         let (root, structural) = self.guard_proofs.path_root(atom.path);
-        if !self
-            .core
-            .symbol(composition.primary)
-            .formals
-            .contains(&root)
-        {
+        if !self.composition_formals(composition).contains(&root) {
             return Ok(self.guard_proofs.atom_set(atom));
         }
         if structural {
@@ -219,7 +214,7 @@ impl Session<'_> {
         let argument = self.guard_projected_input(atom.path, caller, 0)?;
         let evidence = atom.facet.project(&self.uses.get(argument));
         let recipe = self.exact_abstract(evidence, composition)?;
-        Ok(self.guard_proofs.recipe_set(recipe))
+        self.retained_materialize(recipe)
     }
     fn exact_element(
         &mut self,
@@ -262,7 +257,7 @@ impl Session<'_> {
                     path,
                     facet: atom.facet,
                 });
-                let decoration = self.guard_proofs.recipe_set(decoration);
+                let decoration = self.retained_materialize(decoration)?;
                 self.guard_proofs.union_sets(atom, decoration)
             }
         };
@@ -274,7 +269,7 @@ impl Session<'_> {
             self.store.counters.composition_materialized_atoms +=
                 u64::from(self.guard_proofs.set_len(original));
             let (recipe, _) = self.retained_compose_eager(composition, 0, composition.token)?;
-            return Ok(self.guard_proofs.recipe_set(recipe));
+            return self.retained_materialize(recipe);
         };
         let mut local = map();
         let mut pending = vec![(original, false)];
@@ -409,7 +404,10 @@ mod tests {
                 s.store
                     .owned_environment(s.store.empty_environment(), parent, vec![(ts, term)]);
             let frame = s.retained_evaluation_frame(parent_env, at, file, None);
-            let input = s.use_binding(frame.context.environment, ts).unwrap();
+            let input = s
+                .use_binding(frame.context.environment, ts)
+                .unwrap()
+                .unwrap();
             let view = s.uses.get(input);
             let closed = s.uses.closed();
             let root = s.guard_proofs.intern_path(InputPath::Root(xs)).0;
@@ -453,6 +451,7 @@ mod tests {
                     .uses
                     .extend_environment(s.uses.empty_environment(), bindings);
                 let composition = Composition {
+                    inputs: None,
                     inner: recipe,
                     primary: child,
                     token: frame.context.token,
@@ -535,6 +534,7 @@ mod tests {
             let projected_tail = s.uses.slice(view.pack.unwrap(), 1, 2);
             let projected = s.use_pack_validity(projected_tail).unwrap();
             let composition = Composition {
+                inputs: None,
                 inner: recipe,
                 primary: child,
                 token,
@@ -586,6 +586,7 @@ mod tests {
                 .uses
                 .extend_environment(s.uses.empty_environment(), vec![(xs, short)]);
             let composition = Composition {
+                inputs: None,
                 inner: recipe,
                 primary: child,
                 token: frame.context.token,

@@ -12,6 +12,59 @@ use crate::intern::map;
 use garns_syntax::Value;
 
 impl<'a> Session<'a> {
+    /// Preserve shared suffixes inside a canonical producer. Small exact
+    /// recipes retain the existing projector, including its ambient-input rules.
+    fn project_retained_recipe(
+        &mut self,
+        recipe: RecipeId,
+        primary: SymbolId,
+        caller: ProjectionCaller,
+        memo: &mut crate::intern::Map<RecipeId, EvidenceId>,
+        depth: usize,
+    ) -> super::Result<EvidenceId> {
+        if recipe == self.guard_proofs.closed_recipe() {
+            return Ok(self.uses.closed());
+        }
+        if let Some(&evidence) = memo.get(&recipe) {
+            return Ok(evidence);
+        }
+        if !self.guard_proofs.contains_deferred(recipe) {
+            return self.instantiate_guard_proof(recipe, caller, memo, depth);
+        }
+        let Some(&parent_seed) = self.guard_proofs.context_seeds.get(&caller.context.token) else {
+            return self.instantiate_guard_proof(recipe, caller, memo, depth);
+        };
+        let composition = super::guard_proofs::Composition {
+            inner: recipe,
+            inputs: None,
+            primary,
+            token: caller.context.token,
+            environment: caller.context.environment,
+            semantic: caller.semantic,
+            site: caller.site,
+            parent_seed,
+        };
+        let original = recipe;
+        let (recipe, dependent) =
+            self.retained_compose(composition, depth, caller.context.token)?;
+        let mut evidence = self.uses.closed();
+        if recipe != self.guard_proofs.closed_recipe() {
+            let marker = self.substitution.fresh_token();
+            self.guard_proofs.recipe_markers.insert(marker, recipe);
+            evidence = self.uses.token(marker);
+            let parent = self
+                .uses
+                .token(self.guard_proofs.seeds[parent_seed as usize].token);
+            evidence = self.uses.join(evidence, parent);
+        }
+        if dependent {
+            let permission = self.uses.token(caller.context.token);
+            evidence = self.uses.join(evidence, permission);
+        }
+        memo.insert(original, evidence);
+        Ok(evidence)
+    }
+
     pub(super) fn retained_application_failure_use(
         &mut self,
         family: TermId,
@@ -40,15 +93,16 @@ impl<'a> Session<'a> {
         };
         let mut memo = map();
         self.store.counters.selection_projections += 1;
-        let evidence = match self.instantiate_guard_proof(recipe, caller, &mut memo, depth + 1) {
-            Ok(proof) => proof,
-            Err(failure) => {
-                return Some(UseFailure {
-                    diagnostic: self.diagnostic(failure, at, scope),
-                    evidence: closed,
-                });
-            }
-        };
+        let evidence =
+            match self.project_retained_recipe(recipe, primary, caller, &mut memo, depth + 1) {
+                Ok(proof) => proof,
+                Err(failure) => {
+                    return Some(UseFailure {
+                        diagnostic: self.diagnostic(failure, at, scope),
+                        evidence: closed,
+                    });
+                }
+            };
         Some(UseFailure {
             diagnostic,
             evidence,
@@ -125,6 +179,15 @@ impl<'a> Session<'a> {
         depth: usize,
     ) -> std::result::Result<(UseContext, EvidenceId), UseFailure> {
         let completed = self.retained_selections[&term].clone();
+        let Term::Application { family, .. } = *self.store.term(term) else {
+            unreachable!()
+        };
+        let Term::Family {
+            symbol: primary, ..
+        } = *self.store.term(family)
+        else {
+            unreachable!()
+        };
         let choice = self.selection_decisions[&term].clone();
         let site = self.use_site(at, scope);
         let caller = ProjectionCaller {
@@ -142,7 +205,7 @@ impl<'a> Session<'a> {
             }
             self.store.counters.selection_projections += 1;
             let proof = self
-                .instantiate_guard_proof(candidate.cause, caller, &mut memo, depth + 1)
+                .project_retained_recipe(candidate.cause, primary, caller, &mut memo, depth + 1)
                 .map_err(|failure| UseFailure {
                     diagnostic: self.diagnostic(failure, at, scope),
                     evidence: closed,
@@ -166,7 +229,7 @@ impl<'a> Session<'a> {
                 for (facet, recipe) in facets.iter_mut().zip(default.facets) {
                     self.store.counters.selection_projections += 1;
                     *facet = self
-                        .instantiate_guard_proof(recipe, caller, &mut memo, depth + 1)
+                        .project_retained_recipe(recipe, primary, caller, &mut memo, depth + 1)
                         .map_err(|failure| UseFailure {
                             diagnostic: self.diagnostic(failure, at, scope),
                             evidence: closed,

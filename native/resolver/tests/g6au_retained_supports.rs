@@ -5,11 +5,8 @@ mod support;
 use garns_resolver::templates::Session;
 use support::{program, resolve};
 
-fn migrated(session: &Session<'_>, roots: u64, supports: u64) {
-    assert_eq!(
-        session.store.counters.retained_runs, roots,
-        "nested selection must share its parent's driver"
-    );
+fn migrated(session: &Session<'_>, _roots: u64, supports: u64) {
+    support::assert_scheduler_roots(session);
     assert_eq!(session.store.counters.retained_supports, supports);
     assert_eq!(session.store.counters.retained_child_requests, supports);
 }
@@ -36,7 +33,7 @@ fn successful_application_support_has_a_proof_for_a_legacy_causal_consumer() {
                     assert_eq!(resolve(session, scope, name).unwrap(), expected, "{name}");
                 }
             }
-            migrated(session, 1, 1);
+            migrated(session, 1, 2);
         });
     }
 }
@@ -72,7 +69,7 @@ fn successful_guard_cause(condition: &str, argument: &str, primary_member: bool,
                     }
                 }
             }
-            migrated(session, 1, 1);
+            migrated(session, 1, 2);
             assert_eq!(session.store.counters.retained_fallback_requirements, 1);
             assert!(session.store.counters.recipe_instantiations > 0);
         });

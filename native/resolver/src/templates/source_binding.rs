@@ -5,7 +5,6 @@ use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Answer;
 use super::uses::{EvidenceId, UseId, UsePackId};
 use super::*;
-use crate::cst::nodes;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::Map;
 use garns_syntax::Value;
@@ -45,7 +44,6 @@ struct SourceBinding<'r, 'a> {
     at: &'a Value,
     caller: EnvironmentId,
     bound: EnvironmentId,
-    depth: usize,
     causal: Option<SourceUses>,
     actual_origins: bool,
     formed_at: Option<(&'a Value, ScopeId)>,
@@ -87,13 +85,6 @@ pub(super) struct SourceBindingState<'a> {
     graph_failures: Map<usize, UseFailure>,
 }
 
-impl SourceBindingState<'_> {
-    /// The resolution depth this binding forms its inputs at.
-    pub(super) fn depth(&self) -> usize {
-        self.depth
-    }
-}
-
 /// M4: the next binder input a graph driver forms.
 pub(super) enum BindingRequest<'a> {
     Written {
@@ -127,7 +118,6 @@ impl<'r, 'a> SourceBinding<'r, 'a> {
             at: state.at,
             caller: state.caller,
             bound: state.bound,
-            depth: state.depth,
             causal: state.causal.take(),
             actual_origins: state.actual_origins,
             formed_at: state.formed_at,
@@ -259,12 +249,11 @@ impl<'a> SourceBinding<'_, 'a> {
         if let Some(slot) = self.prepared_slots.get(&formal.symbol) {
             return Ok(slot.clone());
         }
-        self.session.slot_for(
-            formal.symbol,
-            self.bound,
+        self.session.fail(
+            "E_INTERNAL",
+            "formal slot was not scheduled",
             self.at,
             self.scope,
-            self.depth + 1,
         )
     }
 
@@ -276,38 +265,13 @@ impl<'a> SourceBinding<'_, 'a> {
         environment: EnvironmentId,
         defaults: bool,
     ) -> Answer<TermId> {
-        self.formed_at = Some((node, scope));
-        let Some(causal) = &self.causal else {
-            if self.session.source_active {
-                return self.session.fail(
-                    "E_SCHEDULER_UNSUPPORTED",
-                    "plain binder operand was not scheduled",
-                    node,
-                    scope,
-                );
-            }
-            return self
-                .session
-                .form_actual(node, slot, scope, environment, self.depth + 1);
-        };
-        let context = if defaults {
-            causal.bound
-        } else {
-            causal.caller
-        };
-        match self
-            .session
-            .form_actual_use(node, slot, scope, environment, context, self.depth + 1)
-        {
-            Ok(argument) => {
-                self.causal.as_mut().unwrap().current = Some(argument);
-                Ok(self.session.uses.get(argument).term)
-            }
-            Err(error) => {
-                self.causal.as_mut().unwrap().failure = error.evidence;
-                Err(error.diagnostic)
-            }
-        }
+        let _ = (slot, environment, defaults);
+        self.session.fail(
+            "E_INTERNAL",
+            "binder operand was not scheduled",
+            node,
+            scope,
+        )
     }
 }
 
@@ -386,10 +350,12 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
                 {
                     term
                 }
-                Element::Written(node) => self
-                    .session
-                    .form_actual(node, None, self.scope, self.caller, self.depth + 1)
-                    .map_err(untyped_pack_error)?,
+                Element::Written(node) => self.session.fail(
+                    "E_INTERNAL",
+                    "pack operand was not scheduled",
+                    node,
+                    self.scope,
+                )?,
             });
         }
         let pack = self.session.store.pack(result);
@@ -435,62 +401,6 @@ fn untyped_pack_error(mut error: Diagnostic) -> Diagnostic {
 }
 
 impl<'a> Session<'a> {
-    pub(super) fn bind_source_use(
-        &mut self,
-        signature: SignatureId,
-        arguments: &[&'a Value],
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        context: UseContext,
-        outer_context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
-        self.bind_source_use_with_origins(
-            signature,
-            arguments,
-            caller,
-            outer,
-            context,
-            outer_context,
-            at,
-            scope,
-            depth,
-            false,
-        )
-    }
-
-    pub(super) fn bind_source_use_with_origins(
-        &mut self,
-        signature: SignatureId,
-        arguments: &[&'a Value],
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        context: UseContext,
-        outer_context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-        actual_origins: bool,
-    ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
-        let mut state = self.source_binding_start(
-            signature,
-            arguments,
-            caller,
-            outer,
-            context,
-            outer_context,
-            at,
-            scope,
-            depth,
-            actual_origins,
-            Map::default(),
-        )?;
-        while !self.source_binding_step(&mut state) {}
-        self.source_binding_finish(state)
-    }
-
     /// Source nodes supply expansion results; this adapter only schedules the
     /// existing positional binder. It cannot evaluate an expansion itself.
     pub(super) fn source_binding_graph(
@@ -505,6 +415,7 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
         depth: usize,
+        actual_origins: bool,
     ) -> SourceBindingState<'a> {
         let mut inputs = Vec::new();
         let mut length = 0;
@@ -537,7 +448,7 @@ impl<'a> Session<'a> {
             at,
             scope,
             depth,
-            false,
+            actual_origins,
             Map::default(),
         )
     }
@@ -607,6 +518,59 @@ impl<'a> Session<'a> {
         (!state.prepared_slots.contains_key(&formal.symbol)).then_some((formal.symbol, state.bound))
     }
 
+    /// Read the next already-formed fixed argument without advancing the binder.
+    pub(super) fn source_binding_admission(
+        &mut self,
+        state: &SourceBindingState<'a>,
+    ) -> Option<(Slot, UseId, &'a Value, ScopeId)> {
+        if state.failed.is_some() {
+            return None;
+        }
+        let index = state.progress.as_ref()?.index();
+        let formal = state.signature.formals.get(index)?;
+        let slot = state
+            .prepared_slots
+            .get(&formal.symbol)
+            .unwrap_or(&formal.slot)
+            .clone();
+        if slot == Slot::Pack {
+            return None;
+        }
+        let (argument, origin) = if index < state.length {
+            let mut segment = state.segment;
+            let mut offset = state.offset;
+            loop {
+                match *state.inputs.get(segment)? {
+                    Input::Written(node) => {
+                        break (
+                            state.preformed.get(&(node as *const Value as usize))?.1,
+                            Some(node),
+                        );
+                    }
+                    Input::Captured(pack, uses) => {
+                        if offset < self.store.len(pack) {
+                            break (self.use_element(uses?.pack, offset)?, None);
+                        }
+                        segment += 1;
+                        offset = 0;
+                    }
+                }
+            }
+        } else {
+            let argument = state.defaults.get(&formal.symbol)?.1;
+            let Entity::Formal(view) = &self.core.symbol(formal.symbol).entity else {
+                unreachable!()
+            };
+            return Some((slot, argument, view.default?, view.constraint_scope));
+        };
+        let at = if state.actual_origins {
+            origin.unwrap_or(state.at)
+        } else {
+            state.at
+        };
+        Some((slot, argument, at, state.scope))
+    }
+
     pub(super) fn source_binding_supply_slot(
         &mut self,
         state: &mut SourceBindingState<'a>,
@@ -614,139 +578,6 @@ impl<'a> Session<'a> {
         slot: Slot,
     ) {
         state.prepared_slots.insert(formal, slot);
-    }
-
-    /// M4: begin a source binding whose required defaults (and, optionally,
-    /// written value arguments) a graph driver supplies between steps.
-    pub(super) fn source_binding_start(
-        &mut self,
-        signature: SignatureId,
-        arguments: &[&'a Value],
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        context: UseContext,
-        outer_context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-        actual_origins: bool,
-        preformed: Map<usize, (TermId, UseId)>,
-    ) -> std::result::Result<SourceBindingState<'a>, UseFailure> {
-        let closed = self.uses.closed();
-        let mut inputs = Vec::new();
-        let mut length = 0;
-        let mut length_evidence = closed;
-        for &argument in arguments {
-            if self.core.grammar().is(argument, "pack_expansion") {
-                let pattern = nodes(argument).next().expect("expansion pattern");
-                let expanded = self
-                    .expand_syntax_use(pattern, caller, context, argument, scope, depth + 1)
-                    .map_err(|error| {
-                        self.expansion_planning_error(
-                            error,
-                            arguments,
-                            caller,
-                            context,
-                            scope,
-                            depth + 1,
-                        )
-                    })?;
-                length += self.store.len(expanded.terms);
-                length_evidence = self.uses.join(length_evidence, expanded.shape);
-                inputs.push(Input::Captured(
-                    expanded.terms,
-                    Some(CapturedUses {
-                        pack: expanded.uses,
-                        shape: expanded.shape,
-                    }),
-                ));
-            } else {
-                inputs.push(Input::Written(argument));
-                length += 1;
-            }
-        }
-        Ok(self.source_binding_state(
-            signature,
-            inputs,
-            length,
-            length_evidence,
-            caller,
-            outer,
-            context,
-            outer_context,
-            at,
-            scope,
-            depth,
-            actual_origins,
-            preformed,
-        ))
-    }
-
-    pub(super) fn bind_formed_source_use(
-        &mut self,
-        signature: SignatureId,
-        actuals: super::expansion_uses::ExpansionUse,
-        outer: EnvironmentId,
-        context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
-        let length = self.store.len(actuals.terms);
-        self.bind_inputs_use(
-            signature,
-            vec![Input::Captured(
-                actuals.terms,
-                Some(CapturedUses {
-                    pack: actuals.uses,
-                    shape: actuals.shape,
-                }),
-            )],
-            length,
-            actuals.shape,
-            outer,
-            outer,
-            context,
-            context,
-            at,
-            scope,
-            depth,
-            false,
-        )
-    }
-
-    fn bind_inputs_use(
-        &mut self,
-        signature: SignatureId,
-        inputs: Vec<Input<'a>>,
-        length: usize,
-        length_evidence: EvidenceId,
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        context: UseContext,
-        outer_context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-        actual_origins: bool,
-    ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
-        let mut state = self.source_binding_state(
-            signature,
-            inputs,
-            length,
-            length_evidence,
-            caller,
-            outer,
-            context,
-            outer_context,
-            at,
-            scope,
-            depth,
-            actual_origins,
-            Map::default(),
-        );
-        while !self.source_binding_step(&mut state) {}
-        self.source_binding_finish(state)
     }
 
     fn source_binding_state(
@@ -907,15 +738,6 @@ impl<'a> Session<'a> {
         state
             .preformed
             .insert(node as *const Value as usize, formed);
-    }
-
-    /// M4b: the driver leaves the requested pack element to the binder's own
-    /// formation (a type or another non-value element). The binder forms it and
-    /// every later element in source order when the pack is captured, so no
-    /// later element is requested: a graph failure can never precede an earlier
-    /// element's own failure.
-    pub(super) fn source_binding_decline(&self, state: &mut SourceBindingState<'a>) {
-        state.pack_cursor = state.inputs.len();
     }
 
     /// M4: a graph-formed argument or default failed. The binder fails at this
@@ -1114,11 +936,11 @@ impl<'a> Session<'a> {
         inputs: &[Input<'a>],
         preformed: &Map<usize, (TermId, UseId)>,
         graph_failures: &Map<usize, UseFailure>,
-        caller: EnvironmentId,
-        context: UseContext,
+        _caller: EnvironmentId,
+        _context: UseContext,
         at: &'a Value,
         scope: ScopeId,
-        depth: usize,
+        _depth: usize,
     ) -> std::result::Result<(), UseFailure> {
         let closed = self.uses.closed();
         let mut elements = Vec::new();
@@ -1156,9 +978,14 @@ impl<'a> Session<'a> {
                 {
                     Err(failure.clone())
                 }
-                Element::Written(node) => {
-                    self.form_actual_use(node, slot, scope, caller, context, depth + 1)
-                }
+                Element::Written(node) => Err(UseFailure {
+                    diagnostic: self.diagnostic(
+                        Failure::new("E_INTERNAL", "recovery operand was not scheduled"),
+                        node,
+                        scope,
+                    ),
+                    evidence: self.uses.closed(),
+                }),
                 Element::Captured(_, Some(argument)) => Ok(argument),
                 Element::Captured(_, None) => unreachable!("causal recovery has captured uses"),
             };
@@ -1207,38 +1034,8 @@ impl<'a> Session<'a> {
         }
         Ok(())
     }
-    pub(super) fn slot_for(
-        &mut self,
-        symbol: SymbolId,
-        environment: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<Slot> {
-        let Entity::Formal(view) = &self.core.symbol(symbol).entity else {
-            return self.fail("E_INTERNAL", "binding a non-formal symbol", at, scope);
-        };
-        let (role, constraint, prefix) = (view.role, view.constraint, view.constraint_scope);
-        if role == crate::declarations::model::FormalRole::Pack {
-            return Ok(Slot::Pack);
-        }
-        let constraint = constraint
-            .map(|node| self.resolve_constraint(node, prefix, environment, depth + 1))
-            .transpose()?;
-        let family = if matches!(role, crate::declarations::model::FormalRole::Family { .. }) {
-            Some(self.signature_for(symbol, environment, at, scope, depth + 1)?)
-        } else {
-            None
-        };
-        Ok(Slot::Fixed {
-            domain: super::resolve::domain(role),
-            default: None,
-            constraint,
-            family,
-        })
-    }
 
-    fn admission_context(&self, slot: &Slot) -> rules::AdmissionContext {
+    pub(super) fn admission_context(&self, slot: &Slot) -> rules::AdmissionContext {
         let Slot::Fixed {
             domain,
             constraint: Some(expected),
@@ -1356,154 +1153,5 @@ impl<'a> Session<'a> {
         self.store
             .admit(slot, actual)
             .map_err(|error| self.diagnostic(error, at, scope))
-    }
-
-    pub(super) fn form_actual(
-        &mut self,
-        node: &'a Value,
-        slot: Option<&Slot>,
-        scope: ScopeId,
-        environment: EnvironmentId,
-        depth: usize,
-    ) -> Answer<TermId> {
-        let expected = match slot {
-            Some(Slot::Fixed {
-                domain,
-                constraint: Some(ty),
-                ..
-            }) if *domain == Domain::only(Category::Value) => self.constant_type(*ty),
-            _ => None,
-        };
-        let mut term = if let Some(expected) = expected {
-            self.constant(node, scope, environment, Some(expected), depth)?
-        } else {
-            self.resolve_at(node, scope, environment, depth)?
-        };
-        term = self.store.unalias(term);
-        if matches!(
-            self.store.term(term),
-            Term::Pack(_) | Term::DependentPack(_)
-        ) {
-            return self.fail(
-                "E_PACK_UNEXPANDED",
-                "a pack name must be expanded",
-                node,
-                scope,
-            );
-        }
-        if matches!(slot, Some(Slot::Fixed { domain, .. }) if domain.accepts(Category::Module))
-            && let Term::Family { signature, .. } = self.store.term(term)
-            && self.store.signature_of(*signature).formals.iter().all(|f| {
-                matches!(
-                    f.slot,
-                    Slot::Pack
-                        | Slot::Fixed {
-                            default: Some(_),
-                            ..
-                        }
-                )
-            })
-        {
-            term = self.bracket(term, &[], environment, node, scope, depth + 1)?;
-        }
-        Ok(term)
-    }
-
-    pub(super) fn bind_source(
-        &mut self,
-        signature: SignatureId,
-        arguments: &[&'a Value],
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<Binding> {
-        let mut inputs = Vec::new();
-        let mut length = 0;
-        for &argument in arguments {
-            if self.core.grammar().is(argument, "pack_expansion") {
-                let pattern = nodes(argument).next().ok_or_else(|| {
-                    self.diagnostic(
-                        Failure::new("E_INTERNAL", "empty expansion"),
-                        argument,
-                        scope,
-                    )
-                })?;
-                match self.expand_syntax(pattern, caller, argument, scope, depth)? {
-                    Expansion::Concrete(pack) => {
-                        length += self.store.len(pack);
-                        inputs.push(Input::Captured(pack, None));
-                    }
-                    Expansion::Pending => {
-                        let pending =
-                            self.arguments(arguments, Some(signature), caller, at, scope, depth)?;
-                        return self
-                            .store
-                            .bind(signature, pending)
-                            .map_err(|e| self.diagnostic(e, at, scope));
-                    }
-                }
-            } else {
-                inputs.push(Input::Written(argument));
-                length += 1;
-            }
-        }
-        self.bind_inputs(signature, inputs, length, caller, outer, at, scope, depth)
-    }
-
-    pub(super) fn bind_formed_source(
-        &mut self,
-        signature: SignatureId,
-        actuals: PackId,
-        outer: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<Binding> {
-        let length = self.store.len(actuals);
-        self.bind_inputs(
-            signature,
-            vec![Input::Captured(actuals, None)],
-            length,
-            outer,
-            outer,
-            at,
-            scope,
-            depth,
-        )
-    }
-
-    fn bind_inputs(
-        &mut self,
-        signature: SignatureId,
-        inputs: Vec<Input<'a>>,
-        length: usize,
-        caller: EnvironmentId,
-        outer: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<Binding> {
-        let signature = self.store.signature_of(signature).clone();
-        let mut host = SourceBinding {
-            session: self,
-            inputs,
-            length,
-            segment: 0,
-            offset: 0,
-            scope,
-            at,
-            caller,
-            bound: outer,
-            depth,
-            causal: None,
-            actual_origins: false,
-            formed_at: None,
-            preformed: Map::default(),
-            defaults: Map::default(),
-            prepared_slots: Map::default(),
-        };
-        super::binder::bind_concrete(&signature, &mut host)
     }
 }

@@ -15,6 +15,22 @@
       "provenance": null,
       "related": [],
       "severity": "error"
+    },
+    {
+      "candidates": [],
+      "code": "E_MEMBER",
+      "id": "d-854158c73bbe3094",
+      "message": "Empty has no member Result",
+      "origin": {
+        "column": 607,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "provenance": null,
+      "related": [],
+      "severity": "error"
     }
   ],
   "format": "garns.resolved-graph",
@@ -44,40 +60,6 @@
       "path": [
         "Test",
         "missing"
-      ],
-      "tag": "declaration",
-      "target_scopes": {
-        "ref": "n-f1611dea775bc5aa"
-      },
-      "template_requirements": {
-        "ref": "n-f1611dea775bc5aa"
-      },
-      "view": "declaration"
-    },
-    "n-29097eee15499655": {
-      "alias_target": {
-        "ref": "n-721090b32d48a1ba"
-      },
-      "arguments": {
-        "ref": "n-f1611dea775bc5aa"
-      },
-      "bindings": {
-        "ref": "n-f1611dea775bc5aa"
-      },
-      "constant_value": null,
-      "details": {},
-      "kind": "name_alias",
-      "name": "absent",
-      "origin": {
-        "column": 792,
-        "end_column": 824,
-        "end_line": 1,
-        "line": 1,
-        "source": "s-39523462b0476d6a"
-      },
-      "path": [
-        "Test",
-        "absent"
       ],
       "tag": "declaration",
       "target_scopes": {
@@ -241,18 +223,18 @@
       "state": "failed"
     },
     {
-      "diagnostics": [],
+      "diagnostics": [
+        "d-854158c73bbe3094"
+      ],
       "generic_dependencies": [],
-      "node": {
-        "ref": "n-29097eee15499655"
-      },
+      "node": null,
       "role": "library",
       "selector": [
         "Test",
         "absent"
       ],
       "source": "s-39523462b0476d6a",
-      "state": "complete"
+      "state": "failed"
     }
   ],
   "sources": [

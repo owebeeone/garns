@@ -16,6 +16,19 @@ pub(super) async fn run<'run, 'a: 'run>(
 ) -> Output {
     let spec = &plan.candidates[index];
     let support = spec.support.as_ref().unwrap();
+    let source = {
+        let session = host.borrow();
+        crate::declarations::references::spine(session.core.grammar(), support.source)
+            .ok()
+            .flatten()
+            .and_then(|reference| {
+                reference.steps.iter().rev().find_map(|step| match step {
+                    crate::declarations::references::Step::Bracket { at, .. } => Some(*at),
+                    _ => None,
+                })
+            })
+            .unwrap_or(support.source)
+    };
     let caller = {
         let frame = frames[index].borrow();
         let frame = frame.as_ref().unwrap();
@@ -47,7 +60,7 @@ pub(super) async fn run<'run, 'a: 'run>(
     };
     let signature = request_signature(&context, key, &host, support.primary, caller.environment)
         .await
-        .map_err(|error| reanchor(&host.borrow(), error, plan.at, support.source, spec.scope));
+        .map_err(|error| reanchor(&host.borrow(), error, plan.at, source, spec.scope));
     let job = jobs.borrow()[&key.application].clone();
     // M4: the binder runs a step at a time inside the graph.
     let prepared = match super::argument_task::prepare(
@@ -59,7 +72,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         support.primary,
         signature,
         &support.arguments,
-        support.source,
+        source,
         spec.scope,
         true,
     )

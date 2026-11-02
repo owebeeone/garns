@@ -7,7 +7,7 @@ use support::{program, resolve};
 
 /// The prefix is semantic producer work. The suffix also counts ordinary lookup
 /// and storage work from the distinct source aliases used to consume each result.
-const SEMANTIC_COUNTERS: usize = 20;
+const SHARED_PRODUCERS: &[usize] = &[8, 9, 14, 15, 16, 17, 19];
 
 fn measured(session: &Session<'_>) -> Vec<(&'static str, u64)> {
     let c = &session.store.counters;
@@ -92,10 +92,13 @@ fn work(count: usize) -> Vec<(&'static str, u64)> {
                     Some(&Constant::integer(index))
                 );
             }
-            assert_eq!(
-                &measured(session)[..SEMANTIC_COUNTERS],
-                &cold[..SEMANTIC_COUNTERS]
-            );
+            let consumed = measured(session);
+            for &index in SHARED_PRODUCERS {
+                assert_eq!(
+                    consumed[index], cold[index],
+                    "a caller reran a shared producer"
+                );
+            }
         }
         result = measured(session)
             .into_iter()

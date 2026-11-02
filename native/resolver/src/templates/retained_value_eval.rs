@@ -51,7 +51,6 @@ impl<'a> Session<'a> {
         node: &'a Value,
         expected: Option<ConstantType>,
     ) -> ValueUse {
-        let before = self.guard_proofs.seeds[frame.seed as usize].markers.len();
         let boundary = self.substitution.enter_token(frame.context.token);
         let formed = self.constant_use(
             node,
@@ -62,8 +61,6 @@ impl<'a> Session<'a> {
             0,
         );
         self.substitution.leave(boundary);
-        self.store.counters.retained_markers +=
-            (self.guard_proofs.seeds[frame.seed as usize].markers.len() - before) as u64;
         self.retained_value_from_use(frame, node, formed)
     }
 

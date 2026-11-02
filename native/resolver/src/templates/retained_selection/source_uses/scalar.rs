@@ -62,6 +62,60 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         )
         .await;
     }
+    if matches!(
+        rule,
+        "boolean_sequence" | "argument_boolean" | "plain_and" | "open_and" | "plain_or" | "open_or"
+    ) {
+        let parts: Vec<_> = nodes(at).collect();
+        let mut operands = Vec::new();
+        let mut operators = Vec::new();
+        if matches!(rule, "boolean_sequence" | "argument_boolean") {
+            for (index, &part) in parts.iter().enumerate() {
+                if index % 2 == 0 {
+                    operands.push(part);
+                } else {
+                    operators.push(match crate::cst::first_text(part) {
+                        Some("and") => {
+                            super::super::super::retained_expression_plan::BooleanOp::And
+                        }
+                        Some("or") => super::super::super::retained_expression_plan::BooleanOp::Or,
+                        Some("implies") => {
+                            super::super::super::retained_expression_plan::BooleanOp::Implies
+                        }
+                        _ => {
+                            return Err(failure(
+                                &host.borrow(),
+                                site,
+                                "E_CONSTANT_UNSUPPORTED",
+                                "unsupported Boolean operator",
+                            ));
+                        }
+                    });
+                }
+            }
+        } else {
+            operands = parts;
+            let op = if matches!(rule, "plain_and" | "open_and") {
+                super::super::super::retained_expression_plan::BooleanOp::And
+            } else {
+                super::super::super::retained_expression_plan::BooleanOp::Or
+            };
+            operators.resize(operands.len().saturating_sub(1), op);
+        }
+        let result = super::super::value_task::source_boolean(
+            context, key, host, site, uc, &operands, &operators,
+        )
+        .await;
+        if result.is_ok() && expected.is_some_and(|t| t != ConstantType::BOOLEAN) {
+            return Err(failure(
+                &host.borrow(),
+                site,
+                "E_CONSTANT_OPERAND_TYPE",
+                "constant has wrong result type",
+            ));
+        }
+        return result;
+    }
     if rule == "list_literal" {
         let parts: Vec<_> = nodes(at).collect();
         let mut values = Vec::new();
@@ -86,14 +140,17 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
             values.push(v);
         }
         let result = combine(
-            &mut host.borrow_mut(),
+            context,
+            key,
+            host,
             site,
-            key.environment,
             uc,
             expected,
             OperatorSyntax::List,
             &values,
-        )?;
+            depth,
+        )
+        .await?;
         let mut s = host.borrow_mut();
         let prior = s.uses.get(result);
         let children = values
@@ -126,14 +183,17 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         )
         .await;
         return combine(
-            &mut host.borrow_mut(),
+            context,
+            key,
+            host,
             site,
-            key.environment,
             uc,
             expected,
             OperatorSyntax::Unary { operand: child },
             &[value],
-        );
+            depth,
+        )
+        .await;
     }
     if matches!(rule, "sum" | "product" | "comparison") {
         let parts: Vec<_> = nodes(at).collect();
@@ -168,9 +228,10 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
             )
             .await;
             let result = combine(
-                &mut host.borrow_mut(),
+                context,
+                key,
+                host,
                 site,
-                key.environment,
                 uc,
                 if i + 1 == operators.len() {
                     expected
@@ -183,7 +244,9 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
                     right: parts[i + 1],
                 },
                 &[left.clone(), right.clone()],
-            );
+                depth,
+            )
+            .await;
             if let Err(e) = &result {
                 if !soft(&mut host.borrow_mut(), e, uc, site)? {
                     return result;
@@ -262,7 +325,53 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
     result
 }
 
-pub(super) fn combine<'a>(
+/// Form declared operand types as graph dependencies before calling the
+/// bounded operator. Runtime fields still have statically known types.
+async fn combine<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    site: u32,
+    uc: UseContext,
+    expected: Option<ConstantType>,
+    syntax: OperatorSyntax<'a>,
+    inputs: &[UseAnswer],
+    depth: usize,
+) -> UseAnswer {
+    let mut inputs = inputs.to_vec();
+    let mut types = Vec::with_capacity(inputs.len());
+    for input in &mut inputs {
+        let Ok(id) = input else {
+            types.push(ValidType::UNKNOWN);
+            continue;
+        };
+        let description =
+            super::description::describe_use(context, key, host, *id, site, uc, depth + 1).await?;
+        types.push(description.ty);
+        let mut s = host.borrow_mut();
+        let value = s.uses.get(*id);
+        let type_evidence = description
+            .type_proof
+            .map(EvidenceId::from_proof)
+            .unwrap_or(s.uses.closed());
+        *id = s.uses.derived(ArgumentUse {
+            type_evidence,
+            ..value
+        });
+    }
+    combine_known(
+        &mut host.borrow_mut(),
+        site,
+        key.environment,
+        uc,
+        expected,
+        syntax,
+        &inputs,
+        &types,
+    )
+}
+
+fn combine_known<'a>(
     s: &mut Session<'a>,
     site: u32,
     environment: EnvironmentId,
@@ -270,6 +379,7 @@ pub(super) fn combine<'a>(
     expected: Option<ConstantType>,
     syntax: OperatorSyntax<'_>,
     inputs: &[UseAnswer],
+    types: &[ValidType],
 ) -> UseAnswer {
     let (at, scope) = s.syntax_nodes[site as usize];
     let closed = s.uses.closed();
@@ -285,9 +395,7 @@ pub(super) fn combine<'a>(
                 } else {
                     Dependence::new()
                 };
-                let ty = value.as_ref().map_or(ValidType::UNKNOWN, |v| {
-                    ValidType::constant(v.type_identity())
-                });
+                let ty = types[index];
                 OperatorOperand {
                     value: value.ok_or_else(|| {
                         EvalError::new(

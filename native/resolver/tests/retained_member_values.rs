@@ -1,34 +1,11 @@
-//! M1: module member values as scheduler graph nodes. `F[args].Name` runs as
-//! one retained job: its selection, the selected body's member alias and every
-//! nested member call it makes join one graph, with dependency requests and
-//! resumption through the scheduler. Previously each nested selection was a
-//! separate retained run and each member body was legacy recursion.
-//!
-//! Set `G6AU_LEGACY_ORACLE=1` to run the same table with the M1 route disabled
-//! (`retained_member_route = false`): outcomes must agree.
+//! Member outcomes, shared producers and growth through the production scheduler.
 mod support;
 
 use garns_resolver::templates::Session;
 use support::{program, resolve};
 
-/// (alias; expected alias, or "" for an error; error code; member roots made
-/// by the cold query; exact in-graph legacy transitions). Each member root is
-/// one retained run containing its own selection (M1b), every nested member
-/// call and every member read on a captured module formal; a query whose
-/// family is not certified makes no root, or one root per member read that
-/// legacy evaluation of its body performs.
-type Check = (&'static str, &'static str, &'static str, u64, Escapes);
-/// The exact legacy transitions made inside graphs by a cold query:
-/// `use-reference` is a scalar leaf read through the use evaluator (E4, M5);
-/// `use-argument` would be type/module argument formation by the legacy binder
-/// (E5); since M4 value arguments and defaults are graph value requests.
-/// `nested-run` would be a retained run started inside a running one. Since
-/// M3, value-formal constraints come from graph slot nodes (a bounded builtin
-/// lookup) and admission is a bounded helper (`RouteAudit::helpers`); neither
-/// remains an in-graph escape for these forms.
-/// Strict: any other transition fails.
-type Escapes = &'static [(&'static str, u64)];
-const NONE: Escapes = &[];
+/// Alias, expected alias (empty for failure), and required diagnostic code.
+type Check = (&'static str, &'static str, &'static str);
 
 const COUNT: &str = "module Count[...Xs];
     specialize module Count[] { public alias Result = 0 }
@@ -37,10 +14,6 @@ const SUM: &str = "module Sum[...Xs];
     specialize module Sum[] { public alias Result = 0 }
     specialize[value H:Integer, ...T] module Sum[H, T...] { public alias Result = H + Sum[T...].Result }";
 
-fn oracle() -> bool {
-    std::env::var_os("G6AU_LEGACY_ORACLE").is_some()
-}
-
 fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
     vec![
         (
@@ -48,13 +21,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             format!("{COUNT}\n{SUM}
             module Test {{ public alias Zero = Count[].Result; public alias Three = Count[Integer, Text, Boolean].Result;
                 public alias Six = Sum[1, 2, 3].Result; public alias E0 = 0; public alias E3 = 3; public alias E6 = 6 }}"),
-            vec![("Zero", "E0", "", 1, NONE), ("Three", "E3", "", 1, NONE), ("Six", "E6", "", 1, &[("use-reference", 6)])],
+            vec![("Zero", "E0", ""), ("Three", "E3", ""), ("Six", "E6", "")],
         ),
         (
             "nested member failure stays hard",
             format!("{SUM}
             module Test {{ public alias Bad = Sum[1, \"x\"].Result }}"),
-            vec![("Bad", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 2)])],
+            vec![("Bad", "", "E_NO_SPECIALIZATION")],
         ),
         (
             "member values through several families",
@@ -62,7 +35,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Twice[value N:Integer] {{ public alias Result = N + N }}
             module Mix[...Xs] {{ public alias Result = Sum[Xs...].Result * 2 + Twice[Sum[Xs...].Result].Result }}
             module Test {{ public alias A = Mix[1, 2].Result; public alias E = 12 }}"),
-            vec![("A", "E", "", 2, &[("use-reference", 7)])],
+            vec![("A", "E", "")],
         ),
         (
             "guarded specializations choose the member body",
@@ -72,14 +45,14 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias P = Sign[5].Result; public alias M = Sign[-5].Result; public alias Z = Sign[0].Result;
                 public alias One = 1; public alias MinusOne = -1; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("P", "One", "", 1, &[("use-reference", 4)]), ("M", "MinusOne", "", 1, &[("use-reference", 4)]), ("Z", "E0", "", 1, &[("use-reference", 4)])],
+            vec![("P", "One", ""), ("M", "MinusOne", ""), ("Z", "E0", "")],
         ),
         (
             "self-referential member is a cycle",
             "module Loop[value N:Integer] { public alias X = Loop[N].X }
             module Test { public alias A = Loop[1].X }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE")],
         ),
         (
             "shared failing child reports each caller's site",
@@ -92,8 +65,8 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias A = G[-1].R; public alias B = H[-1].R }"
                 .to_owned(),
             vec![
-                ("A", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 4)]),
-                ("B", "", "E_NO_SPECIALIZATION", 1, &[("use-reference", 2)]),
+                ("A", "", "E_NO_SPECIALIZATION"),
+                ("B", "", "E_NO_SPECIALIZATION"),
             ],
         ),
         (
@@ -102,7 +75,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             specialize[value N:Integer] module Loop[N] requires evaluate(N > 0) { public alias X = Loop[N].X + 1 }
             module Test { public alias A = Loop[1].X; public alias B = Loop[0].X; public alias E0 = 0 }"
                 .to_owned(),
-            vec![("A", "", "E_ALIAS_CYCLE", 1, &[("use-reference", 4)]), ("B", "E0", "", 1, &[("use-reference", 2)])],
+            vec![("A", "", "E_ALIAS_CYCLE"), ("B", "E0", "")],
         ),
         (
             "pack elements may be types; pack lengths are values",
@@ -110,68 +83,52 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias First = Index[Integer, Text].First; public alias I = Integer;
                 public alias Size = Index[Integer, Text].Size; public alias Two = 2 }"
                 .to_owned(),
-            vec![("First", "I", "", 0, NONE), ("Size", "Two", "", 1, &[("use-reference", 1)])],
+            vec![("First", "I", ""), ("Size", "Two", "")],
         ),
         (
             "type-valued members keep the existing route",
             "module Pick[type T] { public alias Result = T }
             module Test { public alias A = Pick[Integer].Result; public alias I = Integer }"
                 .to_owned(),
-            vec![("A", "I", "", 0, NONE)],
+            vec![("A", "I", "")],
         ),
     ]
 }
 
-fn check(session: &mut Session<'_>, scope: garns_resolver::declarations::model::ScopeId, item: Check, cold: bool, label: &str) {
-    let (alias, expected, code, expected_roots, expected_escapes) = item;
-    let before = session.store.counters.retained_runs;
-    let roots_before = session.store.counters.retained_member_roots;
-    let audit = session.route_audit.clone();
+fn check(
+    session: &mut Session<'_>,
+    scope: garns_resolver::declarations::model::ScopeId,
+    item: Check,
+    label: &str,
+) {
+    let (alias, expected, code) = item;
     let actual = resolve(session, scope, alias);
-    match expected {
-        "" => {
-            let error = actual.as_ref().unwrap_err();
-            assert_eq!(error.code, code, "{label}: {alias}");
-            // Diagnostic origins are compared with the legacy route by the
-            // oracle run, which prints them in the same form.
-            eprintln!("ORIGIN {label}: {alias}: {} {}:{} {}", error.code, error.line, error.column, error.message);
-        }
-        _ => {
-            let want = resolve(session, scope, expected).unwrap();
-            assert_eq!(*actual.as_ref().unwrap_or_else(|e| panic!("{label}: {alias}: {e:?}")), want, "{label}: {alias}");
-        }
+    if expected.is_empty() {
+        assert_eq!(actual.unwrap_err().code, code, "{label}: {alias}");
+    } else {
+        let want = resolve(session, scope, expected).unwrap();
+        assert_eq!(
+            actual.unwrap_or_else(|e| panic!("{label}: {alias}: {e:?}")),
+            want,
+            "{label}: {alias}"
+        );
     }
-    if cold && !oracle() {
-        let c = &session.store.counters;
-        let roots = c.retained_member_roots - roots_before;
-        if std::env::var_os("G6AU_PRINT_ESCAPES").is_none() {
-            assert_eq!(roots, expected_roots, "{label}: {alias} member roots");
-        }
-        if expected_roots > 0 {
-            assert_eq!(c.retained_runs - before, roots, "{label}: {alias}: one run per root");
-            let escapes: Vec<_> = session
-                .route_audit
-                .in_task
-                .iter()
-                .filter(|(entry, count)| audit.in_task.get(*entry).copied().unwrap_or(0) != **count)
-                .map(|(entry, count)| (*entry, count - audit.in_task.get(entry).copied().unwrap_or(0)))
-                .collect();
-            if std::env::var_os("G6AU_PRINT_ESCAPES").is_some() {
-                eprintln!("ESCAPES|{label}|{alias}|{escapes:?}|{roots}");
-            } else {
-                assert_eq!(escapes, expected_escapes, "{label}: {alias}: legacy transitions inside the graph");
-            }
-        }
-    }
+    assert!(
+        session.route_audit.root.is_empty(),
+        "{label}: legacy root transitions"
+    );
+    assert!(
+        session.route_audit.in_task.is_empty(),
+        "{label}: legacy nested transitions"
+    );
 }
 
 #[test]
 fn member_values_are_retained_graphs_with_the_existing_outcomes() {
     for (label, source, checks) in programs() {
         program(&source, |s, scope| {
-            s.retained_member_route = !oracle();
             for &item in &checks {
-                check(s, scope, item, true, label);
+                check(s, scope, item, label);
             }
         });
     }
@@ -182,21 +139,18 @@ fn caller_order_and_warm_repeats_reuse_member_values() {
     for (label, source, checks) in programs() {
         for reverse in [false, true] {
             program(&source, |s, scope| {
-                s.retained_member_route = !oracle();
                 let mut order = checks.clone();
                 if reverse {
                     order.reverse();
                 }
                 for &item in &order {
-                    check(s, scope, item, false, label);
+                    check(s, scope, item, label);
                 }
                 let runs = s.store.counters.retained_runs;
                 for &item in &order {
-                    check(s, scope, item, false, label);
+                    check(s, scope, item, label);
                 }
-                // Cycle diagnostics are contextual and never cached (D-28), on
-                // either route, so a repeated cyclic read runs again.
-                if !oracle() && !label.contains("cycle") {
+                if !label.contains("cycle") {
                     assert_eq!(s.store.counters.retained_runs, runs, "{label}: warm");
                 }
             });
@@ -231,7 +185,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_concept_requests", c.retained_concept_requests),
         ("retained_expression_tasks", c.retained_expression_tasks),
         ("retained_scalar_operators", c.retained_scalar_operators),
-        ("retained_scalar_source_visits", c.retained_scalar_source_visits),
+        (
+            "retained_scalar_source_visits",
+            c.retained_scalar_source_visits,
+        ),
         ("retained_boolean_operands", c.retained_boolean_operands),
         ("retained_operator_nodes", c.retained_operator_nodes),
         ("retained_operator_lookups", c.retained_operator_lookups),
@@ -240,8 +197,14 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_preflight_requests", c.retained_preflight_requests),
         ("retained_preflight_headers", c.retained_preflight_headers),
         ("retained_preflight_edges", c.retained_preflight_edges),
-        ("retained_preflight_propagations", c.retained_preflight_propagations),
-        ("retained_failure_recipe_visits", c.retained_failure_recipe_visits),
+        (
+            "retained_preflight_propagations",
+            c.retained_preflight_propagations,
+        ),
+        (
+            "retained_failure_recipe_visits",
+            c.retained_failure_recipe_visits,
+        ),
         ("retained_child_requests", c.retained_child_requests),
         ("retained_context_limits", c.retained_context_limits),
         ("retained_set_node_visits", c.retained_set_node_visits),
@@ -258,13 +221,34 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("composition_deferred", c.composition_deferred),
         ("retained_member_calls", c.retained_member_calls),
         ("retained_member_roots", c.retained_member_roots),
-        ("retained_formal_member_reads", c.retained_formal_member_reads),
-        ("retained_deferred_selections", c.retained_deferred_selections),
+        ("source_cache_entries", c.source_cache_entries),
+        ("source_alias_bodies", c.source_alias_bodies),
+        ("source_alias_projections", c.source_alias_projections),
+        (
+            "source_alias_projection_nodes",
+            c.source_alias_projection_nodes,
+        ),
+        ("source_syntax_entries", c.source_syntax_entries),
+        ("source_peak_dependency_keys", c.source_peak_dependency_keys),
+        (
+            "retained_formal_member_reads",
+            c.retained_formal_member_reads,
+        ),
+        (
+            "retained_deferred_selections",
+            c.retained_deferred_selections,
+        ),
         ("retained_slot_nodes", c.retained_slot_nodes),
         ("retained_signature_nodes", c.retained_signature_nodes),
         ("composition_root_visits", c.composition_root_visits),
-        ("composition_materializations", c.composition_materializations),
-        ("composition_materialized_atoms", c.composition_materialized_atoms),
+        (
+            "composition_materializations",
+            c.composition_materializations,
+        ),
+        (
+            "composition_materialized_atoms",
+            c.composition_materialized_atoms,
+        ),
         ("support_interface_visits", c.support_interface_visits),
         ("retained_publication_rows", c.retained_publication_rows),
         ("retained_polls", c.retained_polls),
@@ -279,7 +263,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_replays", c.retained_replays),
         ("retained_guards", c.retained_guards),
         ("retained_entry_requirements", c.retained_entry_requirements),
-        ("retained_fallback_requirements", c.retained_fallback_requirements),
+        (
+            "retained_fallback_requirements",
+            c.retained_fallback_requirements,
+        ),
         ("retained_markers", c.retained_markers),
         ("retained_bindings", c.retained_bindings),
         ("recipe_abstractions", c.recipe_abstractions),
@@ -290,26 +277,34 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
     ]
 }
 
-/// A depth-n member chain is one graph: n member calls, one member root, and
-/// every counter (scheduler, preflight, causes, storage) within 4.5x per 4x.
+/// A depth-n member chain uses shared alias producers in one runtime. Every
+/// measured scheduler, cause and storage counter stays within 4.5x per 4x.
 fn chain(size: usize, sum: bool) -> Vec<(&'static str, u64)> {
     let (family, items) = if sum {
         (SUM, (1..=size).map(|_| "1").collect::<Vec<_>>().join(", "))
     } else {
         (COUNT, vec!["Integer"; size].join(", "))
     };
-    let source = format!("{family}\nmodule Test {{ public alias A = {}[{items}].Result; public alias N = {size} }}",
-        if sum { "Sum" } else { "Count" });
+    let source = format!(
+        "{family}\nmodule Test {{ public alias A = {}[{items}].Result; public alias N = {size} }}",
+        if sum { "Sum" } else { "Count" }
+    );
     let mut work = Vec::new();
     program(&source, |s, scope| {
         let want = resolve(s, scope, "N").unwrap();
         let before = counters(s);
         assert_eq!(resolve(s, scope, "A").unwrap(), want);
-        work = before.into_iter().zip(counters(s)).map(|((name, a), (_, b))| (name, b - a)).collect();
+        work = before
+            .into_iter()
+            .zip(counters(s))
+            .map(|((name, a), (_, b))| (name, b - a))
+            .collect();
         let get = |name: &str| work.iter().find(|(n, _)| *n == name).unwrap().1;
-        assert_eq!(get("retained_member_roots"), 1);
-        assert_eq!(get("retained_member_calls"), size as u64);
-        assert!(get("retained_runs") <= 2);
+        let bodies = get("source_alias_bodies");
+        assert!(bodies >= size as u64 && bodies <= 3 * size as u64);
+        assert_eq!(get("retained_runs"), 1);
+        assert!(s.route_audit.root.is_empty());
+        assert!(s.route_audit.in_task.is_empty());
     });
     work
 }

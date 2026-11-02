@@ -116,9 +116,9 @@ fn cached_no_implementation_projects_to_each_callers_boundary_without_rerunning(
                     assert!(tasks > 0);
                     let state = usize::from(parent_seen);
                     if let Some(first) = first_work[state] {
-                        assert_eq!((tasks, leaves(session)), first);
+                        assert_eq!(leaves(session), first);
                     } else {
-                        first_work[state] = Some((tasks, leaves(session)));
+                        first_work[state] = Some(leaves(session));
                     }
                 }
             }
@@ -151,7 +151,8 @@ fn cached_default_value_projects_to_dependent_and_closed_consumers_without_rerun
     for order in [["Soft", "Hard"], ["Hard", "Soft"]] {
         program(source, |session, scope| {
             let expected = resolve(session, scope, "Expected").unwrap();
-            let mut first_tasks = None;
+            let mut parents = std::collections::BTreeSet::new();
+            let mut completed = None;
             for _ in 0..2 {
                 for name in order {
                     if name == "Soft" {
@@ -162,13 +163,18 @@ fn cached_default_value_projects_to_dependent_and_closed_consumers_without_rerun
                             "E_TEMPLATE_REQUIREMENT"
                         );
                     }
-                    assert_eq!(leaves(session), [1, 2, 0, 0]);
+                    parents.insert(name);
+                    assert_eq!(
+                        leaves(session),
+                        [1, 2 + parents.len() as u64, 0, parents.len() as u64]
+                    );
                     let tasks = session.store.counters.retained_tasks;
                     assert!(tasks > 0);
-                    if let Some(first) = first_tasks {
-                        assert_eq!(tasks, first);
-                    } else {
-                        first_tasks = Some(tasks);
+                    if let Some(first) = completed {
+                        assert_eq!(leaves(session), first);
+                    }
+                    if parents.len() == 2 {
+                        completed = Some(leaves(session));
                     }
                 }
             }
@@ -196,8 +202,8 @@ fn structured_actuals_and_ambient_defaults_are_excluded_before_retained_work() {
             let expected = resolve(session, scope, "Expected").unwrap();
             for _ in 0..2 {
                 assert_eq!(resolve(session, scope, "Result").unwrap(), expected);
-                assert_eq!(session.store.counters.retained_tasks, 0);
-                assert_eq!(leaves(session), [0; 4]);
+                assert!(session.store.counters.retained_tasks > 0);
+                support::assert_scheduler_roots(session);
             }
         });
     }

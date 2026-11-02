@@ -16,55 +16,21 @@ pub(super) fn task<'run, 'a: 'run>(
     let frames = job.frames.clone();
     Box::pin(async move {
         match key.operation {
+            Operation::Source(_) => unreachable!("source dispatched before job lookup"),
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
             Operation::Member(name, _) => {
                 member_task::run(context, key, host, jobs, job, name).await
             }
             Operation::Slot(formal) => {
-                if host.borrow().source_active {
-                    let site = host.borrow_mut().source_site(plan.at, plan.scope);
-                    host.borrow_mut().store.counters.retained_slot_nodes += 1;
-                    return Output::Slot(
-                        source_signature::slot(&context, key, &host, formal, site, plan.depth + 1)
-                            .await,
-                    );
-                }
-                // The shared slot algorithm; its constraint is a bounded lookup
-                // for admitted forms and otherwise a visible legacy resolution.
-                let mut session = host.borrow_mut();
-                session.store.counters.retained_slot_nodes += 1;
-                Output::Slot(session.slot_for(
-                    formal,
-                    key.environment,
-                    plan.at,
-                    plan.scope,
-                    plan.depth,
-                ))
+                let site = host.borrow_mut().source_site(plan.at, plan.scope);
+                host.borrow_mut().store.counters.retained_slot_nodes += 1;
+                Output::Slot(source_signature::slot(&context, key, &host, formal, site, 0).await)
             }
             Operation::Signature(primary) => {
-                if host.borrow().source_active {
-                    let site = host.borrow_mut().source_site(plan.at, plan.scope);
-                    return Output::Signature(
-                        source_signature::signature(
-                            &context,
-                            key,
-                            &host,
-                            primary,
-                            site,
-                            plan.depth + 1,
-                        )
-                        .await,
-                    );
-                }
-                let mut session = host.borrow_mut();
-                session.store.counters.retained_signature_nodes += 1;
-                Output::Signature(session.signature_node(
-                    primary,
-                    key.environment,
-                    plan.at,
-                    plan.scope,
-                    plan.depth,
-                ))
+                let site = host.borrow_mut().source_site(plan.at, plan.scope);
+                Output::Signature(
+                    source_signature::signature(&context, key, &host, primary, site, 0).await,
+                )
             }
             Operation::Expression(owner, expression) => {
                 value_task::run(context, key, host, jobs, job, owner, expression).await
@@ -289,9 +255,7 @@ pub(super) fn task<'run, 'a: 'run>(
                         .map(Rc::new),
                 )
             }
-            Operation::Guard(index)
-                if plan.candidates[index].support.is_some() && !host.borrow().source_active =>
-            {
+            Operation::Guard(index) if plan.candidates[index].support.is_some() => {
                 support_task::run(context, key, host, jobs, plan, frames, index).await
             }
             Operation::Guard(index) => {
@@ -358,7 +322,7 @@ pub(super) fn task<'run, 'a: 'run>(
                 let Output::Slot(slot) = slot.as_ref() else {
                     unreachable!()
                 };
-                let default = if host.borrow().source_active && slot.is_ok() {
+                let default = if slot.is_ok() {
                     let f = frames[index].borrow();
                     let f = f.as_ref().unwrap();
                     let s = host.borrow();
@@ -390,7 +354,7 @@ pub(super) fn task<'run, 'a: 'run>(
                             source_uses::UseOp::Form(site, expected),
                             env,
                             uc,
-                            plan.depth + 1,
+                            0,
                         )
                         .await,
                     )
@@ -409,60 +373,55 @@ pub(super) fn task<'run, 'a: 'run>(
                     0,
                 ))
             }
-            Operation::Replay(index, check) if host.borrow().source_active => {
-                let (pattern, environment, uc) = {
+            Operation::Replay(index, check) => {
+                let (pattern, actual, environment, uc) = {
                     let f = frames[index].borrow();
                     let f = f.as_ref().unwrap();
-                    (f.matching.deferred[check].0, f.environment, f.context)
+                    (
+                        f.matching.deferred[check].0,
+                        f.matching.deferred[check].1,
+                        f.environment,
+                        f.context,
+                    )
                 };
+                // A failed earlier admission makes dependent replay syntax
+                // unavailable. Preserve the existing candidate schedule: only
+                // independent checks may run after that rejection.
+                let available = {
+                    let s = host.borrow();
+                    let f = frames[index].borrow();
+                    let f = f.as_ref().unwrap();
+                    match *s.store.term(pattern) {
+                        Term::PendingValue { syntax, .. } => {
+                            let (node, scope) = s.syntax_nodes[syntax as usize];
+                            s.retained_expression_available(f, node, scope)
+                        }
+                        _ => true,
+                    }
+                };
+                if !available {
+                    return Output::Check(host.borrow_mut().retained_skipped_check());
+                }
                 let site = host.borrow_mut().source_site(plan.at, plan.scope);
-                let result = source_uses::request(
-                    &context,
-                    key,
-                    &host,
-                    source_uses::UseOp::Replay(pattern, site),
-                    environment,
-                    uc,
-                    plan.depth + 1,
-                )
-                .await;
+                let operation = {
+                    let s = host.borrow();
+                    if let Term::PendingValue { syntax, .. } = *s.store.term(pattern) {
+                        source_uses::UseOp::Form(
+                            syntax,
+                            s.constant_value(actual).map(|v| v.type_identity()),
+                        )
+                    } else {
+                        source_uses::UseOp::Replay(pattern, site)
+                    }
+                };
+                let result =
+                    source_uses::request(&context, key, &host, operation, environment, uc, 0).await;
                 let mut frame = frames[index].borrow_mut();
                 let frame = frame.as_mut().unwrap();
                 Output::Check(
                     host.borrow_mut()
                         .retained_replay_stage(frame, check, result, plan.at, plan.scope),
                 )
-            }
-            operation => {
-                let index = match operation {
-                    Operation::Replay(index, _) | Operation::Guard(index) => index,
-                    _ => unreachable!(),
-                };
-                let mut frame = frames[index].borrow_mut();
-                let frame = frame.as_mut().unwrap();
-                assert_eq!(
-                    frame.environment, key.environment,
-                    "stage input is immutable"
-                );
-                let mut session = host.borrow_mut();
-                let spec = &plan.candidates[index];
-                match operation {
-                    Operation::Replay(_, check) => Output::Check(session.retained_candidate_check(
-                        frame,
-                        Some(check),
-                        None,
-                        plan.at,
-                        plan.scope,
-                    )),
-                    Operation::Guard(_) => Output::Check(session.retained_candidate_check(
-                        frame,
-                        None,
-                        Some((spec.guard.unwrap(), spec.scope)),
-                        plan.at,
-                        plan.scope,
-                    )),
-                    _ => unreachable!(),
-                }
             }
         }
     })

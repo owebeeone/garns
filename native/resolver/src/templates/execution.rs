@@ -294,6 +294,14 @@ fn ensure<'run, K: Clone + Eq + Hash + 'run, V: 'run>(
 }
 
 impl<'run, K: Clone + Eq + Hash + 'run, V: 'run> TaskContext<'run, K, V> {
+    /// The producer that owns this continuation, independently of any
+    /// semantic environment a dependency helper uses for its request.
+    pub(super) fn owner_key(&self) -> K {
+        let shared = self.shared.upgrade().expect("running task has a runtime");
+        let state = shared.state.borrow();
+        state.nodes[self.owner.0].key.clone()
+    }
+
     pub(super) fn request(&self, key: K) -> Dependency<'run, K, V> {
         Dependency {
             join: self.request_all([key]),

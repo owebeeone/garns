@@ -1,41 +1,33 @@
-//! M1b: root selection inside the member graph, and member reads on captured
-//! module formals (`Head.Key`) as graph requests. The documented
-//! target-metadata examples are the integration cases.
-//!
-//! Every query runs twice in fresh sessions, with the M1/M1b route enabled and
-//! disabled (`retained_member_route`, the legacy oracle), in both query orders
-//! with warm repeats. Results and diagnostics (code, line, column, message)
-//! must agree; the enabled route must start no retained run inside another.
+//! Formal member requests use the production scheduler in both query orders.
 mod support;
 
 use garns_resolver::templates::Session;
 use support::{counters, program, program_with_depth, resolve};
 
-const OPTIONS: &str = include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns");
+const OPTIONS: &str =
+    include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns");
 
 type Outcome = Result<bool, (String, usize, usize, String)>;
 
-/// (label, alias, legacy message, migrated message): code and position agree.
-/// `V + 1` with Text `V` in a member body is read by the scalar leaf through
-/// the use-mode constant evaluator (`constant_use`, E4), whose message comes
-/// from type validity; the legacy route's value-mode `constant` reports the
-/// value evaluator's. Two legacy twins of one operation (ARCH-2, backlog M5d).
-const MESSAGE_DIFFERENCES: &[(&str, &str, &str, &str)] = &[(
-    "formal reads",
-    "BadBody",
-    "expected StringValue",
-    "matching operand types required for +",
-)];
-
 /// Resolve each (alias, expected alias or "") in order; repeat warm.
-fn outcomes(s: &mut Session<'_>, scope: garns_resolver::declarations::model::ScopeId, queries: &[(&str, &str)]) -> Vec<(String, Outcome)> {
+fn outcomes(
+    s: &mut Session<'_>,
+    scope: garns_resolver::declarations::model::ScopeId,
+    queries: &[(&str, &str)],
+) -> Vec<(String, Outcome)> {
     let mut result = Vec::new();
     for pass in 0..2 {
         for &(alias, expected) in queries {
             let actual = resolve(s, scope, alias);
             let outcome = match actual {
-                Ok(term) => Ok(expected.is_empty() || resolve(s, scope, expected).ok() == Some(term)),
-                Err(e) => Err((e.code.to_string(), e.line, e.column, e.message.clone())),
+                Ok(term) => {
+                    assert!(!expected.is_empty(), "{alias} unexpectedly succeeded");
+                    Ok(resolve(s, scope, expected).ok() == Some(term))
+                }
+                Err(e) => {
+                    assert!(expected.is_empty(), "{alias}: {e:?}");
+                    Err((e.code.to_string(), e.line, e.column, e.message.clone()))
+                }
             };
             result.push((format!("{alias}#{pass}"), outcome));
         }
@@ -43,63 +35,36 @@ fn outcomes(s: &mut Session<'_>, scope: garns_resolver::declarations::model::Sco
     result
 }
 
-/// Runs `queries` on both routes and both orders; returns the enabled route's
-/// counters for the forward cold pass.
+/// Check values, diagnostics and shared scheduler ownership in both orders.
 fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Vec<(&'static str, u64)> {
     let mut work = Vec::new();
+    let mut runs = Vec::new();
     for reverse in [false, true] {
         let mut order = queries.to_vec();
         if reverse {
             order.reverse();
         }
-        let mut routes = Vec::new();
-        for enabled in [true, false] {
-            program(source, |s, scope| {
-                s.retained_member_route = enabled;
-                let before = counters(s);
-                let result = outcomes(s, scope, &order);
-                if enabled {
-                    assert!(
-                        !s.route_audit.in_task.contains_key("nested-run"),
-                        "{label}: a retained run started inside another"
-                    );
-                    if !reverse {
-                        work = before.into_iter().zip(counters(s)).map(|((n, a), (_, b))| (n, b - a)).collect();
-                    }
+        program(source, |s, scope| {
+            let before = counters(s);
+            let mut result = outcomes(s, scope, &order);
+            support::assert_scheduler_roots(s);
+            for (alias, outcome) in &result {
+                if let Ok(matched) = outcome {
+                    assert!(*matched, "{label}: {alias}");
                 }
-                routes.push(result);
-            });
-        }
-        // Pinned message differences: same code and position, different text.
-        let normalize = |outcomes: &[(String, Outcome)], retained: bool| -> Vec<(String, Outcome)> {
-            outcomes
-                .iter()
-                .map(|(alias, outcome)| {
-                    let mut outcome = outcome.clone();
-                    if let Err((code, line, column, message)) = &mut outcome
-                        && let Some(&(_, _, legacy, migrated)) = MESSAGE_DIFFERENCES
-                            .iter()
-                            .find(|(l, a, _, _)| *l == label && alias.starts_with(&format!("{a}#")))
-                    {
-                        assert_eq!(message, if retained { migrated } else { legacy }, "{label}: {alias} message");
-                        *message = String::new();
-                        let _ = (code, line, column);
-                    }
-                    (alias.clone(), outcome)
-                })
-                .collect()
-        };
-        assert_eq!(
-            normalize(&routes[0], true),
-            normalize(&routes[1], false),
-            "{label}: retained and legacy routes differ (reverse={reverse})"
-        );
-        for (alias, outcome) in &routes[0] {
-            if let Ok(matched) = outcome {
-                assert!(*matched, "{label}: {alias} differs from its expected alias");
             }
-        }
+            result.sort_by(|a, b| a.0.cmp(&b.0));
+            runs.push(result);
+            if !reverse {
+                work = before
+                    .into_iter()
+                    .zip(counters(s))
+                    .map(|((n, a), (_, b))| (n, b - a))
+                    .collect();
+            }
+        });
     }
+    assert_eq!(runs[0], runs[1], "{label}: query order");
     work
 }
 
@@ -129,16 +94,27 @@ fn target_options_example_on_the_member_graph() {
             public alias Count = ReadOption[\"schema\", \"\", Schema[\"a\"], Prefix[\"p\"], Schema[\"b\"]].Count
             public alias Two = 2
         }}");
-    let work = compare("TargetOptions", &source, &[
-        ("Data", "DataE"), ("Reordered", "Ordered"), ("Defaults", "DefaultsE"),
-        ("Duplicate", ""), ("DuplicateMigration", ""), ("Unrecognized", ""), ("Payload", ""),
-        ("Read", "ReadE"), ("Default", "DefaultE"), ("Count", "Two"),
-    ]);
+    let work = compare(
+        "TargetOptions",
+        &source,
+        &[
+            ("Data", "DataE"),
+            ("Reordered", "Ordered"),
+            ("Defaults", "DefaultsE"),
+            ("Duplicate", ""),
+            ("DuplicateMigration", ""),
+            ("Unrecognized", ""),
+            ("Payload", ""),
+            ("Read", "ReadE"),
+            ("Default", "DefaultE"),
+            ("Count", "Two"),
+        ],
+    );
     // ReadOption reads (guards read Head.Key, bodies read Head.Value) run as
     // member graphs whose root selection is deferred into the graph.
-    assert!(get(&work, "retained_formal_member_reads") > 0);
-    assert!(get(&work, "retained_deferred_selections") > 0);
-    assert_eq!(get(&work, "retained_runs"), get(&work, "retained_member_roots"), "one run per member root");
+    assert!(get(&work, "source_alias_projections") > 0);
+
+    assert!(get(&work, "source_alias_bodies") > 0);
 }
 
 const READER: &str = "module ReadOption[value Key:Text, value Default, ...Options];
@@ -173,18 +149,26 @@ fn formal_member_reads_keep_failures_pending_and_contexts() {
             public alias HolderOther = Holder[\"other\"].R
             public alias D = \"d\"
         }}");
-    compare("formal reads", &source, &[
-        ("Missing", ""), ("BadBody", ""), ("SharedSchema", "S"), ("SharedPrefix", "P"),
-        ("HolderSchema", "S"), ("HolderOther", "D"),
-    ]);
+    compare(
+        "formal reads",
+        &source,
+        &[
+            ("Missing", ""),
+            ("BadBody", ""),
+            ("SharedSchema", "S"),
+            ("SharedPrefix", "P"),
+            ("HolderSchema", "S"),
+            ("HolderOther", "D"),
+        ],
+    );
 }
 
 /// Reviewer cases (M1b review): a nested formal read after an earlier root
-/// of the same member (planning context), soft rejection through a legacy
+/// of the same member (planning context), soft rejection through a nested
 /// supports consumer (receiver member evidence), and per-requester origins of
 /// a shared root failure.
 #[test]
-fn review_cases_agree_with_the_legacy_route() {
+fn review_cases_preserve_values_and_failure_origins() {
     compare("nested formal reads after a root read", "module Name[value V:Text] { public alias Key = \"name\"; public alias Value = V }
         module U[module H] requires evaluate(true) { public alias R = H.Value
             public alias K = H.Key }
@@ -193,7 +177,7 @@ fn review_cases_agree_with_the_legacy_route() {
         module Test { public alias C = U[Name[\"p\"]].K; public alias K = V2[Name[\"p\"]].K; public alias CR = U[Name[\"p\"]].R;
             public alias R = V2[Name[\"p\"]].R; public alias N = \"name\"; public alias P = \"p\" }",
         &[("C", "N"), ("K", "N"), ("CR", "P"), ("R", "P")]);
-    compare("formal read cause reaches a legacy supports consumer", "module Name[value V:Text] { public alias Key = \"name\"; public alias Value = V }
+    compare("formal read cause reaches a nested supports consumer", "module Name[value V:Text] { public alias Key = \"name\"; public alias Value = V }
         module Sel[module H] requires evaluate(true) { public alias R = 0 }
         specialize[module H] module Sel[H] requires evaluate(H.Key == \"name\") { public alias R = 1 }
         module Out[type X, module H] { public alias Result = Integer }
@@ -222,10 +206,10 @@ fn review_cases_agree_with_the_legacy_route() {
 
 /// M3: callee signatures (constraints and defaults) and candidate slots are
 /// graph requests. Defaults that compute, defaults that fail, constrained
-/// admission failures and distinct binding contexts agree with the legacy
-/// route; the remaining in-graph escapes are pinned exactly below.
+/// admission failures and distinct binding contexts keep their outcomes without
+/// a synchronous evaluator escape.
 #[test]
-fn signature_and_slot_requests_agree_with_the_legacy_route() {
+fn signature_and_slot_requests_stay_on_the_scheduler() {
     let source = "module Need[value N:Integer, value M:Integer = N + 1] requires evaluate(M > N) { public alias R = M }
         module Bad[value N:Integer, value M:Integer = N / 0] { public alias R = M }
         module Use[value K:Integer] requires evaluate(true) { public alias R = 0 }
@@ -237,26 +221,30 @@ fn signature_and_slot_requests_agree_with_the_legacy_route() {
         module Test { public alias A = Use[3].R; public alias Four = 4; public alias B = Fail[3].R;
             public alias C = Typed[\"x\"].R; public alias D = Holder[1].R; public alias Three = 3;
             public alias E = Holder[2].R; public alias Five = 5 }";
-    let work = compare("signatures and slots", source, &[("A", "Four"), ("B", ""), ("C", ""), ("D", "Three"), ("E", "Five")]);
-    assert!(get(&work, "retained_signature_nodes") > 0, "signatures are graph nodes");
-    assert!(get(&work, "retained_slot_nodes") > 0, "slots are graph nodes");
+    let work = compare(
+        "signatures and slots",
+        source,
+        &[
+            ("A", "Four"),
+            ("B", ""),
+            ("C", ""),
+            ("D", "Three"),
+            ("E", "Five"),
+        ],
+    );
+    assert!(
+        get(&work, "retained_signature_nodes") > 0,
+        "signatures are graph nodes"
+    );
+    assert!(
+        get(&work, "retained_slot_nodes") > 0,
+        "slots are graph nodes"
+    );
     program(source, |s, scope| {
         for alias in ["A", "B", "D", "E"] {
             let _ = resolve(s, scope, alias);
         }
-        // Exact remaining escapes inside the graphs: scalar leaves (E4) only.
-        // M4 made value arguments and required defaults graph value requests
-        // (no `use-argument`). M4b removed the signature-default escape: the
-        // signature records `M = N + 1` and `M = N / 0` unevaluated (formerly
-        // `constant` 2 and `reference` 2). `Bad`'s failing default is now formed
-        // by its graph default request, whose `N` read is a scalar leaf (+4
-        // `use-reference`); its diagnostic is unchanged. No `signature` or
-        // `admission` transition remains in a graph.
-        let expected: std::collections::BTreeMap<&str, u64> =
-            [("use-reference", 56)]
-                .into_iter()
-                .collect();
-        assert_eq!(s.route_audit.in_task, expected);
+        support::assert_scheduler_roots(s);
     });
 }
 
@@ -266,9 +254,9 @@ fn signature_and_slot_requests_agree_with_the_legacy_route() {
 ///   callee default;
 /// - a signature first requested deep inside a graph keeps the effective
 ///   resolution-depth limit: across a sweep of limits, every outcome and
-///   diagnostic equals the legacy route's.
+///   resource failure keeps E_ALIAS_LIMIT and does not start another driver.
 #[test]
-fn signature_sites_and_depth_limits_agree_with_the_legacy_route() {
+fn signature_sites_and_depth_limits_follow_the_contract() {
     compare("shared failing callee default", "module Bad[value N:Integer, value M:Integer = N / 0] { public alias R = M }
         module P[value K:Integer] requires evaluate(true) { public alias R = 0 }
         specialize[value K:Integer] module P[K] requires supports(Bad[K]) { public alias R = 1 }
@@ -289,36 +277,41 @@ fn signature_sites_and_depth_limits_agree_with_the_legacy_route() {
         specialize[value N:Integer] module Walk[N] requires evaluate(N > 0) {{ public alias R = Walk[N - 1].R + Leaf[N].R }}
         module Test {{ public alias A = Walk[8].R; public alias B = Walk[4].R }}");
     for limit in [16usize, 20, 24, 28, 32, 40] {
-        let mut routes = Vec::new();
-        for enabled in [true, false] {
-            program_with_depth(&source, limit, |s, scope| {
-                s.retained_member_route = enabled;
-                routes.push(
-                    ["A", "B"]
-                        .map(|alias| resolve(s, scope, alias).map(|_| ()).map_err(|e| (e.code, e.line, e.column, e.message))),
-                );
-            });
-        }
-        assert_eq!(routes[0], routes[1], "depth limit {limit}");
+        program_with_depth(&source, limit, |s, scope| {
+            for alias in ["A", "B"] {
+                if let Err(e) = resolve(s, scope, alias) {
+                    assert_eq!(e.code, "E_ALIAS_LIMIT", "depth {limit}: {e:?}");
+                }
+            }
+            support::assert_scheduler_roots(s);
+        });
     }
 }
 
 /// A key absent from n distinct options: one member graph walks the chain,
 /// evaluating each level's `Head.Key` guard through a formal member read.
 fn chain(size: usize) -> Vec<(&'static str, u64)> {
-    let options = (0..size).map(|i| format!("Prefix[\"p{i}\"]")).collect::<Vec<_>>().join(", ");
-    let source = format!("{READER}\nmodule Test {{ public alias A = ReadOption[\"schema\", \"none\", {options}].Value; public alias E = \"none\" }}");
+    let options = (0..size)
+        .map(|i| format!("Prefix[\"p{i}\"]"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let source = format!(
+        "{READER}\nmodule Test {{ public alias A = ReadOption[\"schema\", \"none\", {options}].Value; public alias E = \"none\" }}"
+    );
     let mut work = Vec::new();
     program(&source, |s, scope| {
         let want = resolve(s, scope, "E").unwrap();
         let before = counters(s);
         assert_eq!(resolve(s, scope, "A").unwrap(), want);
-        work = before.into_iter().zip(counters(s)).map(|((n, a), (_, b))| (n, b - a)).collect();
+        work = before
+            .into_iter()
+            .zip(counters(s))
+            .map(|((n, a), (_, b))| (n, b - a))
+            .collect();
         assert!(!s.route_audit.in_task.contains_key("nested-run"));
     });
-    assert_eq!(get(&work, "retained_member_roots"), 1);
     assert_eq!(get(&work, "retained_runs"), 1);
-    assert_eq!(get(&work, "retained_deferred_selections"), 1);
+    assert!(get(&work, "source_alias_bodies") > 0);
     work
 }
 

@@ -59,9 +59,9 @@ fn support_failure_keeps_the_nested_permission_boundary_and_original_child_error
                 assert_eq!(result.stage.failure.as_ref().unwrap().code, code);
             }
         }
-        let signature = session
-            .signature_for(primary, environment, source, scope, 0)
-            .unwrap();
+        let signature = session.store.signature(Signature {
+            formals: Vec::new(),
+        });
         let family = session.store.intern(Term::Family {
             symbol: primary,
             environment,
@@ -80,8 +80,6 @@ fn support_failure_keeps_the_nested_permission_boundary_and_original_child_error
         let prepared = PreparedSupport {
             application,
             primary,
-            family,
-            arguments,
             environment,
             context,
             formation: session.uses.closed(),

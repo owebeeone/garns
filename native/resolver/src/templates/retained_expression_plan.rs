@@ -88,14 +88,23 @@ impl<'a> ExpressionPlans<'a> {
         }));
         id
     }
+    pub(super) fn source_value(&mut self, source: &'a Value, scope: ScopeId) -> ExprId {
+        let id = ExprId(u32::try_from(self.entries.len()).expect("expression plan capacity"));
+        self.entries.push(Rc::new(ExpressionPlan {
+            source,
+            scope,
+            kind: ExpressionKind::SourceUse {
+                probe: false,
+                operand: source,
+            },
+        }));
+        id
+    }
     pub(super) fn get(&self, id: ExprId) -> &ExpressionPlan<'a> {
         &self.entries[id.0 as usize]
     }
     pub(super) fn shared(&self, id: ExprId) -> Rc<ExpressionPlan<'a>> {
         self.entries[id.0 as usize].clone()
-    }
-    pub(super) fn len(&self) -> usize {
-        self.entries.len()
     }
 }
 
@@ -138,7 +147,14 @@ impl<'a> Session<'a> {
         if let Some(&found) = self.retained_expression_plans.cache.get(&root_key) {
             return Ok(found);
         }
-        if condition && self.evaluator.validate_condition_modes(source).is_err() {
+        if condition && let Err(error) = self.evaluator.validate_condition_modes(source) {
+            if source_graph {
+                return Err(self.diagnostic(
+                    Failure::new(error.code.diagnostic(), error.message),
+                    source,
+                    scope,
+                ));
+            }
             self.retained_expression_plans.cache.insert(root_key, None);
             return Ok(None);
         }
@@ -319,6 +335,9 @@ impl<'a> Session<'a> {
             return None;
         }
         if self.source_active {
+            if let Some(call) = self.retained_call_spec(node, scope, false) {
+                return Some(Draft::Ready(ExpressionKind::Concept(call)));
+            }
             return Some(Draft::Ready(ExpressionKind::SourceUse {
                 probe: false,
                 operand: node,
@@ -418,7 +437,6 @@ impl<'a> Session<'a> {
         if view.role != crate::declarations::model::FormalRole::Module
             || view.default.is_some()
             || view.constraint.is_some()
-            || !self.retained_member_route
         {
             return None;
         }
@@ -473,7 +491,6 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         constructors: bool,
     ) -> bool {
-        let constructors = constructors && self.retained_constructor_route;
         self.retained_applied_arguments(
             call.primary,
             &call.arguments,

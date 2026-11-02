@@ -9,26 +9,33 @@ use crate::declarations::references::{Step, spine};
 use garns_values::ConstantType;
 
 pub(super) mod application;
+mod builtin;
+pub(super) mod description;
 mod indexed;
+mod recovery;
 mod scalar;
-pub(super) type UseAnswer = std::result::Result<UseId, UseFailure>;
+pub(in crate::templates) type UseAnswer = std::result::Result<UseId, UseFailure>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(in crate::templates) enum UseOp {
     Reference(u32),
     Probe(u32),
+    Describe(u32),
     Prefix(u32, u32),
     Replay(TermId, u32),
     Symbol(SymbolId, u32),
     Alias(SymbolId, u32),
     Member(UseId, u32, u32),
     Apply(UseId, u32),
+    /// A plain source consumer needs the term, not caller proof projection.
+    ApplyTerm(UseId, u32),
     ApplyFormed(UseId, PackId, super::super::uses::UsePackId, u32),
     Form(u32, Option<ConstantType>),
 }
 impl UseOp {
-    pub(super) fn site(self) -> u32 {
+    pub(in crate::templates) fn site(self) -> u32 {
         match self {
             Self::Probe(s)
+            | Self::Describe(s)
             | Self::Prefix(s, _)
             | Self::Replay(_, s)
             | Self::Reference(s)
@@ -37,6 +44,7 @@ impl UseOp {
             | Self::ApplyFormed(_, _, _, s)
             | Self::Member(_, _, s)
             | Self::Apply(_, s)
+            | Self::ApplyTerm(_, s)
             | Self::Form(s, _) => s,
         }
     }
@@ -100,6 +108,7 @@ pub(super) async fn run<'run, 'a: 'run>(
     let uc = demand.context;
     let site = demand.operation.site();
     match demand.operation {
+        UseOp::Describe(_) => unreachable!("description has a typed scheduler output"),
         UseOp::Probe(_) => probe(context, key, host, site, uc, depth).await,
         UseOp::Replay(pattern, _) => replay(context, key, host, pattern, site, uc, depth).await,
         UseOp::Reference(_) | UseOp::Prefix(_, _) => {
@@ -142,7 +151,7 @@ pub(super) async fn run<'run, 'a: 'run>(
                 spine(s.core.grammar(), s.syntax_nodes[site as usize].0)
                     .ok()
                     .flatten()
-                    .is_some()
+                    .is_some_and(|view| view.name.is_some() || !view.steps.is_empty())
             };
             if reference {
                 let id = request(
@@ -155,6 +164,29 @@ pub(super) async fn run<'run, 'a: 'run>(
                     depth + 1,
                 )
                 .await?;
+                let concept = {
+                    let s = host.borrow();
+                    matches!(s.store.term(s.store.unalias(s.uses.get(id).term)),
+                        Term::Family { symbol, .. } if s.core.symbol(*symbol).kind() == Kind::Concept)
+                };
+                let id = if concept {
+                    let (terms, pack) = {
+                        let mut s = host.borrow_mut();
+                        (s.store.pack([]), s.uses.pack([]))
+                    };
+                    request(
+                        context,
+                        key,
+                        host,
+                        UseOp::ApplyFormed(id, terms, pack, site),
+                        key.environment,
+                        uc,
+                        depth + 1,
+                    )
+                    .await?
+                } else {
+                    id
+                };
                 let s = host.borrow();
                 if matches!(
                     s.store.term(s.store.unalias(s.uses.get(id).term)),
@@ -173,26 +205,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             }
         }
         UseOp::Alias(symbol, _) => {
-            let (rhs, scope) = {
-                let s = host.borrow();
-                let (at, scope) = s.syntax_nodes[site as usize];
-                s.alias_target(symbol, at, scope)
-                    .map_err(|diagnostic| UseFailure {
-                        diagnostic,
-                        evidence: s.uses.closed(),
-                    })?
-            };
-            let child = host.borrow_mut().source_site(rhs, scope);
-            request(
-                context,
-                key,
-                host,
-                UseOp::Reference(child),
-                key.environment,
-                uc,
-                depth + 1,
-            )
-            .await
+            super::source_alias::consume(context, key, host, symbol, site, uc, depth).await
         }
         UseOp::Symbol(symbol, _) => symbol_use(context, key, host, symbol, site, uc, depth).await,
         UseOp::Member(receiver, name, _) => {
@@ -209,11 +222,21 @@ pub(super) async fn run<'run, 'a: 'run>(
                 uc,
                 depth,
                 Some((terms, formed)),
+                false,
+            )
+            .await
+        }
+        UseOp::ApplyTerm(receiver, _) => {
+            application::apply(
+                context, key, host, jobs, receiver, site, uc, depth, None, true,
             )
             .await
         }
         UseOp::Apply(receiver, _) => {
-            application::apply(context, key, host, jobs, receiver, site, uc, depth, None).await
+            application::apply(
+                context, key, host, jobs, receiver, site, uc, depth, None, false,
+            )
+            .await
         }
     }
 }
@@ -258,24 +281,28 @@ async fn symbol_use<'run, 'a: 'run>(
             }
         };
         if closed_lexical {
-            let value = term(
+            // Closed lexical inputs do not make a constructed result opaque.
+            // Keep the producer's captured bindings and pack views when this
+            // alias is later used as the receiver of a member lookup.
+            let empty = host.borrow().uses.empty_environment();
+            let id = super::source_alias::consume(
                 context,
-                key,
+                Key {
+                    environment: local,
+                    ..key
+                },
                 host,
-                Source::Alias(symbol, site),
-                local,
-                depth + 1,
+                symbol,
+                site,
+                UseContext {
+                    environment: empty,
+                    ..uc
+                },
+                depth,
             )
-            .await
-            .map_err(|diagnostic| UseFailure {
-                diagnostic,
-                evidence: host.borrow().uses.closed(),
-            })?;
+            .await?;
             let mut s = host.borrow_mut();
-            let (at, scope) = s.syntax_nodes[site as usize];
-            let use_site = s.use_site(at, scope);
-            let closed = s.uses.closed();
-            let id = s.fallback_argument(value, use_site, closed);
+            let value = s.uses.get(id).term;
             if kind == Kind::NameAlias {
                 return Ok(id);
             }
@@ -361,6 +388,7 @@ async fn symbol_use<'run, 'a: 'run>(
     let previous = {
         let mut s = host.borrow_mut();
         s.use_binding(uc.environment, symbol)
+            .map_err(|error| failure(&s, site, error.code, error.message))?
     };
     let type_cause = if let Some((
         crate::declarations::model::FormalRole::Tagged(
@@ -423,10 +451,19 @@ async fn symbol_use<'run, 'a: 'run>(
     } else {
         let id = s.uses.argument(value, use_site, closed);
         let previous = s.uses.get(id);
-        Ok(s.uses.derived(ArgumentUse {
-            environment: uc.environment,
+        let environment = if local == s.store.empty_environment() {
+            s.uses.empty_environment()
+        } else {
+            uc.environment
+        };
+        let result = s.uses.derived(ArgumentUse {
+            environment,
             ..previous
-        }))
+        });
+        if local == s.store.empty_environment() {
+            s.uses.certify_closed_projector(result);
+        }
+        Ok(result)
     }
 }
 async fn member_use<'run, 'a: 'run>(
@@ -587,34 +624,28 @@ async fn probe<'run, 'a: 'run>(
     let probe = {
         let mut s = host.borrow_mut();
         let token = s.substitution.fresh_token();
+        if let Some(&seed) = s.guard_proofs.context_seeds.get(&uc.token) {
+            s.guard_proofs.context_seeds.insert(token, seed);
+        }
         let decoration = s.uses.token(token);
         let environment = s.uses.decorate_environment(uc.environment, decoration);
         UseContext { token, environment }
     };
-    let result = request(
-        context,
-        key,
-        host,
-        UseOp::Reference(site),
-        key.environment,
-        probe,
-        depth + 1,
-    )
-    .await;
+    let result = description::request_description(context, key, host, site, probe, depth + 1).await;
     let mut s = host.borrow_mut();
     let (at, scope) = s.syntax_nodes[site as usize];
     let (value, evidence) = match result {
-        Ok(id) => {
-            let a = s.uses.get(id);
-            (
-                if s.store.contains_dependent(a.term) {
-                    None
-                } else {
-                    Some(true)
-                },
-                a.validity_evidence,
-            )
-        }
+        Ok(description) => (
+            if description.pending {
+                None
+            } else {
+                Some(true)
+            },
+            description
+                .validity_proof
+                .map(super::super::uses::EvidenceId::from_proof)
+                .unwrap_or(s.uses.closed()),
+        ),
         Err(e) => {
             if scalar::soft(&mut s, &e, probe, site)? {
                 (Some(false), e.evidence)
@@ -661,41 +692,61 @@ async fn segment<'run, 'a: 'run>(
     depth: usize,
 ) -> UseAnswer {
     let (_, scope) = host.borrow().syntax_nodes[site as usize];
-    let mut value = if let Some(value) = base {
-        value
-    } else if let Some(name) = view.name {
-        let symbol = host.borrow().core.lookup(name, scope).ok_or_else(|| {
-            failure(
-                &host.borrow(),
-                site,
-                "E_NAME",
-                format!("unresolved identifier {name}"),
+    let initial: UseAnswer = async {
+        Ok(if let Some(value) = base {
+            value
+        } else if let Some(name) = view.name {
+            let symbol = host.borrow().core.lookup(name, scope).ok_or_else(|| {
+                failure(
+                    &host.borrow(),
+                    site,
+                    "E_NAME",
+                    format!("unresolved identifier {name}"),
+                )
+            })?;
+            request(
+                context,
+                key,
+                host,
+                UseOp::Symbol(symbol, site),
+                key.environment,
+                uc,
+                depth + 1,
             )
-        })?;
-        request(
-            context,
-            key,
-            host,
-            UseOp::Symbol(symbol, site),
-            key.environment,
-            uc,
-            depth + 1,
-        )
-        .await?
-    } else {
-        let child = host.borrow_mut().source_site(view.root, scope);
-        request(
-            context,
-            key,
-            host,
-            UseOp::Reference(child),
-            key.environment,
-            uc,
-            depth + 1,
-        )
-        .await?
+            .await?
+        } else {
+            let child = host.borrow_mut().source_site(view.root, scope);
+            request(
+                context,
+                key,
+                host,
+                UseOp::Reference(child),
+                key.environment,
+                uc,
+                depth + 1,
+            )
+            .await?
+        })
+    }
+    .await;
+    let mut value = match initial {
+        Ok(value) => value,
+        Err(error) => {
+            return Err(recovery::later(
+                context,
+                key,
+                host,
+                error,
+                steps,
+                (base.is_none() && view.name.is_none()).then_some(view.root),
+                site,
+                uc,
+                depth + 1,
+            )
+            .await);
+        }
     };
-    for step in steps {
+    for (index, step) in steps.iter().enumerate() {
         let operation = match step {
             Step::Member { at, name } => {
                 let mut s = host.borrow_mut();
@@ -717,7 +768,7 @@ async fn segment<'run, 'a: 'run>(
                 ));
             }
         };
-        value = request(
+        let result = request(
             context,
             key,
             host,
@@ -726,7 +777,35 @@ async fn segment<'run, 'a: 'run>(
             uc,
             depth + 1,
         )
-        .await?;
+        .await;
+        value = match result {
+            Ok(value) => value,
+            Err(error) => {
+                return Err(recovery::later(
+                    context,
+                    key,
+                    host,
+                    error,
+                    &steps[index + 1..],
+                    None,
+                    site,
+                    uc,
+                    depth + 1,
+                )
+                .await);
+            }
+        };
+    }
+    let mut s = host.borrow_mut();
+    let argument = s.uses.get(value);
+    if let Term::PendingApplication { family, .. } = *s.store.term(argument.term) {
+        if matches!(s.store.term(family), Term::PackBuiltin(_)) {
+            // Replay the entire authored builtin expression, including its
+            // head, rather than the bracket-only continuation site.
+            let (at, scope) = s.syntax_nodes[site as usize];
+            let term = s.defer_constant(at, scope, key.environment);
+            value = s.uses.derived(ArgumentUse { term, ..argument });
+        }
     }
     Ok(value)
 }

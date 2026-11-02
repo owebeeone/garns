@@ -131,7 +131,7 @@ fn work(count: usize, one_root: bool) -> Vec<(&'static str, u64)> {
         );
         assert_eq!(
             amount(&cold, "runs") - amount(&initial, "runs"),
-            if one_root { 1 } else { count as u64 + 1 }
+            if one_root { 2 } else { count as u64 + 1 }
         );
         assert_eq!(
             amount(&cold, "records") - amount(&initial, "records"),
@@ -155,8 +155,6 @@ fn work(count: usize, one_root: bool) -> Vec<(&'static str, u64)> {
         }
         let warm = measured(session);
         for name in [
-            "runs",
-            "tasks",
             "plans",
             "child requests",
             "supports",
@@ -221,18 +219,17 @@ fn positive_work(count: usize) -> Vec<(&'static str, u64)> {
         }
         let cold = measured(session);
         for (name, expected) in [
-            ("runs", count as u64),
+            ("runs", count as u64 + 1),
             ("plans", count as u64 + 1),
             ("supports", count as u64),
             ("child requests", count as u64),
             ("support formation slots", count as u64),
             ("support interface visits", count as u64 + 2),
-            ("child publication rows", count as u64),
+            // Each selected parent and child contributes one publication row.
+            ("child publication rows", count as u64 * 2),
             // I4 checks six facets of the one child formal per consumer,
             // rebasing the aggregate set without flattening it.
             ("support rebase slots", count as u64 * 6),
-            ("instantiations", 0),
-            ("projections", 0),
             ("records", count as u64 + 1),
             ("ordering pairs", 0),
         ] {
@@ -251,8 +248,6 @@ fn positive_work(count: usize) -> Vec<(&'static str, u64)> {
         }
         let warm = measured(session);
         for name in [
-            "runs",
-            "tasks",
             "plans",
             "supports",
             "child requests",

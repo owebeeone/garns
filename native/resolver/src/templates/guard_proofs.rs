@@ -3,13 +3,10 @@
 use super::guard_pack_projection::ProjectionPack;
 use super::guard_projection::{InputPath, ProjectionCaller, ProjectionEnvironment, ProjectionSeed};
 use super::recipe_sets::{Atom, Metrics as SetMetrics, RecipeSets, SetId, SetNode};
-use super::reference_uses::{UseContext, UseFailure};
-use super::resolve::Memo;
 use super::uses::{ArgumentUse, Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
 use super::*;
-use crate::declarations::model::{Diagnostic, SymbolId};
+use crate::declarations::model::SymbolId;
 use crate::intern::{Interner, Map, map};
-use garns_syntax::Value;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(super) enum Facet {
@@ -61,6 +58,7 @@ pub(super) enum Recipe {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct Composition {
     pub inner: RecipeId,
+    pub inputs: Option<u32>,
     pub primary: SymbolId,
     pub token: Token,
     pub environment: UseEnvironmentId,
@@ -70,6 +68,9 @@ pub(super) struct Composition {
 }
 
 pub(super) struct GuardProofs {
+    pub(super) composition_inputs: Interner<Vec<SymbolId>>,
+    pub(super) recipe_markers: Map<Token, RecipeId>,
+    pub(super) context_seeds: Map<Token, u32>,
     pub(super) exact_maps: super::retained_support_composition::exact::State,
     pub(super) summary_steps: std::cell::Cell<u64>,
     pub(super) path_steps: std::cell::Cell<u64>,
@@ -81,30 +82,24 @@ pub(super) struct GuardProofs {
     lazy: Map<RecipeId, bool>,
     pub(super) set_summaries: Map<SetId, std::rc::Rc<Summary>>,
     pub(super) recipe_summaries: Map<RecipeId, std::rc::Rc<Summary>>,
-    cache: Map<(SymbolId, EnvironmentId), Memo<RecipeId>>,
     pub(super) paths: Interner<InputPath>,
     pub(super) projections: Interner<ProjectionEnvironment>,
     pub(super) seeds: Vec<ProjectionSeed>,
-    pub(super) eligible_terms: Map<TermId, bool>,
-    pub(super) eligible_environments: Map<EnvironmentId, bool>,
     pub(super) member_environments: Map<TermId, Option<EnvironmentId>>,
     pub(super) projected_inputs: Map<(u32, UseEnvironmentId, EnvironmentId, Token), UseId>,
     pub(super) projected_packs: Interner<ProjectionPack>,
-    pub(super) eligible_arrays: Map<u32, Vec<usize>>,
     pub(super) element_terms: Map<(TermId, usize), TermId>,
-    pub(super) guard_sites: Map<SymbolId, Map<usize, ()>>,
     pub(super) pack_validity: Map<super::uses::UsePackId, EvidenceId>,
     pub(super) fallback_arguments: Map<(TermId, SiteId, EvidenceId), UseId>,
-    pub(super) condition_proofs: Map<
-        (usize, crate::declarations::model::ScopeId, EnvironmentId),
-        Memo<(Option<bool>, RecipeId)>,
-    >,
 }
 impl Default for GuardProofs {
     fn default() -> Self {
         let mut nodes = Interner::default();
         nodes.intern(Recipe::Closed);
         Self {
+            composition_inputs: Interner::default(),
+            recipe_markers: map(),
+            context_seeds: map(),
             exact_maps: Default::default(),
             summary_steps: std::cell::Cell::new(0),
             path_steps: std::cell::Cell::new(0),
@@ -116,21 +111,15 @@ impl Default for GuardProofs {
             lazy: map(),
             set_summaries: map(),
             recipe_summaries: map(),
-            cache: map(),
             paths: Interner::default(),
             projections: Interner::default(),
             seeds: Vec::new(),
-            eligible_terms: map(),
-            eligible_environments: map(),
             member_environments: map(),
             projected_inputs: map(),
             projected_packs: Interner::default(),
-            eligible_arrays: map(),
             element_terms: map(),
-            guard_sites: map(),
             pack_validity: map(),
             fallback_arguments: map(),
-            condition_proofs: map(),
         }
     }
 }
@@ -390,16 +379,17 @@ impl GuardProofs {
     ) -> RecipeId {
         let original = self.recipe_set(recipe);
         let mut remainder = original;
-        let mut replacements = self.sets.empty();
+        let mut replacements = self.closed_recipe();
         for &(atom, replacement) in substitutions {
             if self.sets.contains(original, atom) {
                 remainder = self.sets.remove(remainder, atom);
-                let replacement = self.recipe_set(replacement);
-                replacements = self.sets.union(replacements, replacement);
+                // A replacement may itself be a shared composition. Keep it
+                // as a recipe rather than expanding its whole dependency set.
+                replacements = self.join(replacements, replacement);
             }
         }
-        let set = self.sets.union(remainder, replacements);
-        self.recipe_from_set(set)
+        let remainder = self.recipe_from_set(remainder);
+        self.join(remainder, replacements)
     }
     /// Whether the recipe DAG holds a deferred composition (memoized per node).
     pub(super) fn contains_deferred(&mut self, recipe: RecipeId) -> bool {
@@ -519,115 +509,6 @@ impl<'a> Session<'a> {
         self.store.counters.retained_set_conversions = metrics.recipe_conversions;
     }
 
-    pub(super) fn can_cache_guard_proof(
-        &mut self,
-        primary: SymbolId,
-        environment: EnvironmentId,
-    ) -> bool {
-        if !self.registered {
-            return false;
-        }
-        for family in [true, false] {
-            match self.guard_expression(primary, family) {
-                Ok(Some(expression)) if !self.guard_proof_supported(expression) => return false,
-                Err(_) => return false,
-                _ => {}
-            }
-        }
-        self.guard_projection_environment_eligible(environment, 0)
-    }
-
-    pub(super) fn cached_guard_failure_use(
-        &mut self,
-        diagnostic: Diagnostic,
-        primary: SymbolId,
-        environment: EnvironmentId,
-        context: UseContext,
-        at: &'a Value,
-        depth: usize,
-    ) -> UseFailure {
-        let key = (primary, environment);
-        let closed = self.uses.closed();
-        let recipe = match self.guard_proofs.cache.get(&key) {
-            Some(Memo::Done(recipe)) => *recipe,
-            Some(Memo::Busy) => {
-                return UseFailure {
-                    diagnostic: self.diagnostic(
-                        Failure::new("E_ALIAS_CYCLE", "cyclic guard proof"),
-                        at,
-                        self.core.symbol(primary).scope,
-                    ),
-                    evidence: closed,
-                };
-            }
-            None => {
-                self.guard_proofs.cache.insert(key, Memo::Busy);
-                let (boundary, token) = self.substitution.interface();
-                let site = self.use_site(at, self.core.symbol(primary).scope);
-                let seed_id = self.guard_proofs.seeds.len() as u32;
-                self.guard_proofs
-                    .seeds
-                    .push(ProjectionSeed::new(token, site));
-                let use_environment = self.guard_projection_environment(environment, None, seed_id);
-                let seed = UseContext {
-                    token,
-                    environment: use_environment,
-                };
-                let failure = self.primary_guard_failure_replay(
-                    diagnostic.clone(),
-                    primary,
-                    environment,
-                    seed,
-                    at,
-                    depth + 1,
-                );
-                self.substitution.leave(boundary);
-                let markers = self.guard_proofs.seeds[seed_id as usize].markers.clone();
-                if failure.diagnostic.code != diagnostic.code
-                    || failure.diagnostic.source_node != diagnostic.source_node
-                {
-                    self.guard_proofs.cache.remove(&key);
-                    return UseFailure {
-                        diagnostic: failure.diagnostic,
-                        evidence: closed,
-                    };
-                }
-                let mut visited = map();
-                match self.abstract_guard_proof(failure.evidence, &markers, &mut visited, depth + 1)
-                {
-                    Ok(recipe) => {
-                        self.guard_proofs.cache.insert(key, Memo::Done(recipe));
-                        recipe
-                    }
-                    Err(error) => {
-                        self.guard_proofs.cache.remove(&key);
-                        return UseFailure {
-                            diagnostic: self.diagnostic(error, at, self.core.symbol(primary).scope),
-                            evidence: closed,
-                        };
-                    }
-                }
-            }
-        };
-        let mut visited = map();
-        let site = self.use_site(at, self.core.symbol(primary).scope);
-        let caller = ProjectionCaller {
-            context,
-            semantic: environment,
-            site,
-        };
-        match self.instantiate_guard_proof(recipe, caller, &mut visited, depth + 1) {
-            Ok(evidence) => UseFailure {
-                diagnostic,
-                evidence,
-            },
-            Err(error) => UseFailure {
-                diagnostic: self.diagnostic(error, at, self.core.symbol(primary).scope),
-                evidence: closed,
-            },
-        }
-    }
-
     pub(super) fn abstract_guard_proof(
         &mut self,
         proof: EvidenceId,
@@ -647,6 +528,7 @@ impl<'a> Session<'a> {
                 .map(|&(path, facet)| {
                     RecipeId(self.guard_proofs.nodes.intern(Recipe::Input(path, facet)).0)
                 })
+                .or_else(|| self.guard_proofs.recipe_markers.get(&token).copied())
                 .unwrap_or(RecipeId(0)),
             Evidence::Join(left, right) => {
                 let left = self.abstract_guard_proof(left, markers, visited, depth + 1)?;
@@ -678,7 +560,7 @@ impl<'a> Session<'a> {
             let mut closed = true;
             for &(anchor, _) in &summary.structural {
                 let root = self.guard_proofs.path_root(anchor).0;
-                let Some(argument) = self.use_binding(caller.context.environment, root) else {
+                let Some(argument) = self.use_binding(caller.context.environment, root)? else {
                     closed = false;
                     break;
                 };
@@ -797,7 +679,10 @@ mod regional_tests {
                 s.store
                     .owned_environment(s.store.empty_environment(), parent, vec![(ts, term)]);
             let frame = s.retained_evaluation_frame(env, at, file, None);
-            let input = s.use_binding(frame.context.environment, ts).unwrap();
+            let input = s
+                .use_binding(frame.context.environment, ts)
+                .unwrap()
+                .unwrap();
             let input = s.uses.get(input);
             let inner = s.substitution.fresh_token();
             let decoration = s.uses.token(inner);
@@ -831,6 +716,7 @@ mod regional_tests {
             );
             let recipe = s.guard_proofs.join(a, b);
             let composition = Composition {
+                inputs: None,
                 inner: recipe,
                 primary: child,
                 token: inner,

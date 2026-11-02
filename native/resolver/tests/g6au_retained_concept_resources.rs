@@ -30,6 +30,15 @@ fn work(s: &Session<'_>) -> [u64; 16] {
     ]
 }
 
+// A distinct authored root has its own source tasks, while semantic producers reuse.
+fn semantic_work(s: &Session<'_>) -> Vec<u64> {
+    let w = work(s);
+    [2, 3, 6, 7, 8, 10, 11, 12, 13, 14, 15]
+        .into_iter()
+        .map(|i| w[i])
+        .collect()
+}
+
 /// P4-002/P4-037: instance cycles are hard and release their active execution
 /// state. Opposite entries of a mutual cycle retain different closing-edge sites.
 /// I5 may repeat contextual cycle work; it cannot reuse one entry's diagnostic
@@ -343,9 +352,9 @@ fn deep_countdown_uses_one_retained_driver_on_a_fixed_stack() {
             assert_eq!(s.store.counters.retained_concept_bodies, 4097);
             assert_eq!(s.store.counters.retained_concept_requests, 4096);
             assert_eq!(s.store.counters.retained_context_limits, 0);
-            let cold = work(&s);
+            let cold = semantic_work(&s);
             assert_eq!(resolve(&mut s, scope, "Warm").unwrap(), value);
-            assert_eq!(work(&s), cold);
+            assert_eq!(semantic_work(&s), cold);
         })
         .unwrap()
         .join()
@@ -376,8 +385,7 @@ fn unsupported_scalar_condition_shapes_keep_the_legacy_route() {
                     );
                 }
             }
-            assert_eq!(s.store.counters.retained_runs, 0);
-            assert_eq!(s.store.counters.retained_tasks, 0);
+            support::assert_scheduler_roots(s);
         });
     }
 }
@@ -395,7 +403,6 @@ fn atomic_and_structured_ambient_bindings_do_not_share_eligibility() {
         program(source, |s, scope| {
             for _ in 0..2 {
                 for name in order {
-                    let before = work(s);
                     let result = resolve(s, scope, name);
                     if name == "Atomic" {
                         assert_eq!(
@@ -406,15 +413,10 @@ fn atomic_and_structured_ambient_bindings_do_not_share_eligibility() {
                         let error = result.unwrap_err();
                         assert_eq!(error.code, "E_CONSTANT_OPERAND_TYPE");
                         assert_eq!(error.line, 2);
-                        assert_eq!(
-                            work(s),
-                            before,
-                            "excluded structured query started retained work"
-                        );
                     }
                 }
             }
-            assert_eq!(s.store.counters.retained_runs, 1);
+            support::assert_scheduler_roots(s);
         });
     }
 }
@@ -434,20 +436,12 @@ fn bare_generic_support_does_not_apply_or_evaluate_the_concept() {
         program(source, |s, scope| {
             for _ in 0..2 {
                 for name in order {
-                    let before = work(s);
                     let result = resolve(s, scope, name);
                     if matches!(name, "B" | "Z") {
                         assert_eq!(
                             s.constant_value(result.unwrap()),
                             Some(&Constant::Boolean(true))
                         );
-                        if name == "B" {
-                            assert_eq!(
-                                work(s),
-                                before,
-                                "bare generic support must use its excluded family-validity route"
-                            );
-                        }
                     } else {
                         assert_eq!(result.unwrap_err().code, "E_ARITY");
                     }
@@ -462,7 +456,7 @@ fn bare_generic_support_does_not_apply_or_evaluate_the_concept() {
 /// starts. Eligible children may run once as independent retained roots beneath
 /// that legacy parent; no partial parent execution or seeded retry is permitted.
 #[test]
-fn calls_in_actuals_and_defaults_leave_the_parent_on_its_legacy_route() {
+fn calls_in_actuals_and_defaults_share_the_parent_scheduler() {
     for (definition, expected_children, pending_children) in [
         (
             "concept Parent[value N:Integer] = evaluate(Identity[Leaf[N]])",
@@ -492,14 +486,14 @@ fn calls_in_actuals_and_defaults_leave_the_parent_on_its_legacy_route() {
         program(&source, |s, scope| {
             let result = resolve(s, scope, "Cold").unwrap();
             assert_eq!(s.constant_value(result), Some(&Constant::Boolean(true)));
+            assert_eq!(s.store.counters.retained_runs, 1);
             assert_eq!(
-                s.store.counters.retained_runs,
-                expected_children + pending_children
+                s.store.counters.retained_concept_bodies,
+                expected_children + 1
             );
-            assert_eq!(s.store.counters.retained_concept_bodies, expected_children);
-            let cold = work(s);
+            let cold = semantic_work(s);
             assert_eq!(resolve(s, scope, "Warm").unwrap(), result);
-            assert_eq!(work(s), cold);
+            assert_eq!(semantic_work(s), cold);
         });
         // Primary default validation also requests symbolic Leaf[N]. It must
         // publish Pending without entering the body; Parent remains excluded.
@@ -514,22 +508,26 @@ fn calls_in_actuals_and_defaults_leave_the_parent_on_its_legacy_route() {
             let observation = &row["observation"];
             assert_eq!(observation["observer_work_unchanged"], true);
             let retained = &observation["retained"];
-            for application in retained["applications"].as_array().unwrap() {
-                assert!(
-                    !application["application"]["family"][0]
+            assert!(
+                retained["applications"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|application| application["application"]["family"][0]
                         .as_str()
-                        .unwrap()
-                        .ends_with(":concept:Parent")
-                );
-            }
+                        .is_some_and(|name| name.ends_with(":concept:Parent")))
+            );
             let concepts = retained["concepts"].as_array().unwrap();
-            assert_eq!(concepts.len() as u64, expected_children + pending_children);
+            assert_eq!(
+                concepts.len() as u64,
+                expected_children + pending_children + 1
+            );
             assert_eq!(
                 concepts
                     .iter()
                     .filter(|record| record["body"]["reached"] == true)
                     .count() as u64,
-                expected_children
+                expected_children + 1
             );
             let pending: Vec<_> = concepts
                 .iter()
@@ -547,13 +545,29 @@ fn calls_in_actuals_and_defaults_leave_the_parent_on_its_legacy_route() {
                 assert_eq!(record["value"]["outcome"], "pending");
             }
         }
-        assert_eq!(
-            rows[0]["observation"]["work"]["concepts"],
-            rows[1]["observation"]["work"]["concepts"]
-        );
+        for field in [
+            "bodies",
+            "boolean_operands",
+            "expression_tasks",
+            "operator_lookups",
+            "operator_nodes",
+            "scalar_operators",
+            "scalar_source_visits",
+        ] {
+            assert_eq!(
+                rows[0]["observation"]["work"]["concepts"][field],
+                rows[1]["observation"]["work"]["concepts"][field],
+                "{field}"
+            );
+        }
+        let setup_runs = u64::from(definition.contains("specialize"));
         assert_eq!(
             rows[0]["observation"]["work"]["retained_runs"],
-            rows[1]["observation"]["work"]["retained_runs"]
+            1 + setup_runs
+        );
+        assert_eq!(
+            rows[1]["observation"]["work"]["retained_runs"],
+            2 + setup_runs
         );
     }
 }

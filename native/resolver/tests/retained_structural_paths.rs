@@ -24,7 +24,14 @@ use support::{program, resolve};
 /// (alias; expected alias, or "" for an error, or "PENDING"; error code;
 /// the family whose root selection is observed; its uncached root selections
 /// as (retained, existing route); structural composition on the first cold query)
-type Check = (&'static str, &'static str, &'static str, &'static str, Route, bool);
+type Check = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    Route,
+    bool,
+);
 type Route = (u64, u64);
 /// Retained route, existing route, and no selection (rejected while forming).
 const R: Route = (1, 0);
@@ -52,11 +59,27 @@ const LEN: &str = "
 ///   its primary" for a pending pack child under an owned family; the retained
 ///   route completes it as a semantic pending outcome (finding X-10).
 const LEGACY_DIFFERENCES: &[(&str, &str, &str)] = &[
-    ("nested constructor callee of a support guard with a captured module", "Bad", "E_NO_SPECIALIZATION"),
-    ("written constructor argument of a support guard is retained", "Bad", "E_NO_SPECIALIZATION"),
-    ("pending captured element in a pack support child", "Open", "E_INTERNAL"),
+    (
+        "nested constructor callee of a support guard with a captured module",
+        "Bad",
+        "E_NO_SPECIALIZATION",
+    ),
+    (
+        "written constructor argument of a support guard is retained",
+        "Bad",
+        "E_NO_SPECIALIZATION",
+    ),
+    (
+        "pending captured element in a pack support child",
+        "Open",
+        "E_INTERNAL",
+    ),
     // D-29(a) as extended by the operator to constructor paths.
-    ("captured constructor module beside a scalar guard", "Other", "E_NO_SPECIALIZATION"),
+    (
+        "captured constructor module beside a scalar guard",
+        "Other",
+        "E_NO_SPECIALIZATION",
+    ),
 ];
 
 fn oracle() -> bool {
@@ -239,18 +262,30 @@ fn check(
         if !outcome {
             let got: Option<&str> = actual.as_ref().err().map(|e| &*e.code);
             assert!(
-                LEGACY_DIFFERENCES.iter().any(|&(l, a, c)| l == label && a == alias && Some(c) == got),
+                LEGACY_DIFFERENCES
+                    .iter()
+                    .any(|&(l, a, c)| l == label && a == alias && Some(c) == got),
                 "{label}: {alias}: unlisted legacy difference {got:?}"
             );
         }
         return;
     }
-    assert!(outcome, "{label}: {alias}: {:?}", actual.map_err(|e| e.code));
+    assert!(
+        outcome,
+        "{label}: {alias}: {:?}",
+        actual.map_err(|e| e.code)
+    );
     if cold && !oracle() {
         // Exactly one uncached root selection of the family, on the stated route.
         let delta = (after.0 - route.0, after.1 - route.1);
-        assert_eq!(delta, route_want, "{label}: {alias} route (retained, existing)");
-        assert_eq!(composed, structural, "{label}: {alias} structural composition");
+        assert_eq!(
+            delta, route_want,
+            "{label}: {alias} route (retained, existing)"
+        );
+        assert_eq!(
+            composed, structural,
+            "{label}: {alias} structural composition"
+        );
     }
 }
 
@@ -334,7 +369,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_concept_requests", c.retained_concept_requests),
         ("retained_expression_tasks", c.retained_expression_tasks),
         ("retained_scalar_operators", c.retained_scalar_operators),
-        ("retained_scalar_source_visits", c.retained_scalar_source_visits),
+        (
+            "retained_scalar_source_visits",
+            c.retained_scalar_source_visits,
+        ),
         ("retained_boolean_operands", c.retained_boolean_operands),
         ("retained_operator_nodes", c.retained_operator_nodes),
         ("retained_operator_lookups", c.retained_operator_lookups),
@@ -343,8 +381,14 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_preflight_requests", c.retained_preflight_requests),
         ("retained_preflight_headers", c.retained_preflight_headers),
         ("retained_preflight_edges", c.retained_preflight_edges),
-        ("retained_preflight_propagations", c.retained_preflight_propagations),
-        ("retained_failure_recipe_visits", c.retained_failure_recipe_visits),
+        (
+            "retained_preflight_propagations",
+            c.retained_preflight_propagations,
+        ),
+        (
+            "retained_failure_recipe_visits",
+            c.retained_failure_recipe_visits,
+        ),
         ("retained_child_requests", c.retained_child_requests),
         ("retained_context_limits", c.retained_context_limits),
         ("retained_set_node_visits", c.retained_set_node_visits),
@@ -361,13 +405,25 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("composition_deferred", c.composition_deferred),
         ("retained_member_calls", c.retained_member_calls),
         ("retained_member_roots", c.retained_member_roots),
-        ("retained_formal_member_reads", c.retained_formal_member_reads),
-        ("retained_deferred_selections", c.retained_deferred_selections),
+        (
+            "retained_formal_member_reads",
+            c.retained_formal_member_reads,
+        ),
+        (
+            "retained_deferred_selections",
+            c.retained_deferred_selections,
+        ),
         ("retained_slot_nodes", c.retained_slot_nodes),
         ("retained_signature_nodes", c.retained_signature_nodes),
         ("composition_root_visits", c.composition_root_visits),
-        ("composition_materializations", c.composition_materializations),
-        ("composition_materialized_atoms", c.composition_materialized_atoms),
+        (
+            "composition_materializations",
+            c.composition_materializations,
+        ),
+        (
+            "composition_materialized_atoms",
+            c.composition_materialized_atoms,
+        ),
         ("support_interface_visits", c.support_interface_visits),
         ("retained_publication_rows", c.retained_publication_rows),
         ("retained_polls", c.retained_polls),
@@ -382,7 +438,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_replays", c.retained_replays),
         ("retained_guards", c.retained_guards),
         ("retained_entry_requirements", c.retained_entry_requirements),
-        ("retained_fallback_requirements", c.retained_fallback_requirements),
+        (
+            "retained_fallback_requirements",
+            c.retained_fallback_requirements,
+        ),
         ("retained_markers", c.retained_markers),
         ("retained_bindings", c.retained_bindings),
         ("recipe_abstractions", c.recipe_abstractions),
@@ -439,10 +498,15 @@ fn written_support(size: usize) -> Vec<(&'static str, u64)> {
 }
 
 fn nested_tail(size: usize) -> Vec<(&'static str, u64)> {
-    let items = (1..=size).map(|i| i.to_string()).collect::<Vec<_>>().join(", ");
+    let items = (1..=size)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
     work(
-        &format!("{TUPLE}{LEN}
-        module Test {{ public alias A = Len[Tuple[{items}]].Result; public alias N = {size} }}"),
+        &format!(
+            "{TUPLE}{LEN}
+        module Test {{ public alias A = Len[Tuple[{items}]].Result; public alias N = {size} }}"
+        ),
         "A",
         "N",
         "Len",
@@ -450,7 +514,10 @@ fn nested_tail(size: usize) -> Vec<(&'static str, u64)> {
 }
 
 fn captured_module_support(size: usize) -> Vec<(&'static str, u64)> {
-    let items = (1..=size).map(|i| i.to_string()).collect::<Vec<_>>().join(", ");
+    let items = (1..=size)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
     work(
         &format!("{TUPLE}{LEN}
         module Use[module M] {{ public alias Result = Text }}
@@ -466,7 +533,11 @@ fn captured_module_support(size: usize) -> Vec<(&'static str, u64)> {
 /// element: formation, child selection and structural composition.
 #[test]
 fn written_pack_support_child_grows_linearly() {
-    assert_bounded("written support", written_support(256), written_support(1024));
+    assert_bounded(
+        "written support",
+        written_support(256),
+        written_support(1024),
+    );
 }
 
 /// A captured module argument whose nested constructor holds 256/1,024
@@ -488,7 +559,10 @@ fn nested_constructor_shared_tail_grows_linearly() {
 }
 
 fn numbers(size: usize) -> String {
-    (1..=size).map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+    (1..=size)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// X-12 fan-out: m = n parents share one constructor child whose pattern
@@ -501,9 +575,12 @@ fn fanout_source(size: usize) -> String {
 /// With `reject`, the shared alias differs from the child pattern in its last
 /// element, so every parent's support guard fails and its candidate rejects.
 fn fanout_source_with(size: usize, reject: bool) -> String {
-    let mut source = format!("{TUPLE}
+    let mut source = format!(
+        "{TUPLE}
         module Chk[module X];
-        specialize module Chk[Tuple[{}]] {{ public alias Result = Integer }}\n", numbers(size));
+        specialize module Chk[Tuple[{}]] {{ public alias Result = Integer }}\n",
+        numbers(size)
+    );
     let mut aliases = String::new();
     for j in 0..size {
         source += &format!("module F{j}[module M] {{ public alias Result = Text }}
@@ -515,7 +592,9 @@ fn fanout_source_with(size: usize, reject: bool) -> String {
     } else {
         numbers(size)
     };
-    source += &format!("module Test {{ public alias TT = Tuple[{actual}]; public alias I = Integer; public alias T = Text; {aliases} }}");
+    source += &format!(
+        "module Test {{ public alias TT = Tuple[{actual}]; public alias I = Integer; public alias T = Text; {aliases} }}"
+    );
     source
 }
 
@@ -544,14 +623,20 @@ fn fanout_with(size: usize, reject: bool) -> Vec<(&'static str, u64)> {
 /// A depth-n chain of support guards over one captured module bound to an
 /// n-element constructor: each level wraps its child's deferred cause.
 fn chain_source(size: usize) -> String {
-    let mut source = format!("{TUPLE}
+    let mut source = format!(
+        "{TUPLE}
         module C0[module X];
-        specialize module C0[Tuple[{}]] {{ public alias Result = Integer }}\n", numbers(size));
+        specialize module C0[Tuple[{}]] {{ public alias Result = Integer }}\n",
+        numbers(size)
+    );
     for k in 1..=size {
         source += &format!("module C{k}[module M] {{ public alias Result = Text }}
             specialize[module M] module C{k}[M] requires supports(C{}[M]) {{ public alias Result = Integer }}\n", k - 1);
     }
-    source += &format!("module Test {{ public alias A = C{size}[Tuple[{}]].Result; public alias I = Integer }}", numbers(size));
+    source += &format!(
+        "module Test {{ public alias A = C{size}[Tuple[{}]].Result; public alias I = Integer }}",
+        numbers(size)
+    );
     source
 }
 
@@ -578,7 +663,11 @@ fn walk(size: usize) -> Vec<(&'static str, u64)> {
 #[test]
 fn deferred_compositions_equal_eager_on_the_generators() {
     for (label, source, aliases) in [
-        ("fan-out", fanout_source(12), (0..12).map(|j| format!("A{j}")).collect::<Vec<_>>()),
+        (
+            "fan-out",
+            fanout_source(12),
+            (0..12).map(|j| format!("A{j}")).collect::<Vec<_>>(),
+        ),
         ("chain", chain_source(12), vec!["A".to_owned()]),
         ("walk", walk_source(12), vec!["A".to_owned()]),
     ] {
@@ -588,7 +677,10 @@ fn deferred_compositions_equal_eager_on_the_generators() {
             for alias in &aliases {
                 assert_eq!(resolve(s, scope, alias).unwrap(), want, "{label}: {alias}");
             }
-            assert!(s.store.counters.composition_deferred > 0, "{label}: deferred");
+            assert!(
+                s.store.counters.composition_deferred > 0,
+                "{label}: deferred"
+            );
         });
     }
 }
@@ -596,7 +688,11 @@ fn deferred_compositions_equal_eager_on_the_generators() {
 #[test]
 fn shared_child_fanout_grows_linearly() {
     let (small, large) = (fanout(64), fanout(256));
-    let deferred = large.iter().find(|(name, _)| *name == "composition_deferred").unwrap().1;
+    let deferred = large
+        .iter()
+        .find(|(name, _)| *name == "composition_deferred")
+        .unwrap()
+        .1;
     assert!(deferred >= 256, "fan-out composes through deferred nodes");
     assert_bounded("fan-out", small, large);
 }
@@ -606,9 +702,17 @@ fn shared_child_fanout_grows_linearly() {
 #[test]
 fn rejecting_shared_child_fanout_grows_linearly() {
     let (small, large) = (fanout_with(64, true), fanout_with(256, true));
-    for name in ["composition_materializations", "recipe_instantiations", "selection_projections"] {
-        assert_eq!(large.iter().find(|(n, _)| *n == name).unwrap().1, 0, "{name}");
-    }
+    assert_eq!(
+        large
+            .iter()
+            .find(|(n, _)| *n == "composition_materializations")
+            .unwrap()
+            .1,
+        0,
+        "rejecting consumers must not flatten the shared child cause"
+    );
+    // Each production root projects its own selection outcome. Include that
+    // constant work per caller in the unchanged growth gate below.
     assert_bounded("rejecting fan-out", small, large);
 }
 

@@ -1,6 +1,6 @@
 //! Constant indexing consumes formed operands through the shared index policy.
 //! Range failure uses length evidence, never unrelated element payloads.
-use super::reference_uses::{UseContext, UseFailure};
+use super::reference_uses::UseFailure;
 use super::rules::IndexOperand;
 use super::uses::{ArgumentUse, UseId};
 use super::*;
@@ -9,100 +9,62 @@ use garns_syntax::Value;
 use garns_values::Constant;
 
 impl<'a> Session<'a> {
-    pub(super) fn index_use(
+    /// Failure precedence over formed operands; does not resolve any syntax.
+    pub(super) fn index_failed_use(
         &mut self,
         receiver: ArgumentUse,
-        arguments: &[&'a Value],
-        environment: EnvironmentId,
-        context: UseContext,
+        error: UseFailure,
+        index_at: &'a Value,
         at: &'a Value,
         scope: ScopeId,
-        depth: usize,
     ) -> std::result::Result<UseId, UseFailure> {
         let closed = self.uses.closed();
-        let invalid = if arguments
-            .iter()
-            .any(|node| self.core.grammar().is(node, "pack_expansion"))
-        {
-            Some(Failure::new(
-                "E_PACK_EXPANSION_CONTEXT",
-                "pack expansion requires a template receiver",
-            ))
-        } else if arguments.is_empty() {
-            Some(Failure::new("E_INDEX_EMPTY", "indexing requires an index"))
-        } else if arguments.len() != 1 {
-            Some(Failure::new(
-                "E_ARITY",
-                "indexing expects exactly one index",
-            ))
-        } else {
-            None
-        };
-        if let Some(failure) = invalid {
-            return Err(UseFailure {
-                diagnostic: self.diagnostic(failure, at, scope),
+
+        let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
+        let soft = self
+            .substitution
+            .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
+            .map_err(|failure| UseFailure {
+                diagnostic: self.diagnostic(failure, index_at, scope),
                 evidence: closed,
-            });
-        }
-        let index = match self.form_actual_use(
-            arguments[0],
-            None,
-            scope,
-            environment,
-            context,
-            depth + 1,
-        ) {
-            Ok(index) => index,
-            Err(error) => {
+            })?;
+        if soft {
+            if self.literal_list(index_at).is_some() {
+                return Err(UseFailure {
+                    diagnostic: self.diagnostic(
+                        Failure::new("E_INDEX_TYPE", "index must be an Integer"),
+                        index_at,
+                        scope,
+                    ),
+                    evidence: closed,
+                });
+            }
+            if self
+                .constant_value(receiver.term)
+                .is_some_and(|value| !matches!(value, Constant::List(_)))
+            {
+                let error = UseFailure {
+                    diagnostic: self.diagnostic(
+                        Failure::new("E_CONSTANT_OPERAND_TYPE", "indexing requires a list"),
+                        at,
+                        scope,
+                    ),
+                    evidence: receiver.type_evidence,
+                };
                 let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
                 let soft = self
                     .substitution
                     .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
                     .map_err(|failure| UseFailure {
-                        diagnostic: self.diagnostic(failure, arguments[0], scope),
+                        diagnostic: self.diagnostic(failure, at, scope),
                         evidence: closed,
                     })?;
-                if soft {
-                    if self.literal_list(arguments[0]).is_some() {
-                        return Err(UseFailure {
-                            diagnostic: self.diagnostic(
-                                Failure::new("E_INDEX_TYPE", "index must be an Integer"),
-                                arguments[0],
-                                scope,
-                            ),
-                            evidence: closed,
-                        });
-                    }
-                    if self
-                        .constant_value(receiver.term)
-                        .is_some_and(|value| !matches!(value, Constant::List(_)))
-                    {
-                        let error = UseFailure {
-                            diagnostic: self.diagnostic(
-                                Failure::new("E_CONSTANT_OPERAND_TYPE", "indexing requires a list"),
-                                at,
-                                scope,
-                            ),
-                            evidence: receiver.type_evidence,
-                        };
-                        let failure =
-                            Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
-                        let soft = self
-                            .substitution
-                            .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
-                            .map_err(|failure| UseFailure {
-                                diagnostic: self.diagnostic(failure, at, scope),
-                                evidence: closed,
-                            })?;
-                        if !soft {
-                            return Err(error);
-                        }
-                    }
+                if !soft {
+                    return Err(error);
                 }
-                return Err(error);
             }
-        };
-        self.index_formed_use(receiver, index, arguments[0], at, scope, depth)
+        }
+        return Err(error);
     }
     /// Shared bounded policy over operands completed by the caller.
     pub(super) fn index_formed_use(

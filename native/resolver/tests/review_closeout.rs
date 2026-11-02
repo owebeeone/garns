@@ -103,7 +103,7 @@ fn private_surface_members_must_not_depend_on_request_scope() {
                     eprintln!("order={order:?} {name}={result:?}");
                     assert!(s.route_audit.root.is_empty());
                     assert!(s.route_audit.in_task.is_empty());
-                    if !matches!(result,Err(ref e) if e.code=="E_VISIBILITY") {
+                    if !matches!(result,Err(ref e) if e.code=="E_FAMILY_RESULT_SURFACE") {
                         failures.push(format!("order={order:?} {name}={result:?}"));
                     }
                 }

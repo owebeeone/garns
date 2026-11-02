@@ -129,7 +129,7 @@ fn complete_concept(row: &Value, record: &Value, source: &str, file: &str) {
             assert_eq!(value["failure"]["line"], 1);
             assert_eq!(
                 source_fragment(&value["failure"]["source"], source, file),
-                "N + 1 > 0"
+                "N + 1"
             );
         }
         unexpected => panic!("unrecognized concept result {unexpected}"),

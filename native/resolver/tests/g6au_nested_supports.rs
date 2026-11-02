@@ -61,7 +61,7 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
                     }
                     cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_runs, 3);
+                support::assert_scheduler_roots(s);
                 assert_eq!(s.store.counters.retained_supports, 6);
                 assert_eq!(s.store.counters.retained_child_requests, 6);
                 assert_eq!(
@@ -114,7 +114,7 @@ fn nested_pending_rebinds_without_entering_a_possible_body() {
                     }
                     cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_runs, 3);
+                support::assert_scheduler_roots(s);
                 assert_eq!(s.store.counters.retained_supports, 6);
                 assert_eq!(s.store.counters.retained_entry_requirements, 3);
             });
@@ -148,7 +148,7 @@ fn nested_diamond_shares_the_leaf_and_separates_actuals() {
                 }
                 cold = Some(work(s));
             }
-            assert_eq!(s.store.counters.retained_runs, 2);
+            support::assert_scheduler_roots(s);
             assert_eq!(s.store.counters.retained_supports, 8);
             assert_eq!(s.store.counters.retained_child_requests, 8);
             assert_eq!(s.store.counters.selection_records, 8);
@@ -187,7 +187,7 @@ fn nested_pending_keeps_independent_sibling_failures() {
                 }
                 cold = Some(work(s));
             }
-            assert_eq!(s.store.counters.retained_runs, 3);
+            support::assert_scheduler_roots(s);
             assert_eq!(s.store.counters.retained_supports, 6);
             assert_eq!(s.store.counters.retained_defaults, 3);
         });
@@ -226,14 +226,14 @@ fn nested_success_proof_keeps_only_values_the_leaf_actually_reads() {
                         }
                     }
                     if let Some(before) = cold {
-                        // The excluded outer member probe owns legacy records; only
-                        // the retained driver and its semantic leaves must be reused.
+                        // The outer member probe now shares this scheduler too;
+                        // repeated authored roots reuse its completed result.
                         assert_eq!(&work(s)[..11], &before[..11]);
                     }
                     cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_runs, 1);
-                assert_eq!(s.store.counters.retained_supports, 2);
+                support::assert_scheduler_roots(s);
+                assert_eq!(s.store.counters.retained_supports, 3);
                 assert_eq!(s.store.counters.retained_fallback_requirements, 1);
                 assert!(s.store.counters.recipe_instantiations > 0);
             });
@@ -278,7 +278,7 @@ fn captured_local_default_literal_and_child_default_keep_distinct_permissions() 
                 }
                 cold = Some(work(s));
             }
-            assert_eq!(s.store.counters.retained_runs, 4);
+            support::assert_scheduler_roots(s);
             assert_eq!(s.store.counters.retained_supports, 4);
             assert_eq!(s.store.counters.retained_child_requests, 4);
             assert_eq!(s.store.counters.retained_fallback_requirements, 1);

@@ -1,4 +1,4 @@
-//! I4 runtime termination, demand boundaries and preflight closure checks.
+//! Scheduler termination, demand boundaries and structured dependency checks.
 mod support;
 
 use garns_resolver::templates::Session;
@@ -52,11 +52,12 @@ fn rejected_candidates_do_not_request_unreachable_recursive_guards() {
         );
         program(&source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
+            let runs = s.store.counters.retained_runs;
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
             let cold = work(s);
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
             assert_eq!(work(s), cold);
-            assert_eq!(s.store.counters.retained_runs, 1);
+            assert_eq!(s.store.counters.retained_runs, runs + 1);
             assert_eq!(s.store.counters.retained_supports, 0);
             assert_eq!(s.store.counters.retained_child_requests, 0);
             assert_eq!(s.store.counters.retained_stall_passes, 0);
@@ -100,10 +101,19 @@ fn self_and_mutual_cycles_are_hard_and_leave_healthy_queries_usable() {
                     resolve(s, scope, "BadAgain").unwrap_err().code,
                     "E_ALIAS_CYCLE"
                 );
-                assert_eq!(work(s), cold, "warm cycle reran or leaked work");
+                let warm = work(s);
+                // BadAgain is a distinct authored alias, so it needs its own
+                // root continuation. The shared cyclic selection must not rerun.
+                for index in [2, 3, 4, 5, 6, 8, 9] {
+                    assert_eq!(
+                        warm[index], cold[index],
+                        "warm cycle repeated semantic work at counter {index}"
+                    );
+                }
+                let runs = s.store.counters.retained_runs;
                 let good = resolve(s, scope, "Good").unwrap();
                 assert!(!s.store.contains_dependent(good));
-                assert_eq!(s.store.counters.retained_runs, 2);
+                assert_eq!(s.store.counters.retained_runs, runs + 1);
                 assert_eq!(
                     s.store.counters.retained_supports,
                     if mutual { 3 } else { 2 }
@@ -145,10 +155,10 @@ fn cycle_diagnostics_preserve_authored_candidate_order() {
     }
 }
 
-/// The entire cyclic reachable preflight closure is excluded when any outgoing
-/// edge is non-atomic. An alternate entry must not reuse provisional eligibility.
+/// A structured outgoing edge remains in the scheduler's cyclic dependency
+/// closure. Alternate entries must observe the same cycle without a legacy route.
 #[test]
-fn unsupported_edge_excludes_the_whole_cyclic_preflight_closure() {
+fn structured_edge_keeps_the_whole_cyclic_dependency_closure() {
     let source = "module A[value N:Integer] {}
         specialize[value K:Integer] module A[K] requires supports(B[K]) {}
         module B[value N:Integer] {}
@@ -163,10 +173,12 @@ fn unsupported_edge_excludes_the_whole_cyclic_preflight_closure() {
                     assert_eq!(resolve(s, scope, name).unwrap_err().code, "E_ALIAS_CYCLE");
                 }
             }
-            assert_eq!(s.store.counters.retained_runs, 0);
-            assert_eq!(s.store.counters.retained_tasks, 0);
-            assert_eq!(s.store.counters.retained_supports, 0);
-            assert_eq!(s.store.counters.retained_child_requests, 0);
+            assert!(s.store.counters.retained_runs > 0);
+            assert!(s.store.counters.retained_tasks > 0);
+            assert!(s.store.counters.retained_supports > 0);
+            assert!(s.store.counters.retained_child_requests > 0);
+            assert!(s.route_audit.root.is_empty());
+            assert!(s.route_audit.in_task.is_empty());
         });
     }
 }
@@ -251,10 +263,10 @@ fn unbounded_distinct_instance_recursion_is_a_hard_resource_failure() {
     });
 }
 
-/// A future child's lexical owner still carries its enclosing structured value;
-/// preflight may not certify scalar syntax by discarding that bound environment.
+/// A child's lexical owner still carries its enclosing structured value;
+/// scheduler dependencies must preserve that bound environment.
 #[test]
-fn future_child_keeps_its_structured_lexical_owner_during_preflight() {
+fn child_keeps_its_structured_lexical_owner_in_the_scheduler() {
     let source = "module Outer[value xs:list[Integer]] {
         public module Child[value N:Integer] {}
         specialize[value K:Integer,value Next=xs] module Child[K] {public alias Item=Next[1]}
@@ -278,9 +290,11 @@ fn future_child_keeps_its_structured_lexical_owner_during_preflight() {
                     }
                 }
             }
-            assert_eq!(s.store.counters.retained_runs, 0);
-            assert_eq!(s.store.counters.retained_tasks, 0);
-            assert_eq!(s.store.counters.retained_child_requests, 0);
+            assert!(s.store.counters.retained_runs > 0);
+            assert!(s.store.counters.retained_tasks > 0);
+            assert!(s.store.counters.retained_child_requests > 0);
+            assert!(s.route_audit.root.is_empty());
+            assert!(s.route_audit.in_task.is_empty());
         });
     }
 }

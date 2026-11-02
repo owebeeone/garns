@@ -16,6 +16,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
     uc: UseContext,
     depth: usize,
     formed: Option<(PackId, UsePackId)>,
+    term_only: bool,
 ) -> UseAnswer {
     let builtin = {
         let s = host.borrow();
@@ -25,41 +26,55 @@ pub(super) async fn apply<'run, 'a: 'run>(
         }
     };
     if let Some(builtin) = builtin {
-        let (at, scope) = host.borrow().syntax_nodes[site as usize];
-        let written = super::super::source_registration::written(&host.borrow(), site);
-        let mut segments = Vec::new();
-        for node in written {
-            let segment = if host.borrow().core.grammar().is(node, "pack_expansion") {
-                let pattern = crate::cst::nodes(node).next().unwrap();
-                expand(context, key, host, pattern, node, scope, uc, depth + 1).await?
-            } else {
-                let child = host.borrow_mut().source_site(node, scope);
-                let id = request(
-                    context,
-                    key,
-                    host,
-                    UseOp::Form(child, None),
-                    key.environment,
-                    uc,
-                    depth + 1,
-                )
-                .await?;
-                let mut s = host.borrow_mut();
-                let term = s.uses.get(id).term;
-                let terms = s.store.pack([term]);
-                let uses = s.uses.pack([id]);
-                super::super::super::expansion_uses::ExpansionUse {
-                    terms,
-                    uses,
-                    shape: s.uses.closed(),
-                }
-            };
-            segments.push(segment);
-        }
-        return host
-            .borrow_mut()
-            .pack_builtin_formed_use(builtin, &segments, at, scope, depth);
+        return super::builtin::apply(context, key, host, builtin, receiver, site, uc, depth).await;
     }
+    let concrete = {
+        let s = host.borrow();
+        match *s.store.term(s.store.unalias(s.uses.get(receiver).term)) {
+            Term::Nominal {
+                symbol,
+                category: Category::Module,
+            } => Some((symbol, s.store.empty_environment())),
+            Term::Bound {
+                symbol,
+                environment,
+                category: Category::Module,
+            } => Some((symbol, environment)),
+            _ => None,
+        }
+    };
+    let receiver = if let Some((symbol, environment)) = concrete {
+        let output = super::super::source_task::request(
+            context,
+            key,
+            host,
+            Source::Signature(symbol, site),
+            environment,
+            depth + 1,
+        )
+        .await
+        .map_err(|diagnostic| UseFailure {
+            diagnostic,
+            evidence: host.borrow().uses.closed(),
+        })?;
+        let Output::Signature(signature) = output.as_ref() else {
+            unreachable!()
+        };
+        let signature = signature.clone().map_err(|diagnostic| UseFailure {
+            diagnostic,
+            evidence: host.borrow().uses.closed(),
+        })?;
+        let mut s = host.borrow_mut();
+        let value = s.uses.get(receiver);
+        let term = s.store.intern(Term::Family {
+            symbol,
+            environment,
+            signature,
+        });
+        s.uses.derived(ArgumentUse { term, ..value })
+    } else {
+        receiver
+    };
     let is_family = {
         let s = host.borrow();
         matches!(
@@ -69,6 +84,25 @@ pub(super) async fn apply<'run, 'a: 'run>(
     };
     if !is_family {
         let written = super::super::source_registration::written(&host.borrow(), site);
+        if written
+            .iter()
+            .any(|node| host.borrow().core.grammar().is(node, "pack_expansion"))
+        {
+            return Err(failure(
+                &host.borrow(),
+                site,
+                "E_PACK_EXPANSION_CONTEXT",
+                "pack expansion requires a template receiver",
+            ));
+        }
+        if written.is_empty() {
+            return Err(failure(
+                &host.borrow(),
+                site,
+                "E_INDEX_EMPTY",
+                "indexing requires an index",
+            ));
+        }
         if formed.is_some()
             || written.len() != 1
             || written
@@ -93,9 +127,18 @@ pub(super) async fn apply<'run, 'a: 'run>(
             uc,
             depth + 1,
         )
-        .await?;
+        .await;
         let mut s = host.borrow_mut();
         let rv = s.uses.get(receiver);
+        let index = match index {
+            Ok(index) => index,
+            Err(error) => {
+                let boundary = s.substitution.enter_token(uc.token);
+                let result = s.index_failed_use(rv, error, written[0], at, scope);
+                s.substitution.leave(boundary);
+                return result;
+            }
+        };
         return s.index_formed_use(rv, index, written[0], at, scope, depth);
     }
     let (_at, _scope, rv, family, primary, outer, signature, contract) = {
@@ -141,12 +184,14 @@ pub(super) async fn apply<'run, 'a: 'run>(
         site,
         depth,
         formed,
+        false,
+        term_only,
     )
     .await?;
     if matches!(binding, Binding::Pending(_)) {
         return complete(
             context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied,
-            site, depth,
+            site, depth, term_only,
         )
         .await;
     }
@@ -244,7 +289,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
     }
     complete(
         context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied, site,
-        depth,
+        depth, term_only,
     )
     .await
 }
@@ -297,6 +342,7 @@ async fn complete<'run, 'a: 'run>(
     supplied: UsePackId,
     site: u32,
     depth: usize,
+    term_only: bool,
 ) -> UseAnswer {
     if let Binding::Pending(ArgumentList::Pending(segments)) = &binding {
         let mut s = host.borrow_mut();
@@ -346,7 +392,9 @@ async fn complete<'run, 'a: 'run>(
             arguments,
             category,
         });
-        s.application_environments.insert(app, env);
+        if s.application_environments.insert(app, env).is_none() {
+            s.store.counters.retained_constructor_values += 1;
+        }
         (at, scope, app, env, kind, s.uses.get(receiver))
     };
     let evidence = {
@@ -440,6 +488,27 @@ async fn complete<'run, 'a: 'run>(
                 }));
         }
     };
+    if host.borrow().retained_selection_pending(application) {
+        // Closed actuals can still have an unresolved requirement or guard.
+        // Do not expose the primary body's members as a completed fallback.
+        let mut s = host.borrow_mut();
+        let term = s.store.intern(Term::PendingApplication {
+            family,
+            segments: vec![Segment::Known(arguments)],
+        });
+        return Ok(s.uses.derived(ArgumentUse {
+            term,
+            environment: bc.environment,
+            evidence,
+            validity_evidence: evidence,
+            member_evidence: evidence,
+            shape_evidence: evidence,
+            pack: None,
+            family: None,
+            target: None,
+            ..rv
+        }));
+    }
     let (bc, choice) = host.borrow_mut().retained_context_use(
         application,
         selected,
@@ -451,15 +520,34 @@ async fn complete<'run, 'a: 'run>(
     )?;
     let member = host.borrow_mut().uses.join(rv.member_evidence, choice);
     if kind == Kind::Concept {
-        let output = context
-            .request(Key {
-                application,
-                environment: env,
-                operation: Operation::Concept,
-            })
-            .await;
-        let Output::Value(value) = output.as_ref() else {
-            unreachable!()
+        if !term_only {
+            host.borrow_mut().store.counters.retained_concept_requests += 1;
+        }
+        let cached = host
+            .borrow()
+            .retained_concepts
+            .get(&application)
+            .filter(|r| r.value.reusable && r.value.execution_complete)
+            .map(|r| {
+                Rc::new(ValueUse {
+                    canonical: r.value.clone(),
+                    dependent: [false; 6],
+                })
+            });
+        let value = if let Some(value) = cached {
+            value
+        } else {
+            let output = context
+                .request(Key {
+                    application,
+                    environment: env,
+                    operation: Operation::Concept,
+                })
+                .await;
+            let Output::Value(value) = output.as_ref() else {
+                unreachable!()
+            };
+            value.clone()
         };
         if let Some(diagnostic) = &value.failure {
             return Err(UseFailure {
@@ -469,24 +557,60 @@ async fn complete<'run, 'a: 'run>(
         }
         let mut s = host.borrow_mut();
         let closed = s.uses.closed();
-        let (_, id) = s.retained_formed_use(value, bc, env, at, scope, env, closed)?;
+        let (_, id) = s.retained_formed_use(&value, bc, env, at, scope, env, closed)?;
         return Ok(id);
     }
     if matches!(kind, Kind::NameAlias | Kind::Type)
         && host.borrow().core.symbol(selected).origin.node().is_some()
     {
-        let result = request(
-            context,
-            key,
-            host,
-            UseOp::Alias(selected, site),
-            bound,
-            bc,
-            depth + 1,
-        )
-        .await;
+        // A receiver environment can contain causal captured bindings even
+        // when its aggregate decoration is closed. Consume the canonical alias
+        // result through its input projection rather than dropping that context.
+        let result = if term_only {
+            // This result immediately leaves the use graph as a TermId. Await
+            // the same canonical producer without building an unused use view.
+            term(
+                context,
+                key,
+                host,
+                Source::Alias(selected, site),
+                bound,
+                depth + 1,
+            )
+            .await
+            .map(|term| {
+                let mut s = host.borrow_mut();
+                let site = s.use_site(at, scope);
+                let closed = s.uses.closed();
+                s.fallback_argument(term, site, closed)
+            })
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: host.borrow().uses.closed(),
+            })
+        } else {
+            request(
+                context,
+                key,
+                host,
+                UseOp::Alias(selected, site),
+                bound,
+                bc,
+                depth + 1,
+            )
+            .await
+        };
         if kind == Kind::NameAlias {
-            return result.map(|id| host.borrow_mut().uses.decorate_argument(id, member));
+            return result.map(|id| {
+                let mut s = host.borrow_mut();
+                let id = s.uses.decorate_argument(id, member);
+                let value = s.uses.get(id);
+                let term = s.store.intern(Term::Alias {
+                    reference: application,
+                    target: value.term,
+                });
+                s.uses.derived(ArgumentUse { term, ..value })
+            });
         }
         let result = result.map_err(|e| UseFailure {
             evidence: host.borrow().uses.closed(),
@@ -510,7 +634,7 @@ async fn complete<'run, 'a: 'run>(
     let mut s = host.borrow_mut();
     let site = s.use_site(at, scope);
     let constructor = s.uses.link(receiver);
-    Ok(s.uses.derived(ArgumentUse {
+    let id = s.uses.derived(ArgumentUse {
         term: application,
         site,
         environment: bc.environment,
@@ -524,10 +648,22 @@ async fn complete<'run, 'a: 'run>(
         family: Some(constructor),
         target: None,
         ..rv
-    }))
+    });
+    let closed = s.uses.closed();
+    if s.uses.closed_projector(receiver)
+        && member == closed
+        && evidence == closed
+        && (0..s.uses.len(supplied)).all(|index| {
+            let argument = s.use_element(supplied, index).unwrap();
+            s.uses.closed_projector(argument)
+        })
+    {
+        s.uses.certify_closed_projector(id);
+    }
+    Ok(id)
 }
 
-async fn expand<'run, 'a: 'run>(
+pub(super) async fn expand<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
     host: &Rc<RefCell<&'run mut Session<'a>>>,
@@ -621,6 +757,8 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     site: u32,
     depth: usize,
     formed: Option<(PackId, UsePackId)>,
+    actual_origins: bool,
+    term_only: bool,
 ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
     let (at, scope) = host.borrow().syntax_nodes[site as usize];
     let written = if formed.is_some() {
@@ -634,13 +772,21 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     for &node in &written {
         if host.borrow().core.grammar().is(node, "pack_expansion") {
             let pattern = crate::cst::nodes(node).next().unwrap();
-            let (plan, pending) = host.borrow_mut().expansion_bindings_partial_use(
+            let checked = host.borrow_mut().expansion_bindings_partial_use(
                 vec![pattern],
                 key.environment,
                 uc,
                 node,
                 scope,
-            )?;
+            );
+            let (plan, pending) = match checked {
+                Ok(value) => value,
+                Err(error) => {
+                    check_expansion_siblings(context, key, host, &written, site, uc, depth, &error)
+                        .await?;
+                    return Err(error);
+                }
+            };
             if pending {
                 pending_expansions.insert(node as *const Value as usize, plan.shape);
             }
@@ -659,6 +805,8 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             depth,
             &written,
             &pending_expansions,
+            actual_origins,
+            term_only,
         )
         .await;
     }
@@ -666,7 +814,15 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     for &node in &written {
         if host.borrow().core.grammar().is(node, "pack_expansion") {
             let pattern = crate::cst::nodes(node).next().unwrap();
-            let value = expand(context, key, host, pattern, node, scope, uc, depth + 1).await?;
+            let value = match expand(context, key, host, pattern, node, scope, uc, depth + 1).await
+            {
+                Ok(value) => value,
+                Err(error) => {
+                    check_expansion_siblings(context, key, host, &written, site, uc, depth, &error)
+                        .await?;
+                    return Err(error);
+                }
+            };
             expanded.insert(node as *const Value as usize, value);
         }
     }
@@ -699,10 +855,49 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             at,
             scope,
             depth,
+            actual_origins,
         )
     };
-    let state = drive(context, key, host, site, uc, depth, state, None).await?;
+    let state = drive(context, key, host, site, uc, depth, state, None, term_only).await?;
     finish(context, key, host, uc, depth, state).await
+}
+
+/// An unavailable expansion cannot hide an independently malformed argument.
+async fn check_expansion_siblings<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    written: &[&'a Value],
+    site: u32,
+    uc: UseContext,
+    depth: usize,
+    error: &UseFailure,
+) -> std::result::Result<(), UseFailure> {
+    if !super::scalar::soft(&mut host.borrow_mut(), error, uc, site)? {
+        return Ok(());
+    }
+    let (_, scope) = host.borrow().syntax_nodes[site as usize];
+    for &sibling in written {
+        if host.borrow().core.grammar().is(sibling, "pack_expansion") {
+            continue;
+        }
+        let child = host.borrow_mut().source_site(sibling, scope);
+        if let Err(later) = request(
+            context,
+            key,
+            host,
+            UseOp::Form(child, None),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await
+            && !super::scalar::soft(&mut host.borrow_mut(), &later, uc, site)?
+        {
+            return Err(later);
+        }
+    }
+    Ok(())
 }
 
 async fn drive<'run, 'a: 'run>(
@@ -714,6 +909,7 @@ async fn drive<'run, 'a: 'run>(
     depth: usize,
     mut state: crate::templates::source_binding::SourceBindingState<'a>,
     stop: Option<usize>,
+    term_only: bool,
 ) -> std::result::Result<crate::templates::source_binding::SourceBindingState<'a>, UseFailure> {
     loop {
         if stop.is_some_and(|n| host.borrow().source_binding_prefix_ready(&state, n)) {
@@ -742,30 +938,63 @@ async fn drive<'run, 'a: 'run>(
         if let Some(next) = next {
             let (node, scope, slot, env, context_use, formal) = match next {
                 BindingRequest::Written { node, scope, slot } => {
+                    host.borrow_mut().store.counters.retained_argument_values += 1;
                     pending_pack = slot == Slot::Pack;
                     (node, scope, slot, key.environment, uc, None)
                 }
-                BindingRequest::Default(d) => (
-                    d.node,
-                    d.scope,
-                    d.slot,
-                    d.environment,
-                    d.context,
-                    Some(d.formal),
-                ),
+                BindingRequest::Default(d) => {
+                    host.borrow_mut().store.counters.retained_default_values += 1;
+                    (
+                        d.node,
+                        d.scope,
+                        d.slot,
+                        d.environment,
+                        d.context,
+                        Some(d.formal),
+                    )
+                }
             };
             let node_site = host.borrow_mut().source_site(node, scope);
             let expected = host.borrow_mut().retained_value_slot(&slot).flatten();
-            let value = request(
-                context,
-                key,
-                host,
-                UseOp::Form(node_site, expected),
-                env,
-                context_use,
-                depth + 1,
-            )
-            .await;
+            let named_reference = term_only && formal.is_none() && {
+                let s = host.borrow();
+                crate::declarations::references::spine(s.core.grammar(), node)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|view| view.name.is_some())
+            };
+            let value = if named_reference {
+                term(
+                    context,
+                    key,
+                    host,
+                    Source::Reference(node_site, false),
+                    env,
+                    depth + 1,
+                )
+                .await
+                .map(|term| {
+                    let mut s = host.borrow_mut();
+                    let site = s.use_site(node, scope);
+                    let closed = s.uses.closed();
+                    s.fallback_argument(term, site, closed)
+                })
+                .map_err(|diagnostic| UseFailure {
+                    diagnostic,
+                    evidence: host.borrow().uses.closed(),
+                })
+            } else {
+                request(
+                    context,
+                    key,
+                    host,
+                    UseOp::Form(node_site, expected),
+                    env,
+                    context_use,
+                    depth + 1,
+                )
+                .await
+            };
             let value = match value {
                 Ok(value) => {
                     auto_apply(
@@ -793,13 +1022,58 @@ async fn drive<'run, 'a: 'run>(
                         s.source_binding_supply_written(&mut state, node, (value, argument));
                     }
                 }
-                Err(e) => {
+                Err(mut e) => {
+                    if pending_pack {
+                        e.diagnostic.code = super::super::super::rules::pack_element_error_code(
+                            e.diagnostic.code,
+                            &e.diagnostic.message,
+                        );
+                    }
                     s.source_binding_fail(&mut state, node, scope, e);
                     pending_pack = false;
                 }
             }
             if pending_pack {
                 continue;
+            }
+        }
+        let admission = host.borrow_mut().source_binding_admission(&state);
+        if let Some((slot, argument, at, scope)) = admission {
+            let pair = {
+                let mut s = host.borrow_mut();
+                let actual = s.uses.get(argument).term;
+                super::super::source_contract::admission_pair(&mut s, &slot, actual)
+            };
+            if let Some((actual, expected)) = pair {
+                let site = host.borrow_mut().source_site(at, scope);
+                if let Err(diagnostic) = super::super::source_contract::compatible(
+                    context,
+                    key,
+                    host,
+                    actual,
+                    expected,
+                    site,
+                    depth + 1,
+                )
+                .await
+                {
+                    let mut s = host.borrow_mut();
+                    let value = s.uses.get(argument);
+                    let evidence = super::super::super::rules::admission_failure_facet(
+                        diagnostic.code,
+                        s.admission_context(&slot),
+                    )
+                    .project(&value);
+                    s.source_binding_fail(
+                        &mut state,
+                        at,
+                        scope,
+                        UseFailure {
+                            diagnostic,
+                            evidence,
+                        },
+                    );
+                }
             }
         }
         let boundary = host.borrow_mut().substitution.enter_token(uc.token);
@@ -820,7 +1094,10 @@ async fn finish<'run, 'a: 'run>(
     depth: usize,
     mut state: crate::templates::source_binding::SourceBindingState<'a>,
 ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
-    let recovery = host.borrow_mut().source_binding_recovery_requests(&state)?;
+    let boundary = host.borrow_mut().substitution.enter_token(uc.token);
+    let recovery = host.borrow_mut().source_binding_recovery_requests(&state);
+    host.borrow_mut().substitution.leave(boundary);
+    let recovery = recovery?;
     for (node, scope, slot) in recovery {
         let site = host.borrow_mut().source_site(node, scope);
         let expected = slot

@@ -6,6 +6,42 @@ use super::source_task::{Source, term};
 use super::*;
 use crate::declarations::model::Entity;
 
+/// The semantic pair consumed by the bounded admission leaf. Resolve it on
+/// the graph first; the leaf then reads the completed compatibility proof.
+pub(super) fn admission_pair(
+    session: &mut Session<'_>,
+    slot: &Slot,
+    actual: TermId,
+) -> Option<(TermId, TermId)> {
+    let Slot::Fixed {
+        domain,
+        constraint: Some(expected),
+        family,
+        ..
+    } = slot
+    else {
+        return None;
+    };
+    let kind_only = Slot::Fixed {
+        domain: *domain,
+        constraint: None,
+        default: None,
+        family: *family,
+    };
+    if session.store.admit(&kind_only, actual).is_err() {
+        return None;
+    }
+    if *domain != Domain::only(Category::Value) {
+        return family.is_none().then_some((actual, *expected));
+    }
+    if session.constraint_kind(*expected) == Some(Kind::Intent)
+        && let Term::Constant { ty, .. } = *session.store.term(session.store.unalias(actual))
+    {
+        return Some((ty, *expected));
+    }
+    None
+}
+
 pub(super) async fn compatible<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,

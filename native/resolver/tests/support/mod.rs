@@ -67,6 +67,12 @@ pub fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
     let c = &s.store.counters;
     vec![
         ("reporting_roots", c.reporting_roots),
+        ("source_alias_bodies", c.source_alias_bodies),
+        ("source_alias_projections", c.source_alias_projections),
+        (
+            "source_alias_projection_nodes",
+            c.source_alias_projection_nodes,
+        ),
         ("reporting_nodes", c.reporting_nodes.get()),
         ("reporting_path_steps", c.reporting_path_steps.get()),
         ("uses_evidence_steps", s.uses.evidence_steps),
@@ -193,4 +199,23 @@ pub fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("normalization_steps", c.normalization_steps),
         ("frames", c.frames),
     ]
+}
+
+/// Each uncached authored root owns one runtime; children stay in that runtime.
+pub fn assert_scheduler_roots(s: &Session<'_>) {
+    assert_eq!(
+        s.store.counters.retained_runs,
+        s.route_audit.scheduler.get("entry").copied().unwrap_or(0),
+        "a dependency started a separate runtime"
+    );
+    assert!(
+        s.route_audit.root.is_empty(),
+        "legacy root transitions: {:?}",
+        s.route_audit.root
+    );
+    assert!(
+        s.route_audit.in_task.is_empty(),
+        "legacy nested transitions: {:?}",
+        s.route_audit.in_task
+    );
 }

@@ -29,8 +29,6 @@ pub(super) struct SupportChild {
 pub(super) struct PreparedSupport<'a> {
     pub application: TermId,
     pub primary: SymbolId,
-    pub family: TermId,
-    pub arguments: PackId,
     pub environment: EnvironmentId,
     pub context: UseContext,
     pub formation: EvidenceId,
@@ -50,18 +48,6 @@ pub(super) struct SupportResult<'a> {
     pub source: &'a Value,
     pub scope: ScopeId,
     pub environment: EnvironmentId,
-}
-
-/// M4: a preparation in progress: the binder state between graph requests.
-pub(super) struct SupportRun<'a> {
-    pub primary: SymbolId,
-    pub outer: EnvironmentId,
-    pub signature: SignatureId,
-    pub state: super::source_binding::SourceBindingState<'a>,
-    pub source: &'a Value,
-    pub scope: ScopeId,
-    pub caller_environment: EnvironmentId,
-    pub parent_seed: u32,
 }
 
 pub(super) enum SupportPreparation<'a> {
@@ -121,72 +107,6 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// M4: begin a preparation whose binder a graph driver may advance one
-    /// step at a time, supplying graph-formed arguments and defaults.
-    pub(super) fn retained_support_begin(
-        &mut self,
-        primary: SymbolId,
-        outer: EnvironmentId,
-        signature: SignatureId,
-        actuals: &[&'a Value],
-        source: &'a Value,
-        scope: ScopeId,
-        caller_environment: EnvironmentId,
-        context: UseContext,
-        depth: usize,
-        parent_seed: u32,
-    ) -> std::result::Result<SupportRun<'a>, UseFailure> {
-        let state = self.source_binding_start(
-            signature,
-            actuals,
-            caller_environment,
-            outer,
-            context,
-            context,
-            source,
-            scope,
-            depth + 1,
-            self.core.symbol(primary).kind() == crate::declarations::kinds::Kind::Concept,
-            crate::intern::Map::default(),
-        )?;
-        Ok(SupportRun {
-            primary,
-            outer,
-            signature,
-            state,
-            source,
-            scope,
-            caller_environment,
-            parent_seed,
-        })
-    }
-
-    pub(super) fn retained_support_end(
-        &mut self,
-        run: SupportRun<'a>,
-    ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
-        let SupportRun {
-            primary,
-            outer,
-            signature,
-            state,
-            source,
-            scope,
-            caller_environment,
-            parent_seed,
-        } = run;
-        let (binding, context, supplied) = self.source_binding_finish(state)?;
-        self.retained_support_bound(
-            primary,
-            outer,
-            signature,
-            (binding, context, supplied),
-            source,
-            scope,
-            caller_environment,
-            parent_seed,
-        )
-    }
     pub(super) fn retained_support_bound(
         &mut self,
         primary: SymbolId,
@@ -264,8 +184,6 @@ impl<'a> Session<'a> {
         Ok(PreparedSupport {
             application,
             primary,
-            family,
-            arguments,
             environment,
             context,
             formation,

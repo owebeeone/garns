@@ -61,12 +61,22 @@ pub(super) fn execute<'a>(
     scope: ScopeId,
 ) -> super::super::resolve::Answer<TermId> {
     let environment = session.store.empty_environment();
-    let term = session.resolve_at(node, scope, environment, 0)?;
+    let site = session.source_site(node, scope);
+    let term = session.run_source(
+        crate::templates::retained_selection::source_task::Source::RegisteredEntry(site),
+        environment,
+    )?;
     // Instantiation supplies omitted actuals. This invokes the existing binder
     // and selector on the authored target, without inventing a bracket AST or
     // obtaining default values from the captured reference result.
     if matches!(session.store.term(term), Term::Family { .. }) {
-        session.bracket(term, &[], environment, node, scope, 0)
+        {
+            let site = session.source_site(node, scope);
+            session.run_source(
+                crate::templates::retained_selection::source_task::Source::Apply(term, site),
+                environment,
+            )
+        }
     } else {
         Ok(term)
     }

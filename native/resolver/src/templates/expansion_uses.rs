@@ -3,7 +3,6 @@ use super::reference_uses::{UseContext, UseFailure};
 use super::uses::{EvidenceId, UsePackId};
 use super::*;
 use crate::declarations::model::{ScopeId, SymbolId};
-use crate::declarations::references::spine;
 use garns_syntax::Value;
 
 pub(super) struct ExpansionUse {
@@ -19,62 +18,6 @@ pub(super) struct ExpansionBindingsUse {
 }
 
 impl<'a> Session<'a> {
-    pub(super) fn expand_syntax_use(
-        &mut self,
-        pattern: &'a Value,
-        environment: EnvironmentId,
-        context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> std::result::Result<ExpansionUse, UseFailure> {
-        let ExpansionBindingsUse {
-            terms: concrete,
-            uses: captured,
-            shape,
-        } = self.expansion_bindings_use(vec![pattern], environment, context, at, scope, depth)?;
-        if let Ok(Some(view)) = spine(self.core.grammar(), pattern)
-            && view.steps.is_empty()
-            && view.name.is_some()
-            && concrete.len() == 1
-        {
-            return Ok(ExpansionUse {
-                terms: concrete[0].1,
-                uses: captured[0].1,
-                shape,
-            });
-        }
-        let elements =
-            self.map_expansion_elements(&concrete, environment, |session, local, index| {
-                let bindings = captured
-                    .iter()
-                    .map(|&(symbol, pack)| (symbol, session.use_element(pack, index).unwrap()))
-                    .collect();
-                let use_environment = session
-                    .uses
-                    .extend_environment(context.environment, bindings);
-                session.form_actual_use(
-                    pattern,
-                    None,
-                    scope,
-                    local,
-                    UseContext {
-                        environment: use_environment,
-                        ..context
-                    },
-                    depth + 1,
-                )
-            })?;
-        let terms = self.store.pack(
-            elements
-                .iter()
-                .map(|&argument| self.uses.get(argument).term),
-        );
-        // Capture the completed elements. Consumption never forms them again.
-        let uses = self.uses.pack(elements);
-        Ok(ExpansionUse { terms, uses, shape })
-    }
-
     pub(super) fn expansion_bindings_use(
         &mut self,
         roots: Vec<&'a Value>,
@@ -122,6 +65,10 @@ impl<'a> Session<'a> {
         for &(symbol, terms) in &concrete {
             let prior = self
                 .use_binding(context.environment, symbol)
+                .map_err(|error| UseFailure {
+                    diagnostic: self.diagnostic(error, at, scope),
+                    evidence: self.uses.closed(),
+                })?
                 .map(|argument| self.uses.get(argument));
             let (pack, length_evidence) = if let Some(prior) = prior
                 && let Some(pack) = prior.pack

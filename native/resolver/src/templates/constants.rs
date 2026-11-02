@@ -2,119 +2,15 @@
 //! spelling, arithmetic, list homogeneity and NFC normalization belong to values.
 use super::resolve::Answer;
 use super::*;
-use crate::declarations::model::{Diagnostic, ScopeId};
+use crate::declarations::model::ScopeId;
 use garns_syntax::Value;
-use garns_values::{Constant, ConstantType, ErrorCode, EvalError, Host, Scalar};
-
-pub(super) struct ConstantHost<'r, 'a> {
-    pub session: &'r mut Session<'a>,
-    pub scope: ScopeId,
-    pub environment: EnvironmentId,
-    pub depth: usize,
-    pub failure: Option<Diagnostic>,
-}
-
-impl<'a> Host<'a> for ConstantHost<'_, 'a> {
-    fn lookup(&mut self, syntax: &'a Value) -> std::result::Result<Constant, EvalError> {
-        let mut term =
-            match self
-                .session
-                .resolve_at(syntax, self.scope, self.environment, self.depth + 1)
-            {
-                Ok(term) => term,
-                Err(diagnostic) => {
-                    self.failure = Some(diagnostic);
-                    return Err(EvalError::new(
-                        ErrorCode::Runtime,
-                        "reference resolution failed",
-                    ));
-                }
-            };
-        term = self.session.store.unalias(term);
-        if let Term::Family { symbol, .. } = *self.session.store.term(term)
-            && self.session.core.symbol(symbol).kind() == crate::declarations::kinds::Kind::Concept
-        {
-            term = self
-                .session
-                .bracket(
-                    term,
-                    &[],
-                    self.environment,
-                    syntax,
-                    self.scope,
-                    self.depth + 1,
-                )
-                .map_err(|diagnostic| {
-                    self.failure = Some(diagnostic);
-                    EvalError::new(ErrorCode::Runtime, "concept application failed")
-                })?;
-        }
-        match self.session.store.term(term) {
-            Term::Constant { value, .. } => Ok(self.session.constants.get(value.0).clone()),
-            Term::Variable { .. }
-            | Term::Member { .. }
-            | Term::PendingValue { .. }
-            | Term::PendingIndex { .. }
-            | Term::PendingApplication { .. }
-            | Term::PendingReference { .. } => Err(EvalError::new(
-                ErrorCode::Dependent,
-                "unbound constant parameter",
-            )),
-            _ => Err(EvalError::new(
-                ErrorCode::Runtime,
-                "argument is not a compile-time value",
-            )),
-        }
-    }
-}
+use garns_values::{Constant, ConstantType, Scalar};
 
 impl<'a> Session<'a> {
     pub fn constant_value(&self, term: TermId) -> Option<&Constant> {
         match self.store.term(self.store.unalias(term)) {
             Term::Constant { value, .. } => Some(self.constants.get(value.0)),
             _ => None,
-        }
-    }
-
-    pub(super) fn constant(
-        &mut self,
-        node: &'a Value,
-        scope: ScopeId,
-        environment: EnvironmentId,
-        expected: Option<ConstantType>,
-        depth: usize,
-    ) -> Answer<TermId> {
-        self.legacy_route("constant", node, scope)?;
-        self.budget(depth, node, scope)?;
-        let evaluator = self.evaluator.clone();
-        let mut host = ConstantHost {
-            session: self,
-            scope,
-            environment,
-            depth,
-            failure: None,
-        };
-        let result = evaluator.evaluate(node, &mut host, expected);
-        if let Some(failure) = host.failure {
-            return Err(failure);
-        }
-        match result {
-            Ok(value) => self.intern_constant(value, node, scope, depth),
-            Err(error) if error.code == ErrorCode::Dependent => {
-                Ok(self.defer_constant(node, scope, environment))
-            }
-            Err(error) => {
-                let mut diagnostic = self.diagnostic(
-                    Failure::new(error.code.diagnostic(), error.message),
-                    node,
-                    scope,
-                );
-                if let Some(origin) = error.origin {
-                    diagnostic.line = origin.line;
-                    diagnostic.column = origin.column;
-                }
-                Err(diagnostic)
-            }
         }
     }
 
@@ -139,9 +35,9 @@ impl<'a> Session<'a> {
     pub(super) fn intern_constant(
         &mut self,
         value: Constant,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
+        _at: &'a Value,
+        _scope: ScopeId,
+        _depth: usize,
     ) -> Answer<TermId> {
         let identity = value.type_identity();
         let name = match identity.scalar {
@@ -157,7 +53,36 @@ impl<'a> Session<'a> {
         if identity.lists != 0 {
             let symbol = self.core.intrinsic("list").expect("core list intrinsic");
             let environment = self.store.empty_environment();
-            let family = self.symbol_term(symbol, environment, at, scope, depth)?;
+            let formals = self
+                .core
+                .symbol(symbol)
+                .formals
+                .clone()
+                .into_iter()
+                .map(|formal| {
+                    let crate::declarations::model::Entity::Formal(view) =
+                        &self.core.symbol(formal).entity
+                    else {
+                        unreachable!()
+                    };
+                    Formal {
+                        symbol: formal,
+                        slot: Slot::Fixed {
+                            domain: super::resolve::domain(view.role),
+                            constraint: None,
+                            default: None,
+                            family: None,
+                        },
+                        constraint_spelling: None,
+                    }
+                })
+                .collect();
+            let signature = self.store.signature(Signature { formals });
+            let family = self.store.intern(Term::Family {
+                symbol,
+                environment,
+                signature,
+            });
             for _ in 0..identity.lists {
                 let arguments = self.store.pack([ty]);
                 ty = self.store.intern(Term::Application {
@@ -215,36 +140,6 @@ impl<'a> Session<'a> {
                 }
             }
         }
-    }
-
-    pub(super) fn constant_index(
-        &mut self,
-        receiver: TermId,
-        arguments: &[&'a Value],
-        environment: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<TermId> {
-        if arguments
-            .iter()
-            .any(|arg| self.core.grammar().is(arg, "pack_expansion"))
-        {
-            return self.fail(
-                "E_PACK_EXPANSION_CONTEXT",
-                "pack expansion requires a template receiver",
-                at,
-                scope,
-            );
-        }
-        if arguments.is_empty() {
-            return self.fail("E_INDEX_EMPTY", "indexing requires an index", at, scope);
-        }
-        if arguments.len() != 1 {
-            return self.fail("E_ARITY", "indexing expects exactly one index", at, scope);
-        }
-        let index = self.resolve_at(arguments[0], scope, environment, depth + 1)?;
-        self.constant_index_terms(receiver, index, arguments[0], at, scope, depth)
     }
 
     pub(super) fn constant_index_terms(

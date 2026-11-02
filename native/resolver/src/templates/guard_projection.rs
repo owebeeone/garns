@@ -22,13 +22,18 @@ pub(super) enum InputPath {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct ProjectionEnvironment {
-    environment: EnvironmentId,
-    parent: Option<u32>,
-    seed: u32,
+    pub(super) environment: EnvironmentId,
+    pub(super) parent: Option<u32>,
+    pub(super) seed: u32,
+    pub(super) rebase: Option<(u32, UseEnvironmentId)>,
 }
 
 pub(super) struct ProjectionSeed {
-    token: Token,
+    pub(super) token: Token,
+    /// Candidate rejection permission covers its actual inputs, not unrelated
+    /// bindings inherited from an enclosing lexical instance. Recipe markers
+    /// still retain those bindings so a shared result can be projected later.
+    pub(super) permission_owner: Option<SymbolId>,
     site: SiteId,
     pub markers: Map<Token, (u32, Facet)>,
     arguments: Map<u32, UseId>,
@@ -46,6 +51,7 @@ impl ProjectionSeed {
     pub fn new(token: Token, site: SiteId) -> Self {
         Self {
             token,
+            permission_owner: None,
             site,
             markers: map(),
             arguments: map(),
@@ -68,6 +74,7 @@ impl<'a> Session<'a> {
                 environment,
                 parent,
                 seed,
+                rebase: None,
             })
             .0;
         self.uses.projected_environment(source)
@@ -77,13 +84,25 @@ impl<'a> Session<'a> {
         &mut self,
         environment: UseEnvironmentId,
         symbol: SymbolId,
-    ) -> Option<UseId> {
+    ) -> Result<Option<UseId>> {
         if let Some(argument) = self.uses.binding(environment, symbol) {
-            return Some(argument);
+            return Ok(Some(argument));
         }
-        let (source, decoration) = self.uses.projection(environment)?;
+        let Some((source, decoration)) = self.uses.projection(environment) else {
+            return Ok(None);
+        };
         let source = *self.guard_proofs.projections.get(source);
-        let term = self.store.binding(source.environment, symbol)?;
+        if let Some((projection, original)) = source.rebase {
+            let argument = self.source_alias_binding(projection, original, symbol)?;
+            let argument = argument.map(|id| self.uses.decorate_argument(id, decoration));
+            if let Some(argument) = argument {
+                self.uses.cache_binding(environment, symbol, argument);
+            }
+            return Ok(argument);
+        }
+        let Some(term) = self.store.binding(source.environment, symbol) else {
+            return Ok(None);
+        };
         let path = match source.parent {
             Some(parent) => InputPath::Binding(parent, symbol),
             None => InputPath::Root(symbol),
@@ -92,7 +111,7 @@ impl<'a> Session<'a> {
         let argument = self.projected_argument(term, path, source.seed);
         let argument = self.uses.decorate_argument(argument, decoration);
         self.uses.cache_binding(environment, symbol, argument);
-        Some(argument)
+        Ok(Some(argument))
     }
 
     pub(super) fn projected_argument(&mut self, term: TermId, path: u32, seed: u32) -> UseId {
@@ -137,13 +156,24 @@ impl<'a> Session<'a> {
 
     fn projected_facet(&mut self, seed: u32, path: u32, facet: Facet) -> EvidenceId {
         let marker = self.substitution.fresh_token();
+        self.store.counters.retained_markers += 1;
         self.guard_proofs.seeds[seed as usize]
             .markers
             .insert(marker, (path, facet));
-        let token = self.guard_proofs.seeds[seed as usize].token;
+        let source = &self.guard_proofs.seeds[seed as usize];
+        let permitted = source.permission_owner.is_none_or(|owner| {
+            let root = self.guard_proofs.path_root(path).0;
+            matches!(self.core.scope(self.core.symbol(root).scope).role,
+                crate::declarations::model::ScopeRole::Owned(found) if found == owner)
+        });
+        let token = source.token;
         let marker = self.uses.token(marker);
-        let token = self.uses.token(token);
-        self.uses.join(marker, token)
+        if permitted {
+            let token = self.uses.token(token);
+            self.uses.join(marker, token)
+        } else {
+            marker
+        }
     }
 
     fn projected_member_environment(&mut self, term: TermId) -> Option<EnvironmentId> {
@@ -223,7 +253,7 @@ impl<'a> Session<'a> {
         let symbol = self.store.signature_of(signature).formals[index].symbol;
         let term = self.store.element(arguments, index).unwrap();
         Ok(self
-            .use_binding(parent.environment, symbol)
+            .use_binding(parent.environment, symbol)?
             .unwrap_or_else(|| self.fallback_argument(term, parent.site, parent.evidence)))
     }
 
@@ -240,7 +270,7 @@ impl<'a> Session<'a> {
         }
         self.store.frame(depth)?;
         let argument = match *self.guard_proofs.paths.get(path) {
-            InputPath::Root(symbol) => self.use_binding(environment, symbol).or_else(|| {
+            InputPath::Root(symbol) => self.use_binding(environment, symbol)?.or_else(|| {
                 let term = self.store.binding(caller.semantic, symbol)?;
                 let token = self.uses.token(caller.context.token);
                 let evidence = self
@@ -251,7 +281,7 @@ impl<'a> Session<'a> {
             InputPath::Binding(parent, symbol) => {
                 let parent = self.guard_projected_input(parent, caller, depth + 1)?;
                 let parent = self.uses.get(parent);
-                self.use_binding(parent.environment, symbol).or_else(|| {
+                self.use_binding(parent.environment, symbol)?.or_else(|| {
                     // A root module formal can arrive without an instance-use
                     // frame. Its unseen bindings depend on that whole argument.
                     // Explicit captured bindings above always win over fallback.
@@ -387,74 +417,5 @@ impl<'a> Session<'a> {
             .ok_or_else(|| Failure::new("E_INTERNAL", "guard proof lost its bound input use"))?;
         self.guard_proofs.projected_inputs.insert(key, argument);
         Ok(argument)
-    }
-
-    pub(super) fn guard_projection_environment_eligible(
-        &mut self,
-        environment: EnvironmentId,
-        depth: usize,
-    ) -> bool {
-        if let Some(&eligible) = self.guard_proofs.eligible_environments.get(&environment) {
-            return eligible;
-        }
-        if self.store.frame(depth).is_err() {
-            return false;
-        }
-        self.guard_proofs
-            .eligible_environments
-            .insert(environment, false);
-        let eligible = self
-            .store
-            .bindings(environment)
-            .to_vec()
-            .into_iter()
-            .all(|(_, term)| self.guard_projection_term_eligible(term, depth + 1))
-            && self
-                .store
-                .parent_environment(environment)
-                .is_none_or(|parent| self.guard_projection_environment_eligible(parent, depth + 1));
-        self.guard_proofs
-            .eligible_environments
-            .insert(environment, eligible);
-        eligible
-    }
-
-    pub(super) fn guard_projection_term_eligible(&mut self, term: TermId, depth: usize) -> bool {
-        if let Some(&eligible) = self.guard_proofs.eligible_terms.get(&term) {
-            return eligible;
-        }
-        if self.store.frame(depth).is_err() {
-            return false;
-        }
-        self.guard_proofs.eligible_terms.insert(term, false);
-        let eligible = match *self.store.term(term) {
-            Term::Constant { .. } => true,
-            Term::Nominal { .. } => true,
-            Term::Alias { target, .. } => self.guard_projection_term_eligible(target, depth + 1),
-            Term::Declared {
-                reference, target, ..
-            } => {
-                self.guard_projection_term_eligible(reference, depth + 1)
-                    && self.guard_projection_term_eligible(target, depth + 1)
-            }
-            Term::Family { environment, .. } | Term::Bound { environment, .. } => {
-                self.guard_projection_environment_eligible(environment, depth + 1)
-            }
-            Term::Application {
-                family, arguments, ..
-            } => {
-                self.guard_projection_term_eligible(family, depth + 1)
-                    && (0..self.store.len(arguments)).all(|index| {
-                        self.guard_projection_term_eligible(
-                            self.store.element(arguments, index).unwrap(),
-                            depth + 1,
-                        )
-                    })
-            }
-            Term::Pack(pack) => self.guard_projection_pack_eligible(pack, depth + 1),
-            _ => false,
-        };
-        self.guard_proofs.eligible_terms.insert(term, eligible);
-        eligible
     }
 }

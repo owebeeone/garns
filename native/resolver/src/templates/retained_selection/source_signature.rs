@@ -17,9 +17,7 @@ pub(super) async fn signature<'run, 'a: 'run>(
 ) -> Answer<SignatureId> {
     // Session memoization is safe only for successfully completed signatures;
     // the scheduler owns in-flight dependency and cycle state.
-    if let Some(super::super::resolve::Memo::Done(value)) =
-        host.borrow().signatures.get(&(symbol, key.environment))
-    {
+    if let Some(value) = host.borrow().signatures.get(&(symbol, key.environment)) {
         return Ok(*value);
     }
     let (at, scope, formals) = {
@@ -96,10 +94,9 @@ pub(super) async fn signature<'run, 'a: 'run>(
         .validate()
         .map_err(|error| session.diagnostic(error, at, scope))?;
     let signature = session.store.signature(signature);
-    session.signatures.insert(
-        (symbol, key.environment),
-        super::super::resolve::Memo::Done(signature),
-    );
+    session
+        .signatures
+        .insert((symbol, key.environment), signature);
     session.store.counters.retained_signature_nodes += 1;
     Ok(signature)
 }

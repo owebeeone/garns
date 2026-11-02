@@ -45,7 +45,7 @@ pub(super) async fn run<'run, 'a: 'run>(
     // formation origins separate from this application/requirement anchor.
     // A member call `F[args].Name` is demanded at its bracket, as legacy
     // member reads report the application's failures there.
-    let call_at = if concept || call.member.is_some() {
+    let call_at = {
         let session = host.borrow();
         crate::declarations::references::spine(session.core.grammar(), call.source)
             .ok()
@@ -57,8 +57,6 @@ pub(super) async fn run<'run, 'a: 'run>(
                 })
             })
             .unwrap_or(call.source)
-    } else {
-        call.source
     };
     let signature = super::support_task::request_signature(
         &context,

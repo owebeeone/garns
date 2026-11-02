@@ -264,20 +264,31 @@ fn count_work(size: usize) -> Vec<(&'static str, u64)> {
     );
     let mut work = Vec::new();
     program(&source, |s, scope| {
-        let start = s.store.counters.clone();
         let expected = resolve(s, scope, "Expected").unwrap();
+        let start = s.store.counters.clone();
         assert_eq!(resolve(s, scope, "Cold").unwrap(), expected);
         let c = &s.store.counters;
         // M1/M1b: the member read is one retained graph containing the root
         // selection and one member call per suffix, instead of one retained
         // run per suffix.
         assert_eq!(c.retained_runs - start.retained_runs, 1, "one member graph");
-        assert_eq!(
-            c.retained_member_calls - start.retained_member_calls,
-            size as u64,
-            "one member call per suffix"
+        assert!(
+            c.source_alias_bodies - start.source_alias_bodies >= size as u64,
+            "alias producers cover the suffixes"
         );
         work = vec![
+            (
+                "alias bodies",
+                c.source_alias_bodies - start.source_alias_bodies,
+            ),
+            (
+                "alias projections",
+                c.source_alias_projections - start.source_alias_projections,
+            ),
+            (
+                "alias projection nodes",
+                c.source_alias_projection_nodes - start.source_alias_projection_nodes,
+            ),
             ("runs", c.retained_runs - start.retained_runs),
             ("tasks", c.retained_tasks - start.retained_tasks),
             ("polls", c.retained_polls - start.retained_polls),

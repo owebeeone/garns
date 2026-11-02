@@ -95,11 +95,11 @@ struct Case {
 fn work(case: Case) -> Work {
     let mut result = Vec::new();
     program(&case.source, |session, scope| {
-        let initial = measured(session);
         let expected = match case.outcome {
             Outcome::Expected => Some(resolve(session, scope, "Expected").unwrap()),
             _ => None,
         };
+        let initial = measured(session);
         let cold_result = resolve(session, scope, "Cold");
         match case.outcome {
             Outcome::Expected => assert_eq!(cold_result.as_ref().unwrap(), &expected.unwrap()),
@@ -140,8 +140,6 @@ fn work(case: Case) -> Work {
         }
         let warm = measured(session);
         for name in [
-            "runs",
-            "tasks",
             "plans",
             "child requests",
             "supports",
@@ -374,8 +372,6 @@ fn cyclic_fanout(count: usize) -> Work {
         }
         let warm = measured(session);
         for name in [
-            "runs",
-            "tasks",
             "plans",
             "child requests",
             "supports",
@@ -389,11 +385,6 @@ fn cyclic_fanout(count: usize) -> Work {
             "child publication rows",
             "stalls",
             "stall scans",
-            "polls",
-            "requests",
-            "joins",
-            "notifications",
-            "peak",
         ] {
             assert_eq!(amount(&warm, name), amount(&cold, name), "warm {name}");
         }

@@ -9,6 +9,8 @@ use crate::declarations::references::{Step, spine};
 pub(in crate::templates) enum Source {
     Causal(super::source_uses::Demand),
     Entry(u32),
+    /// A query after the caller has separately reported registration diagnostics.
+    RegisteredEntry(u32),
     Registration(u32),
     Reference(u32, bool),
     Symbol(SymbolId, u32),
@@ -25,6 +27,7 @@ impl Source {
         match self {
             Self::Causal(demand) => demand.operation.site(),
             Self::Entry(s)
+            | Self::RegisteredEntry(s)
             | Self::Registration(s)
             | Self::Reference(s, _)
             | Self::Symbol(_, s)
@@ -39,6 +42,7 @@ impl Source {
         match self {
             Self::Causal(_) => "causal",
             Self::Entry(_) => "entry",
+            Self::RegisteredEntry(_) => "registered-entry",
             Self::Registration(_) => "registration",
             Self::Reference(_, false) => "reference",
             Self::Reference(_, true) => "pattern",
@@ -53,7 +57,7 @@ impl Source {
 }
 
 impl<'a> Session<'a> {
-    pub(super) fn source_site(&mut self, node: &'a Value, scope: ScopeId) -> u32 {
+    pub(in crate::templates) fn source_site(&mut self, node: &'a Value, scope: ScopeId) -> u32 {
         let pointer = node as *const Value as usize;
         if let Some(&id) = self.source_sites.get(&(pointer, scope)) {
             return id;
@@ -74,7 +78,17 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
     ) -> Answer<TermId> {
         let site = self.source_site(at, scope);
-        let source = Source::Entry(site);
+        self.run_source(Source::Entry(site), environment)
+    }
+
+    pub(in crate::templates) fn run_source(
+        &mut self,
+        source: Source,
+        environment: EnvironmentId,
+    ) -> Answer<TermId> {
+        if let Some(result) = self.source_results.get(&(source, environment)) {
+            return result.clone();
+        }
         let empty = self.store.pack([]);
         let application = self.store.intern(Term::Pack(empty));
         self.source_depths.clear();
@@ -96,6 +110,48 @@ impl<'a> Session<'a> {
         };
         result.clone()
     }
+    pub(in crate::templates) fn run_use(
+        &mut self,
+        operation: super::source_uses::UseOp,
+        environment: EnvironmentId,
+        context: super::super::reference_uses::UseContext,
+    ) -> super::source_uses::UseAnswer {
+        if self.source_active {
+            let (at, scope) = self.syntax_nodes[operation.site() as usize];
+            return Err(super::super::reference_uses::UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_INTERNAL",
+                        "causal dependencies must be requested from the current scheduler",
+                    ),
+                    at,
+                    scope,
+                ),
+                evidence: self.uses.closed(),
+            });
+        }
+        let source = Source::Causal(super::source_uses::Demand { operation, context });
+        let pack = self.store.pack([]);
+        let application = self.store.intern(Term::Pack(pack));
+        self.source_depths.clear();
+        self.source_depths.insert((source, environment), 0);
+        self.source_active = true;
+        self.source_anchor = Some(application);
+        self.store.counters.retained_runs += 1;
+        let output = self.run_graph(
+            Key {
+                application,
+                environment,
+                operation: Operation::Source(source),
+            },
+            Rc::new(RefCell::new(crate::intern::map())),
+        );
+        self.source_active = false;
+        let Output::Use(result) = output.as_ref() else {
+            unreachable!()
+        };
+        result.clone()
+    }
 }
 
 pub(super) async fn request<'run, 'a: 'run>(
@@ -106,10 +162,34 @@ pub(super) async fn request<'run, 'a: 'run>(
     environment: EnvironmentId,
     depth: usize,
 ) -> Answer<Rc<Output>> {
+    let (source, environment) = if let Source::Alias(symbol, site) = source {
+        host.borrow_mut()
+            .source_alias_key(symbol, site, environment)?
+    } else {
+        (source, environment)
+    };
     {
+        let owner = context.owner_key();
         let mut session = host.borrow_mut();
-        let (at, scope) = session.syntax_nodes[source.site() as usize];
-        session.budget(depth, at, scope)?;
+        let depth = if let Operation::Source(parent) = owner.operation {
+            let parent_depth = session.source_depths[&(parent, owner.environment)];
+            let syntax_child = source.site() != parent.site()
+                && matches!(
+                    source,
+                    Source::Reference(_, _)
+                        | Source::Causal(super::source_uses::Demand {
+                            operation: super::source_uses::UseOp::Form(_, _)
+                                | super::source_uses::UseOp::Reference(_)
+                                | super::source_uses::UseOp::Describe(_),
+                            ..
+                        })
+                );
+            // Continuation adapters do not expand the language program.
+            // Charge an alias producer or a nested syntax operand once.
+            parent_depth + usize::from(matches!(source, Source::Alias(_, _)) || syntax_child)
+        } else {
+            depth
+        };
         session
             .source_depths
             .entry((source, environment))
@@ -153,11 +233,20 @@ pub(super) fn stalled(session: &Session<'_>, source: Source, cause: StallCause<K
         "E_INTERNAL"
     };
     let error = session.diagnostic(Failure::new(code, "cyclic source dependency"), at, scope);
-    if matches!(source, Source::Causal(_)) {
-        return Output::Use(Err(super::super::reference_uses::UseFailure {
+    failed(session, source, error)
+}
+
+fn failed(session: &Session<'_>, source: Source, error: Diagnostic) -> Output {
+    if let Source::Causal(demand) = source {
+        let failure = super::super::reference_uses::UseFailure {
             diagnostic: error,
             evidence: session.uses.closed(),
-        }));
+        };
+        return if matches!(demand.operation, super::source_uses::UseOp::Describe(_)) {
+            Output::Description(Err(failure))
+        } else {
+            Output::Use(Err(failure))
+        };
     }
     if matches!(source, Source::Signature(_, _)) {
         Output::Signature(Err(error))
@@ -183,13 +272,33 @@ pub(super) async fn run<'run, 'a: 'run>(
         let (at, scope) = session.syntax_nodes[source.site() as usize];
         (at, scope, session.source_depths[&(source, key.environment)])
     };
+    // Reusing a completed producer or joining an in-flight one does not
+    // consume another expansion frame. The Runtime invokes this only for a
+    // new key; consult the cross-run memo before enforcing its work budget.
+    if let Some(value) = host.borrow().source_results.get(&(source, key.environment)) {
+        return Output::Term(value.clone());
+    }
+    let budget = host.borrow_mut().budget(depth, at, scope);
+    if let Err(error) = budget {
+        return failed(&host.borrow(), source, error);
+    }
     if let Source::Causal(demand) = source {
+        if let super::source_uses::UseOp::Describe(site) = demand.operation {
+            return Output::Description(
+                super::source_uses::description::run(
+                    &context,
+                    key,
+                    &host,
+                    site,
+                    demand.context,
+                    depth,
+                )
+                .await,
+            );
+        }
         return Output::Use(
             super::source_uses::run(&context, key, &host, &jobs, demand, depth).await,
         );
-    }
-    if let Some(value) = host.borrow().source_results.get(&(source, key.environment)) {
-        return Output::Term(Ok(*value));
     }
     if let Source::Signature(symbol, _) = source {
         return Output::Signature(
@@ -198,6 +307,28 @@ pub(super) async fn run<'run, 'a: 'run>(
         );
     }
     let result = match source {
+        Source::RegisteredEntry(site) => {
+            if !host.borrow().registered {
+                Err(host.borrow().diagnostic(
+                    Failure::new(
+                        "E_INTERNAL",
+                        "registered query requires completed registration",
+                    ),
+                    at,
+                    scope,
+                ))
+            } else {
+                term(
+                    &context,
+                    key,
+                    &host,
+                    Source::Reference(site, false),
+                    key.environment,
+                    depth,
+                )
+                .await
+            }
+        }
         Source::Entry(site) => {
             // List constant interning consumes this bounded intrinsic family;
             // its signature is a dependency rather than a recursive side effect.
@@ -254,23 +385,8 @@ pub(super) async fn run<'run, 'a: 'run>(
         Source::Symbol(symbol, site) => {
             evaluate_symbol(&context, key, &host, symbol, site, depth).await
         }
-        Source::Alias(symbol, _) => {
-            let rhs = host.borrow().alias_target(symbol, at, scope);
-            match rhs {
-                Ok((rhs, local)) => {
-                    let site = host.borrow_mut().source_site(rhs, local);
-                    term(
-                        &context,
-                        key,
-                        &host,
-                        Source::Reference(site, false),
-                        key.environment,
-                        depth + 1,
-                    )
-                    .await
-                }
-                Err(error) => Err(error),
-            }
+        Source::Alias(symbol, site) => {
+            super::source_alias::produce(&context, key, &host, symbol, site, depth).await
         }
         Source::Apply(receiver, site) => {
             super::source_binding_task::apply(&context, key, &host, receiver, site, depth).await
@@ -286,18 +402,26 @@ pub(super) async fn run<'run, 'a: 'run>(
         }
         Source::Signature(_, _) | Source::Causal(_) => unreachable!(),
     };
-    if let Ok(value) = &result {
+    let reusable = match &result {
+        // Environments are immutable identities. A pending result in this
+        // environment remains pending; rebinding requests a different key.
+        Ok(_) => true,
+        Err(error) => {
+            matches!(source, Source::Entry(_) | Source::RegisteredEntry(_))
+                && !matches!(
+                    error.code,
+                    "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
+                )
+        }
+    };
+    if reusable && !matches!(source, Source::Registration(_)) {
         let mut session = host.borrow_mut();
-        if !matches!(source, Source::Entry(_) | Source::Registration(_))
-            && !session.store.contains_dependent(*value)
+        if session
+            .source_results
+            .insert((source, key.environment), result.clone())
+            .is_none()
         {
-            if session
-                .source_results
-                .insert((source, key.environment), *value)
-                .is_none()
-            {
-                session.store.counters.source_cache_entries += 1;
-            }
+            session.store.counters.source_cache_entries += 1;
         }
     }
     Output::Term(result)
@@ -502,6 +626,24 @@ pub(super) async fn segment<'run, 'a: 'run>(
             }
         }
     }
+    let concept = {
+        let s = host.borrow();
+        !pattern
+            && s.registered
+            && matches!(s.store.term(s.store.unalias(value)),
+            Term::Family { symbol, .. } if s.core.symbol(*symbol).kind() == Kind::Concept)
+    };
+    if concept {
+        return term(
+            context,
+            key,
+            host,
+            Source::Apply(value, site),
+            key.environment,
+            depth + 1,
+        )
+        .await;
+    }
     Ok(value)
 }
 
@@ -588,7 +730,7 @@ async fn evaluate_symbol<'run, 'a: 'run>(
             }));
         }
     }
-    if formals || matches!(role, Some(FormalRole::Family { .. })) {
+    if formals || matches!(role, Some(FormalRole::Family { .. })) || kind == Kind::Concept {
         let output = request(
             context,
             key,
@@ -741,7 +883,10 @@ pub(super) fn member_identity(
 ) -> Answer<Option<(SymbolId, EnvironmentId)>> {
     let (at, scope) = session.syntax_nodes[site as usize];
     let name = session.retained_member_names.get(name);
-    let base = session.store.unalias(receiver);
+    let mut base = session.store.unalias(receiver);
+    while let Term::Declared { reference, .. } = *session.store.term(base) {
+        base = session.store.unalias(reference);
+    }
     let (base, surface) = match *session.store.term(base) {
         Term::Surface(inner) => (inner, true),
         _ => (base, false),
@@ -824,6 +969,17 @@ pub(super) fn member_identity(
             )
         })?;
     if session.core.symbol(found).visibility != Visibility::Public {
+        if surface {
+            return session.fail(
+                "E_MEMBER",
+                format!(
+                    "{} has no public member {name}",
+                    session.core.symbol(symbol).name
+                ),
+                at,
+                scope,
+            );
+        }
         let mut current = if surface { None } else { Some(scope) };
         let mut inside = false;
         while let Some(scope) = current {

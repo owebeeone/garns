@@ -66,8 +66,8 @@ fn peeling_enters_and_finishes_in_the_scheduler() {
             assert!(s.store.counters.retained_tasks > 0);
             assert!(s.store.counters.retained_admissions > 0);
             assert_eq!(
-                s.store.counters.retained_runs, 4,
-                "exactly one runtime per authored demand"
+                s.store.counters.retained_runs, 2,
+                "one runtime per cold root; warm roots reuse their memo"
             );
         });
     }
@@ -191,7 +191,7 @@ fn source_cycles_and_limits_leave_a_reusable_session() {
         },
     );
     support::program_with_depth(
-        "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = Integer; public alias Good = Integer }",
+        "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = E; public alias E = F; public alias F = G; public alias G = Integer; public alias Good = Integer }",
         5,
         |s, scope| {
             assert_eq!(answer(s, scope, "A").unwrap_err().code, "E_ALIAS_LIMIT");

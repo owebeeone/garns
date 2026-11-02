@@ -17,6 +17,8 @@ pub(super) async fn bind<'run, 'a: 'run>(
     depth: usize,
     written: &[&'a Value],
     pending: &Map<usize, EvidenceId>,
+    actual_origins: bool,
+    term_only: bool,
 ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
     let (at, scope) = host.borrow().syntax_nodes[site as usize];
     let first = written
@@ -48,8 +50,20 @@ pub(super) async fn bind<'run, 'a: 'run>(
         at,
         scope,
         depth,
+        actual_origins,
     );
-    let state = super::drive(context, key, host, site, uc, depth, state, Some(stop)).await?;
+    let state = super::drive(
+        context,
+        key,
+        host,
+        site,
+        uc,
+        depth,
+        state,
+        Some(stop),
+        term_only,
+    )
+    .await?;
     let preformed = host.borrow().source_binding_preformed(&state);
     if let Err(error) = super::finish(context, key, host, uc, depth, state).await {
         if !super::super::scalar::soft(&mut host.borrow_mut(), &error, uc, site)? {

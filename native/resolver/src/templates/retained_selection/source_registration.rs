@@ -16,6 +16,23 @@ pub(super) async fn register<'run, 'a: 'run>(
     scope: ScopeId,
 ) -> Answer<TermId> {
     if !host.borrow().registered {
+        let (list, environment, site) = {
+            let mut s = host.borrow_mut();
+            (
+                s.core.intrinsic("list").unwrap(),
+                s.store.empty_environment(),
+                s.source_site(at, scope),
+            )
+        };
+        term(
+            context,
+            key,
+            host,
+            Source::Symbol(list, site),
+            environment,
+            depth,
+        )
+        .await?;
         let mut pending =
             std::collections::VecDeque::from(host.borrow().core.specialization_sources());
         while let Some((node, local, file)) = pending.pop_front() {
@@ -385,7 +402,7 @@ async fn complete<'run, 'a: 'run>(
                         .map_err(|e| {
                             s.diagnostic(Failure::new("E_INTERNAL", e.message), e.at, node_scope)
                         })?
-                        .is_some()
+                        .is_some_and(|view| view.name.is_some() || !view.steps.is_empty())
                 };
                 if reference {
                     let child = host.borrow_mut().source_site(node, node_scope);
@@ -412,7 +429,18 @@ async fn complete<'run, 'a: 'run>(
                         expected,
                         depth + 1,
                     )
-                    .await?
+                    .await
+                    .or_else(|error| {
+                        let mut session = host.borrow_mut();
+                        if super::super::rules::untyped_empty_list(error.code, &error.message)
+                            && matches!(slot, Slot::Fixed { constraint: Some(ty), .. }
+                                if session.store.contains_dependent(ty))
+                        {
+                            Ok(session.defer_constant(node, node_scope, local))
+                        } else {
+                            Err(error)
+                        }
+                    })?
                 }
             };
             let mut session = host.borrow_mut();

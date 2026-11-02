@@ -190,7 +190,13 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                 let resolved = if historical.is_some() {
                     historical::execute(&mut session, node, scope)
                 } else {
-                    session.resolve_at(node, scope, session.store.empty_environment(), 0)
+                    {
+                        let site = session.source_site(node, scope);
+                        session.run_source(
+                            super::retained_selection::source_task::Source::RegisteredEntry(site),
+                            session.store.empty_environment(),
+                        )
+                    }
                 };
                 let preparation_before = observe.then(|| retained::work(&session));
                 let preparation_error = if observe {

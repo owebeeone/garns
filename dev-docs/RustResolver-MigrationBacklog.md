@@ -2,6 +2,21 @@
 
 Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH-6.** Each item is unfinished migration until it closes; no item authorizes a permanent fallback. Sizes are estimates from file sizes, not measurements. Steps follow the user's planning rule: phases are milestones, steps aim at under 500 LOC, and the order is foundational first and parallel-friendly.
 
+## Scheduler migration completed — 3 November 2026
+
+The operator's current phase two implements the normal Rust scheduler entry and
+retires the recursive plain/use evaluator, route switches, and duplicate caches.
+Its contract fixes and verification are recorded in
+[the phase-two implementation record](Resolver-Scheduler-Phase2.md). The isolated
+Rust run passed 503 tests with one existing ignore; the same rebuilt ABI3 wheel
+passed 21 graph/record tests on Python 3.11 and 3.14. The implementation is verified on
+the resolver-unification lane; an independent review loop has not been run and
+no release is implied. This dated record supersedes older statements below about live legacy
+entry points and preflight exclusions. The older inventory remains historical
+migration evidence, not an instruction to reproduce an incorrect legacy result.
+The phase-three Python application/CLI integration remains separate, as do formal
+acceptance rows beyond this implementation boundary.
+
 ## Current outcome-one coverage disposition — 2 November 2026
 
 The finite scheduler closeout is implemented: the four held semantic obligations,

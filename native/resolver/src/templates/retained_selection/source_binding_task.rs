@@ -25,7 +25,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
         context,
         key,
         host,
-        super::source_uses::UseOp::Apply(receiver, site),
+        super::source_uses::UseOp::ApplyTerm(receiver, site),
         key.environment,
         uc,
         depth,
@@ -53,6 +53,18 @@ pub(super) async fn select<'run, 'a: 'run>(
         }
         s.retained_selection_reusable(application)
     };
+    if cached {
+        let s = host.borrow();
+        let needs_body = s.core.symbol(primary).kind() == Kind::Concept
+            && !s.retained_selection_pending(application)
+            && !s
+                .retained_concepts
+                .get(&application)
+                .is_some_and(|r| r.value.reusable && r.value.execution_complete);
+        if !needs_body {
+            return Ok(());
+        }
+    }
     let existing = jobs.borrow().get(&application).cloned();
     let job = if let Some(job) = existing {
         job

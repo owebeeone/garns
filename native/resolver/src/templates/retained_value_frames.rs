@@ -31,6 +31,7 @@ impl<'a> Session<'a> {
         self.guard_proofs
             .seeds
             .push(ProjectionSeed::new(token, site));
+        self.guard_proofs.context_seeds.insert(token, seed);
         let context = UseContext {
             token,
             environment: self.guard_projection_environment(environment, None, seed),

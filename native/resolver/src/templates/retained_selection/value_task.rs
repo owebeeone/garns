@@ -35,7 +35,10 @@ pub(super) async fn run<'run, 'a: 'run>(
                 operation,
                 frame.environment,
                 frame.context,
-                job.plan.depth + 1,
+                // Application expansion is budgeted by its shared job.
+                // Source wrappers have their own bounded structural walk;
+                // they must not charge that application depth a second time.
+                0,
             )
             .await;
             Rc::new(
@@ -96,6 +99,7 @@ pub(super) async fn run<'run, 'a: 'run>(
                 key,
                 host: &host,
                 owner,
+                source_frame: None,
                 operands,
                 operators,
                 memo: vec![None; operands.len()],
@@ -123,6 +127,7 @@ struct BooleanRun<'r, 'run, 'a> {
     key: Key,
     host: &'r Rc<RefCell<&'run mut Session<'a>>>,
     owner: EvaluationOwner,
+    source_frame: Option<Rc<EvaluationFrame<'a>>>,
     operands: &'r [ExprId],
     operators: &'r [BooleanOp],
     memo: Vec<Option<Rc<ValueUse>>>,
@@ -146,15 +151,41 @@ impl<'run, 'a: 'run> BooleanRun<'_, 'run, 'a> {
             .store
             .counters
             .retained_boolean_operands += 1;
-        let output = self
-            .context
-            .request(Key {
-                operation: Operation::Expression(self.owner, self.operands[index]),
-                ..self.key
-            })
+        let value = if let Some(frame) = &self.source_frame {
+            let node = self
+                .host
+                .borrow()
+                .retained_expression_plans
+                .get(self.operands[index])
+                .source;
+            let site = self.host.borrow_mut().source_site(node, self.scope);
+            let formed = source_uses::request(
+                self.context,
+                self.key,
+                self.host,
+                source_uses::UseOp::Form(site, Some(garns_values::ConstantType::BOOLEAN)),
+                frame.environment,
+                frame.context,
+                0,
+            )
             .await;
-        let Output::Value(value) = output.as_ref() else {
-            unreachable!()
+            Rc::new(
+                self.host
+                    .borrow_mut()
+                    .retained_value_from_use(frame, node, formed),
+            )
+        } else {
+            let output = self
+                .context
+                .request(Key {
+                    operation: Operation::Expression(self.owner, self.operands[index]),
+                    ..self.key
+                })
+                .await;
+            let Output::Value(value) = output.as_ref() else {
+                unreachable!()
+            };
+            value.clone()
         };
         let value = boolean_operand(
             &mut self.host.borrow_mut(),
@@ -318,4 +349,66 @@ fn boolean_operand(
         canonical: Rc::new(result),
         dependent: [value.dependent[2], false, false, false, false, false],
     })
+}
+
+/// Scalar Boolean sequences use the same demand schedule as retained conditions.
+pub(super) async fn source_boolean<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    site: u32,
+    uc: super::super::reference_uses::UseContext,
+    operands: &[&'a garns_syntax::Value],
+    operators: &[BooleanOp],
+) -> source_uses::UseAnswer {
+    let (source, scope) = host.borrow().syntax_nodes[site as usize];
+    let frame = host.borrow_mut().retained_evaluation_frame(
+        key.environment,
+        source,
+        scope,
+        Some(garns_values::ConstantType::BOOLEAN),
+    );
+    let expressions: Vec<_> = operands
+        .iter()
+        .map(|&n| {
+            host.borrow_mut()
+                .retained_expression_plans
+                .source_value(n, scope)
+        })
+        .collect();
+    let mut state = BooleanRun {
+        context,
+        key,
+        host,
+        owner: EvaluationOwner::Entry,
+        source_frame: Some(frame.clone()),
+        operands: &expressions,
+        operators,
+        memo: vec![None; expressions.len()],
+        source,
+        scope,
+    };
+    let first = state.pass(false).await;
+    let value = if state.deferrable(&first) {
+        let checked = state.pass(true).await;
+        if checked.failure.is_some() && !state.deferrable(&checked) {
+            checked
+        } else {
+            first
+        }
+    } else {
+        first
+    };
+    let mut s = host.borrow_mut();
+    let closed = s.uses.closed();
+    s.retained_formed_use(
+        &value,
+        uc,
+        key.environment,
+        source,
+        scope,
+        key.environment,
+        closed,
+    )
+    .map(|(_, id)| id)
 }

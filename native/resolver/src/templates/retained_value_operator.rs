@@ -14,6 +14,9 @@ pub(super) struct OperatorOperand {
 }
 
 pub(super) enum OperatorSyntax<'a> {
+    Boolean {
+        operands: &'a [&'a Value],
+    },
     List,
     Unary {
         operand: &'a Value,
@@ -143,6 +146,37 @@ fn make_view(
         }))
     };
     let (children, arity, tokens) = match syntax {
+        OperatorSyntax::Boolean { operands } => {
+            let mut index = 0;
+            let mut children = Vec::new();
+            for child in &original.children {
+                if operands
+                    .get(index)
+                    .is_some_and(|operand| std::ptr::eq(*operand, child))
+                {
+                    children.push(leaf(child, index)?);
+                    index += 1;
+                } else {
+                    fn copy_operator(value: &Value) -> Value {
+                        match value {
+                            Value::Token(token) => Value::Token(token.clone()),
+                            Value::Tree(node) => Value::Tree(Node {
+                                kind: node.kind,
+                                depth: node.depth,
+                                children: node.children.iter().map(copy_operator).collect(),
+                                span: node.span,
+                                container: node.container,
+                            }),
+                        }
+                    }
+                    children.push(copy_operator(child));
+                }
+            }
+            if index != operands.len() {
+                return Err(invalid("Boolean operands do not match authored source"));
+            }
+            (children, index, index as u64 + 1)
+        }
         OperatorSyntax::List => {
             if parser.symbol(original.kind) != "list_literal" {
                 return Err(invalid("list view requires authored list"));
@@ -218,6 +252,35 @@ fn make_view(
         arity,
         tokens,
     ))
+}
+
+/// Probe one shallow operation without computing its operands. In particular,
+/// supports checks declared runtime fields using their types, not their values.
+pub(super) fn validate_operator(
+    parser: &Parser,
+    authored: &Value,
+    syntax: OperatorSyntax<'_>,
+    operands: &[OperatorOperand],
+    join_proof: impl FnMut(Option<u32>, Option<u32>) -> Option<u32>,
+) -> Result<(Result<Description, EvalError>, OperatorWork), EvalError> {
+    let (view, arity, view_tokens) = make_view(parser, authored, syntax)?;
+    if operands.len() != arity {
+        return Err(invalid("retained validity operand count mismatch"));
+    }
+    let mut host = OperatorHost {
+        slots: operands,
+        visited: vec![false; arity],
+        can_defer: |_: &Dependence| false,
+        join: join_proof,
+        work: OperatorWork {
+            view_nodes: arity as u64 + 1,
+            view_tokens,
+            ..Default::default()
+        },
+    };
+    let (result, nodes) = Validity::new(parser).probe_measured(&view, &mut host);
+    host.work.validity_nodes = nodes;
+    Ok((result, host.work))
 }
 
 pub(super) fn combine_operator(

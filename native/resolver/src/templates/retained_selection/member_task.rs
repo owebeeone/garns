@@ -116,23 +116,10 @@ pub(super) async fn run<'run, 'a: 'run>(
             let closed = session.guard_proofs.closed_recipe();
             let mut value = RetainedValue::failed(closed, error);
             if probe {
+                // Absence depends on the selected interface, not every value
+                // supplied to the receiver. An unused captured tail must not
+                // turn an independent missing member into a rejection.
                 value.facets[0] = session.retained_concept_choice_recipe(key.application);
-                // The ordinary source member interface includes formation of
-                // its receiver. Preserve those exact input facets on absence.
-                for formal in session.core.symbol(plan.primary).formals.clone() {
-                    let path = session
-                        .guard_proofs
-                        .intern_path(super::super::guard_projection::InputPath::Root(formal))
-                        .0;
-                    let set = session
-                        .guard_proofs
-                        .atom_set(super::super::recipe_sets::Atom {
-                            path,
-                            facet: super::super::guard_proofs::Facet::Value,
-                        });
-                    let cause = session.guard_proofs.recipe_from_set(set);
-                    value.facets[0] = session.guard_proofs.join(value.facets[0], cause);
-                }
             }
             return finish(&mut session, key, name, value);
         };
@@ -462,7 +449,17 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
             );
             Output::Value(Rc::new(ValueUse::closed(value)))
         };
-        let Some(argument) = session.use_binding(frame.context.environment, call.primary) else {
+        let argument = match session.use_binding(frame.context.environment, call.primary) {
+            Ok(argument) => argument,
+            Err(error) => {
+                let value = RetainedValue::failed(
+                    session.guard_proofs.closed_recipe(),
+                    session.diagnostic(error, at, scope),
+                );
+                return Output::Value(Rc::new(ValueUse::closed(value)));
+            }
+        };
+        let Some(argument) = argument else {
             return internal(&session, "captured module formal has no use");
         };
         let term = session.store.unalias(session.uses.get(argument).term);
@@ -606,6 +603,7 @@ pub(super) async fn formal_call<'run, 'a: 'run>(
     };
     for index in 0..6 {
         let composition = super::super::guard_proofs::Composition {
+            inputs: None,
             inner: value.facets[index],
             primary,
             token: frame.context.token,

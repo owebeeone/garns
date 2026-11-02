@@ -232,54 +232,17 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Evaluates one ready check without publishing a partially aggregated result.
-    /// No capture, environment, default list or marker table is copied here.
-    pub(super) fn retained_candidate_check(
-        &mut self,
-        frame: &mut CandidateFrame,
-        check: Option<usize>,
-        guard: Option<(&'a Value, ScopeId)>,
-        at: &'a Value,
-        scope: ScopeId,
-    ) -> Answer<RetainedStage> {
-        let state = if check.is_some() {
-            CandidateState::ReplayRejected
-        } else {
-            CandidateState::GuardRejected
-        };
-        let available = if let Some(index) = check {
-            match *self.store.term(frame.matching.deferred[index].0) {
-                Term::PendingValue { syntax, .. } => {
-                    let (node, local) = self.syntax_nodes[syntax as usize];
-                    self.retained_expression_available(frame, node, local)
-                }
-                _ => true,
-            }
-        } else if let Some((node, local)) = guard {
-            self.retained_expression_available(frame, node, local)
-        } else {
-            false
-        };
-        if !available {
-            return Ok(RetainedStage {
-                execution_complete: true,
-                state,
-                outcome: None,
-                evidence: self.uses.closed(),
-                canonical_cause: None,
-                failure: None,
-                failure_at_callsite: false,
-                contextual_failure: false,
-                obligations: Vec::new(),
-            });
-        }
-        self.retained_isolated_check(frame, |session, frame| {
-            if let Some(index) = check {
-                session.retained_candidate_replay(frame, index, at, scope, 0)
-            } else {
-                let (node, local) = guard.expect("available guard has an expression");
-                session.retained_candidate_guard(frame, node, local, 0)
-            }
+    pub(super) fn retained_skipped_check(&mut self) -> Answer<RetainedStage> {
+        Ok(RetainedStage {
+            execution_complete: true,
+            state: CandidateState::ReplayRejected,
+            outcome: None,
+            evidence: self.uses.closed(),
+            canonical_cause: None,
+            failure: None,
+            failure_at_callsite: false,
+            contextual_failure: false,
+            obligations: Vec::new(),
         })
     }
 
@@ -384,6 +347,12 @@ impl<'a> Session<'a> {
         self.guard_proofs
             .seeds
             .push(ProjectionSeed::new(token, site));
+        let primary = self
+            .store
+            .environment_owner(input_environment)
+            .expect("candidate input belongs to a primary family");
+        self.guard_proofs.seeds[seed as usize].permission_owner = Some(primary);
+        self.guard_proofs.context_seeds.insert(token, seed);
         let mut context = UseContext {
             token,
             environment: self.guard_projection_environment(input_environment, None, seed),
@@ -514,7 +483,7 @@ impl<'a> Session<'a> {
         formed: Option<std::result::Result<UseId, UseFailure>>,
         at: &'a Value,
         scope: ScopeId,
-        depth: usize,
+        _depth: usize,
     ) -> Answer<()> {
         frame.state = CandidateState::AdmissionRejected;
         let slot = match slot {
@@ -530,6 +499,7 @@ impl<'a> Session<'a> {
         let captured = frame.captures.contains_key(&formal);
         let argument = if captured {
             self.use_binding(frame.context.environment, formal)
+                .map_err(|error| self.diagnostic(error, at, scope))?
                 .ok_or_else(|| {
                     self.diagnostic(
                         Failure::new("E_INTERNAL", "retained capture lost its use"),
@@ -557,14 +527,14 @@ impl<'a> Session<'a> {
             };
             self.store.counters.retained_defaults += 1;
             let argument = match formed.unwrap_or_else(|| {
-                self.form_actual_use(
-                    default,
-                    Some(&slot),
-                    prefix,
-                    frame.environment,
-                    frame.context,
-                    depth + 1,
-                )
+                Err(UseFailure {
+                    diagnostic: self.diagnostic(
+                        Failure::new("E_INTERNAL", "candidate default was not scheduled"),
+                        default,
+                        prefix,
+                    ),
+                    evidence: self.uses.closed(),
+                })
             }) {
                 Ok(argument) => argument,
                 Err(failure) => {
@@ -630,34 +600,6 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
-    pub(super) fn retained_candidate_replay(
-        &mut self,
-        frame: &mut CandidateFrame,
-        index: usize,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<()> {
-        if frame.outcome == Some(RetainedOutcome::Hard) {
-            return Ok(());
-        }
-        if frame.outcome.is_some()
-            && let Term::PendingValue { syntax, .. } =
-                *self.store.term(frame.matching.deferred[index].0)
-        {
-            let (node, local) = self.syntax_nodes[syntax as usize];
-            if !self.retained_expression_available(frame, node, local) {
-                return Ok(());
-            }
-        }
-        let previous = frame.take_terminal();
-        let boundary = self.substitution.enter_token(frame.context.token);
-        let result = self.retained_replay_leaf(frame, index, at, scope, depth);
-        self.substitution.leave(boundary);
-        frame.restore_terminal(previous);
-        result
-    }
-
     /// A failed deduction can leave some candidate parameters unavailable. Validate
     /// later independent siblings without manufacturing errors from those holes.
     pub(super) fn retained_expression_available(
@@ -680,50 +622,6 @@ impl<'a> Session<'a> {
             pending.extend(crate::cst::nodes(node));
         }
         true
-    }
-
-    fn retained_replay_leaf(
-        &mut self,
-        frame: &mut CandidateFrame,
-        index: usize,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<()> {
-        frame.state = CandidateState::ReplayRejected;
-        let (pattern, actual, _path) = frame.matching.deferred[index];
-        let pattern = self
-            .store
-            .substitute(pattern, &frame.captures)
-            .map_err(|error| self.diagnostic(error, at, scope))?;
-        let Term::PendingValue { syntax, .. } = *self.store.term(pattern) else {
-            return self.fail(
-                "E_INTERNAL",
-                "retained scalar replay lost its expression",
-                at,
-                scope,
-            );
-        };
-        let (node, local) = self.syntax_nodes[syntax as usize];
-        let expected_type = self
-            .constant_value(actual)
-            .map(|value| value.type_identity());
-        self.store.counters.retained_replays += 1;
-        let expected = match self.constant_use(
-            node,
-            local,
-            frame.environment,
-            frame.context,
-            expected_type,
-            depth + 1,
-        ) {
-            Ok(argument) => self.uses.get(argument),
-            Err(failure) => {
-                return self.retained_candidate_failure(frame, failure, at, scope);
-            }
-        };
-        let expected = self.uses.derived(expected);
-        self.retained_replay_formed(frame, index, Ok(expected), at, scope, depth)
     }
 
     pub(super) fn retained_replay_stage(
@@ -792,61 +690,6 @@ impl<'a> Session<'a> {
             frame.evidence = self.uses.join(frame.evidence, evidence);
         }
         Ok(())
-    }
-
-    pub(super) fn retained_candidate_guard(
-        &mut self,
-        frame: &mut CandidateFrame,
-        expression: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Answer<()> {
-        if matches!(
-            frame.outcome,
-            Some(RetainedOutcome::Rejected | RetainedOutcome::Hard)
-        ) {
-            return Ok(());
-        }
-        let previous = frame.take_terminal();
-        frame.state = CandidateState::GuardRejected;
-        let boundary = self.substitution.enter_token(frame.context.token);
-        self.store.counters.retained_guards += 1;
-        let result = self.evaluated_condition_use(
-            expression,
-            scope,
-            frame.environment,
-            frame.context,
-            depth + 1,
-        );
-        let result = match result {
-            Ok((outcome, evidence)) => {
-                match outcome {
-                    Some(true) => {
-                        frame.evidence = self.uses.join(frame.evidence, evidence);
-                    }
-                    Some(false) => {
-                        frame.evidence = evidence;
-                        frame.outcome = Some(RetainedOutcome::Rejected);
-                    }
-                    None => {
-                        frame.obligations.push(RetainedObligation {
-                            stage: CandidateState::GuardRejected,
-                            source: expression as *const Value as usize,
-                            scope,
-                            environment: frame.environment,
-                        });
-                        frame.evidence = evidence;
-                        frame.state = CandidateState::Pending;
-                        frame.outcome = Some(RetainedOutcome::Pending);
-                    }
-                }
-                Ok(())
-            }
-            Err(failure) => self.retained_candidate_failure(frame, failure, expression, scope),
-        };
-        self.substitution.leave(boundary);
-        frame.restore_terminal(previous);
-        result
     }
 
     fn retained_candidate_failure(

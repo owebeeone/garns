@@ -444,7 +444,7 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
         );
         for order in [["First", "Second"], ["Second", "First"]] {
             program(&source, |session, scope| {
-                let mut after_first = None;
+                let mut after_first: Option<[u64; 8]> = None;
                 for _ in 0..2 {
                     for name in order {
                         let diagnostic = resolve(session, scope, name).unwrap_err();
@@ -460,7 +460,11 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
                         let current = retained_work(session);
                         assert!(current[0] > 0);
                         if let Some(first) = after_first {
-                            assert_eq!(current, first, "hard selection was recomputed for {name}");
+                            assert_eq!(
+                                &current[2..],
+                                &first[2..],
+                                "hard selection was recomputed for {name}"
+                            );
                         } else {
                             after_first = Some(current);
                         }

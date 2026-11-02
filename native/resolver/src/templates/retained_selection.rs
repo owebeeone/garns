@@ -108,6 +108,9 @@ struct Key {
     operation: Operation,
 }
 enum Output {
+    Description(
+        std::result::Result<garns_values::validity::Description, super::reference_uses::UseFailure>,
+    ),
     Use(std::result::Result<uses::UseId, super::reference_uses::UseFailure>),
     Term(Answer<TermId>),
     Stage(Answer<()>),
@@ -127,11 +130,16 @@ fn failed_output(
     closed_evidence: super::uses::EvidenceId,
 ) -> Output {
     match operation {
-        Operation::Source(source_task::Source::Causal(_)) => {
-            Output::Use(Err(super::reference_uses::UseFailure {
+        Operation::Source(source_task::Source::Causal(demand)) => {
+            let failure = super::reference_uses::UseFailure {
                 diagnostic: error,
                 evidence: closed_evidence,
-            }))
+            };
+            if matches!(demand.operation, source_uses::UseOp::Describe(_)) {
+                Output::Description(Err(failure))
+            } else {
+                Output::Use(Err(failure))
+            }
         }
         Operation::Source(source_task::Source::Signature(_, _)) => Output::Signature(Err(error)),
         Operation::Source(_) => Output::Term(Err(error)),
@@ -173,10 +181,11 @@ struct Job<'a> {
 }
 type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
+pub(in crate::templates) mod source_alias;
 mod source_contract;
 mod source_patterns;
-mod source_task;
-mod source_uses;
+pub(in crate::templates) mod source_task;
+pub(in crate::templates) mod source_uses;
 pub(super) use source_task::SourceKey;
 mod argument_task;
 mod call_task;
@@ -401,176 +410,6 @@ impl<'a> Session<'a> {
             external_selection: false,
             call_targets: RefCell::new(crate::intern::map()),
         }))
-    }
-
-    pub(super) fn select_body_retained(
-        &mut self,
-        term: TermId,
-        primary: SymbolId,
-        environment: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-        decision: &mut SelectionDecision,
-    ) -> Answer<(SymbolId, EnvironmentId)> {
-        let mut job = self.retained_job(
-            term,
-            primary,
-            environment,
-            at,
-            scope,
-            self.retained_depth().saturating_sub(1),
-        )?;
-        let plan = job.plan.clone();
-        let operation = if self.core.symbol(primary).kind() == Kind::Concept {
-            Rc::get_mut(&mut job).unwrap().external_selection = true;
-            Operation::Concept
-        } else {
-            Operation::Selection
-        };
-        let output = self.run_retained_job(term, job, operation);
-        match output.as_ref() {
-            Output::Selection(Ok(work)) => {
-                self.complete_retained_work(term, &plan, work.clone(), decision)
-            }
-            Output::Selection(Err(error)) => {
-                let error = plan.project_cycle(error).unwrap_or_else(|| error.clone());
-                self.retain_aborted_selection(term, &plan, &error);
-                Err(error)
-            }
-            Output::Value(value) => {
-                if let Some(completed) = self.selection_decisions.get(&term) {
-                    *decision = completed.as_ref().clone();
-                }
-                if let Some(&selected) = self.selected.get(&term) {
-                    // A body failure belongs to concept evaluation, not selection.
-                    Ok(selected)
-                } else if let Some(error) = &value.failure {
-                    let caller_origin = self
-                        .retained_concepts
-                        .get(&term)
-                        .is_some_and(|record| record.failure_at_callsite);
-                    if caller_origin {
-                        let mut projected = self.diagnostic(
-                            Failure::new(error.code, error.message.clone()),
-                            at,
-                            scope,
-                        );
-                        projected.related = error.related.clone();
-                        Err(projected)
-                    } else {
-                        Err(error.clone())
-                    }
-                } else {
-                    self.fail("E_INTERNAL", "concept producer has no selection", at, scope)
-                }
-            }
-            _ => unreachable!(),
-        }
-    }
-
-    pub(super) fn ensure_retained_concept(
-        &mut self,
-        term: TermId,
-        primary: SymbolId,
-        environment: EnvironmentId,
-        at: &'a Value,
-        scope: ScopeId,
-    ) -> Answer<Rc<RetainedConcept>> {
-        if let Some(record) = self.retained_concepts.get(&term) {
-            if record.value.reusable {
-                return Ok(record.clone());
-            }
-        }
-        let job = self.retained_job(
-            term,
-            primary,
-            environment,
-            at,
-            scope,
-            self.retained_depth().saturating_sub(1),
-        )?;
-        self.run_retained_job(term, job, Operation::Concept);
-        self.retained_concepts.get(&term).cloned().ok_or_else(|| {
-            self.diagnostic(
-                Failure::new("E_INTERNAL", "concept producer did not retain its outcome"),
-                at,
-                scope,
-            )
-        })
-    }
-
-    /// M1 root entry: the value of `name` on a selected module application,
-    /// evaluated as one retained job whose nested member calls join its graph.
-    pub(super) fn retained_member_value(
-        &mut self,
-        term: TermId,
-        primary: SymbolId,
-        environment: EnvironmentId,
-        name: &str,
-        at: &'a Value,
-        scope: ScopeId,
-    ) -> Answer<Rc<RetainedValue>> {
-        let name = self.retained_member_names.intern(name.to_owned()).0;
-        if let Some(value) = self.retained_members.get(&(term, name, false)) {
-            return Ok(value.clone());
-        }
-        let job = self.retained_job(
-            term,
-            primary,
-            environment,
-            at,
-            scope,
-            self.retained_depth().saturating_sub(1),
-        )?;
-        self.store.counters.retained_member_roots += 1;
-        let output = self.run_retained_job(term, job, Operation::Member(name, false));
-        match output.as_ref() {
-            Output::Value(value) => Ok(value.canonical.clone()),
-            _ => unreachable!("a member root produces a value"),
-        }
-    }
-
-    fn run_retained_job(
-        &mut self,
-        term: TermId,
-        job: Rc<Job<'a>>,
-        operation: Operation,
-    ) -> Rc<Output> {
-        if self.source_active {
-            let error = self.diagnostic(
-                Failure::new(
-                    "E_SCHEDULER_UNSUPPORTED",
-                    "nested scheduler driver is not migrated",
-                ),
-                job.plan.at,
-                job.plan.scope,
-            );
-            return Rc::new(failed_output(
-                operation,
-                error,
-                self.guard_proofs.closed_recipe(),
-                self.uses.closed(),
-            ));
-        }
-        let environment = job.plan.environment;
-        let primary = job.plan.primary;
-        let jobs = Rc::new(RefCell::new(crate::intern::map()));
-        jobs.borrow_mut().insert(term, job.clone());
-        self.store.counters.retained_runs += 1;
-        self.route_selections.entry(primary).or_default().0 += 1;
-        if self.retained_active > 0 {
-            // A run started inside a running job is a nested driver: visible.
-            self.legacy_route("nested-run", job.plan.at, job.plan.scope)
-                .expect("source entry rejected above");
-        }
-        self.run_graph(
-            Key {
-                application: term,
-                environment,
-                operation,
-            },
-            jobs,
-        )
     }
 
     fn run_graph(&mut self, root_key: Key, jobs: Jobs<'a>) -> Rc<Output> {

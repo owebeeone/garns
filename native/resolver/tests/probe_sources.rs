@@ -27,6 +27,9 @@ fn shared_constructor_capture_patterns_do_not_rescan_a_deep_alias_for_each_argum
                 resolve(session, scope, "B").unwrap()
             );
             count = session.store.counters.frames
+                + session.store.counters.source_alias_bodies
+                + session.store.counters.source_alias_projections
+                + session.store.counters.source_alias_projection_nodes
                 + session.store.counters.pattern_steps
                 + session.store.counters.pack_elements
                 + session.store.counters.causal_value_nodes
@@ -64,6 +67,9 @@ fn causal_selected_peeling_shares_capture_tails_and_keeps_linear_work() {
                 resolve(session, scope, "B").unwrap()
             );
             count = session.store.counters.frames
+                + session.store.counters.source_alias_bodies
+                + session.store.counters.source_alias_projections
+                + session.store.counters.source_alias_projection_nodes
                 + session.store.counters.pack_elements
                 + session.store.counters.causal_value_nodes
                 + session.uses.pack_evidence_steps
@@ -467,7 +473,7 @@ fn constant_index_failures_use_index_type_and_length_evidence() {
         );
         program(&source, |session, scope| {
             assert_eq!(
-                resolve(session, scope, "A").unwrap_err().code,
+                resolve(session, scope, "A").expect_err(expression).code,
                 code,
                 "{expression}"
             );

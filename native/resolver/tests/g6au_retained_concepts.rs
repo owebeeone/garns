@@ -194,7 +194,7 @@ fn concept_truth_and_validity_proofs_keep_distinct_causes() {
                     }
                     cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_runs, 2);
+                support::assert_scheduler_roots(s);
                 assert_eq!(
                     s.store.counters.retained_concept_bodies,
                     if argument == "K" { 2 } else { 1 },
@@ -370,8 +370,9 @@ fn boolean_conditions_preserve_short_circuit_modes_and_pending_order() {
             }
             assert!(s.store.counters.retained_runs > 0);
             assert_eq!(
-                s.store.counters.retained_concept_bodies, 13,
-                "each demanded concept body runs once"
+                s.store.counters.retained_concept_bodies,
+                names.len() as u64,
+                "each demanded body, including malformed-body validation, runs once"
             );
         });
     }

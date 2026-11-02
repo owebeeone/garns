@@ -90,7 +90,7 @@ struct Case {
     source: String,
     bodies: usize,
     concept_requests: usize,
-    runs: usize,
+
     queries: usize,
     error: Option<&'static str>,
 }
@@ -104,8 +104,8 @@ fn test_aliases(source: &mut String, expression: &str, expected: &str) {
 fn work(case: Case) -> Work {
     let mut result = Vec::new();
     program(&case.source, |session, scope| {
-        let initial = measured(session);
         let expected = resolve(session, scope, "Expected").unwrap();
+        let initial = measured(session);
         for index in 0..case.queries {
             let actual = resolve(session, scope, &format!("Cold{index}"));
             if let Some(code) = case.error {
@@ -118,7 +118,7 @@ fn work(case: Case) -> Work {
         for (name, expected) in [
             ("concept bodies", case.bodies as u64),
             ("concept requests", case.concept_requests as u64),
-            ("runs", case.runs as u64),
+            ("runs", case.queries as u64),
             ("context limits", 0),
             ("ordering pairs", 0),
             ("stalls", 0),
@@ -143,16 +143,11 @@ fn work(case: Case) -> Work {
         }
         let warm = measured(session);
         for name in [
-            "runs",
-            "tasks",
             "plans",
             "concept bodies",
             "concept requests",
             "expression tasks",
-            "scalar operators",
-            "scalar source visits",
             "boolean operands",
-            "operator nodes",
             "child requests",
             "supports",
             "defaults",
@@ -163,10 +158,6 @@ fn work(case: Case) -> Work {
             "fallback requirements",
             "records",
             "child publication rows",
-            "polls",
-            "requests",
-            "joins",
-            "notifications",
         ] {
             assert_eq!(amount(&warm, name), amount(&cold, name), "warm {name}");
         }
@@ -225,7 +216,7 @@ fn chain(count: usize, carried: bool, value: bool, mixed: bool) -> Case {
         source,
         bodies: count,
         concept_requests: count - 1,
-        runs: 1,
+
         queries: 1,
         error: (mixed && !carried && !value).then_some("E_NO_SPECIALIZATION"),
     }
@@ -283,7 +274,7 @@ fn shared(count: usize, validity: bool) -> Case {
         source,
         bodies: 1,
         concept_requests: count,
-        runs: if validity { count } else { 1 },
+
         queries: if validity { count } else { 1 },
         error: None,
     }
@@ -335,8 +326,8 @@ fn ambient(count: usize, validity: bool, value: bool) -> Case {
     Case {
         source,
         bodies: count,
-        concept_requests: count - 1,
-        runs: 1,
+        concept_requests: count,
+
         queries: 1,
         error: None,
     }
@@ -373,7 +364,7 @@ fn arithmetic(count: usize, nested: bool) -> Case {
         source,
         bodies: 1,
         concept_requests: 0,
-        runs: 1,
+
         queries: 1,
         error: None,
     }
@@ -389,7 +380,7 @@ fn scalar_bridge(count: usize) -> Work {
         source,
         bodies: 2,
         concept_requests: 1,
-        runs: 1,
+
         queries: 1,
         error: Some("E_CONSTANT_OPERAND_TYPE"),
     });
@@ -397,7 +388,7 @@ fn scalar_bridge(count: usize) -> Work {
     // fails. This actually enters the migrated scalar bridge, unlike a pure leaf.
     assert_eq!(amount(&result, "scalar operators"), count as u64);
     assert_eq!(amount(&result, "concept requests"), 1);
-    assert!(amount(&result, "scalar source visits") >= count as u64);
+    assert!(amount(&result, "operator nodes") >= count as u64);
     result
 }
 

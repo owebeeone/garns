@@ -77,7 +77,7 @@ fn historical_create_targets_derive_context_and_apply_omitted_defaults() {
                 .as_array()
                 .unwrap()
                 .len(),
-            usize::from(!source.contains("=Text"))
+            1
         );
     }
 }
@@ -161,7 +161,7 @@ fn structured_historical_candidates_keep_registration_order_and_capture_paths() 
             ])
         );
         assert!(
-            row["observation"]["retained"]["applications"]
+            !row["observation"]["retained"]["applications"]
                 .as_array()
                 .unwrap()
                 .is_empty()

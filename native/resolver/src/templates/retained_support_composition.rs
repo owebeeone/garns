@@ -7,10 +7,17 @@ use super::recipe_sets::SetId;
 use super::resolve::Answer;
 use super::retained_support::PreparedSupport;
 use super::*;
+use crate::declarations::model::SymbolId;
 use crate::intern::map;
 pub(super) mod exact;
 
 impl<'a> Session<'a> {
+    pub(super) fn composition_formals(&self, composition: Composition) -> Vec<SymbolId> {
+        composition
+            .inputs
+            .map(|id| self.guard_proofs.composition_inputs.get(id).clone())
+            .unwrap_or_else(|| self.core.symbol(composition.primary).formals.clone())
+    }
     pub(super) fn retained_support_compose(
         &mut self,
         prepared: &PreparedSupport<'a>,
@@ -27,6 +34,7 @@ impl<'a> Session<'a> {
         token: super::uses::Token,
     ) -> Answer<(RecipeId, bool)> {
         let composition = Composition {
+            inputs: None,
             inner: recipe,
             primary: prepared.primary,
             token: prepared.context.token,
@@ -57,7 +65,7 @@ impl<'a> Session<'a> {
             return self.retained_compose_roots(composition, depth, token);
         }
         let summary = self.retained_recipe_summary(recipe)?;
-        let formals = self.core.symbol(composition.primary).formals.clone();
+        let formals = self.composition_formals(composition);
         let mut anchors = map();
         for &(region, _) in &summary.structural {
             let root = self.guard_proofs.path_root(region).0;
@@ -364,7 +372,7 @@ impl<'a> Session<'a> {
         let mut inputs = Vec::new();
         // Include defaulted child formals: only true enclosing bindings may pass
         // through unchanged as ambient roots. Rebase all facets simultaneously.
-        let formals = self.core.symbol(composition.primary).formals.clone();
+        let formals = self.composition_formals(composition);
         for symbol in formals {
             let path = self.guard_proofs.intern_path(InputPath::Root(symbol)).0;
             for facet in rules::ALL_FACETS {
@@ -375,7 +383,7 @@ impl<'a> Session<'a> {
                 }
                 matched += 1;
                 let argument = self
-                    .use_binding(composition.environment, symbol)
+                    .use_binding(composition.environment, symbol)?
                     .ok_or_else(|| Failure::new("E_INTERNAL", "bound support input has no use"))?;
                 let evidence = facet.project(&self.uses.get(argument));
                 dependent |= self.uses.contains(evidence, token, &mut self.store)?;
@@ -404,7 +412,7 @@ impl<'a> Session<'a> {
         let recipe = composition.inner;
         let original = self.retained_materialize(recipe)?;
         let count = self.guard_proofs.set_len(original);
-        let formals = self.core.symbol(composition.primary).formals.clone();
+        let formals = self.composition_formals(composition);
         let caller = ProjectionCaller {
             context: super::reference_uses::UseContext {
                 token: composition.token,
@@ -427,7 +435,7 @@ impl<'a> Session<'a> {
             // Every child formal is bound by preparation. Require that binding for
             // structural atoms too, so neither kind can fall back to a probe token.
             let bound = self
-                .use_binding(composition.environment, root)
+                .use_binding(composition.environment, root)?
                 .ok_or_else(|| Failure::new("E_INTERNAL", "bound support input has no use"))?;
             let argument = if structural {
                 self.store.counters.support_structural_atoms += 1;

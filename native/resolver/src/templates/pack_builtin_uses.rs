@@ -2,77 +2,14 @@
 //! Length and range proofs use segment shapes, not unrelated element payloads.
 use super::expansion_uses::ExpansionUse;
 use super::indexing::PackResult;
-use super::reference_uses::{UseContext, UseFailure};
+use super::reference_uses::UseFailure;
 use super::uses::{ArgumentUse, UseId};
 use super::*;
-use crate::cst::nodes;
 use crate::declarations::model::ScopeId;
 use garns_syntax::Value;
 use garns_values::Constant;
 
 impl<'a> Session<'a> {
-    fn fixed_use_segment(&mut self, values: &mut Vec<UseId>) -> ExpansionUse {
-        let terms = self
-            .store
-            .pack(values.iter().map(|&value| self.uses.get(value).term));
-        let uses = self.uses.pack(std::mem::take(values));
-        ExpansionUse {
-            terms,
-            uses,
-            shape: self.uses.closed(),
-        }
-    }
-
-    pub(super) fn pack_builtin_use(
-        &mut self,
-        builtin: PackBuiltin,
-        arguments: &[&'a Value],
-        environment: EnvironmentId,
-        context: UseContext,
-        at: &'a Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> std::result::Result<UseId, UseFailure> {
-        let mut segments = Vec::new();
-        let mut fixed = Vec::new();
-        for &node in arguments {
-            let result = if self.core.grammar().is(node, "pack_expansion") {
-                if !fixed.is_empty() {
-                    segments.push(self.fixed_use_segment(&mut fixed));
-                }
-                self.expand_syntax_use(
-                    nodes(node).next().expect("expansion pattern"),
-                    environment,
-                    context,
-                    node,
-                    scope,
-                    depth + 1,
-                )
-                .map(|segment| {
-                    segments.push(segment);
-                })
-            } else {
-                self.form_actual_use(node, None, scope, environment, context, depth + 1)
-                    .map(|value| {
-                        fixed.push(value);
-                    })
-            };
-            result.map_err(|error| {
-                self.expansion_planning_error(
-                    error,
-                    arguments,
-                    environment,
-                    context,
-                    scope,
-                    depth + 1,
-                )
-            })?;
-        }
-        if !fixed.is_empty() {
-            segments.push(self.fixed_use_segment(&mut fixed));
-        }
-        self.pack_builtin_formed_use(builtin, &segments, at, scope, depth)
-    }
     pub(super) fn pack_builtin_formed_use(
         &mut self,
         builtin: PackBuiltin,

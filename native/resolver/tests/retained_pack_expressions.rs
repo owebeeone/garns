@@ -1,53 +1,17 @@
-//! I7: pack-dependent expressions on the retained route (Stage 3 closure case 5).
-//!
-//! Admitted: `pack_length[...]`, `pack_element[i, ...]` and `Xs...[i]` over an
-//! unconstrained, undefaulted pack formal in scalar guards, requirements and
-//! non-deduced pattern elements; `...` expansions of such a formal in support
-//! and concept call arguments. Typed/defaulted packs, nested packs and member
-//! uses of pack results remain on the existing route.
-//!
-//! Set `G6AU_LEGACY_ORACLE=1` with the pre-I7 eligibility to compare the same
-//! table with the existing route; only `LEGACY_DIFFERENCES` may disagree.
+//! Pack-dependent expressions on the production scheduler. Unknown-length
+//! packs remain pending; concrete rebinding and warm reuse preserve outcomes.
 mod support;
 
 use garns_resolver::templates::Session;
 use support::{program, resolve};
 
-/// (alias; expected alias, "" for an error, or "PENDING"; error code; observed
-/// family; its uncached root selections as (retained, existing route))
-type Check = (&'static str, &'static str, &'static str, &'static str, Route);
-type Route = (u64, u64);
-const R: Route = (1, 0);
-const E: Route = (0, 1);
-const N: Route = (0, 0);
+/// (alias, expected alias or PENDING, diagnostic code for an error).
+type Check = (&'static str, &'static str, &'static str);
 
 const SUM: &str = "module Sum[...Xs];
     specialize module Sum[] { public alias Result = 0 }
     specialize[value H:Integer, ...T] module Sum[H, T...] { public alias Result = H + Sum[T...].Result }";
 const TUPLE: &str = "module Tuple[...Items] {}";
-
-/// The only disagreements with the pre-I7 route, as (label, alias, legacy code;
-/// "" for a legacy result that was not the expected pending one):
-/// - `Short`, `Missing`: an index past the end of a captured empty pack in an
-///   `evaluate` guard. The existing route reported hard E_PACK_INDEX; retained
-///   rejects the candidate, as P3-083 requires for dependent index failures in
-///   an immediate context. A written index failure stays hard (`B` above).
-/// - `Wrong`: a captured Text element compared with an Integer. The existing
-///   route reported hard E_CONSTANT_OPERAND_TYPE; retained rejects, as the
-///   retained scalar analogue (`evaluate(J == H)` with J = "x") already does.
-/// - `Open`: with `V` unbound, the existing route chose a concrete winner while
-///   the guard `pack_length[Xs...] > V` was unresolved; retained stays pending
-///   (D-20).
-const LEGACY_DIFFERENCES: &[(&str, &str, &str)] = &[
-    ("pack element and pack index guards", "Short", "E_PACK_INDEX"),
-    ("pack element and pack index guards", "Missing", "E_PACK_INDEX"),
-    ("pack element and pack index guards", "Wrong", "E_CONSTANT_OPERAND_TYPE"),
-    ("pending pack length against an outer value", "Open", ""),
-];
-
-fn oracle() -> bool {
-    std::env::var_os("G6AU_LEGACY_ORACLE").is_some()
-}
 
 fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
     vec![
@@ -60,10 +24,10 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias Two = Many[Integer, Text].Result; public alias Three = Many[Integer, Text, Boolean].Result }"
                 .to_owned(),
             vec![
-                ("Zero", "T", "", "Many", R),
-                ("One", "T", "", "Many", R),
-                ("Two", "I", "", "Many", R),
-                ("Three", "I", "", "Many", R),
+                ("Zero", "T", ""),
+                ("One", "T", ""),
+                ("Two", "I", ""),
+                ("Three", "I", ""),
             ],
         ),
         (
@@ -79,13 +43,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias Missing = Second[5].Result }"
                 .to_owned(),
             vec![
-                ("Same", "I", "", "First", R),
-                ("Differ", "T", "", "First", R),
-                ("Short", "T", "", "First", R),
-                ("Wrong", "T", "", "First", R),
-                ("Up", "I", "", "Second", R),
-                ("Down", "T", "", "Second", R),
-                ("Missing", "T", "", "Second", R),
+                ("Same", "I", ""),
+                ("Differ", "T", ""),
+                ("Short", "T", ""),
+                ("Wrong", "T", ""),
+                ("Up", "I", ""),
+                ("Down", "T", ""),
+                ("Missing", "T", ""),
             ],
         ),
         (
@@ -96,7 +60,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             specialize[value H:Integer, ...T] module Closed[H, T...] requires evaluate(pack_element[true, T...] == H) { public alias Result = Integer }
             module Test { public alias A = Bad[Integer, Text].Result; public alias B = Closed[1, 1].Result }"
                 .to_owned(),
-            vec![("A", "", "E_CONSTANT_OPERAND_TYPE", "Bad", R), ("B", "", "E_PACK_INDEX", "Closed", R)],
+            vec![("A", "", "E_CONSTANT_OPERAND_TYPE"), ("B", "", "E_PACK_INDEX")],
         ),
         (
             "pending pack length against an outer value",
@@ -109,13 +73,13 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias No = Holder[5].Result; public alias I = Integer; public alias T = Text }"
                 .to_owned(),
             vec![
-                ("Open", "PENDING", "", "Holder.P", R),
-                ("Yes", "I", "", "Holder.P", R),
-                ("No", "T", "", "Holder.P", R),
+                ("Open", "PENDING", ""),
+                ("Yes", "I", ""),
+                ("No", "T", ""),
             ],
         ),
         (
-            "unbound outer pack and pending index keep the existing route",
+            "unbound outer pack and index remain pending",
             "module Holder[...Ys] {
                 public module P[...Xs] { public alias Result = Text }
                 specialize[type H, ...Xs] module P[H, Xs...] requires evaluate(pack_length[Ys...] > 1) { public alias Result = Integer }
@@ -131,10 +95,10 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias OpenIndex = Index.Result; public alias BoundIndex = Index[0].Result }"
                 .to_owned(),
             vec![
-                ("OuterPack", "I", "", "Holder.P", E),
-                ("BoundPack", "I", "", "Holder.P", R),
-                ("OpenIndex", "", "E_CONSTANT_RUNTIME", "Index.Q", E), // the existing route's own result
-                ("BoundIndex", "I", "", "Index.Q", R),
+                ("OuterPack", "PENDING", ""),
+                ("BoundPack", "I", ""),
+                ("OpenIndex", "PENDING", ""),
+                ("BoundIndex", "I", ""),
             ],
         ),
         (
@@ -142,7 +106,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             "module Small[...Xs] requires evaluate(pack_length[Xs...] < 3) { public alias Result = Integer }
             module Test { public alias I = Integer; public alias Ok = Small[1, 2].Result; public alias Big = Small[1, 2, 3].Result }"
                 .to_owned(),
-            vec![("Ok", "I", "", "Small", R), ("Big", "", "E_TEMPLATE_REQUIREMENT", "Small", R)],
+            vec![("Ok", "I", ""), ("Big", "", "E_TEMPLATE_REQUIREMENT")],
         ),
         (
             "pack expansion in a support guard",
@@ -155,11 +119,11 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias Empty = Use[].Result; public alias Good = Use[1, 2].Result; public alias Bad = Use[\"x\", 2].Result;
                 public alias MixedEmpty = Mixed[].Result; public alias MixedBad = Mixed[true].Result }}"),
             vec![
-                ("Empty", "I", "", "Use", R),
-                ("Good", "I", "", "Use", R),
-                ("Bad", "T", "", "Use", R),
-                ("MixedEmpty", "I", "", "Mixed", R),
-                ("MixedBad", "I", "", "Mixed", R),
+                ("Empty", "I", ""),
+                ("Good", "I", ""),
+                ("Bad", "T", ""),
+                ("MixedEmpty", "I", ""),
+                ("MixedBad", "I", ""),
             ],
         ),
         (
@@ -173,24 +137,30 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias Kind = Off[\"a\", 2].Result; public alias Open = Holder.Result; public alias Bound = Holder[2].Result }"
                 .to_owned(),
             vec![
-                ("Match", "I", "", "Off", R),
-                ("Tail", "I", "", "Off", R),
-                ("Long", "T", "", "Off", R),
-                ("Mismatch", "T", "", "Off", R),
-                ("Kind", "T", "", "Off", R),
-                ("Open", "PENDING", "", "Off", N),
-                ("Bound", "I", "", "Off", N), // the same Off[1, 2] instance as Match
+                ("Match", "I", ""),
+                ("Tail", "I", ""),
+                ("Long", "T", ""),
+                ("Mismatch", "T", ""),
+                ("Kind", "T", ""),
+                ("Open", "PENDING", ""),
+                ("Bound", "I", ""), // the same Off[1, 2] instance as Match
             ],
         ),
     ]
 }
 
-fn family(session: &Session<'_>, scope: garns_resolver::declarations::model::ScopeId, path: &str) -> garns_resolver::declarations::model::SymbolId {
+fn family(
+    session: &Session<'_>,
+    scope: garns_resolver::declarations::model::ScopeId,
+    path: &str,
+) -> garns_resolver::declarations::model::SymbolId {
     let mut names = path.split('.');
     let mut symbol = session.core.lookup(names.next().unwrap(), scope).unwrap();
     for name in names {
-        let members = session.core.symbol(symbol).members().unwrap();
-        symbol = session.core.lookup(name, members).unwrap();
+        symbol = session
+            .core
+            .lookup(name, session.core.symbol(symbol).members().unwrap())
+            .unwrap();
     }
     symbol
 }
@@ -199,14 +169,10 @@ fn check(
     session: &mut Session<'_>,
     scope: garns_resolver::declarations::model::ScopeId,
     item: Check,
-    cold: bool,
     label: &str,
 ) {
-    let (alias, expected, code, observed, route_want) = item;
-    let observed = family(session, scope, observed);
-    let route = session.route_selections(observed);
+    let (alias, expected, code) = item;
     let actual = resolve(session, scope, alias);
-    let after = session.route_selections(observed);
     let outcome = match (&actual, expected) {
         (Err(error), "") => error.code == code,
         (Ok(term), "PENDING") => session.store.contains_dependent(*term),
@@ -215,38 +181,21 @@ fn check(
         }
         _ => false,
     };
-    if oracle() {
-        if !outcome {
-            let got: Option<&str> = actual.as_ref().err().map(|e| &*e.code);
-            // `G6AU_LEGACY_ORACLE=list` reports every disagreement instead.
-            if std::env::var("G6AU_LEGACY_ORACLE").as_deref() == Ok("list") {
-                eprintln!("LEGACY-DIFFERENCE {label}: {alias}: {got:?}");
-                return;
-            }
-            assert!(
-                LEGACY_DIFFERENCES
-                    .iter()
-                    .any(|&(l, a, c)| l == label && a == alias && got.unwrap_or("") == c),
-                "{label}: {alias}: unlisted legacy difference {got:?}"
-            );
-        }
-        return;
-    }
-    assert!(outcome, "{label}: {alias}: {:?}", actual.map_err(|e| e.code));
-    if cold {
-        let delta = (after.0 - route.0, after.1 - route.1);
-        assert_eq!(delta, route_want, "{label}: {alias} route (retained, existing)");
-    }
+    assert!(
+        outcome,
+        "{label}: {alias}: {:?}",
+        actual.map_err(|e| e.code)
+    );
+    support::assert_scheduler_roots(session);
 }
 
-/// Closure case 5 (I7 forms): outcomes equal the existing route's, now produced
-/// by retained selection.
+/// The production scheduler enforces the accepted pack-expression outcomes.
 #[test]
 fn pack_expressions_are_retained_with_the_existing_outcomes() {
     for (label, source, checks) in programs() {
         program(&source, |s, scope| {
             for &item in &checks {
-                check(s, scope, item, true, label);
+                check(s, scope, item, label);
             }
         });
     }
@@ -264,12 +213,7 @@ fn caller_order_and_warm_repeats_reuse_completed_pack_expressions() {
                     order.reverse();
                 }
                 for &item in &order {
-                    check(s, scope, item, false, label);
-                }
-                // The existing route re-selects a failed application on repeat;
-                // warm reuse is asserted for retained programs only.
-                if oracle() || label.ends_with("keep the existing route") {
-                    return;
+                    check(s, scope, item, label);
                 }
                 let snapshot = |s: &Session<'_>| {
                     let c = &s.store.counters;
@@ -284,7 +228,7 @@ fn caller_order_and_warm_repeats_reuse_completed_pack_expressions() {
                 };
                 let cold = snapshot(s);
                 for &item in &order {
-                    check(s, scope, item, false, label);
+                    check(s, scope, item, label);
                 }
                 assert_eq!(cold, snapshot(s), "{label}: warm");
             });
@@ -337,7 +281,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_concept_requests", c.retained_concept_requests),
         ("retained_expression_tasks", c.retained_expression_tasks),
         ("retained_scalar_operators", c.retained_scalar_operators),
-        ("retained_scalar_source_visits", c.retained_scalar_source_visits),
+        (
+            "retained_scalar_source_visits",
+            c.retained_scalar_source_visits,
+        ),
         ("retained_boolean_operands", c.retained_boolean_operands),
         ("retained_operator_nodes", c.retained_operator_nodes),
         ("retained_operator_lookups", c.retained_operator_lookups),
@@ -346,8 +293,14 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_preflight_requests", c.retained_preflight_requests),
         ("retained_preflight_headers", c.retained_preflight_headers),
         ("retained_preflight_edges", c.retained_preflight_edges),
-        ("retained_preflight_propagations", c.retained_preflight_propagations),
-        ("retained_failure_recipe_visits", c.retained_failure_recipe_visits),
+        (
+            "retained_preflight_propagations",
+            c.retained_preflight_propagations,
+        ),
+        (
+            "retained_failure_recipe_visits",
+            c.retained_failure_recipe_visits,
+        ),
         ("retained_child_requests", c.retained_child_requests),
         ("retained_context_limits", c.retained_context_limits),
         ("retained_set_node_visits", c.retained_set_node_visits),
@@ -364,13 +317,25 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("composition_deferred", c.composition_deferred),
         ("retained_member_calls", c.retained_member_calls),
         ("retained_member_roots", c.retained_member_roots),
-        ("retained_formal_member_reads", c.retained_formal_member_reads),
-        ("retained_deferred_selections", c.retained_deferred_selections),
+        (
+            "retained_formal_member_reads",
+            c.retained_formal_member_reads,
+        ),
+        (
+            "retained_deferred_selections",
+            c.retained_deferred_selections,
+        ),
         ("retained_slot_nodes", c.retained_slot_nodes),
         ("retained_signature_nodes", c.retained_signature_nodes),
         ("composition_root_visits", c.composition_root_visits),
-        ("composition_materializations", c.composition_materializations),
-        ("composition_materialized_atoms", c.composition_materialized_atoms),
+        (
+            "composition_materializations",
+            c.composition_materializations,
+        ),
+        (
+            "composition_materialized_atoms",
+            c.composition_materialized_atoms,
+        ),
         ("support_interface_visits", c.support_interface_visits),
         ("retained_publication_rows", c.retained_publication_rows),
         ("retained_polls", c.retained_polls),
@@ -385,7 +350,10 @@ fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("retained_replays", c.retained_replays),
         ("retained_guards", c.retained_guards),
         ("retained_entry_requirements", c.retained_entry_requirements),
-        ("retained_fallback_requirements", c.retained_fallback_requirements),
+        (
+            "retained_fallback_requirements",
+            c.retained_fallback_requirements,
+        ),
         ("retained_markers", c.retained_markers),
         ("retained_bindings", c.retained_bindings),
         ("recipe_abstractions", c.recipe_abstractions),
@@ -403,7 +371,10 @@ fn work(source: &str, alias: &str, expected: &str, observed: &str) -> Vec<(&'sta
         let observed = family(s, scope, observed);
         let before = counters(s);
         assert_eq!(resolve(s, scope, alias).unwrap(), want, "{alias}");
-        assert!(s.route_selections(observed).0 > 0, "{alias}: retained route");
+        assert!(
+            s.route_selections(observed).0 > 0,
+            "{alias}: retained route"
+        );
         work = before
             .into_iter()
             .zip(counters(s))
@@ -427,7 +398,10 @@ fn assert_bounded(label: &str, small: Vec<(&'static str, u64)>, large: Vec<(&'st
 }
 
 fn numbers(size: usize) -> String {
-    (1..=size).map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+    (1..=size)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// A pack-length guard at every level of a shared-tail recursion.
@@ -471,7 +445,10 @@ fn expansion_support(size: usize) -> Vec<(&'static str, u64)> {
 /// The D-28 non-deduced generator: n non-deduced pattern elements K + i beside
 /// a pack capture, replayed and rechecked once.
 fn non_deduced(size: usize) -> Vec<(&'static str, u64)> {
-    let pattern = (1..size).map(|i| format!("K + {i}")).collect::<Vec<_>>().join(", ");
+    let pattern = (1..size)
+        .map(|i| format!("K + {i}"))
+        .collect::<Vec<_>>()
+        .join(", ");
     work(
         &format!("module Off[...Xs] {{ public alias Result = Text }}
         specialize[value K:Integer, ...Rest] module Off[K, {pattern}, Rest...] {{ public alias Result = Integer }}
@@ -494,7 +471,11 @@ fn last_element_guard_grows_linearly() {
 
 #[test]
 fn expansion_support_grows_linearly() {
-    assert_bounded("expansion support", expansion_support(256), expansion_support(1024));
+    assert_bounded(
+        "expansion support",
+        expansion_support(256),
+        expansion_support(1024),
+    );
 }
 
 #[test]
@@ -525,5 +506,9 @@ fn repeated_certification(size: usize) -> Vec<(&'static str, u64)> {
 
 #[test]
 fn repeated_certification_of_one_pack_grows_linearly() {
-    assert_bounded("repeated certification", repeated_certification(64), repeated_certification(256));
+    assert_bounded(
+        "repeated certification",
+        repeated_certification(64),
+        repeated_certification(256),
+    );
 }

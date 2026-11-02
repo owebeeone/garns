@@ -1,118 +1,82 @@
-//! M4: value arguments and required value defaults are formed by graph value
-//! requests before the binder step that consumes them (the resumable binder;
-//! no replay). Type and module arguments keep the binder's synchronous route
-//! (`use-argument`, E5) and stay visible.
-//!
-//! Every query set runs in fresh sessions in three modes: M4 enabled; M4
-//! disabled (`retained_argument_route`, the binder forms every argument as
-//! before M4); and the legacy member route (`retained_member_route`). Both
-//! query orders, each with a warm repeat. Results and diagnostics (code, line,
-//! column, message) must agree in every mode.
+//! Argument/default formation uses production scheduler producers in either query order.
 mod support;
-
-use std::collections::BTreeMap;
-
 use garns_resolver::declarations::model::ScopeId;
 use garns_resolver::templates::Session;
+use std::collections::BTreeMap;
 use support::{counters, program, resolve};
 
 type Outcome = Result<bool, (String, usize, usize, String)>;
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Mode {
-    Graph,
-    Binder,
-    Legacy,
+struct Run {
+    outcomes: Vec<(String, Outcome)>,
+    in_task: BTreeMap<String, u64>,
+    warm_formations: u64,
 }
-
-/// Resolve each (alias, expected alias or "") in order; repeat warm.
-fn outcomes(s: &mut Session<'_>, scope: ScopeId, queries: &[(&str, &str)]) -> Vec<(String, Outcome)> {
+fn outcomes(
+    s: &mut Session<'_>,
+    scope: ScopeId,
+    queries: &[(&str, &str)],
+) -> Vec<(String, Outcome)> {
     let mut result = Vec::new();
     for pass in 0..2 {
         for &(alias, expected) in queries {
             let outcome = match resolve(s, scope, alias) {
-                Ok(term) => Ok(expected.is_empty() || resolve(s, scope, expected).ok() == Some(term)),
-                Err(e) => Err((e.code.to_string(), e.line, e.column, e.message.clone())),
+                Ok(term) => {
+                    assert!(!expected.is_empty(), "{alias} unexpectedly succeeded");
+                    assert_eq!(term, resolve(s, scope, expected).unwrap(), "{alias}");
+                    Ok(true)
+                }
+                Err(e) => {
+                    assert!(expected.is_empty(), "{alias}: {e:?}");
+                    Err((e.code.to_owned(), e.line, e.column, e.message))
+                }
             };
             result.push((format!("{alias}#{pass}"), outcome));
         }
     }
     result
 }
-
-struct Run {
-    outcomes: Vec<(String, Outcome)>,
-    in_task: BTreeMap<String, u64>,
-    /// Argument and default values formed by the warm repeat.
-    warm_formations: u64,
-}
-
-fn run(source: &str, queries: &[(&str, &str)], mode: Mode) -> Run {
+fn run(source: &str, queries: &[(&str, &str)]) -> Run {
     let mut result = None;
     program(source, |s, scope| {
-        s.retained_argument_route = mode != Mode::Binder;
-        s.retained_member_route = mode != Mode::Legacy;
-        let mut outcomes = outcomes(s, scope, queries);
-        let formed = |s: &Session<'_>| s.store.counters.retained_argument_values + s.store.counters.retained_default_values;
+        let outcomes = outcomes(s, scope, queries);
+        let formed = |s: &Session<'_>| {
+            s.store.counters.retained_argument_values + s.store.counters.retained_default_values
+        };
         let before = formed(s);
-        let warm = self::outcomes(s, scope, queries);
-        outcomes.extend(warm.into_iter().map(|(alias, outcome)| (format!("{alias}+warm"), outcome)));
-        assert!(!s.route_audit.in_task.contains_key("nested-run"), "{mode:?}: nested retained run");
+        let _ = self::outcomes(s, scope, queries);
+        support::assert_scheduler_roots(s);
         result = Some(Run {
             outcomes,
-            in_task: s.route_audit.in_task.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
+            in_task: s
+                .route_audit
+                .in_task
+                .iter()
+                .map(|(k, v)| (k.to_string(), *v))
+                .collect(),
             warm_formations: formed(s) - before,
         });
     });
     result.unwrap()
 }
-
-/// Runs every mode in both orders; returns the forward-order runs by mode.
-fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Vec<(Mode, Run)> {
-    let mut forward = Vec::new();
-    for reverse in [false, true] {
-        let mut order = queries.to_vec();
-        if reverse {
-            order.reverse();
-        }
-        let runs = [Mode::Graph, Mode::Binder, Mode::Legacy].map(|mode| (mode, run(source, &order, mode)));
-        // M4 changes nothing against the pre-M4 binder route, message included.
-        assert_eq!(runs[0].1.outcomes, runs[1].1.outcomes, "{label}: graph vs binder (reverse={reverse})");
-        // Against the legacy member route, one pinned pre-M4 difference (M5d):
-        // a failing `N + "x"` default is read by the value-mode `constant`
-        // evaluator on one route and the use-mode evaluator on the other (the
-        // root shell and graph bodies differ in which they reach). Same code
-        // and position; only these two message texts are identified.
-        let pinned = |outcomes: &[(String, Outcome)]| -> Vec<(String, Outcome)> {
-            outcomes
-                .iter()
-                .map(|(alias, outcome)| {
-                    let mut outcome = outcome.clone();
-                    if let Err((code, _, _, message)) = &mut outcome
-                        && M5D_ALIASES.iter().any(|known| alias.starts_with(&format!("{known}#")))
-                        && code == "E_CONSTANT_OPERAND_TYPE"
-                        && (message == "expected IntegerValue" || message == "matching operand types required for +")
-                    {
-                        *message = "M5d twin".to_owned();
-                    }
-                    (alias.clone(), outcome)
-                })
-                .collect()
-        };
-        assert_eq!(pinned(&runs[0].1.outcomes), pinned(&runs[2].1.outcomes), "{label}: graph vs legacy (reverse={reverse})");
-        if !reverse {
-            forward = runs.into_iter().collect();
-        }
-    }
+fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Run {
+    let forward = run(source, queries);
+    let mut reversed = queries.to_vec();
+    reversed.reverse();
+    let backward = run(source, &reversed);
+    let normalized = |mut rows: Vec<(String, Outcome)>| {
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    };
+    assert_eq!(
+        normalized(forward.outcomes.clone()),
+        normalized(backward.outcomes),
+        "{label}: query order"
+    );
+    assert_eq!(forward.warm_formations, 0);
+    assert_eq!(backward.warm_formations, 0);
+    assert!(forward.in_task.is_empty());
     forward
 }
-
-fn escapes(runs: &[(Mode, Run)], mode: Mode) -> &BTreeMap<String, u64> {
-    &runs.iter().find(|(m, _)| *m == mode).unwrap().1.in_task
-}
-
-/// Queries whose failure is the `N + "x"` default of `Only`/`Late` (M5d twin).
-const M5D_ALIASES: &[&str] = &["E", "F", "WE"];
 
 const SOURCE: &str = "module Pair[value N:Integer, value M:Integer = N * 2, value P:Integer = M + N] requires evaluate(P > N) { public alias R = P }
     module Only[value N:Integer, value M:Integer = N + \"x\"] { public alias R = N }
@@ -154,40 +118,19 @@ const QUERIES: &[(&str, &str)] = &[
 /// contexts (`Holder[1]`, `Holder[2]`); a failing written argument; and a type
 /// argument that stays on the binder route.
 #[test]
-fn argument_and_default_values_agree_with_the_binder_and_legacy_routes() {
-    let runs = compare("arguments and defaults", SOURCE, QUERIES);
-    let graph = escapes(&runs, Mode::Graph);
-    let binder = escapes(&runs, Mode::Binder);
-    // Migration, not reclassification: the graph route removes `use-argument`
-    // transitions and adds no class; every other class is unchanged.
-    for (class, count) in graph {
-        if class == "use-argument" {
-            assert!(*count < binder[class], "{class}: {count} vs {}", binder[class]);
-        } else {
-            assert_eq!(Some(count), binder.get(class), "{class} changed");
-        }
-    }
-    for class in binder.keys() {
-        assert!(graph.contains_key(class) || class == "use-argument", "{class} vanished");
-    }
-    eprintln!("graph {graph:?}\nbinder {binder:?}\nlegacy {:?}", escapes(&runs, Mode::Legacy));
-    for (mode, run) in &runs {
-        if *mode != Mode::Binder {
-            assert_eq!(run.warm_formations, 0, "{mode:?}: a warm repeat formed values again");
-        }
-    }
+fn argument_and_default_values_agree_in_both_query_orders() {
+    compare("arguments and defaults", SOURCE, QUERIES);
 }
 
-/// Exact in-graph transitions: only the type argument `Box[Integer]` keeps
-/// binder formation; value arguments and defaults leave none.
 #[test]
-fn only_type_arguments_keep_binder_formation() {
-    let value_only: Vec<_> = QUERIES.iter().copied().filter(|(alias, _)| *alias != "K").collect();
-    let runs = compare("value arguments only", SOURCE, &value_only);
-    assert!(!escapes(&runs, Mode::Graph).contains_key("use-argument"), "{:?}", escapes(&runs, Mode::Graph));
-    assert!(escapes(&runs, Mode::Binder).contains_key("use-argument"));
-    let runs = compare("type argument", SOURCE, &[("K", "Int")]);
-    assert_eq!(escapes(&runs, Mode::Graph).get("use-argument"), escapes(&runs, Mode::Binder).get("use-argument"));
+fn value_and_type_arguments_have_no_synchronous_binder_escape() {
+    let value_only: Vec<_> = QUERIES
+        .iter()
+        .copied()
+        .filter(|(alias, _)| *alias != "K")
+        .collect();
+    compare("value arguments", SOURCE, &value_only);
+    compare("type argument", SOURCE, &[("K", "Int")]);
 }
 
 /// Defaults are evaluated only when required: supplied formals leave a failing
@@ -202,13 +145,31 @@ fn defaults_form_only_when_required() {
         SOURCE.replace("module Test {", "module Test { public alias WA = Wrap[1].A; public alias WB = Wrap[1].B;
             public alias WC = Wrap[1].C; public alias WD = Wrap[1].D; public alias WE = Wrap[1].E;")
     );
-    compare("wrapped defaults", &source, &[("WA", "Three"), ("WB", "Six"), ("WC", "Seven"), ("WD", "One"), ("WE", "")]);
+    compare(
+        "wrapped defaults",
+        &source,
+        &[
+            ("WA", "Three"),
+            ("WB", "Six"),
+            ("WC", "Seven"),
+            ("WD", "One"),
+            ("WE", ""),
+        ],
+    );
     for (alias, defaults) in [("WC", 0), ("WD", 0), ("WB", 1), ("WA", 2), ("WE", 1)] {
         program(&source, |s, scope| {
             let before = s.store.counters.retained_default_values;
             let _ = resolve(s, scope, alias);
-            assert_eq!(s.store.counters.retained_default_values - before, defaults, "{alias}");
-            assert!(!s.route_audit.in_task.contains_key("use-argument"), "{alias}: {:?}", s.route_audit.in_task);
+            assert_eq!(
+                s.store.counters.retained_default_values - before,
+                defaults,
+                "{alias}"
+            );
+            assert!(
+                !s.route_audit.in_task.contains_key("use-argument"),
+                "{alias}: {:?}",
+                s.route_audit.in_task
+            );
         });
     }
 }
@@ -232,7 +193,11 @@ fn work(count: usize) -> Vec<(&'static str, u64)> {
         for index in 0..count {
             resolve(s, scope, &format!("A{index}")).unwrap();
         }
-        work = before.into_iter().zip(counters(s)).map(|((n, a), (_, b))| (n, b - a)).collect();
+        work = before
+            .into_iter()
+            .zip(counters(s))
+            .map(|((n, a), (_, b))| (n, b - a))
+            .collect();
     });
     work
 }
@@ -284,5 +249,9 @@ fn probe_defaults_keep_the_probe_permission() {
         module P[value K:Integer] { public alias R = 0 }
         specialize[value K:Integer] module P[K] requires supports(Callee[Name[\"n\"], K]) { public alias R = 1 }
         module Test { public alias A = P[1].R; public alias B = P[9].R; public alias Zero = 0; public alias One = 1 }";
-    compare("module and value probe defaults", source, &[("A", ""), ("B", "")]);
+    compare(
+        "module and value probe defaults",
+        source,
+        &[("A", "Zero"), ("B", "One")],
+    );
 }

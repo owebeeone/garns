@@ -26,13 +26,12 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
                 roots.extend(arguments.iter().copied());
             }
         }
-        let plan = host.borrow_mut().expansion_bindings_use(
+        let (plan, pending) = host.borrow_mut().expansion_bindings_partial_use(
             roots,
             key.environment,
             uc,
             at,
             scope,
-            depth + 1,
         )?;
         let child = host.borrow_mut().source_site(index, scope);
         let id = request(
@@ -48,6 +47,18 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         let (env, use_env, selection) = {
             let mut s = host.borrow_mut();
             let a = s.uses.get(id);
+            if s.pack_index_value(a.term) != PackIndex::Invalid
+                && (pending || s.pack_index_value(a.term) == PackIndex::Pending)
+            {
+                let selection = s.uses.join(plan.shape, a.evidence);
+                let term = s.store.intern(Term::PendingPackIndex {
+                    syntax: site,
+                    environment: key.environment,
+                });
+                let (whole, _) = s.syntax_nodes[site as usize];
+                let use_site = s.use_site(whole, scope);
+                return Ok(s.uses.argument(term, use_site, selection));
+            }
             let selected = match s.pack_index_value(a.term) {
                 PackIndex::Known(i) => i,
                 PackIndex::Invalid => {

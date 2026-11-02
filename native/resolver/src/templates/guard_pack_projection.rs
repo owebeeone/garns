@@ -178,6 +178,9 @@ impl<'a> Session<'a> {
     /// interface. Payload facets remain independent. Empty construction folds
     /// no element interfaces; shape and expansion formation are separate causes.
     pub(super) fn use_pack_validity(&mut self, pack: UsePackId) -> Result<EvidenceId> {
+        if self.uses.closed_pack_projector(pack) {
+            return Ok(self.uses.closed());
+        }
         if self.uses.is_empty(pack) {
             return Ok(self.uses.closed());
         }
@@ -213,6 +216,9 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn use_pack_evidence(&mut self, pack: UsePackId) -> Result<EvidenceId> {
+        if self.uses.closed_pack_projector(pack) {
+            return Ok(self.uses.closed());
+        }
         if let Some((left, right)) = self.uses.pack_parts(pack) {
             let a = self.use_pack_evidence(left)?;
             let b = self.use_pack_evidence(right)?;
@@ -250,24 +256,5 @@ impl<'a> Session<'a> {
         let argument = self.projected_argument(term, path, seed);
         let evidence = self.uses.get(argument).evidence;
         Ok(self.uses.join(evidence, decoration))
-    }
-
-    pub(super) fn guard_projection_pack_eligible(&mut self, pack: PackId, depth: usize) -> bool {
-        if let Some((a, b)) = self.store.pack_parts(pack) {
-            return self.guard_projection_pack_eligible(a, depth + 1)
-                && self.guard_projection_pack_eligible(b, depth + 1);
-        }
-        let (array, start, end) = self.store.pack_layout(pack);
-        if !self.guard_proofs.eligible_arrays.contains_key(&array) {
-            let mut prefix = vec![0];
-            for index in 0..self.store.pack_array_len(array) {
-                let term = self.store.pack_array_element(array, index);
-                let invalid = !self.guard_projection_term_eligible(term, depth + 1);
-                prefix.push(prefix.last().unwrap() + usize::from(invalid));
-            }
-            self.guard_proofs.eligible_arrays.insert(array, prefix);
-        }
-        let prefix = &self.guard_proofs.eligible_arrays[&array];
-        prefix[start] == prefix[end]
     }
 }
