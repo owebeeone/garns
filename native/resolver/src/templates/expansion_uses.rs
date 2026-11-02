@@ -23,7 +23,7 @@ impl<'a> Session<'a> {
     /// turn an already contradictory pair of lexical lengths into a rejection.
     /// Keep markers and other tokens; remove only this nested probe's extra
     /// token, restoring it when the witness depends on the candidate's inputs.
-    fn expansion_failure_shape(
+    pub(super) fn expansion_failure_shape(
         &mut self,
         shape: EvidenceId,
         context: UseContext,

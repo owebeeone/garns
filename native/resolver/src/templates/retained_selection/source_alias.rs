@@ -172,12 +172,20 @@ pub(super) async fn consume<'run, 'a: 'run>(
                 evidence: s.uses.closed(),
             }),
         Err(error) => {
-            let evidence = projection
+            let mut evidence = projection
                 .proof(&mut s, error.evidence, depth + 1)
                 .map_err(|error| UseFailure {
                     diagnostic: s.diagnostic(error, at, scope),
                     evidence: s.uses.closed(),
                 })?;
+            if error.diagnostic.code == "E_PACK_LENGTH_MISMATCH" {
+                evidence = s
+                    .expansion_failure_shape(evidence, uc)
+                    .map_err(|error| UseFailure {
+                        diagnostic: s.diagnostic(error, at, scope),
+                        evidence: s.uses.closed(),
+                    })?;
+            }
             Err(UseFailure {
                 diagnostic: error.diagnostic.clone(),
                 evidence,
@@ -243,10 +251,19 @@ impl Projection {
                 let marker = s.substitution.fresh_token();
                 s.guard_proofs.recipe_markers.insert(marker, rebased);
                 evidence = s.uses.token(marker);
-                let parent = s
-                    .uses
-                    .token(s.guard_proofs.seeds[parent_seed as usize].token);
-                evidence = s.uses.join(evidence, parent);
+                // A nonclosed recipe preserves canonical causes, but it does
+                // not by itself grant this candidate rejection permission.
+                // Test the existing composition against the parent's token.
+                let parent_token = s.guard_proofs.seeds[parent_seed as usize].token;
+                let (_, parent_dependent) = if parent_token == self.caller.context.token {
+                    (rebased, dependent)
+                } else {
+                    s.retained_compose(composition, depth + 1, parent_token)?
+                };
+                if parent_dependent {
+                    let parent = s.uses.token(parent_token);
+                    evidence = s.uses.join(evidence, parent);
+                }
             }
             if dependent {
                 let permission = s.uses.token(self.caller.context.token);

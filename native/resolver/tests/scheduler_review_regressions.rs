@@ -255,3 +255,97 @@ fn pending_pack_does_not_hide_a_hard_sibling_after_soft_formation_failure() {
         }
     }
 }
+
+#[test]
+fn transparent_aliases_do_not_soften_independent_zip_failures() {
+    for indexed in [false, true] {
+        for (left, right) in [("1", "1,2"), ("1,2", "1")] {
+            for candidate in ["3", "3,4", "3,4,5"] {
+                let expansion = if indexed {
+                    "Pair[As, Bs]...[0]"
+                } else {
+                    "Pair[As, Bs]..."
+                };
+                let source = format!(
+                    "module Pair[value A:Integer,value B:Integer] {{}}\nmodule Bag[...Items] {{}}\n\
+                    module Outer[...As] {{public module Inner[...Bs] {{\n\
+                    public alias Broken=Bag[{expansion}]\npublic alias Wrapped=Broken\n\
+                    public module Pick[...Cs] {{public alias Result=Text}}\n\
+                    specialize[...Cs] module Pick[Cs...] requires supports(Broken) {{public alias Result=Integer}}\n\
+                    public module ViaWrapper[...Cs] {{public alias Result=Text}}\n\
+                    specialize[...Cs] module ViaWrapper[Cs...] requires supports(Wrapped) {{public alias Result=Integer}}\n\
+                    public module Inline[...Cs] {{public alias Result=Text}}\n\
+                    specialize[...Cs] module Inline[Cs...] requires supports(Bag[{expansion}]) {{public alias Result=Integer}}\n\
+                    }}}}\nmodule Test {{\n\
+                    public alias A=Outer[{left}].Inner[{right}].Pick[{candidate}].Result\n\
+                    public alias B=Outer[{left}].Inner[{right}].Inline[{candidate}].Result\n\
+                    public alias C=Outer[{left}].Inner[{right}].ViaWrapper[{candidate}].Result\n\
+                    public alias Good=Text\n}}"
+                );
+                for order in [["A", "B", "C"], ["C", "B", "A"]] {
+                    program(&source, |s, scope| {
+                        for _ in 0..2 {
+                            for name in order {
+                                assert_eq!(
+                                    resolve(s, scope, name).unwrap_err().code,
+                                    "E_PACK_LENGTH_MISMATCH",
+                                    "{name}"
+                                );
+                                resolve(s, scope, "Good").unwrap();
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn transparent_aliases_retain_genuine_candidate_zip_permission() {
+    for indexed in [false, true] {
+        let expansion = if indexed {
+            "Pair[As, Ds]...[0]"
+        } else {
+            "Pair[As, Ds]..."
+        };
+        let source = format!(
+            "module Pair[value A:Integer,value B:Integer] {{}}\nmodule Bag[...Items] {{}}\n\
+            module Outer[...As] {{public alias Broken[...Ds]=Bag[{expansion}]}}\n\
+            module Pick[...Cs] {{public alias Result=Text}}\n\
+            specialize[...Cs] module Pick[Cs...] requires supports(Outer[1].Broken[Cs...]) {{public alias Result=Integer}}\n\
+            module Test {{public alias A=Pick[2,3].Result; public alias Good=Text}}"
+        );
+        program(&source, |s, scope| {
+            for _ in 0..2 {
+                assert_eq!(
+                    resolve(s, scope, "A").unwrap(),
+                    resolve(s, scope, "Good").unwrap()
+                );
+            }
+        });
+    }
+}
+
+#[test]
+fn alias_zip_witness_must_survive_different_caller_input_ownership() {
+    let source = concat!(
+        "module Triple[value A:Integer,value B:Integer,value C:Integer] {}\n",
+        "module Bag[...Items] {}\n",
+        "module Outer[...As] {public module Inner[...Bs] {\n",
+        "public alias Broken[...Cs]=Bag[Triple[As, Bs, Cs]...]\n",
+        "}}\n",
+        "module Pick[...Xs] {public alias Result=Text}\n",
+        "specialize[...Xs] module Pick[Xs...] requires supports(Outer[Xs...].Inner[1].Broken[1,2]) {public alias Result=Integer}\n",
+        "module Test {public alias A=Pick[1].Result; public alias Good=Text}\n",
+    );
+    program(source, |s, scope| {
+        for _ in 0..2 {
+            assert_eq!(
+                resolve(s, scope, "A").unwrap_err().code,
+                "E_PACK_LENGTH_MISMATCH"
+            );
+            resolve(s, scope, "Good").unwrap();
+        }
+    });
+}

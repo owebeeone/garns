@@ -1,6 +1,6 @@
 # Phase two: one scheduler-driven Rust resolver
 
-Status: review round 2 returned Code GO and State NO-GO (pending sibling recovery incomplete). The second remediation is settled for independent closure and combined verification; acceptance is pending. See the review package, reports and both remediation plans.
+Status: NO-GO. Depth and sibling-recovery findings are closed by review; State P2-2 remains open across canonical alias/caller ownership. The third bounded correction has a preserved failing counterexample and is being reviewed for the architectural stop boundary. See the review package and remediation records.
 
 ## Authorized boundary
 
