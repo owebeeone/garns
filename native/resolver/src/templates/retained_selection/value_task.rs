@@ -377,6 +377,7 @@ pub(super) async fn source_boolean<'run, 'a: 'run>(
         scope,
         Some(garns_values::ConstantType::BOOLEAN),
     );
+    host.borrow_mut().guard_proofs.seeds[frame.seed as usize].zip_forwarding = true;
     let expressions: Vec<_> = operands
         .iter()
         .map(|&n| {

@@ -4,6 +4,7 @@ use super::super::super::source_binding::BindingRequest;
 use super::super::super::uses::UsePackId;
 use super::*;
 use crate::intern::{Map, map};
+use crate::templates::reference_uses::FailureCause;
 
 mod pending;
 
@@ -56,14 +57,14 @@ pub(super) async fn apply<'run, 'a: 'run>(
         .await
         .map_err(|diagnostic| UseFailure {
             diagnostic,
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
         })?;
         let Output::Signature(signature) = output.as_ref() else {
             unreachable!()
         };
         let signature = signature.clone().map_err(|diagnostic| UseFailure {
             diagnostic,
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
         })?;
         let mut s = host.borrow_mut();
         let value = s.uses.get(receiver);
@@ -256,7 +257,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
             .await
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: host.borrow().uses.get(result).evidence,
+                cause: FailureCause::Ordinary(host.borrow().uses.get(result).evidence),
             })?;
             let actual = host.borrow().uses.get(result).term;
             let compatible = super::super::source_contract::compatible(
@@ -271,7 +272,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
             .await
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: host.borrow().uses.get(result).evidence,
+                cause: FailureCause::Ordinary(host.borrow().uses.get(result).evidence),
             })?;
             if !compatible {
                 let s = host.borrow();
@@ -485,7 +486,7 @@ async fn complete<'run, 'a: 'run>(
                 )
                 .unwrap_or(UseFailure {
                     diagnostic,
-                    evidence: s.uses.closed(),
+                    cause: FailureCause::Ordinary(s.uses.closed()),
                 }));
         }
     };
@@ -553,7 +554,7 @@ async fn complete<'run, 'a: 'run>(
         if let Some(diagnostic) = &value.failure {
             return Err(UseFailure {
                 diagnostic: diagnostic.clone(),
-                evidence: host.borrow().uses.closed(),
+                cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             });
         }
         let mut s = host.borrow_mut();
@@ -587,7 +588,7 @@ async fn complete<'run, 'a: 'run>(
             })
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: host.borrow().uses.closed(),
+                cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             })
         } else {
             request(
@@ -614,7 +615,7 @@ async fn complete<'run, 'a: 'run>(
             });
         }
         let result = result.map_err(|e| UseFailure {
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             ..e
         })?;
         let mut s = host.borrow_mut();
@@ -988,7 +989,7 @@ async fn drive<'run, 'a: 'run>(
             .await
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: host.borrow().uses.closed(),
+                cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             })?;
             host.borrow_mut()
                 .source_binding_supply_slot(&mut state, formal, slot);
@@ -1041,7 +1042,7 @@ async fn drive<'run, 'a: 'run>(
                 })
                 .map_err(|diagnostic| UseFailure {
                     diagnostic,
-                    evidence: host.borrow().uses.closed(),
+                    cause: FailureCause::Ordinary(host.borrow().uses.closed()),
                 })
             } else {
                 request(
@@ -1130,7 +1131,7 @@ async fn drive<'run, 'a: 'run>(
                         scope,
                         UseFailure {
                             diagnostic,
-                            evidence,
+                            cause: FailureCause::Ordinary(evidence),
                         },
                     );
                 }

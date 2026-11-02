@@ -5,6 +5,7 @@ use super::super::super::retained_value_operator::{
 };
 use super::*;
 use crate::cst::{child_tokens, nodes};
+use crate::templates::reference_uses::FailureCause;
 use garns_values::validity::{Description, Leaf, ValidType};
 use garns_values::{Dependence, ErrorCode, EvalError};
 
@@ -32,7 +33,7 @@ pub(super) async fn request_description<'run, 'a: 'run>(
     .await
     .map_err(|diagnostic| UseFailure {
         diagnostic,
-        evidence: host.borrow().uses.closed(),
+        cause: FailureCause::Ordinary(host.borrow().uses.closed()),
     })?;
     let Output::Description(result) = output.as_ref() else {
         unreachable!()
@@ -193,7 +194,7 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
             s.application_context(value.term, at, scope)
                 .map_err(|diagnostic| UseFailure {
                     diagnostic,
-                    evidence: s.uses.closed(),
+                    cause: FailureCause::Ordinary(s.uses.closed()),
                 })?
                 .and_then(|(symbol, environment)| {
                     let v = s.core.symbol(symbol);
@@ -231,7 +232,7 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
         )
         .await
         .map_err(|error| UseFailure {
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             ..error
         })?;
         let mut s = host.borrow_mut();
@@ -299,7 +300,11 @@ fn combine(
                     error.diagnostic.message.clone(),
                 );
                 value.cause = Some(index as u32);
-                value.proof = Some(error.evidence.proof());
+                value.proof = Some(
+                    s.failure_evidence(error.cause, uc.token)
+                        .map_err(|e| failure(s, site, e.code, e.message))?
+                        .proof(),
+                );
                 value.dependent = Some(if soft {
                     [uc.token.index()].into_iter().collect()
                 } else {
@@ -356,7 +361,7 @@ fn combine(
         }
         UseFailure {
             diagnostic,
-            evidence,
+            cause: FailureCause::Ordinary(evidence),
         }
     })
 }

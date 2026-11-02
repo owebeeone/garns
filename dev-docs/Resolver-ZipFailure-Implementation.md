@@ -1,0 +1,21 @@
+# Canonical zip-failure implementation
+
+Status: in progress; no implementation acceptance claimed.
+
+The operator explicitly authorized implementing the reviewed fix after the design passed both axes. This is the follow-up implementation object for `Resolver-ZipFailure-Design.md` and its accepted verdict, rather than another guard patch in the stopped old object.
+
+Deliver typed structured zip-failure transport, shared canonical constraints and lazy projection, one caller-relative classifier, and regression/growth/graph verification. Editable: GARNS Rust resolver internals, synthetic resolver tests, implementation evidence and GWZ checkpoint metadata. Taut, grammar, parser, values semantics, dependencies, public APIs and graph JSON remain reference-only. Python application migration, release and push remain outside scope.
+
+Baseline: GARNS `367a4d9f`, workspace `319d5dd2`, Taut `5b5280e`. The enabled failing ownership regression is preserved. First migration step inventories all UseFailure and diagnostic/evidence reductions before a producer emits the structured cause. Existing non-zip semantics and original 4.5x work/6x timing gates remain required. No source evaluator is restored and caller permissions do not enter shared producer identity.
+
+## Candidate mechanics and verification
+
+The candidate replaces the selected-pair witness with all inspected concrete lengths and Shape evidence. `FailureCause` is exhaustive. Canonical alias failures use a separate cached cause with `ZipRecipeId`; runtime causes use `ZipUseId`. Initial canonicalization abstracts facts, while transparent forwarding stores shared deferred rebase views. Projection caches are keyed by full immutable view plus fact index, not by a global constraint-only decision. The classifier scans fixed lengths under the seed permission basis before extra nested-probe decoration. Ordinary failures retain their prior evidence behavior.
+
+Carrier audit: source answers and graph failures retain `UseFailure`; SourceUses now carries the exhaustive cause and shape reduction cannot overwrite a Zip variant. Alias cache/projection, argument/default recovery, scalar/description operand selection and retained values preserve the structure. Scalar adapters recover the original failure by operand index rather than serializing it through garns-values. Support/candidate owning boundaries obtain a caller-relative certificate; existing explicit nominal/body and hard-probe boundaries close the cause. Canonical source frames defer zip probe disposition; deferred Boolean frames retain the failure through the shared value record. Requirement and selected-body observers retain their existing owned-boundary disposition. No values-crate change was required.
+
+New tests cover all eight (1,1,2) ownership masks on one canonical recipe in both orders with warm repeats; zero-length and unequal-length permutations against an independent pairwise predicate; shared source alias instances under three distinct candidate permissions; and deferred projection resource failure, retry, healthy recovery and depth growth at the unchanged 4.5x bound for 64/256. The original nine review regressions stay enabled. The new unit tests pass (three tests); the initial focused run passed 50 tests before the final cache representation tightening. A full current-candidate resolver run is in progress in `/tmp/zip-all.log`, so no final suite acceptance is claimed here. Fixed graph JSON files have not been regenerated. Syntax-aware checking parsed all 32 changed Rust files including disabled module bodies, with zero conditional-boundary violations; whitespace checking passed with the repository's CRLF convention.
+
+The independently discovered unsupported supports-valued alias route is documented in `Resolver-ZipFailure-Findings.md`; it is not silently implemented or counted as a zip acceptance success.
+
+Review tier: dual Code/State, because this replaces the proof representation underlying the stopped phase-two implementation finding and closes both original axes' counterexample. This is a new authorized implementation of the separately accepted design, not another bounded remediation under the stopped old object's counter. Acceptance concerns this zip fix only; it does not by itself claim the entire phase-two program complete. No push or release is authorized by this checkpoint.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::templates::reference_uses::FailureCause;
 
 #[test]
 fn support_failure_keeps_the_nested_permission_boundary_and_original_child_error() {
@@ -32,7 +33,7 @@ fn support_failure_keeps_the_nested_permission_boundary_and_original_child_error
                 .retained_support_failure(
                     UseFailure {
                         diagnostic,
-                        evidence,
+                        cause: FailureCause::Ordinary(evidence),
                     },
                     None,
                     source,

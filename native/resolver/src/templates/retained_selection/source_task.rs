@@ -4,6 +4,7 @@
 use super::*;
 use crate::declarations::model::{Entity, FormalRole};
 use crate::declarations::references::{Step, spine};
+use crate::templates::reference_uses::FailureCause;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(in crate::templates) enum Source {
@@ -127,7 +128,7 @@ impl<'a> Session<'a> {
                     at,
                     scope,
                 ),
-                evidence: self.uses.closed(),
+                cause: FailureCause::Ordinary(self.uses.closed()),
             });
         }
         let source = Source::Causal(super::source_uses::Demand { operation, context });
@@ -240,7 +241,7 @@ fn failed(session: &Session<'_>, source: Source, error: Diagnostic) -> Output {
     if let Source::Causal(demand) = source {
         let failure = super::super::reference_uses::UseFailure {
             diagnostic: error,
-            evidence: session.uses.closed(),
+            cause: FailureCause::Ordinary(session.uses.closed()),
         };
         return if matches!(demand.operation, super::source_uses::UseOp::Describe(_)) {
             Output::Description(Err(failure))

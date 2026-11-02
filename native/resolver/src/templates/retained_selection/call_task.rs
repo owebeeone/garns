@@ -349,6 +349,7 @@ pub(super) async fn run<'run, 'a: 'run>(
         ty: record.value.ty,
         facets: record.value.facets,
         failure: None,
+        zip_failure: None,
         reusable: record.value.reusable,
         execution_complete: record.value.execution_complete,
         obligations: Vec::new(),

@@ -10,6 +10,7 @@ use super::retained_values::{RetainedValue, ValueUse};
 use super::uses::EvidenceId;
 use super::*;
 use crate::intern::map;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{ConstantType, Dependence, ErrorCode, EvalError};
@@ -99,13 +100,49 @@ impl<'a> Session<'a> {
                     value.reusable = false;
                     value.execution_complete = false;
                 }
-                proofs[0] = error.evidence;
-                proofs[3] = error.evidence;
+                match error.cause {
+                    super::reference_uses::FailureCause::Ordinary(proof) => {
+                        proofs[0] = proof;
+                        proofs[3] = proof;
+                    }
+                    super::reference_uses::FailureCause::Zip(id) => {
+                        match self.failure_evidence(error.cause, frame.context.token) {
+                            Ok(proof) => {
+                                proofs[0] = proof;
+                                proofs[3] = proof;
+                            }
+                            Err(failure) => {
+                                let diagnostic = self.diagnostic(failure, node, frame.scope);
+                                let mut failed = RetainedValue::failed(closed, diagnostic);
+                                failed.reusable = false;
+                                failed.execution_complete = false;
+                                return ValueUse::closed(failed);
+                            }
+                        }
+                        match self.abstract_zip_failure(id, frame.seed) {
+                            Ok(recipe) => value.zip_failure = Some(recipe),
+                            Err(failure) => {
+                                let diagnostic = self.diagnostic(failure, node, frame.scope);
+                                let mut failed = RetainedValue::failed(closed, diagnostic);
+                                failed.reusable = false;
+                                failed.execution_complete = false;
+                                return ValueUse::closed(failed);
+                            }
+                        }
+                    }
+                }
                 value.failure = Some(error.diagnostic);
             }
         }
         match self.retained_value_proofs(frame, node, proofs) {
-            Ok((facets, dependent)) => {
+            Ok((facets, mut dependent)) => {
+                if value.zip_failure.is_some()
+                    && self.guard_proofs.seeds[frame.seed as usize].zip_forwarding
+                {
+                    // Continue independent validation while transporting the
+                    // structured failure; this bit is not a cached decision.
+                    dependent[0] = true;
+                }
                 value.facets = facets;
                 ValueUse {
                     canonical: Rc::new(value),
@@ -175,7 +212,7 @@ impl<'a> Session<'a> {
                     .instantiate_guard_proof(recipe, caller, &mut memo, 0)
                     .map_err(|failure| super::reference_uses::UseFailure {
                         diagnostic: self.diagnostic(failure, node, scope),
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     })?;
             }
             // A probe decorates its binding environment: a facet that read
@@ -188,7 +225,11 @@ impl<'a> Session<'a> {
         if let Some(failure) = &value.failure {
             return Err(super::reference_uses::UseFailure {
                 diagnostic: failure.clone(),
-                evidence: evidence[0],
+                cause: if let Some(zip) = value.zip_failure {
+                    self.project_zip_failure(zip, caller)
+                } else {
+                    FailureCause::Ordinary(evidence[0])
+                },
             });
         }
         let term = match &value.value {
@@ -196,7 +237,7 @@ impl<'a> Session<'a> {
                 .intern_constant(constant.clone(), node, scope, 0)
                 .map_err(|diagnostic| super::reference_uses::UseFailure {
                     diagnostic,
-                    evidence: closed,
+                    cause: FailureCause::Ordinary(closed),
                 })?,
             None => self.defer_constant(node, scope, environment),
         };
@@ -412,6 +453,7 @@ impl<'a> Session<'a> {
             Err(error) if error.code == ErrorCode::Dependent => {}
             Err(error) => {
                 value.failure = Some(if let Some(index) = error.cause {
+                    value.zip_failure = operands[index as usize].zip_failure;
                     operands[index as usize].failure.as_ref().unwrap().clone()
                 } else {
                     let mut diagnostic = self.diagnostic(

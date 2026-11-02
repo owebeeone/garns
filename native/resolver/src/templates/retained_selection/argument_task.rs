@@ -6,6 +6,7 @@
 use super::super::reference_uses::{UseContext, UseFailure};
 use super::super::retained_support::{PreparedSupport, SupportPreparation};
 use super::*;
+use crate::templates::reference_uses::FailureCause;
 
 /// The caller frame a call is prepared in.
 #[derive(Clone, Copy)]
@@ -75,7 +76,7 @@ pub(super) async fn prepare<'run, 'a: 'run>(
         let closed = host.borrow().uses.closed();
         let signature = signature.map_err(|diagnostic| UseFailure {
             diagnostic,
-            evidence: closed,
+            cause: FailureCause::Ordinary(closed),
         })?;
         let bracket = {
             let s = host.borrow();

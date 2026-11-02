@@ -15,6 +15,7 @@ use super::retained_values::{RetainedConcept, RetainedValue, ValueUse};
 use super::*;
 use crate::declarations::kinds::{Kind, Visibility};
 use crate::declarations::model::{Diagnostic, Id, ScopeId, SymbolId};
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -133,7 +134,7 @@ fn failed_output(
         Operation::Source(source_task::Source::Causal(demand)) => {
             let failure = super::reference_uses::UseFailure {
                 diagnostic: error,
-                evidence: closed_evidence,
+                cause: FailureCause::Ordinary(closed_evidence),
             };
             if matches!(demand.operation, source_uses::UseOp::Describe(_)) {
                 Output::Description(Err(failure))

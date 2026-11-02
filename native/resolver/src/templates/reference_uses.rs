@@ -12,10 +12,16 @@ pub(super) struct UseContext {
     pub environment: UseEnvironmentId,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FailureCause {
+    Ordinary(EvidenceId),
+    Zip(super::zip_failures::ZipUseId),
+}
+
 #[derive(Clone)]
 pub(super) struct UseFailure {
     pub diagnostic: Diagnostic,
-    pub evidence: EvidenceId,
+    pub cause: FailureCause,
 }
 
 impl<'a> Session<'a> {

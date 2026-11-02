@@ -4,6 +4,7 @@ use super::reference_uses::{UseContext, UseFailure};
 use super::uses::UseId;
 use super::*;
 use crate::declarations::model::ScopeId;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 use garns_values::validity::{Description, ValidityHost};
 use garns_values::{Constant, ConstantType, ErrorCode, EvalError, Host};
@@ -57,7 +58,7 @@ impl<'a> Session<'a> {
                     node,
                     scope,
                 ),
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             });
         }
         let (result, counts) = self
@@ -76,7 +77,7 @@ impl<'a> Session<'a> {
             }
             UseFailure {
                 diagnostic,
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             }
         })?;
         let (checked, count) = self.validity.probe_measured(node, &mut LiteralHost);
@@ -87,13 +88,13 @@ impl<'a> Session<'a> {
                 node,
                 scope,
             ),
-            evidence: closed,
+            cause: FailureCause::Ordinary(closed),
         })?;
         let term = self
             .intern_constant(value, node, scope, depth)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             })?;
         let site = self.use_site(node, scope);
         Ok(self.uses.argument(term, site, closed))
@@ -149,7 +150,7 @@ mod tests {
                     }
                     Err(error) => {
                         assert_eq!(error.diagnostic.code, if name == "Invalid" { "E_CONSTANT_OPERAND_TYPE" } else { "E_MEMBER" });
-                        error.evidence
+                        session.failure_evidence(error.cause, token).unwrap()
                     }
                 };
                 for tested in [outer_token, token] {

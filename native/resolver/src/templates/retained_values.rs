@@ -14,6 +14,7 @@ pub(super) struct RetainedValue {
     /// Value, kind, type, validity, shape and member, in ALL_FACETS order.
     pub facets: [RecipeId; 6],
     pub failure: Option<Diagnostic>,
+    pub zip_failure: Option<super::zip_failures::ZipRecipeId>,
     pub reusable: bool,
     pub execution_complete: bool,
     pub obligations: Vec<RetainedObligation>,
@@ -40,6 +41,7 @@ impl RetainedValue {
             ty,
             facets: [closed; 6],
             failure: None,
+            zip_failure: None,
             reusable: true,
             execution_complete: true,
             obligations: Vec::new(),

@@ -5,6 +5,7 @@ use super::super::super::retained_value_operator::{
 use super::super::super::uses::EvidenceId;
 use super::*;
 use crate::cst::{child_tokens, nodes};
+use crate::templates::reference_uses::FailureCause;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{Constant, Dependence, ErrorCode, EvalError};
 
@@ -27,7 +28,8 @@ pub(super) fn soft(
     if !super::super::super::rules::permits_rejection(e.diagnostic.code) {
         return Ok(false);
     }
-    contains(s, e.evidence, uc, site)
+    s.failure_can_reject(e.diagnostic.code, e.cause, uc.token)
+        .map_err(|error| failure(s, site, error.code, error.message))
 }
 pub(super) async fn evaluate<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
@@ -271,7 +273,7 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
                             s.intern_constant(Constant::Boolean(v), at, scope, depth)
                                 .map_err(|diagnostic| UseFailure {
                                     diagnostic,
-                                    evidence: s.uses.closed(),
+                                    cause: FailureCause::Ordinary(s.uses.closed()),
                                 })?
                         } else {
                             s.defer_constant(at, scope, key.environment)
@@ -440,12 +442,15 @@ fn combine_known<'a>(
                 )
                 .with_dependent(dep.clone());
                 error.cause = Some(index as u32);
-                error.proof = Some(if reject { e.evidence } else { closed }.proof());
+                let certificate = s
+                    .failure_evidence(e.cause, uc.token)
+                    .map_err(|error| failure(s, site, error.code, error.message))?;
+                error.proof = Some(if reject { certificate } else { closed }.proof());
                 OperatorOperand {
                     value: Err(error.clone()),
                     description: Err(error),
                     dependent: dep,
-                    value_proof: Some(e.evidence.proof()),
+                    value_proof: Some(certificate.proof()),
                 }
             }
         };
@@ -470,7 +475,7 @@ fn combine_known<'a>(
     s.uses = uses;
     let mut result = result.map_err(|e| UseFailure {
         diagnostic: s.diagnostic(Failure::new(e.code.diagnostic(), e.message), at, scope),
-        evidence: closed,
+        cause: FailureCause::Ordinary(closed),
     })?;
     s.store.counters.retained_scalar_operators += 1;
     s.store.counters.causal_value_nodes += result.work.computations;
@@ -513,7 +518,7 @@ fn combine_known<'a>(
             .intern_constant(value, at, scope, 0)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             })?,
         Err(e) if e.code == ErrorCode::Dependent => s.defer_constant(at, scope, environment),
         Err(e) => {
@@ -530,7 +535,7 @@ fn combine_known<'a>(
             }
             return Err(UseFailure {
                 diagnostic,
-                evidence,
+                cause: FailureCause::Ordinary(evidence),
             });
         }
     };
@@ -577,11 +582,11 @@ mod tests {
                 environment: s.uses.empty_environment(),
             };
             let mut e = failure(&s, site, "E_MEMBER", "synthetic dependent failure");
-            e.evidence = proof;
+            e.cause = FailureCause::Ordinary(proof);
             s.store.max_depth = 4;
             let error = soft(&mut s, &e, context, site).unwrap_err();
             assert_eq!(error.diagnostic.code, "E_ALIAS_LIMIT");
-            assert_eq!(error.evidence, s.uses.closed());
+            assert_eq!(error.cause, FailureCause::Ordinary(s.uses.closed()));
             s.store.max_depth = 4096;
             assert!(
                 soft(&mut s, &e, context, site).unwrap_or_else(|e| panic!("{:?}", e.diagnostic))

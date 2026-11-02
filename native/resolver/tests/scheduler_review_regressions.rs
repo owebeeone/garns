@@ -349,3 +349,42 @@ fn alias_zip_witness_must_survive_different_caller_input_ownership() {
         }
     });
 }
+
+#[test]
+fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
+    let source = concat!(
+        "module Triple[value A:Integer,value B:Integer,value C:Integer] {}\n",
+        "module Bag[...Items] {}\n",
+        "module Outer[...As] {public module Inner[...Bs] {\n",
+        "public alias Broken[...Cs]=Bag[Triple[As,Bs,Cs]...]\n",
+        "public alias Wrap[...Cs]=Broken[Cs...]\n",
+        "}}\n",
+        "module PickA[...Xs] {public alias Result=Text}\n",
+        "specialize[...Xs] module PickA[Xs...] requires supports(Outer[Xs...].Inner[1].Wrap[1,2]) {public alias Result=Integer}\n",
+        "module PickB[...Xs] {public alias Result=Text}\n",
+        "specialize[...Xs] module PickB[Xs...] requires supports(Outer[1].Inner[Xs...].Wrap[1,2]) {public alias Result=Integer}\n",
+        "module PickC[...Xs] {public alias Result=Text}\n",
+        "specialize[...Xs] module PickC[Xs...] requires supports(Outer[1].Inner[1].Wrap[Xs...]) {public alias Result=Integer}\n",
+        "module Test {public alias A=PickA[1].Result; public alias B=PickB[1].Result; public alias C=PickC[1,2].Result; public alias Good=Text}\n",
+    );
+    for order in [["A", "B", "C"], ["C", "B", "A"]] {
+        program(source, |s, scope| {
+            let mut bodies = None;
+            for _ in 0..2 {
+                for name in order {
+                    let result = resolve(s, scope, name);
+                    if name == "C" {
+                        assert_eq!(result.unwrap(), resolve(s, scope, "Good").unwrap());
+                    } else {
+                        assert_eq!(result.unwrap_err().code, "E_PACK_LENGTH_MISMATCH", "{name}");
+                    }
+                }
+                if let Some(previous) = bodies {
+                    assert_eq!(s.store.counters.source_alias_bodies, previous);
+                }
+                bodies = Some(s.store.counters.source_alias_bodies);
+            }
+            support::assert_scheduler_roots(s);
+        });
+    }
+}

@@ -9,6 +9,7 @@ use super::uses::{ArgumentUse, EvidenceId};
 use super::*;
 use crate::declarations::model::{Entity, ScopeId, SymbolId};
 use crate::intern::map;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 
 impl<'a> Session<'a> {
@@ -99,13 +100,13 @@ impl<'a> Session<'a> {
                 Err(failure) => {
                     return Some(UseFailure {
                         diagnostic: self.diagnostic(failure, at, scope),
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     });
                 }
             };
         Some(UseFailure {
             diagnostic,
-            evidence,
+            cause: FailureCause::Ordinary(evidence),
         })
     }
 
@@ -208,7 +209,7 @@ impl<'a> Session<'a> {
                 .project_retained_recipe(candidate.cause, primary, caller, &mut memo, depth + 1)
                 .map_err(|failure| UseFailure {
                     diagnostic: self.diagnostic(failure, at, scope),
-                    evidence: closed,
+                    cause: FailureCause::Ordinary(closed),
                 })?;
             evidence = self.uses.join(evidence, proof);
             if candidate.candidate != selected {
@@ -220,7 +221,7 @@ impl<'a> Session<'a> {
                     .guard_projected_input(path, caller, depth + 1)
                     .map_err(|failure| UseFailure {
                         diagnostic: self.diagnostic(failure, at, scope),
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     })?;
                 bindings.push((symbol, argument));
             }
@@ -232,7 +233,7 @@ impl<'a> Session<'a> {
                         .project_retained_recipe(recipe, primary, caller, &mut memo, depth + 1)
                         .map_err(|failure| UseFailure {
                             diagnostic: self.diagnostic(failure, at, scope),
-                            evidence: closed,
+                            cause: FailureCause::Ordinary(closed),
                         })?;
                 }
                 let Entity::Formal(formal) = &self.core.symbol(default.symbol).entity else {

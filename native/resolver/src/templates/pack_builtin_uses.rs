@@ -6,6 +6,7 @@ use super::reference_uses::UseFailure;
 use super::uses::{ArgumentUse, UseId};
 use super::*;
 use crate::declarations::model::ScopeId;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 use garns_values::Constant;
 
@@ -53,7 +54,7 @@ impl<'a> Session<'a> {
                 };
                 UseFailure {
                     diagnostic: self.diagnostic(failure, at, scope),
-                    evidence,
+                    cause: FailureCause::Ordinary(evidence),
                 }
             })?;
         let site = self.use_site(at, scope);
@@ -63,7 +64,7 @@ impl<'a> Session<'a> {
                     .intern_constant(Constant::integer(length), at, scope, depth + 1)
                     .map_err(|diagnostic| UseFailure {
                         diagnostic,
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     })?;
                 Ok(self.uses.derived(ArgumentUse {
                     term,
@@ -100,7 +101,7 @@ impl<'a> Session<'a> {
                     at,
                     scope,
                 ),
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             }),
         }
     }

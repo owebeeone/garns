@@ -47,6 +47,7 @@ mod source_binding;
 mod specializations;
 pub mod uses;
 mod value_uses;
+mod zip_failures;
 
 pub use binding::{ArgumentList, Binding, Expansion, Formal, PackIndex, Segment, Signature, Slot};
 pub use matching::{Candidate, Captures, Deduction, PatternKey, Registry, Selection};

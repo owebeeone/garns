@@ -34,6 +34,7 @@ pub(super) struct ProjectionSeed {
     /// bindings inherited from an enclosing lexical instance. Recipe markers
     /// still retain those bindings so a shared result can be projected later.
     pub(super) permission_owner: Option<SymbolId>,
+    pub(super) zip_forwarding: bool,
     site: SiteId,
     pub markers: Map<Token, (u32, Facet)>,
     arguments: Map<u32, UseId>,
@@ -52,6 +53,7 @@ impl ProjectionSeed {
         Self {
             token,
             permission_owner: None,
+            zip_forwarding: false,
             site,
             markers: map(),
             arguments: map(),

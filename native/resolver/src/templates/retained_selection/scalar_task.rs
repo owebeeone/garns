@@ -76,6 +76,7 @@ impl Metadata {
                 ty: value.ty,
                 facets: value.facets,
                 failure: value.failure.clone(),
+                zip_failure: value.zip_failure,
                 reusable: value.reusable && !self.nonreusable,
                 execution_complete: value.execution_complete && !self.incomplete,
                 obligations: self.obligations,

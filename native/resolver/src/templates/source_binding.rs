@@ -7,13 +7,14 @@ use super::uses::{EvidenceId, UseId, UsePackId};
 use super::*;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::Map;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 
 struct SourceUses {
     caller: UseContext,
     bound: UseContext,
     current: Option<UseId>,
-    failure: EvidenceId,
+    failure: super::reference_uses::FailureCause,
     arguments: Vec<(SymbolId, UseId)>,
     length_evidence: EvidenceId,
 }
@@ -375,7 +376,9 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
             && let Some(argument) = causal.current
         {
             let argument = self.session.uses.get(argument);
-            causal.failure = rules::admission_failure_facet(error.code, context).project(&argument);
+            causal.failure = super::reference_uses::FailureCause::Ordinary(
+                rules::admission_failure_facet(error.code, context).project(&argument),
+            );
         }
         result
     }
@@ -612,7 +615,7 @@ impl<'a> Session<'a> {
                 caller: context,
                 bound: outer_context,
                 current: None,
-                failure: closed,
+                failure: super::reference_uses::FailureCause::Ordinary(closed),
                 arguments: Vec::new(),
                 length_evidence,
             }),
@@ -751,7 +754,7 @@ impl<'a> Session<'a> {
     ) {
         state.formed_at = Some((node, scope));
         if let Some(causal) = &mut state.causal {
-            causal.failure = failure.evidence;
+            causal.failure = failure.cause;
         }
         state
             .graph_failures
@@ -800,11 +803,21 @@ impl<'a> Session<'a> {
             return Ok(Vec::new());
         };
         let causal = state.causal.as_ref().unwrap();
-        let evidence = if rules::reads_shape(diagnostic.code) {
-            causal.length_evidence
+        let cause = if rules::reads_shape(diagnostic.code)
+            && matches!(
+                causal.failure,
+                super::reference_uses::FailureCause::Ordinary(_)
+            ) {
+            super::reference_uses::FailureCause::Ordinary(causal.length_evidence)
         } else {
             causal.failure
         };
+        let evidence = self
+            .failure_evidence(cause, causal.caller.token)
+            .map_err(|e| UseFailure {
+                diagnostic: self.diagnostic(e, state.at, state.scope),
+                cause: super::reference_uses::FailureCause::Ordinary(self.uses.closed()),
+            })?;
         if !rules::permits_rejection(diagnostic.code) {
             return Ok(Vec::new());
         }
@@ -813,7 +826,7 @@ impl<'a> Session<'a> {
             .contains(evidence, causal.caller.token, &mut self.store)
             .map_err(|e| UseFailure {
                 diagnostic: self.diagnostic(e, state.at, state.scope),
-                evidence: self.uses.closed(),
+                cause: FailureCause::Ordinary(self.uses.closed()),
             })?;
         if !soft {
             return Ok(Vec::new());
@@ -879,16 +892,21 @@ impl<'a> Session<'a> {
             .err()
             .is_some_and(|diagnostic| rules::reads_shape(diagnostic.code))
         {
-            causal.failure = causal.length_evidence;
+            if matches!(
+                causal.failure,
+                super::reference_uses::FailureCause::Ordinary(_)
+            ) {
+                causal.failure =
+                    super::reference_uses::FailureCause::Ordinary(causal.length_evidence);
+            }
         }
         if let Err(diagnostic) = &result {
             let failure = Failure::new(diagnostic.code, diagnostic.message.clone());
             let soft = self
-                .substitution
-                .can_reject(&failure, causal.failure, &mut self.uses, &mut self.store)
+                .failure_can_reject(failure.code, causal.failure, context.token)
                 .map_err(|error| UseFailure {
                     diagnostic: self.diagnostic(error, at, scope),
-                    evidence: closed,
+                    cause: FailureCause::Ordinary(closed),
                 })?;
             if soft {
                 self.check_independent_arguments(
@@ -923,7 +941,7 @@ impl<'a> Session<'a> {
             })
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: causal.failure,
+                cause: causal.failure,
             })
     }
 
@@ -937,7 +955,7 @@ impl<'a> Session<'a> {
         preformed: &Map<usize, (TermId, UseId)>,
         graph_failures: &Map<usize, UseFailure>,
         _caller: EnvironmentId,
-        _context: UseContext,
+        context: UseContext,
         at: &'a Value,
         scope: ScopeId,
         _depth: usize,
@@ -984,7 +1002,7 @@ impl<'a> Session<'a> {
                         node,
                         scope,
                     ),
-                    evidence: self.uses.closed(),
+                    cause: FailureCause::Ordinary(self.uses.closed()),
                 }),
                 Element::Captured(_, Some(argument)) => Ok(argument),
                 Element::Captured(_, None) => unreachable!("causal recovery has captured uses"),
@@ -1010,22 +1028,23 @@ impl<'a> Session<'a> {
                 };
                 self.admit_source(&slot, argument.term, at, scope)
                     .map_err(|diagnostic| UseFailure {
-                        evidence: rules::admission_failure_facet(
-                            diagnostic.code,
-                            self.admission_context(&slot),
-                        )
-                        .project(&argument),
+                        cause: FailureCause::Ordinary(
+                            rules::admission_failure_facet(
+                                diagnostic.code,
+                                self.admission_context(&slot),
+                            )
+                            .project(&argument),
+                        ),
                         diagnostic,
                     })
             });
             if let Err(error) = result {
                 let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
                 let soft = self
-                    .substitution
-                    .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
+                    .failure_can_reject(failure.code, error.cause, context.token)
                     .map_err(|error| UseFailure {
                         diagnostic: self.diagnostic(error, node, scope),
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     })?;
                 if !soft {
                     return Err(error);

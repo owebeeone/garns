@@ -6,6 +6,7 @@ use super::source_task::{Source, term};
 use super::*;
 use crate::declarations::model::Entity;
 use crate::declarations::references::{Step, spine};
+use crate::templates::reference_uses::FailureCause;
 use garns_values::ConstantType;
 
 pub(super) mod application;
@@ -78,7 +79,7 @@ pub(super) async fn request<'run, 'a: 'run>(
     .await
     .map_err(|diagnostic| UseFailure {
         diagnostic,
-        evidence: host.borrow().uses.closed(),
+        cause: FailureCause::Ordinary(host.borrow().uses.closed()),
     })?;
     let Output::Use(result) = result.as_ref() else {
         unreachable!()
@@ -94,7 +95,7 @@ pub(super) fn failure(
     let (at, scope) = session.syntax_nodes[site as usize];
     UseFailure {
         diagnostic: session.diagnostic(Failure::new(code, message), at, scope),
-        evidence: session.uses.closed(),
+        cause: FailureCause::Ordinary(session.uses.closed()),
     }
 }
 pub(super) async fn run<'run, 'a: 'run>(
@@ -342,7 +343,7 @@ async fn symbol_use<'run, 'a: 'run>(
             return result;
         }
         let target = result.map_err(|e| UseFailure {
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
             ..e
         })?;
         let mut s = host.borrow_mut();
@@ -383,7 +384,7 @@ async fn symbol_use<'run, 'a: 'run>(
     .await
     .map_err(|diagnostic| UseFailure {
         diagnostic,
-        evidence: host.borrow().uses.closed(),
+        cause: FailureCause::Ordinary(host.borrow().uses.closed()),
     })?;
     let previous = {
         let mut s = host.borrow_mut();
@@ -481,7 +482,7 @@ async fn member_use<'run, 'a: 'run>(
         super::source_task::surface_member(&mut host.borrow_mut(), value.term, name, site).map_err(
             |diagnostic| UseFailure {
                 diagnostic,
-                evidence: value.member_evidence,
+                cause: FailureCause::Ordinary(value.member_evidence),
             },
         )?
     {
@@ -494,7 +495,7 @@ async fn member_use<'run, 'a: 'run>(
         super::source_task::member_identity(&mut host.borrow_mut(), value.term, name, site)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: value.member_evidence,
+                cause: FailureCause::Ordinary(value.member_evidence),
             })?;
     let Some((symbol, environment)) = target else {
         let mut s = host.borrow_mut();
@@ -647,11 +648,23 @@ async fn probe<'run, 'a: 'run>(
                 .unwrap_or(s.uses.closed()),
         ),
         Err(e) => {
+            if matches!(e.cause, super::super::reference_uses::FailureCause::Zip(_))
+                && s.guard_proofs
+                    .context_seeds
+                    .get(&uc.token)
+                    .is_some_and(|&seed| s.guard_proofs.seeds[seed as usize].zip_forwarding)
+            {
+                return Err(e);
+            }
             if scalar::soft(&mut s, &e, probe, site)? {
-                (Some(false), e.evidence)
+                (
+                    Some(false),
+                    s.failure_evidence(e.cause, probe.token)
+                        .map_err(|error| failure(&s, site, error.code, error.message))?,
+                )
             } else {
                 return Err(UseFailure {
-                    evidence: s.uses.closed(),
+                    cause: FailureCause::Ordinary(s.uses.closed()),
                     ..e
                 });
             }
@@ -661,7 +674,7 @@ async fn probe<'run, 'a: 'run>(
         s.intern_constant(garns_values::Constant::Boolean(value), at, scope, depth)
             .map_err(|diagnostic| UseFailure {
                 diagnostic,
-                evidence: s.uses.closed(),
+                cause: FailureCause::Ordinary(s.uses.closed()),
             })?
     } else {
         s.defer_constant(at, scope, key.environment)

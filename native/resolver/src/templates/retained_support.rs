@@ -8,6 +8,7 @@ use super::retained_requirements::RequirementOutcome;
 use super::uses::EvidenceId;
 use super::*;
 use crate::declarations::model::{Diagnostic, ScopeId, SymbolId};
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +137,7 @@ impl<'a> Session<'a> {
                     source,
                     scope,
                 ),
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             });
         };
         // Formation validity and exactly the properties read by scalar admission.
@@ -226,11 +227,11 @@ impl<'a> Session<'a> {
             let (cause, dependent) = self.retained_support_compose(&prepared, recipe, depth + 1)?;
             let failure = UseFailure {
                 diagnostic,
-                evidence: if dependent {
+                cause: FailureCause::Ordinary(if dependent {
                     self.uses.token(prepared.context.token)
                 } else {
                     self.uses.closed()
-                },
+                }),
             };
             let mut result = self.retained_support_failure(
                 failure,
@@ -397,9 +398,15 @@ impl<'a> Session<'a> {
             "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
         );
         let semantic = Failure::new(failure.diagnostic.code, failure.diagnostic.message.clone());
+        let evidence = if let Some(token) = self.substitution.current() {
+            self.failure_evidence(failure.cause, token)
+                .map_err(|error| self.diagnostic(error, source, scope))?
+        } else {
+            self.uses.closed()
+        };
         let rejected = self
             .substitution
-            .can_reject(&semantic, failure.evidence, &mut self.uses, &mut self.store)
+            .can_reject(&semantic, evidence, &mut self.uses, &mut self.store)
             .map_err(|error| self.diagnostic(error, source, scope))?;
         Ok(SupportResult {
             stage: RetainedStage {
@@ -413,7 +420,7 @@ impl<'a> Session<'a> {
                 // A hard inner probe cannot lend an outer token to a later
                 // consumer and become a soft failure outside its own boundary.
                 evidence: if rejected {
-                    failure.evidence
+                    evidence
                 } else {
                     self.uses.closed()
                 },

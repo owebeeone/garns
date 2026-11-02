@@ -1,6 +1,7 @@
 //! Select an expansion element before evaluating its authored prefix.
 use super::*;
 use crate::declarations::references::Spine;
+use crate::templates::reference_uses::FailureCause;
 pub(super) async fn evaluate<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
@@ -76,7 +77,7 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
                         "E_PACK_INDEX",
                         "pack index must be a nonnegative compile-time Integer",
                     );
-                    e.evidence = evidence;
+                    e.cause = FailureCause::Ordinary(evidence);
                     return Err(e);
                 }
                 PackIndex::Pending => {
@@ -91,7 +92,7 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
             let selection = s.uses.join(plan.shape, a.evidence);
             if selected >= s.store.len(plan.terms[0].1) {
                 let mut e = failure(&s, child, "E_PACK_INDEX", "pack index is out of range");
-                e.evidence = selection;
+                e.cause = FailureCause::Ordinary(selection);
                 return Err(e);
             }
             let bindings = plan

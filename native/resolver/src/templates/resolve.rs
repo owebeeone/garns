@@ -94,6 +94,7 @@ pub struct Session<'a> {
         (SymbolId, EnvironmentId),
         std::rc::Rc<super::retained_selection::source_alias::Record>,
     >,
+    pub(super) zip_failures: super::zip_failures::ZipFailures,
     pub(super) source_alias_projections:
         Vec<Option<super::retained_selection::source_alias::Projection>>,
     pub(super) source_depths: Map<super::retained_selection::SourceKey, usize>,
@@ -222,6 +223,7 @@ impl<'a> Session<'a> {
             source_sites: map(),
             source_results: map(),
             source_aliases: map(),
+            zip_failures: Default::default(),
             source_alias_projections: Vec::new(),
             source_depths: map(),
             evaluator,

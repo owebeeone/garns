@@ -1,5 +1,6 @@
 //! Continue independent written checks after a substituted receiver fails.
 use super::*;
+use crate::templates::reference_uses::FailureCause;
 use garns_values::Constant;
 
 pub(super) async fn later<'run, 'a: 'run>(
@@ -128,7 +129,7 @@ pub(super) async fn later<'run, 'a: 'run>(
                     literal = Some(children[position]);
                 } else {
                     let mut error = failure(&s, at_site, code, message);
-                    error.evidence = evidence;
+                    error.cause = FailureCause::Ordinary(evidence);
                     match super::scalar::soft(&mut s, &error, uc, at_site) {
                         Ok(true) => {}
                         Ok(false) => return error,

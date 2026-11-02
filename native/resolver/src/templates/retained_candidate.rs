@@ -10,6 +10,7 @@ use super::uses::{EvidenceId, UseId};
 use super::*;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::{Map, map};
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -537,7 +538,7 @@ impl<'a> Session<'a> {
                         default,
                         prefix,
                     ),
-                    evidence: self.uses.closed(),
+                    cause: FailureCause::Ordinary(self.uses.closed()),
                 })
             }) {
                 Ok(argument) => argument,
@@ -582,7 +583,7 @@ impl<'a> Session<'a> {
                 frame,
                 UseFailure {
                     diagnostic,
-                    evidence,
+                    cause: FailureCause::Ordinary(evidence),
                 },
                 at,
                 scope,
@@ -703,17 +704,20 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<()> {
+        let evidence = self
+            .failure_evidence(failure.cause, frame.context.token)
+            .map_err(|error| self.diagnostic(error, at, scope))?;
         let rejects = rules::permits_rejection(failure.diagnostic.code)
             && self
                 .uses
-                .contains(failure.evidence, frame.context.token, &mut self.store)
+                .contains(evidence, frame.context.token, &mut self.store)
                 .map_err(|error| self.diagnostic(error, at, scope))?;
         frame.outcome = Some(if rejects {
             RetainedOutcome::Rejected
         } else {
             RetainedOutcome::Hard
         });
-        frame.evidence = failure.evidence;
+        frame.evidence = evidence;
         frame.set_failure(failure.diagnostic);
         Ok(())
     }

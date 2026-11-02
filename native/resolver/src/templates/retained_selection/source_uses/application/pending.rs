@@ -3,6 +3,7 @@
 //! positions stay symbolic. No required default beyond the prefix is demanded.
 use super::*;
 use crate::intern::Map;
+use crate::templates::reference_uses::FailureCause;
 use crate::templates::uses::EvidenceId;
 
 pub(super) async fn bind<'run, 'a: 'run>(
@@ -124,7 +125,7 @@ pub(super) async fn bind<'run, 'a: 'run>(
         .bind(signature, ArgumentList::Pending(segments))
         .map_err(|error| UseFailure {
             diagnostic: s.diagnostic(error, at, scope),
-            evidence: s.uses.closed(),
+            cause: FailureCause::Ordinary(s.uses.closed()),
         })?;
     Ok((binding, outer_context, uses))
 }

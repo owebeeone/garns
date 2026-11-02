@@ -9,11 +9,22 @@ use super::source_task::{Source, term};
 use super::source_uses::{UseAnswer, UseOp};
 use super::*;
 use crate::intern::{Map, map};
+use crate::templates::reference_uses::FailureCause;
 
 pub(in crate::templates) struct Record {
     seed: u32,
     inputs: u32,
-    result: UseAnswer,
+    result: std::result::Result<UseId, CachedFailure>,
+}
+
+struct CachedFailure {
+    diagnostic: Diagnostic,
+    cause: CachedCause,
+}
+
+enum CachedCause {
+    Ordinary(EvidenceId),
+    Zip(super::super::zip_failures::ZipRecipeId),
 }
 
 impl<'a> Session<'a> {
@@ -57,6 +68,7 @@ pub(super) async fn produce<'run, 'a: 'run>(
         let (at, scope) = s.syntax_nodes[site as usize];
         let (rhs, local) = s.alias_target(symbol, at, scope)?;
         let frame = s.retained_evaluation_frame(key.environment, rhs, local, None);
+        s.guard_proofs.seeds[frame.seed as usize].zip_forwarding = true;
         let child = s.source_site(rhs, local);
         s.store.counters.source_alias_bodies += 1;
         (frame, child)
@@ -90,6 +102,26 @@ pub(super) async fn produce<'run, 'a: 'run>(
         roots.sort_unstable();
         roots.dedup();
         let inputs = s.guard_proofs.composition_inputs.intern(roots).0;
+        let result = match result {
+            Ok(argument) => Ok(argument),
+            Err(error) => {
+                let cause = match error.cause {
+                    super::super::reference_uses::FailureCause::Ordinary(evidence) => {
+                        CachedCause::Ordinary(evidence)
+                    }
+                    super::super::reference_uses::FailureCause::Zip(id) => CachedCause::Zip(
+                        s.abstract_zip_failure(id, frame.seed).map_err(|error| {
+                            let (at, scope) = s.syntax_nodes[site as usize];
+                            s.diagnostic(error, at, scope)
+                        })?,
+                    ),
+                };
+                Err(CachedFailure {
+                    diagnostic: error.diagnostic,
+                    cause,
+                })
+            }
+        };
         s.source_aliases.insert(
             (symbol, key.environment),
             Rc::new(Record {
@@ -116,14 +148,14 @@ pub(super) async fn consume<'run, 'a: 'run>(
         .source_alias_key(symbol, site, key.environment)
         .map_err(|diagnostic| UseFailure {
             diagnostic,
-            evidence: host.borrow().uses.closed(),
+            cause: FailureCause::Ordinary(host.borrow().uses.closed()),
         })?;
     let result = term(context, key, host, source, environment, depth + 1).await;
     let mut s = host.borrow_mut();
     let Some(record) = s.source_aliases.get(&(symbol, environment)).cloned() else {
         return Err(UseFailure {
             diagnostic: result.expect_err("unfinished alias has no result"),
-            evidence: s.uses.closed(),
+            cause: FailureCause::Ordinary(s.uses.closed()),
         });
     };
     let (at, scope) = s.syntax_nodes[site as usize];
@@ -169,26 +201,28 @@ pub(super) async fn consume<'run, 'a: 'run>(
             .argument(&mut s, *argument, depth + 1)
             .map_err(|error| UseFailure {
                 diagnostic: s.diagnostic(error, at, scope),
-                evidence: s.uses.closed(),
+                cause: FailureCause::Ordinary(s.uses.closed()),
             }),
-        Err(error) => {
-            let mut evidence = projection
-                .proof(&mut s, error.evidence, depth + 1)
+        Err(CachedFailure {
+            diagnostic,
+            cause: CachedCause::Zip(recipe),
+        }) => Err(UseFailure {
+            diagnostic: diagnostic.clone(),
+            cause: s.project_zip_failure(*recipe, caller),
+        }),
+        Err(CachedFailure {
+            diagnostic,
+            cause: CachedCause::Ordinary(original),
+        }) => {
+            let evidence = projection
+                .proof(&mut s, *original, depth + 1)
                 .map_err(|error| UseFailure {
                     diagnostic: s.diagnostic(error, at, scope),
-                    evidence: s.uses.closed(),
+                    cause: FailureCause::Ordinary(s.uses.closed()),
                 })?;
-            if error.diagnostic.code == "E_PACK_LENGTH_MISMATCH" {
-                evidence = s
-                    .expansion_failure_shape(evidence, uc)
-                    .map_err(|error| UseFailure {
-                        diagnostic: s.diagnostic(error, at, scope),
-                        evidence: s.uses.closed(),
-                    })?;
-            }
             Err(UseFailure {
-                diagnostic: error.diagnostic.clone(),
-                evidence,
+                diagnostic: diagnostic.clone(),
+                cause: FailureCause::Ordinary(evidence),
             })
         }
     };

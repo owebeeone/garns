@@ -5,6 +5,7 @@ use super::rules::IndexOperand;
 use super::uses::{ArgumentUse, UseId};
 use super::*;
 use crate::declarations::model::ScopeId;
+use crate::templates::reference_uses::FailureCause;
 use garns_syntax::Value;
 use garns_values::Constant;
 
@@ -22,11 +23,10 @@ impl<'a> Session<'a> {
 
         let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
         let soft = self
-            .substitution
-            .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
+            .failure_can_reject_current(failure.code, error.cause)
             .map_err(|failure| UseFailure {
                 diagnostic: self.diagnostic(failure, index_at, scope),
-                evidence: closed,
+                cause: FailureCause::Ordinary(closed),
             })?;
         if soft {
             if self.literal_list(index_at).is_some() {
@@ -36,7 +36,7 @@ impl<'a> Session<'a> {
                         index_at,
                         scope,
                     ),
-                    evidence: closed,
+                    cause: FailureCause::Ordinary(closed),
                 });
             }
             if self
@@ -49,15 +49,14 @@ impl<'a> Session<'a> {
                         at,
                         scope,
                     ),
-                    evidence: receiver.type_evidence,
+                    cause: FailureCause::Ordinary(receiver.type_evidence),
                 };
                 let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
                 let soft = self
-                    .substitution
-                    .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
+                    .failure_can_reject_current(failure.code, error.cause)
                     .map_err(|failure| UseFailure {
                         diagnostic: self.diagnostic(failure, at, scope),
-                        evidence: closed,
+                        cause: FailureCause::Ordinary(closed),
                     })?;
                 if !soft {
                     return Err(error);
@@ -89,7 +88,7 @@ impl<'a> Session<'a> {
                     };
                     evidence = self.uses.join(evidence, facet.project(argument));
                 }
-                UseFailure { diagnostic, evidence }
+                UseFailure { diagnostic, cause: FailureCause::Ordinary(evidence) }
             })?;
         if let Some(Constant::Integer(value)) = self.constant_value(index.term)
             && let Ok(position) = usize::try_from(value)
