@@ -6,6 +6,7 @@ use super::super::super::uses::EvidenceId;
 use super::*;
 use crate::cst::{child_tokens, nodes};
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{Constant, Dependence, ErrorCode, EvalError};
 
@@ -524,7 +525,13 @@ fn combine_known<'a>(
         Err(e) => {
             if let Some(i) = e.cause {
                 if let Err(original) = &inputs[i as usize] {
-                    return Err(original.clone());
+                    let mut error = original.clone();
+                    for input in inputs {
+                        if let Err(later) = input {
+                            s.retain_required_failure(&mut error, later);
+                        }
+                    }
+                    return Err(error);
                 }
             }
             let mut diagnostic =

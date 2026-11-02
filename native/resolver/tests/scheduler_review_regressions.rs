@@ -388,3 +388,60 @@ fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
         });
     }
 }
+
+#[test]
+fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
+    for both_eligible in [false, true] {
+        for reverse in [false, true] {
+            for pending in [false, true] {
+                let mut expansions = [
+                    "Pair[As,Cs]...",
+                    if both_eligible {
+                        "Pair[Bs,Cs]..."
+                    } else {
+                        "Pair[As,Bs]..."
+                    },
+                ];
+                if reverse {
+                    expansions.reverse();
+                }
+                let bs = if both_eligible { "1" } else { "1,2" };
+                let middle = if pending { ",Pair[Pending,As]..." } else { "" };
+                let source = format!(
+                    "module Pair[value A:Integer,value B:Integer] {{}} module Bag[...Items] {{}}\n\
+                module Open[...Pending] {{public module Outer[...As] {{public module Inner[...Bs] {{\n\
+                public alias Broken[...Cs]=Bag[{}{},{}]\n\
+                }}}}}}\n\
+                module Pick[...Xs] {{public alias Result=Text}}\n\
+                specialize[...Xs] module Pick[Xs...] requires supports(Open.Outer[1].Inner[{bs}].Broken[Xs...]) {{public alias Result=Integer}}\n\
+                module Test {{public alias A=Pick[2,3].Result;public alias Good=Text}}",
+                    expansions[0], middle, expansions[1]
+                );
+                for order in [["A", "Good"], ["Good", "A"]] {
+                    program(&source, |s, scope| {
+                        let mut bodies = None;
+                        for _ in 0..2 {
+                            for name in order {
+                                let result = resolve(s, scope, name);
+                                if name == "A" && !both_eligible {
+                                    assert_eq!(
+                                        result.unwrap_err().code,
+                                        "E_PACK_LENGTH_MISMATCH",
+                                        "reverse={reverse}"
+                                    );
+                                } else {
+                                    result.unwrap();
+                                }
+                            }
+                            if let Some(prior) = bodies {
+                                assert_eq!(s.store.counters.source_alias_bodies, prior);
+                            }
+                            bodies = Some(s.store.counters.source_alias_bodies);
+                        }
+                        support::assert_scheduler_roots(s);
+                    });
+                }
+            }
+        }
+    }
+}

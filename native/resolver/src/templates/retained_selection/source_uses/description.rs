@@ -6,6 +6,7 @@ use super::super::super::retained_value_operator::{
 use super::*;
 use crate::cst::{child_tokens, nodes};
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_values::validity::{Description, Leaf, ValidType};
 use garns_values::{Dependence, ErrorCode, EvalError};
 
@@ -344,7 +345,13 @@ fn combine(
         if let Some(index) = error.cause
             && let Err(original) = &inputs[index as usize]
         {
-            return original.clone();
+            let mut retained = original.clone();
+            for input in inputs {
+                if let Err(later) = input {
+                    s.retain_required_failure(&mut retained, later);
+                }
+            }
+            return retained;
         }
         let evidence = error
             .proof

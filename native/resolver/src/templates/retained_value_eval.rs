@@ -11,6 +11,7 @@ use super::uses::EvidenceId;
 use super::*;
 use crate::intern::map;
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_syntax::Value;
 use garns_values::validity::{Description, ValidType};
 use garns_values::{ConstantType, Dependence, ErrorCode, EvalError};
@@ -93,6 +94,20 @@ impl<'a> Session<'a> {
                 }
             }
             Err(error) => {
+                let error = if !self.guard_proofs.seeds[frame.seed as usize].zip_forwarding {
+                    match self.failure_for_caller(error, frame.context.token) {
+                        Ok(error) => error,
+                        Err(failure) => {
+                            let diagnostic = self.diagnostic(failure, node, frame.scope);
+                            let mut failed = RetainedValue::failed(closed, diagnostic);
+                            failed.reusable = false;
+                            failed.execution_complete = false;
+                            return ValueUse::closed(failed);
+                        }
+                    }
+                } else {
+                    error
+                };
                 if matches!(
                     error.diagnostic.code,
                     "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
@@ -452,6 +467,36 @@ impl<'a> Session<'a> {
             }
             Err(error) if error.code == ErrorCode::Dependent => {}
             Err(error) => {
+                if error.cause.is_some()
+                    && operands.iter().any(|operand| operand.zip_failure.is_some())
+                {
+                    let mut retained = None;
+                    let decoration = self.uses.token(frame.context.token);
+                    for operand in operands {
+                        if operand.failure.is_none() {
+                            continue;
+                        }
+                        let failed = self
+                            .retained_formed_use(
+                                operand,
+                                frame.context,
+                                frame.environment,
+                                source,
+                                frame.scope,
+                                frame.environment,
+                                decoration,
+                            )
+                            .expect_err("a failed retained operand remains a failure");
+                        if let Some(original) = &mut retained {
+                            self.retain_required_failure(original, &failed);
+                        } else {
+                            retained = Some(failed);
+                        }
+                    }
+                    if let Some(failed) = retained {
+                        return self.retained_value_from_use(frame, source, Err(failed));
+                    }
+                }
                 value.failure = Some(if let Some(index) = error.cause {
                     value.zip_failure = operands[index as usize].zip_failure;
                     operands[index as usize].failure.as_ref().unwrap().clone()

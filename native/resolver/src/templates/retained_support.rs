@@ -9,6 +9,7 @@ use super::uses::EvidenceId;
 use super::*;
 use crate::declarations::model::{Diagnostic, ScopeId, SymbolId};
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_syntax::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -393,6 +394,12 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         environment: EnvironmentId,
     ) -> Answer<SupportResult<'a>> {
+        let failure = if let Some(token) = self.substitution.current() {
+            self.failure_for_caller(failure, token)
+                .map_err(|error| self.diagnostic(error, source, scope))?
+        } else {
+            failure
+        };
         let contextual = matches!(
             failure.diagnostic.code,
             "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"

@@ -256,3 +256,104 @@ fn deferred_projection_recovers_after_resource_failure_and_grows_linearly() {
         "zip projection work {small} -> {large}"
     );
 }
+
+#[test]
+fn mandatory_operation_storage_and_projection_grow_linearly() {
+    fn work(count: usize) -> u64 {
+        let mut work = 0;
+        session(|s, scope, at| {
+            let symbol = s.core.lookup("A", scope).unwrap();
+            let term = s
+                .intern_constant(garns_values::Constant::Integer(1.into()), at, scope, 0)
+                .unwrap();
+            let semantic = s.store.environment(vec![(symbol, term)]);
+            let frame = s.retained_evaluation_frame(semantic, at, scope, None);
+            let argument = s
+                .use_binding(frame.context.environment, symbol)
+                .unwrap()
+                .unwrap();
+            let shape = s.uses.get(argument).shape_evidence;
+            let site = s.uses.get(argument).site;
+            let closed = s.uses.closed();
+            let diagnostic = s.diagnostic(
+                Failure::new(
+                    "E_PACK_LENGTH_MISMATCH",
+                    "synthetic independent zip operation",
+                ),
+                at,
+                scope,
+            );
+            let before = s.uses.evidence_steps;
+            let mut retained = UseFailure {
+                diagnostic: diagnostic.clone(),
+                cause: s.zip_failure(vec![(1, closed), (2, shape)]),
+            };
+            for _ in 1..count {
+                let later = UseFailure {
+                    diagnostic: diagnostic.clone(),
+                    cause: s.zip_failure(vec![(1, closed), (2, shape)]),
+                };
+                s.retain_required_failure(&mut retained, &later);
+            }
+            let FailureCause::Zip(id) = retained.cause else {
+                unreachable!()
+            };
+            let recipe = s.abstract_zip_failure(id, frame.seed).unwrap();
+            let token = s.substitution.fresh_token();
+            let permission = s.uses.token(token);
+            let argument = s.uses.argument(term, site, permission);
+            let context = UseContext {
+                token,
+                environment: s
+                    .uses
+                    .extend_environment(s.uses.empty_environment(), vec![(symbol, argument)]),
+            };
+            let cause = s.project_zip_failure(
+                recipe,
+                ProjectionCaller {
+                    context,
+                    semantic,
+                    site,
+                },
+            );
+            assert!(
+                s.failure_can_reject("E_PACK_LENGTH_MISMATCH", cause, token)
+                    .unwrap()
+            );
+            assert!(
+                s.failure_can_reject("E_PACK_LENGTH_MISMATCH", cause, token)
+                    .unwrap()
+            );
+            assert_eq!(
+                s.zip_failures
+                    .recipes
+                    .iter()
+                    .filter(|n| matches!(n, ZipRecipe::Facts(_)))
+                    .count(),
+                count
+            );
+            let mut error = UseFailure { diagnostic, cause };
+            let fixed = UseFailure {
+                diagnostic: s.diagnostic(Failure::new("E_MEMBER", "fixed sibling"), at, scope),
+                cause: FailureCause::Ordinary(closed),
+            };
+            s.retain_required_failure(&mut error, &fixed);
+            assert!(
+                !s.failure_can_reject("E_PACK_LENGTH_MISMATCH", error.cause, token)
+                    .unwrap()
+            );
+            assert_eq!(
+                s.failure_for_caller(error, token).unwrap().diagnostic.code,
+                "E_MEMBER"
+            );
+            work = s.uses.evidence_steps - before;
+        });
+        work
+    }
+    let small = work(64);
+    let large = work(256);
+    assert!(
+        large * 10 <= small * 45,
+        "required checks work {small} -> {large}"
+    );
+}

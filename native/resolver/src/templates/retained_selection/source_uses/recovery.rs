@@ -1,13 +1,14 @@
 //! Continue independent written checks after a substituted receiver fails.
 use super::*;
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_values::Constant;
 
 pub(super) async fn later<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
     host: &Rc<RefCell<&'run mut Session<'a>>>,
-    original: UseFailure,
+    mut original: UseFailure,
     steps: &[Step<'a>],
     mut literal: Option<&'a Value>,
     site: u32,
@@ -102,6 +103,8 @@ pub(super) async fn later<'run, 'a: 'run>(
                     if !soft {
                         return error;
                     }
+                    host.borrow_mut()
+                        .retain_required_failure(&mut original, &error);
                 }
             }
         }

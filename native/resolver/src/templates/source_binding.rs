@@ -8,6 +8,7 @@ use super::*;
 use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
 use crate::intern::Map;
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_syntax::Value;
 
 struct SourceUses {
@@ -909,7 +910,12 @@ impl<'a> Session<'a> {
                     cause: FailureCause::Ordinary(closed),
                 })?;
             if soft {
+                let mut original = UseFailure {
+                    diagnostic: diagnostic.clone(),
+                    cause: causal.failure,
+                };
                 self.check_independent_arguments(
+                    &mut original,
                     &signature,
                     &inputs,
                     &state.preformed,
@@ -920,6 +926,7 @@ impl<'a> Session<'a> {
                     scope,
                     depth + 1,
                 )?;
+                causal.failure = original.cause;
             }
         }
         result
@@ -950,6 +957,7 @@ impl<'a> Session<'a> {
     /// not replay defaults whose prefix binding could not be completed.
     fn check_independent_arguments(
         &mut self,
+        original: &mut UseFailure,
         signature: &Signature,
         inputs: &[Input<'a>],
         preformed: &Map<usize, (TermId, UseId)>,
@@ -1049,6 +1057,7 @@ impl<'a> Session<'a> {
                 if !soft {
                     return Err(error);
                 }
+                self.retain_required_failure(original, &error);
             }
         }
         Ok(())

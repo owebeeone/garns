@@ -5,6 +5,7 @@ use super::super::super::uses::UsePackId;
 use super::*;
 use crate::intern::{Map, map};
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 
 mod pending;
 
@@ -783,9 +784,9 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             );
             let (plan, pending) = match checked {
                 Ok(value) => value,
-                Err(error) => {
+                Err(mut error) => {
                     check_expansion_siblings(
-                        context, key, host, &written, node, None, site, uc, depth, &error,
+                        context, key, host, &written, node, None, site, uc, depth, &mut error,
                     )
                     .await?;
                     return Err(error);
@@ -798,7 +799,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
     }
     let mut expanded = map();
     if !pending_expansions.is_empty() {
-        let result = pending::bind(
+        let mut result = pending::bind(
             context,
             key,
             host,
@@ -815,7 +816,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             term_only,
         )
         .await;
-        if let Err(error) = &result {
+        if let Err(error) = &mut result {
             check_expansion_siblings(
                 context,
                 key,
@@ -838,7 +839,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
             let value = match expand(context, key, host, pattern, node, scope, uc, depth + 1).await
             {
                 Ok(value) => value,
-                Err(error) => {
+                Err(mut error) => {
                     check_expansion_siblings(
                         context,
                         key,
@@ -849,7 +850,7 @@ pub(in crate::templates::retained_selection) async fn bind<'run, 'a: 'run>(
                         site,
                         uc,
                         depth,
-                        &error,
+                        &mut error,
                     )
                     .await?;
                     return Err(error);
@@ -905,7 +906,7 @@ async fn check_expansion_siblings<'run, 'a: 'run>(
     site: u32,
     uc: UseContext,
     depth: usize,
-    error: &UseFailure,
+    error: &mut UseFailure,
 ) -> std::result::Result<(), UseFailure> {
     if !super::scalar::soft(&mut host.borrow_mut(), error, uc, site)? {
         return Ok(());
@@ -952,10 +953,11 @@ async fn check_expansion_siblings<'run, 'a: 'run>(
             .await
             .map(|_| ())
         };
-        if let Err(later) = result
-            && !super::scalar::soft(&mut host.borrow_mut(), &later, uc, site)?
-        {
-            return Err(later);
+        if let Err(later) = result {
+            if !super::scalar::soft(&mut host.borrow_mut(), &later, uc, site)? {
+                return Err(later);
+            }
+            host.borrow_mut().retain_required_failure(error, &later);
         }
     }
     Ok(())

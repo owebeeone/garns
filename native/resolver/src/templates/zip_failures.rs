@@ -2,11 +2,13 @@
 //! recipes are distinct; forwarding adds a shared projection, not a fact copy.
 use super::guard_projection::ProjectionCaller;
 use super::guard_proofs::RecipeId;
-use super::reference_uses::FailureCause;
+use super::reference_uses::{FailureCause, UseFailure};
 use super::uses::{EvidenceId, Token};
 use super::*;
 use crate::intern::{Map, map};
 use std::rc::Rc;
+
+mod required;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct ZipUseId(usize);
@@ -16,6 +18,7 @@ pub(super) struct ZipRecipeId(usize);
 #[derive(Clone)]
 enum ZipUse {
     Facts(Rc<[(usize, EvidenceId)]>),
+    Required(Rc<[UseFailure; 2]>),
     Projected {
         recipe: ZipRecipeId,
         caller: ProjectionCaller,
@@ -24,12 +27,24 @@ enum ZipUse {
 #[derive(Clone)]
 enum ZipRecipe {
     Facts(Rc<[(usize, RecipeId)]>),
+    Required(Rc<[CheckRecipe; 2]>),
     Rebased {
         source: ZipRecipeId,
         caller: ProjectionCaller,
         seed: u32,
     },
 }
+#[derive(Clone)]
+struct CheckRecipe {
+    diagnostic: crate::declarations::model::Diagnostic,
+    cause: CheckCause,
+}
+#[derive(Clone, Copy)]
+enum CheckCause {
+    Ordinary(RecipeId),
+    Zip(ZipRecipeId),
+}
+
 #[derive(Default)]
 pub(super) struct ZipFailures {
     uses: Vec<ZipUse>,
@@ -38,6 +53,8 @@ pub(super) struct ZipFailures {
     proofs: Map<(ZipRecipeId, usize), (usize, RecipeId)>,
     lengths: Vec<usize>,
     recipe_lengths: Vec<usize>,
+    required_uses: Map<ZipUseId, Option<Rc<[UseFailure; 2]>>>,
+    required_recipes: Map<ZipRecipeId, Option<Rc<[CheckRecipe; 2]>>>,
 }
 
 impl Session<'_> {
@@ -54,6 +71,16 @@ impl Session<'_> {
         source: ZipUseId,
         seed: u32,
     ) -> Result<ZipRecipeId> {
+        self.abstract_zip_failure_at(source, seed, 0)
+    }
+
+    fn abstract_zip_failure_at(
+        &mut self,
+        source: ZipUseId,
+        seed: u32,
+        depth: usize,
+    ) -> Result<ZipRecipeId> {
+        self.store.frame(depth)?;
         let length = self.zip_failures.lengths[source.0];
         self.uses.evidence_steps += 1;
         let node = match self.zip_failures.uses[source.0].clone() {
@@ -73,6 +100,10 @@ impl Session<'_> {
                 result?;
                 ZipRecipe::Facts(recipes.into())
             }
+            ZipUse::Required(checks) => ZipRecipe::Required(Rc::new([
+                self.abstract_check(&checks[0], seed, depth + 1)?,
+                self.abstract_check(&checks[1], seed, depth + 1)?,
+            ])),
             ZipUse::Projected { recipe, caller } => ZipRecipe::Rebased {
                 source: recipe,
                 caller,
@@ -115,6 +146,10 @@ impl Session<'_> {
         let node = self.zip_failures.recipes[id.0].clone();
         match node {
             ZipRecipe::Facts(facts) => Ok(facts[index]),
+            ZipRecipe::Required(_) => Err(Failure::new(
+                "E_INTERNAL",
+                "mandatory checks are not one zip's facts",
+            )),
             ZipRecipe::Rebased {
                 source,
                 caller,
@@ -148,6 +183,10 @@ impl Session<'_> {
         }
         match self.zip_failures.uses[id.0].clone() {
             ZipUse::Facts(facts) => Ok(facts[index]),
+            ZipUse::Required(_) => Err(Failure::new(
+                "E_INTERNAL",
+                "mandatory checks are not one zip's facts",
+            )),
             ZipUse::Projected { recipe, caller } => {
                 let (length, proof) = self.zip_recipe_fact(recipe, index, depth + 1)?;
                 let evidence =
@@ -167,9 +206,34 @@ impl Session<'_> {
         cause: FailureCause,
         token: Token,
     ) -> Result<EvidenceId> {
+        self.failure_evidence_at(cause, token, 0)
+    }
+
+    fn failure_evidence_at(
+        &mut self,
+        cause: FailureCause,
+        token: Token,
+        depth: usize,
+    ) -> Result<EvidenceId> {
         match cause {
             FailureCause::Ordinary(evidence) => Ok(evidence),
             FailureCause::Zip(id) => {
+                self.store.frame(depth)?;
+                self.uses.evidence_steps += 1;
+                if let Some(checks) = self.required_use_checks(id, depth + 1)? {
+                    let mut evidence = self.uses.closed();
+                    for check in checks.iter() {
+                        if !rules::permits_rejection(check.diagnostic.code) {
+                            return Ok(self.uses.closed());
+                        }
+                        let proof = self.failure_evidence_at(check.cause, token, depth + 1)?;
+                        if !self.uses.contains(proof, token, &mut self.store)? {
+                            return Ok(self.uses.closed());
+                        }
+                        evidence = self.uses.join(evidence, proof);
+                    }
+                    return Ok(evidence);
+                }
                 let basis = self
                     .guard_proofs
                     .context_seeds

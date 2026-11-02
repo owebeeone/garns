@@ -7,6 +7,7 @@ use super::*;
 use crate::declarations::model::Entity;
 use crate::declarations::references::{Step, spine};
 use crate::templates::reference_uses::FailureCause;
+use FailureCause;
 use garns_values::ConstantType;
 
 pub(super) mod application;
@@ -656,6 +657,9 @@ async fn probe<'run, 'a: 'run>(
             {
                 return Err(e);
             }
+            let e = s
+                .failure_for_caller(e, probe.token)
+                .map_err(|error| failure(&s, site, error.code, error.message))?;
             if scalar::soft(&mut s, &e, probe, site)? {
                 (
                     Some(false),
