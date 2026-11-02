@@ -2,32 +2,20 @@
 
 Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH-6.** Each item is unfinished migration until it closes; no item authorizes a permanent fallback. Sizes are estimates from file sizes, not measurements. Steps follow the user's planning rule: phases are milestones, steps aim at under 500 LOC, and the order is foundational first and parallel-friendly.
 
-## Scheduler migration implemented; review NO-GO — 3 November 2026
+## Scheduler migration accepted — 3 November 2026
 
-The operator's current phase two implements the normal Rust scheduler entry and
-retires the recursive plain/use evaluator, route switches, and duplicate caches.
-Its contract fixes and verification are recorded in
-[the phase-two implementation record](Resolver-Scheduler-Phase2.md). The isolated
-Rust run passed 503 tests with one existing ignore; the same rebuilt ABI3 wheel
-passed 21 graph/record tests on Python 3.11 and 3.14. Those are historical checkpoint checks on the resolver-unification lane.
-The subsequent review loop returned NO-GO: depth and sibling recovery are fixed,
-but canonical zip-failure evidence loses contradiction alternatives across caller
-ownership. A preserved regression fails. Both final reviewers invoke the
-architectural stop rule; see [the review verdict](Resolver-Scheduler-Phase2-ReviewVerdict.md).
-Phase two is not accepted and no release is implied. This dated record supersedes older statements below about live legacy
-entry points and preflight exclusions. The older inventory remains historical
-migration evidence, not an instruction to reproduce an incorrect legacy result.
-The phase-three Python application/CLI integration remains separate, as do formal
-acceptance rows beyond this implementation boundary.
+The operator's phase two implements the normal Rust scheduler entry and retires the recursive plain/use evaluator, route switches and duplicate caches. The historical review stopped on insufficient canonical zip evidence after closing depth and sibling recovery. A separately authorized design and implementation now preserve complete length/Shape constraints and separate mandatory failures through shared aliases. Both final reviewers report GO with zero open findings at GARNS `23c5bc19`. See [phase two](Resolver-Scheduler-Phase2.md) and [follow-up acceptance](Resolver-ZipFailure-Implementation-ReviewVerdict.md).
+
+Verification is explicitly incremental: 54 final-source affected tests pass; the broad representation checkpoint completed with 517 unique passes, one declaration timing failure and one existing ignore, followed by a passing isolated rerun of the unchanged clock test. The only final production delta was failed-index required-check retention, verified by current-source tests and both reviewers. The original 503-test and ABI3-wheel checks remain historical evidence, not newly rerun claims. No graph goldens were regenerated.
+
+This dated record supersedes older statements below about live legacy routes and exclusions. The old stopped review is preserved as history, not rewritten. Phase-three Python application/CLI integration, release and formal acceptance rows beyond this implementation boundary remain separate.
 
 ## Zip-failure design reviewed — 3 November 2026
 
 The operator authorized a new design-only review after the implementation stop.
 Consistency and Safety both reported GO with zero findings on the retained
 length/shape-constraint design. See [design acceptance](Resolver-ZipFailure-Design-ReviewVerdict.md).
-This does not close the implementation's open failure-evidence finding. Source,
-tests and the enabled red regression remain unchanged; implementation authority
-must be confirmed before source work resumes. No push or release is included.
+That design-only checkpoint did not itself authorize source changes. The operator subsequently supplied implementation authority; the accepted follow-up now closes the failure-evidence finding and preserves the original regression as a passing hard-error test. The historical design verdict remains unchanged. No push or release is included.
 
 ## Current outcome-one coverage disposition — 2 November 2026
 

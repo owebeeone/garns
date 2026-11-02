@@ -1,6 +1,6 @@
 # Phase two: one scheduler-driven Rust resolver
 
-Status: **NO-GO; implementation stopped under the review-loop architectural cap.** Depth and mandatory sibling recovery are closed. Canonical zip-failure evidence remains insufficient across caller ownership; the enabled regression fails. Both final reviewers require an operator redesign-or-accept decision. See `Resolver-Scheduler-Phase2-ReviewVerdict.md`.
+Status: **phase-two Rust migration accepted after the separately authorized canonical zip repair at GARNS `23c5bc19`.** The historical review stop is preserved in `Resolver-Scheduler-Phase2-ReviewVerdict.md`; its known blockers now close through the accepted design and follow-up implementation. Both final implementation reviewers report GO with zero open findings. See [the follow-up acceptance](Resolver-ZipFailure-Implementation-ReviewVerdict.md) for the exact tuple, two remediation rounds and correctly attributed verification. Phase-three application migration and release remain separate.
 
 ## Authorized boundary
 
@@ -120,3 +120,10 @@ conditional-compilation migrations are not claimed complete.
 Phase three remains separate: switch Python application consumers to the Rust
 resolver and assess complete application behavior. No such switch or Taut change
 is included here.
+
+
+## Accepted canonical zip follow-up — 3 November 2026
+
+After the historical implementation stop, the operator authorized a new design and then its implementation. Complete per-operation length/Shape constraints now survive canonical alias sharing. Separate required-check nodes preserve independent failed operations until caller disposition, including expansion/binder/scalar recovery and failed-index receiver checks. Runtime and canonical causes are distinct; caller permissions stay outside semantic producer identity. Both final reviewers independently re-executed the original ownership, sibling and index counterexamples.
+
+The accepted follow-up has 54 passing final-source affected tests. Its broad representation checkpoint completed 56 targets with 517 unique passes, one unchanged declaration clock failure and one existing ignore; the exact clock test subsequently passed alone under the original 6x bound. The final index-only production delta was verified incrementally, so the older broad log is not represented as a single all-pass final-source run. Existing graph JSON is unchanged. No fresh Python-wheel result is claimed for this internal follow-up. See the follow-up verdict for logs and limits.

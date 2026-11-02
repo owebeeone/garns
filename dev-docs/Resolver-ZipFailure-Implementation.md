@@ -1,6 +1,6 @@
 # Canonical zip-failure implementation
 
-Status: in progress; no implementation acceptance claimed.
+Status: accepted at GARNS `23c5bc19` after Code and State GO and completed incremental verification. See `Resolver-ZipFailure-Implementation-ReviewVerdict.md` for exact tuple, findings and gate attribution. Historical progress statements below describe their checkpoints, not current pending work.
 
 The operator explicitly authorized implementing the reviewed fix after the design passed both axes. This is the follow-up implementation object for `Resolver-ZipFailure-Design.md` and its accepted verdict, rather than another guard patch in the stopped old object.
 
