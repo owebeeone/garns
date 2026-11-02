@@ -139,8 +139,11 @@ impl NativeGraphDeclaration {
     }
 
     #[getter]
-    fn alias_target(&self) -> Option<()> {
-        None
+    fn alias_target(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        self.inner
+            .alias_target()
+            .map(|target| declaration(py, target))
+            .transpose()
     }
 
     #[getter]
@@ -200,12 +203,14 @@ fn declaration(py: Python<'_>, value: graph::Declaration) -> PyResult<Py<PyAny>>
             (NativeGraphType, NativeGraphDeclaration { inner: value }),
         )?
         .into_any())
-    } else {
+    } else if value.declared_type().is_some() {
         Ok(Py::new(
             py,
             (NativeGraphField, NativeGraphDeclaration { inner: value }),
         )?
         .into_any())
+    } else {
+        Ok(Py::new(py, NativeGraphDeclaration { inner: value })?.into_any())
     }
 }
 

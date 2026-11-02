@@ -2,6 +2,9 @@
 
 import gc
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -21,6 +24,48 @@ def live():
 
 
 class NativeGraphViewsTests(unittest.TestCase):
+    def test_graph_dump_is_stable_across_processes_and_working_directories(self):
+        source = (DATA.parent / "templates/peeling.garns").read_text(encoding="utf-8")
+        script = (
+            "import json,sys; from garns.resolved_graph import resolve_sources; "
+            "source=sys.stdin.read(); "
+            "graph=resolve_sources({'main.garns':source}, "
+            "[('main.garns',('Test','empty')),('main.garns',('Test','many'))], max_depth=4096); "
+            "sys.stdout.write(graph.to_json())"
+        )
+        expected = (DATA.parent / "templates/peeling.resolved.garns.json").read_text(encoding="utf-8")
+        for seed in ("1", "42"):
+            with tempfile.TemporaryDirectory() as working:
+                environment = dict(os.environ, PYTHONHASHSEED=seed)
+                result = subprocess.run([sys.executable, "-c", script], input=source, text=True,
+                                        capture_output=True, check=True, cwd=working, env=environment)
+                self.assertEqual(result.stdout, expected)
+
+
+    def test_migrated_template_goldens_use_live_and_imported_native_graphs(self):
+        for name in ("peeling", "alias_patterns", "argument_probes", "family_probes", "nested_probes"):
+            directory = DATA.parent / "templates"
+            source = (directory / f"{name}.garns").read_text(encoding="utf-8")
+            text = (directory / f"{name}.resolved.garns.json").read_text(encoding="utf-8")
+            selectors = [tuple(root["selector"]) for root in json.loads(text)["roots"]]
+            live_graph = resolve_sources({"main.garns": source}, [("main.garns", selector) for selector in selectors], max_depth=4096)
+            with self.subTest(fixture=name):
+                self.assertEqual(live_graph.to_json(), text)
+                for graph in (live_graph, from_graph_json(text)):
+                    targets = {}
+                    for root in graph.roots():
+                        alias = root.declaration
+                        self.assertIsInstance(alias, api.Declaration)
+                        self.assertNotIsInstance(alias, api.Field)
+                        self.assertNotIsInstance(alias, api.Type)
+                        target = alias.alias_target
+                        self.assertIsInstance(target, api.Type)
+                        if target.name in targets:
+                            self.assertEqual(target.identity, targets[target.name])
+                        targets[target.name] = target.identity
+                    self.assertEqual(graph.to_json(), text)
+
+
     def test_live_and_imported_views_implement_the_consumer_contract(self):
         for graph in (live(), from_graph_json(GOLDEN)):
             with self.subTest(imported=not graph.route_audit()["scheduler"]):

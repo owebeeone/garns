@@ -50,10 +50,8 @@ impl ResolvedGraph {
                     ));
                 }
             }
-            if declaration.alias_target.is_some() || declaration.constant_value.is_some() {
-                return Err(bad(
-                    "aliases and constant declarations are not yet imported",
-                ));
+            if declaration.constant_value.is_some() {
+                return Err(bad("constant declarations are not yet imported"));
             }
             let kind =
                 Kind::parse(&declaration.kind).ok_or_else(|| bad("unknown declaration kind"))?;
@@ -94,8 +92,22 @@ impl ResolvedGraph {
                         declared_type: lookup(&identities, &field.declared_type)?,
                     }
                 }
+                r::DeclarationView::Declaration if kind == Kind::NameAlias => View::Alias {
+                    target: lookup(
+                        &identities,
+                        declaration
+                            .alias_target
+                            .as_ref()
+                            .ok_or_else(|| bad("alias declaration needs a target"))?,
+                    )?,
+                },
                 _ => return Err(bad("declaration view not yet imported")),
             };
+            if kind != Kind::NameAlias && declaration.alias_target.is_some() {
+                return Err(bad(
+                    "only alias declarations may carry alias targets in this slice",
+                ));
+            }
             let origin = declaration
                 .origin
                 .as_ref()
@@ -118,6 +130,11 @@ impl ResolvedGraph {
         // avoids recursive graph reconstruction and preserves shared links.
         for node in &nodes {
             match &node.view {
+                View::Alias { target } => {
+                    if nodes[*target].kind != Kind::BuiltinType {
+                        return Err(bad("this slice requires a scalar builtin alias target"));
+                    }
+                }
                 View::Field { declared_type } => {
                     if nodes[*declared_type].kind != Kind::BuiltinType {
                         return Err(bad("this slice requires a scalar builtin field type"));
@@ -155,8 +172,10 @@ impl ResolvedGraph {
                 &identities,
                 root.node.as_ref().ok_or_else(|| bad("missing root node"))?,
             )?;
-            if nodes[id].kind != Kind::Record || root.selector != nodes[id].path {
-                return Err(bad("root must select its authored record path"));
+            if !matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
+                || root.selector != nodes[id].path
+            {
+                return Err(bad("root must select its authored declaration path"));
             }
             roots.push(Root {
                 request: RootRequest {

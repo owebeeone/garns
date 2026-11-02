@@ -255,9 +255,19 @@ fn declaration_hash_ids_survive_unrelated_declarations_and_line_changes() {
 #[test]
 fn short_ids_are_emitted_and_long_external_ids_remain_opaque() {
     use garns_resolver::resolved_graph::ResolvedGraph;
-    let graph = graph(include_str!("data/resolved_graph/shared_type.garns"), &[&["Data", "User"]]).unwrap();
+    let graph = graph(
+        include_str!("data/resolved_graph/shared_type.garns"),
+        &[&["Data", "User"]],
+    )
+    .unwrap();
     let mut document: serde_json::Value = serde_json::from_str(&graph.to_json().unwrap()).unwrap();
-    assert!(document["nodes"].as_object().unwrap().keys().all(|id| id.len() == 18));
+    assert!(
+        document["nodes"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .all(|id| id.len() == 18)
+    );
     fn long_ids(value: &mut serde_json::Value) {
         match value {
             serde_json::Value::String(id) if id.starts_with("n-") && id.len() == 18 => {
@@ -288,8 +298,18 @@ fn short_ids_are_emitted_and_long_external_ids_remain_opaque() {
     let restored = ResolvedGraph::from_json(&external).unwrap();
     assert_eq!(restored.to_json().unwrap(), external);
     assert!(restored.route_audit().scheduler.is_empty());
-    let fields: Vec<_> = restored.roots().next().unwrap().declaration().fields().unwrap().collect();
-    assert_eq!(fields[0].declared_type().unwrap().identity(), fields[1].declared_type().unwrap().identity());
+    let fields: Vec<_> = restored
+        .roots()
+        .next()
+        .unwrap()
+        .declaration()
+        .fields()
+        .unwrap()
+        .collect();
+    assert_eq!(
+        fields[0].declared_type().unwrap().identity(),
+        fields[1].declared_type().unwrap().identity()
+    );
 }
 
 #[test]
@@ -416,4 +436,104 @@ fn python_generated_records_write_a_fixture_that_rust_loads() {
         fields[1].declared_type().unwrap().identity()
     );
     assert!(loaded.route_audit().scheduler.is_empty());
+}
+
+#[test]
+fn scalar_alias_roots_preserve_targets_and_reject_unpublished_results() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let live = graph(
+        "module Data {public alias A = Integer; public alias B = Integer}",
+        &[&["Data", "A"], &["Data", "B"]],
+    )
+    .unwrap();
+    let text = live.to_json().unwrap();
+    let imported = ResolvedGraph::from_json(&text).unwrap();
+    for graph in [&live, &imported] {
+        let roots: Vec<_> = graph.roots().map(|root| root.declaration()).collect();
+        assert_ne!(roots[0].identity(), roots[1].identity());
+        assert_eq!(
+            roots[0].alias_target().unwrap().identity(),
+            roots[1].alias_target().unwrap().identity()
+        );
+        assert!(roots[0].fields().is_none());
+        assert!(roots[0].alias_target().unwrap().alias_target().is_none());
+    }
+    let error = graph("module Data {public alias A = 1}", &[&["Data", "A"]]).unwrap_err();
+    assert_eq!(error.code(), "E_GRAPH_UNSUPPORTED");
+    let mut malformed: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let alias = malformed["roots"][0]["node"]["ref"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    malformed["nodes"][&alias]["alias_target"]["ref"] = serde_json::json!(alias);
+    assert_eq!(
+        ResolvedGraph::from_json(&malformed.to_string())
+            .unwrap_err()
+            .code(),
+        "E_GRAPH_FORMAT"
+    );
+}
+
+#[test]
+fn serialized_node_order_is_stable_across_root_and_input_file_traversal() {
+    let parser = Parser::embedded().unwrap();
+    let files = vec![
+        (
+            "left.garns".to_owned(),
+            "module Left {public alias A=Integer}".to_owned(),
+        ),
+        (
+            "right.garns".to_owned(),
+            "module Right {public alias B=Integer}".to_owned(),
+        ),
+    ];
+    let requests = vec![
+        RootRequest {
+            file: "left.garns".to_owned(),
+            selector: vec!["Left".to_owned(), "A".to_owned()],
+        },
+        RootRequest {
+            file: "right.garns".to_owned(),
+            selector: vec!["Right".to_owned(), "B".to_owned()],
+        },
+    ];
+    let original = resolve_program(&parser, &files, &requests, 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    let mut reverse_files = files.clone();
+    reverse_files.reverse();
+    let mut reverse_requests = requests.clone();
+    reverse_requests.reverse();
+    let reversed = resolve_program(&parser, &reverse_files, &reverse_requests, 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    let first: serde_json::Value = serde_json::from_str(&original).unwrap();
+    let mut second: serde_json::Value = serde_json::from_str(&reversed).unwrap();
+    // Root order is requested order; node identity and table order are independent.
+    second["roots"].as_array_mut().unwrap().reverse();
+    assert_eq!(first, second);
+    assert_eq!(
+        original,
+        serde_json::to_string_pretty(&second).unwrap() + "\n"
+    );
+    let keys: Vec<_> = first["nodes"].as_object().unwrap().keys().collect();
+    assert!(keys.windows(2).all(|pair| pair[0] < pair[1]));
+    let paths: Vec<_> = first["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|source| source["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, ["left.garns", "right.garns"]);
+    for _ in 0..3 {
+        assert_eq!(
+            resolve_program(&parser, &files, &requests, 128)
+                .unwrap()
+                .to_json()
+                .unwrap(),
+            original
+        );
+    }
 }

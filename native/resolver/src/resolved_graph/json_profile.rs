@@ -101,13 +101,17 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 let arm = match view.as_str() {
                     "type_view" => "type_details",
                     "field" => "field",
+                    "declaration" => "",
                     _ => return Err(bad("declaration view not yet supported by this JSON slice")),
                 };
                 let map = payload.as_object_mut().unwrap();
-                let details = map
-                    .remove(arm)
-                    .filter(|value| !value.is_null())
-                    .ok_or_else(|| bad("missing declaration details"))?;
+                let details = if arm.is_empty() {
+                    json!({})
+                } else {
+                    map.remove(arm)
+                        .filter(|value| !value.is_null())
+                        .ok_or_else(|| bad("missing declaration details"))?
+                };
                 for other in [
                     "world",
                     "resource",
@@ -265,13 +269,16 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         &["base_type", "requires", "fields"],
                     ),
                     "field" => ("field", "field", &["declared_type"]),
+                    "declaration" => ("declaration", "", &[]),
                     _ => return Err(bad("declaration view not yet supported")),
                 };
                 exact(&payload["details"], keys)?;
                 let map = payload.as_object_mut().unwrap();
                 let details = map.remove("details").unwrap();
                 map.insert("view".to_owned(), json!(native));
-                map.insert(arm.to_owned(), details);
+                if !arm.is_empty() {
+                    map.insert(arm.to_owned(), details);
+                }
                 origin(map.get_mut("origin").unwrap(), false)?;
             }
             "sequence" => {

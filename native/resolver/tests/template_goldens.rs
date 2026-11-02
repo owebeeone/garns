@@ -1,4 +1,6 @@
 //! Reviewed source-to-result examples; identity and work counters stay direct.
+#[path = "support/graph_golden.rs"]
+mod graph_golden;
 mod support;
 
 use garns_resolver::declarations::kinds::{Kind, Visibility};
@@ -67,19 +69,9 @@ fn reviewed_template_examples_match_their_expected_results() {
             include_str!("data/templates/defaults.expected"),
         ),
         (
-            "peeling",
-            include_str!("data/templates/peeling.garns"),
-            include_str!("data/templates/peeling.expected"),
-        ),
-        (
             "family patterns",
             include_str!("data/templates/family_patterns.garns"),
             include_str!("data/templates/family_patterns.expected"),
-        ),
-        (
-            "alias patterns",
-            include_str!("data/templates/alias_patterns.garns"),
-            include_str!("data/templates/alias_patterns.expected"),
         ),
         (
             "alias probes",
@@ -87,24 +79,9 @@ fn reviewed_template_examples_match_their_expected_results() {
             include_str!("data/templates/alias_probes.expected"),
         ),
         (
-            "argument probes",
-            include_str!("data/templates/argument_probes.garns"),
-            include_str!("data/templates/argument_probes.expected"),
-        ),
-        (
             "index probes",
             include_str!("data/templates/index_probes.garns"),
             include_str!("data/templates/index_probes.expected"),
-        ),
-        (
-            "family probes",
-            include_str!("data/templates/family_probes.garns"),
-            include_str!("data/templates/family_probes.expected"),
-        ),
-        (
-            "nested probes",
-            include_str!("data/templates/nested_probes.garns"),
-            include_str!("data/templates/nested_probes.expected"),
         ),
     ] {
         support::program(source, |session, scope| {
@@ -128,5 +105,22 @@ fn reviewed_template_examples_match_their_expected_results() {
             }
             assert_eq!(actual, expected.replace("\r\n", "\n"), "{name}");
         });
+    }
+}
+
+#[test]
+fn peeling_matches_the_resolved_graph_json_golden() {
+    let (graph, imported) = graph_golden::check(
+        include_str!("data/templates/peeling.garns"),
+        &[&["Test", "empty"], &["Test", "many"]],
+        "templates/peeling.resolved.garns.json",
+    );
+    for graph in [&graph, &imported] {
+        let roots: Vec<_> = graph.roots().map(|root| root.declaration()).collect();
+        assert_ne!(roots[0].identity(), roots[1].identity());
+        let first = roots[0].alias_target().unwrap();
+        let second = roots[1].alias_target().unwrap();
+        assert_eq!(first.identity(), second.identity());
+        assert_eq!(first.name(), "Integer");
     }
 }

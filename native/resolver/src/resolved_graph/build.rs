@@ -10,7 +10,7 @@ use crate::intern::{Map, map};
 use crate::templates::{Session, Term};
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
 
-/// Resolve selected plain records from source, with no legacy fallback.
+/// Resolve selected records or scalar-result aliases with no legacy fallback.
 pub fn resolve_program(
     parser: &Parser,
     files: &[(String, String)],
@@ -100,7 +100,11 @@ pub fn resolve_documents(
                 .ok_or_else(|| error("E_GRAPH_ROOT", "a root selector must not be empty", None))?;
             roots.push(Root {
                 request: request.clone(),
-                declaration: builder.record(symbol)?,
+                declaration: if builder.session.core.symbol(symbol).kind() == Kind::NameAlias {
+                    builder.alias(symbol)?
+                } else {
+                    builder.record(symbol)?
+                },
             });
         }
         if !builder.session.route_audit.root.is_empty()
@@ -215,6 +219,43 @@ impl<'a> Builder<'_, 'a> {
             published.push(self.field(field)?);
         }
         Ok(self.insert(symbol, View::Type { fields: published }))
+    }
+
+    fn alias(&mut self, symbol: SymbolId) -> Result<usize, Error> {
+        if let Some(&id) = self.identities.get(&symbol) {
+            return Ok(id);
+        }
+        let view = self.session.core.symbol(symbol);
+        if !view.formals.is_empty() {
+            return Err(self.unsupported(symbol, "generic alias roots are not yet published"));
+        }
+        let rhs = crate::cst::after_token(view.origin.node().unwrap(), "=")
+            .ok_or_else(|| self.unsupported(symbol, "alias root has no expression"))?;
+        let scope = view.members().unwrap();
+        let empty = self.session.store.empty_environment();
+        let term = self
+            .session
+            .resolve_scheduled(rhs, scope, empty)
+            .map_err(|diagnostic| semantic(vec![diagnostic]))?;
+        let mut term = self.session.store.unalias(term);
+        while let Term::Declared { reference, .. } = *self.session.store.term(term) {
+            term = self.session.store.unalias(reference);
+        }
+        let Term::Nominal { symbol: target, .. } = *self.session.store.term(term) else {
+            return Err(self.unsupported(symbol, "alias result is not yet published"));
+        };
+        let target_view = self.session.core.symbol(target);
+        if !matches!(target_view.entity, Entity::Builtin(Kind::BuiltinType))
+            || !target_view.formals.is_empty()
+        {
+            return Err(self.unsupported(symbol, "alias target is not yet published"));
+        }
+        let target = self
+            .identities
+            .get(&target)
+            .copied()
+            .unwrap_or_else(|| self.insert(target, View::Type { fields: Vec::new() }));
+        Ok(self.insert(symbol, View::Alias { target }))
     }
 
     fn field(&mut self, symbol: SymbolId) -> Result<usize, Error> {

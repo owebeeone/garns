@@ -1,4 +1,4 @@
-//! First supported transport slice: complete plain records and scalar types.
+//! Supported transport slice: plain records, scalar types and scalar aliases.
 //! Generated Taut records are the only transport type definitions.
 
 use std::collections::BTreeMap;
@@ -106,6 +106,10 @@ impl ResolvedGraph {
                         id
                     };
                     declaration["type_details"] = json!({"base_type":null,"requires":reference(&empty),"fields":reference(&fields_id)});
+                }
+                View::Alias { target } => {
+                    declaration["view"] = json!("declaration");
+                    declaration["alias_target"] = reference(&declarations[*target]);
                 }
                 View::Field { declared_type } => {
                     declaration["view"] = json!("field");

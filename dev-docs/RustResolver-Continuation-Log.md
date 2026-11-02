@@ -2196,3 +2196,23 @@ regression or independent review was requested for this integration. Changes are
 uncommitted. Full publication remains open: the existing producer supports plain
 records and scalar types, not every node family declared in the transport schema.
 Parser, grammar and Taut implementation were unchanged by this GARNS batch.
+
+## Graph golden migration and stable ABI — 2 November 2026
+
+Five of ten shared fixture groups now compare production resolved-graph JSON:
+peeling, alias_patterns, argument_probes, family_probes and nested_probes (102
+scalar alias roots). Both native and Python imports preserve shared target
+identity. Node/object ordering and logical source filename requirements are
+explicit, with reversed traversal and separate-process/hash-seed checks.
+
+48 focused Rust tests pass. One built stable-ABI wheel passes the same 17 Python
+tests plus 12 subtests under Python 3.11 and 3.14. The operator authorized ABI3;
+`abi3-py310` retains the extension's existing minimum without changing GARNS'
+Python 3.11 requirement. Earlier development-test crashes were an interpreter
+ABI mismatch, corrected by explicit build/interpreter selection and proper wheel
+packaging. No Taut source or parser semantics changed. Generated drift checks pass.
+
+The other five fixture groups and inline text goldens remain active and still
+need publication of values, applications/families and per-root diagnostics. Full
+graph publication and golden migration are not complete. New work is uncommitted
+and has not been pushed. See ResolvedGraph-GoldenMigration.md for the inventory.

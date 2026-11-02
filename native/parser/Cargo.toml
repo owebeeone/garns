@@ -10,7 +10,7 @@ garns_resolver = { path = "../resolver" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-pyo3 = { version = "0.27", features = ["extension-module"] }
+pyo3 = { version = "0.27", features = ["extension-module", "abi3-py310"] }
 sha2 = "0.10"
 
 [lib]

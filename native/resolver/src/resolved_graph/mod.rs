@@ -1,7 +1,7 @@
 //! Owned, read-only views of published scheduler results.
 //!
-//! The first supported slice is a selected plain record with scalar builtin
-//! field types. Unsupported graph features fail explicitly. Transport records,
+//! Supported roots are plain records with scalar builtin field types and
+//! non-generic aliases resolving to scalar builtin types. Unsupported graph features fail explicitly. Transport records,
 //! portable hash IDs and Python wrappers are separate consumers of this API.
 
 mod build;
@@ -72,6 +72,7 @@ impl Hash for Identity {
 enum View {
     Type { fields: Vec<usize> },
     Field { declared_type: usize },
+    Alias { target: usize },
 }
 
 #[derive(Debug)]
@@ -191,7 +192,18 @@ impl Declaration {
         self.data.nodes[self.node].origin.as_ref()
     }
 
-    /// Type-view fields; None means this declaration is a field, not a type.
+    /// Resolved alias target, preserving shared declaration identity.
+    pub fn alias_target(&self) -> Option<Declaration> {
+        let View::Alias { target } = self.data.nodes[self.node].view else {
+            return None;
+        };
+        Some(Declaration {
+            data: self.data.clone(),
+            node: target,
+        })
+    }
+
+    /// Type-view fields; None means this declaration does not expose a type view.
     /// Supported scalar builtin types have an empty field collection.
     pub fn fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
         let View::Type { fields } = &self.data.nodes[self.node].view else {

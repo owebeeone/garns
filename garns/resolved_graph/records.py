@@ -66,6 +66,8 @@ def _expand(document):
                 _exact(node["details"], ["base_type", "requires", "fields"])
                 node["view"] = "type_view"
                 node["type_details"] = node.pop("details")
+            elif view == "declaration":
+                _exact(node.pop("details"), [])
             elif view == "field":
                 _exact(node["details"], ["declared_type"])
                 node["field"] = node.pop("details")
@@ -97,9 +99,12 @@ def _flatten(document):
         if tag == "declaration":
             view = payload["view"]
             arm = {"type_view": "type_details", "field": "field"}.get(view)
-            if arm is None or payload[arm] is None:
-                raise ValueError("Missing or unsupported declaration details")
-            details = payload.pop(arm)
+            if view == "declaration":
+                details = {}
+            else:
+                if arm is None or payload[arm] is None:
+                    raise ValueError("Missing or unsupported declaration details")
+                details = payload.pop(arm)
             for other in ("world", "resource", "type_details", "field", "callable", "concept"):
                 if payload.pop(other, None) is not None:
                     raise ValueError("Mismatched declaration details")

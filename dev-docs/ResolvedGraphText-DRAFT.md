@@ -559,3 +559,26 @@ Measure export, import, linking and validation separately, including hashing,
 shared-region traversal, retained storage and bytes. Round-trip support must not
 reintroduce quadratic tail/proof expansion. Extend the existing growth checks
 under their recorded bounds; this step grants no new performance exceptions.
+
+## Golden serialization ordering contract
+
+Node tables are emitted in ascending lexical order of their portable node ID
+(the complete hash label, including any collision suffix). JSON object keys use
+ascending lexical order throughout. Neither allocation order, hash-map iteration,
+scheduler task order nor the order in which roots are demanded controls this order.
+Source records use ascending logical source-path order. Root arrays retain request
+order; semantic sequences retain their declared order and duplicates. Do not sort
+arguments, fields, bindings, expression children or diagnostic chains as a way of
+hiding a semantic ordering difference.
+
+Goldens supply fixed logical source names, such as `main.garns`; working-directory,
+checkout and temporary paths are not injected into those names or node identities.
+A caller-supplied logical source rename remains an identity change. Portable IDs
+exclude line/column positions, while origins retain them and therefore legitimately
+change the full JSON when source locations move. The existing rare-collision suffix
+exception still applies; no stronger collision stability guarantee is introduced.
+Canonical output uses two-space indentation, LF line endings and one final newline.
+
+Conformance checks compare fresh builds, reversed input-file/root traversal (while
+retaining requested root order), and fresh Python processes with different hash
+seeds and working directories. Graph tables are compared without renumbering IDs.

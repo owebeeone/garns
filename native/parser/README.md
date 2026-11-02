@@ -66,9 +66,20 @@ failure or a resolution thread that cannot start raises `RuntimeError` with an
 carries an `E_INTERNAL` message.
 
 Standard PEP 517 tooling may also build `./native/parser` using its isolated
-`pyproject.toml` (maturin >=1.9,<2). Generated wheels are specific to the target
-Python ABI and platform; build one on each supported target. No universal ABI
-or cross-platform binary compatibility is claimed.
+`pyproject.toml` (maturin >=1.9,<2). The extension uses PyO3's `abi3-py310` feature: the
+CPython stable ABI with Python 3.10 as its minimum, retaining the extension's
+existing Python requirement. One wheel can run on supported standard CPython
+minor versions from that minimum on the same OS and architecture. GARNS itself
+requires Python 3.11 or later. Separate wheels are still required for each target
+platform/architecture; this does not promise compatibility with free-threaded
+Python or other Python implementations.
+
+Maturin records the stable ABI in the wheel and extension filenames. Install the
+wheel with normal packaging tools; never expose a version-specific build under
+an untagged `_garns_native.so` filename. For compatibility checks, build once and
+install that exact wheel into separate interpreter environments, then run the
+native graph tests in each. The build interpreter is explicitly selected by
+`--interpreter`; the stable ABI minimum is selected by the Cargo feature.
 
 `python tools/generate_native_parser.py --check` validates the complete committed
 artifact without writing it; use this in CI. `--output <path>` writes an isolated
@@ -108,7 +119,9 @@ handles are frozen views retaining the Rust arena, not Python graph copies.
 `graph.roots()` enumerates these library roots. Compare `.identity` values to
 check shared nodes; Python wrapper object identity is not significant.
 
-This currently supports plain records with scalar builtin field types. Worlds,
+This currently supports plain records with scalar builtin field types and
+non-generic alias roots resolving to scalar builtin types. Alias targets retain
+shared graph identity in live and imported views. Worlds,
 expressions, generic bindings and the normal application entry switchover are
 not implemented by this slice. Unsupported forms raise errors without falling
 back to the older resolver. Graph binding compatibility has its own version;

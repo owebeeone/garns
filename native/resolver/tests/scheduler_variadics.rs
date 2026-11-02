@@ -1,5 +1,7 @@
 //! Outcome-1 goldens enter at the authored RHS. Every dependency must execute
 //! in the existing scheduler, including registration and type-valued aliases.
+#[path = "support/graph_golden.rs"]
+mod graph_golden;
 mod support;
 use garns_resolver::cst::after_token;
 use garns_resolver::declarations::model::ScopeId;
@@ -17,7 +19,11 @@ fn scheduled(s: &mut Session<'_>, scope: ScopeId, name: &str) -> TermId {
 #[test]
 fn peeling_enters_and_finishes_in_the_scheduler() {
     let source = include_str!("data/templates/peeling.garns");
-    golden(source, include_str!("data/templates/peeling.expected"));
+    graph_golden::check(
+        source,
+        &[&["Test", "empty"], &["Test", "many"]],
+        "templates/peeling.resolved.garns.json",
+    );
     for reverse in [false, true] {
         support::program(source, move |s, scope| {
             let names = if reverse {
@@ -326,9 +332,18 @@ fn forwarding_alias_templates_and_public_formals_keep_identity() {
 }
 #[test]
 fn alias_patterns_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/alias_patterns.garns"),
-        include_str!("data/templates/alias_patterns.expected"),
+        &[
+            &["Test", "wrapped"],
+            &["Test", "identity"],
+            &["Test", "member_match"],
+            &["Test", "member_miss"],
+            &["Test", "successor_match"],
+            &["Test", "successor_miss"],
+            &["Test", "family_alias"],
+        ],
+        "templates/alias_patterns.resolved.garns.json",
     );
 }
 #[test]
@@ -340,9 +355,39 @@ fn alias_probes_are_scheduler_only() {
 }
 #[test]
 fn argument_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/argument_probes.garns"),
-        include_str!("data/templates/argument_probes.expected"),
+        &[
+            &["Test", "direct_present"],
+            &["Test", "direct_missing"],
+            &["Test", "nested_present"],
+            &["Test", "nested_missing"],
+            &["Test", "default_present"],
+            &["Test", "default_missing"],
+            &["Test", "identity_present"],
+            &["Test", "identity_missing"],
+            &["Test", "calculated"],
+            &["Test", "holder_present"],
+            &["Test", "holder_missing"],
+            &["Test", "pack_present"],
+            &["Test", "pack_missing"],
+            &["Test", "pack_empty"],
+            &["Test", "pack_long"],
+            &["Test", "pack_wrong_kind"],
+            &["Test", "member_template_present"],
+            &["Test", "member_template_missing"],
+            &["Test", "dependent_value_type_valid"],
+            &["Test", "dependent_value_type_invalid"],
+            &["Test", "zipped_equal"],
+            &["Test", "zipped_unequal"],
+            &["Test", "evaluated_guard_true"],
+            &["Test", "evaluated_guard_false"],
+            &["Test", "guard_or_true"],
+            &["Test", "guard_or_false"],
+            &["Test", "guard_implies_false"],
+            &["Test", "guard_implies_true"],
+        ],
+        "templates/argument_probes.resolved.garns.json",
     );
 }
 #[test]
@@ -354,16 +399,85 @@ fn index_probes_are_scheduler_only() {
 }
 #[test]
 fn family_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/family_probes.garns"),
-        include_str!("data/templates/family_probes.expected"),
+        &[
+            &["Test", "present"],
+            &["Test", "absent"],
+            &["Test", "formal_default"],
+            &["Test", "forwarded_default"],
+            &["Test", "pack"],
+            &["Test", "empty_pack"],
+        ],
+        "templates/family_probes.resolved.garns.json",
     );
 }
 #[test]
 fn nested_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/nested_probes.garns"),
-        include_str!("data/templates/nested_probes.expected"),
+        &[
+            &["Test", "member_present"],
+            &["Test", "member_missing"],
+            &["Test", "wrapped_present"],
+            &["Test", "wrapped_missing"],
+            &["Test", "index_valid"],
+            &["Test", "index_far"],
+            &["Test", "index_wrong_type"],
+            &["Test", "value_valid"],
+            &["Test", "value_wrong_type"],
+            &["Test", "pack_present"],
+            &["Test", "pack_missing"],
+            &["Test", "pack_empty"],
+            &["Test", "pack_wrong_kind"],
+            &["Test", "family_present"],
+            &["Test", "family_missing"],
+            &["Test", "or_member"],
+            &["Test", "or_value"],
+            &["Test", "or_neither"],
+            &["Test", "and_both"],
+            &["Test", "and_member_missing"],
+            &["Test", "and_value_false"],
+            &["Test", "first_present"],
+            &["Test", "first_missing"],
+            &["Test", "first_empty"],
+            &["Test", "selected_present"],
+            &["Test", "selected_missing"],
+            &["Test", "selected_far"],
+            &["Test", "selected_negative"],
+            &["Test", "wrapped_index_present"],
+            &["Test", "wrapped_index_missing"],
+            &["Test", "builtin_present"],
+            &["Test", "builtin_missing"],
+            &["Test", "builtin_empty"],
+            &["Test", "builtin_length_nonempty"],
+            &["Test", "builtin_length_empty"],
+            &["Test", "builtin_last_present"],
+            &["Test", "builtin_last_missing"],
+            &["Test", "builtin_last_empty"],
+            &["Test", "list_positive"],
+            &["Test", "list_negative"],
+            &["Test", "list_empty"],
+            &["Test", "captured_present"],
+            &["Test", "captured_missing"],
+            &["Test", "selected_body_present"],
+            &["Test", "selected_body_missing"],
+            &["Test", "selected_pack_present"],
+            &["Test", "selected_pack_missing"],
+            &["Test", "selected_tail_present"],
+            &["Test", "selected_tail_missing"],
+            &["Test", "selected_tail_empty"],
+            &["Test", "selected_default"],
+            &["Test", "selected_pack_empty"],
+            &["Test", "selected_pack_wrong_kind"],
+            &["Test", "constructor_present"],
+            &["Test", "constructor_missing"],
+            &["Test", "higher_present"],
+            &["Test", "higher_missing"],
+            &["Test", "type_constructor_present"],
+            &["Test", "type_constructor_missing"],
+        ],
+        "templates/nested_probes.resolved.garns.json",
     );
 }
 

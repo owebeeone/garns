@@ -15,6 +15,16 @@ GOLDEN = Path(__file__).resolve().parents[1] / "native/resolver/tests/data/resol
 
 
 class RecordBindingsTests(unittest.TestCase):
+    def test_migrated_scheduler_goldens_use_the_same_python_record_io(self):
+        for name in ("peeling", "alias_patterns", "argument_probes", "family_probes", "nested_probes"):
+            path = GOLDEN.parent.parent / "templates" / f"{name}.resolved.garns.json"
+            with self.subTest(fixture=name):
+                text = path.read_text(encoding="utf-8")
+                document = records.loads_records(text)
+                self.assertTrue(document.is_valid())
+                self.assertEqual(records.dumps_records(document), text)
+
+
     def test_actual_source_golden_round_trips_through_generated_records_and_files(self):
         text = GOLDEN.read_text(encoding="utf-8")
         document = records.loads_records(text)
