@@ -6,14 +6,14 @@ from .api import (TargetAttachment, Callable, CallExpression, Concept, ConceptAp
                   Requirement, Declaration, Expression,
                   ExpressionVisitor, Field, LiteralExpression, NameExpression,
                   ResolvedGraph, Resource, Type, ValidationInputExpression, World)
-from .native import NativeGraphUnavailable, from_graph_json, read_graph_json, resolve_sources
+from .native import NativeGraphUnavailable, from_graph_json, read_graph_json, resolve_sources, resolve_library_sources
 
 
 __all__ = ['TargetAttachment', 'Callable', 'CallExpression', 'Declaration', 'Expression',
            'ExpressionVisitor', 'Field', 'LiteralExpression', 'NameExpression',
            'ResolvedGraph', 'Resource', 'Type', 'ValidationInputExpression',
            'World', 'Concept', 'ConceptApplicationExpression', 'Requirement',
-           'NativeGraphUnavailable', 'from_graph_json', 'read_graph_json', 'resolve_sources']
+           'NativeGraphUnavailable', 'from_graph_json', 'read_graph_json', 'resolve_sources', 'resolve_library_sources']
 
 
 def resolve_garns(entry):

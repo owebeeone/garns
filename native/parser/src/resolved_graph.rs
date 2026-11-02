@@ -431,6 +431,14 @@ impl NativeResolvedGraph {
     }
 }
 
+fn source_parser() -> PyResult<&'static Parser> {
+    static PARSER: OnceLock<Result<Parser, String>> = OnceLock::new();
+    PARSER
+        .get_or_init(Parser::embedded)
+        .as_ref()
+        .map_err(|error| PyRuntimeError::new_err(error.clone()))
+}
+
 #[pyfunction]
 #[pyo3(signature = (files, roots, max_depth=128))]
 pub fn resolve_graph_sources(
@@ -440,11 +448,7 @@ pub fn resolve_graph_sources(
     max_depth: usize,
 ) -> PyResult<NativeResolvedGraph> {
     guarded(|| {
-        static PARSER: OnceLock<Result<Parser, String>> = OnceLock::new();
-        let parser = PARSER
-            .get_or_init(Parser::embedded)
-            .as_ref()
-            .map_err(|e| PyRuntimeError::new_err(e.clone()))?;
+        let parser = source_parser()?;
         let roots: Vec<_> = roots
             .into_iter()
             .map(|(file, selector)| graph::RootRequest { file, selector })
@@ -452,6 +456,23 @@ pub fn resolve_graph_sources(
         let inner = py
             .detach(|| graph::resolve_program(parser, &files, &roots, max_depth))
             .map_err(|e| graph_error(py, e))?;
+        Ok(NativeResolvedGraph { inner })
+    })
+}
+
+/// Native root discovery for the supported library publication surface.
+#[pyfunction]
+#[pyo3(signature = (files, max_depth=128))]
+pub fn resolve_library_sources(
+    py: Python<'_>,
+    files: Vec<(String, String)>,
+    max_depth: usize,
+) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        let parser = source_parser()?;
+        let inner = py
+            .detach(|| graph::resolve_library_program(parser, &files, max_depth))
+            .map_err(|error| graph_error(py, error))?;
         Ok(NativeResolvedGraph { inner })
     })
 }
@@ -482,6 +503,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeGraphRoot>()?;
     module.add_class::<NativeResolvedGraph>()?;
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
+    module.add_function(wrap_pyfunction!(resolve_library_sources, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
     module.add("RESOLVED_GRAPH_API_VERSION", 2)?;

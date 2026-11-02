@@ -353,9 +353,11 @@ impl ResolvedGraph {
                         &identities,
                         root.node.as_ref().ok_or_else(|| bad("missing root node"))?,
                     )?;
-                    if !matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
-                        || root.selector != nodes[id].path
-                    {
+                    let supported = matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
+                        || (nodes[id].kind == Kind::Module
+                            && matches!(nodes[id].view, View::Base)
+                            && nodes[id].context.role.is_empty());
+                    if !supported || root.selector != nodes[id].path {
                         return Err(bad("root must select its authored declaration path"));
                     }
                     Some(id)

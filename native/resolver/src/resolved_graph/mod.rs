@@ -10,6 +10,7 @@ pub(crate) mod generated;
 mod import;
 mod json_profile;
 mod json_read;
+mod roots;
 mod text;
 
 /// Schema-generated portable records; these are not mutable graph views.
@@ -25,7 +26,7 @@ use crate::declarations::kinds::Kind;
 use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
-pub use build::{resolve_documents, resolve_program};
+pub use build::{resolve_documents, resolve_library_program, resolve_program};
 pub use garns_values::Constant;
 pub use text::{read_records, write_records};
 

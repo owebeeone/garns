@@ -70,6 +70,27 @@ def resolve_sources(documents, roots, *, max_depth=128):
     return _bindings().resolve_graph_sources(files, requests, max_depth)
 
 
+def resolve_library_sources(documents, *, max_depth=128):
+    """Have Rust discover and resolve every authored library declaration.
+
+    This is a native consumer-building entry, not the production whole-language
+    checker. Unsupported application roots and declaration forms fail explicitly.
+    No Python frontend is imported to collect roots or retry a native failure.
+    """
+    if type(max_depth) is not int or max_depth < 1:
+        raise ValueError("max_depth must be a positive integer")
+    pairs = documents.items() if isinstance(documents, Mapping) else documents
+    files = []
+    for path, source in pairs:
+        if not isinstance(source, str):
+            raise TypeError("Sources must be text")
+        files.append((_path(path), source))
+    resolve = getattr(_bindings(), "resolve_library_sources", None)
+    if not callable(resolve):
+        raise NativeGraphUnavailable("Native library-root discovery is unavailable; rebuild the extension")
+    return resolve(files, max_depth)
+
+
 def from_graph_json(text):
     """Import/link the graph in Rust and return its native read-only views."""
     return _bindings().import_graph_json(text)

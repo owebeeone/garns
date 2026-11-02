@@ -17,6 +17,25 @@ pub fn resolve_program(
     requests: &[RootRequest],
     max_depth: usize,
 ) -> Result<ResolvedGraph, Error> {
+    let documents = parse_sources(parser, files)?;
+    resolve_documents(parser, &documents, requests, max_depth)
+}
+
+/// Inventory every authored library declaration rather than requiring Python
+/// to discover roots. Unsupported application declarations fail explicitly.
+pub fn resolve_library_program(
+    parser: &Parser,
+    files: &[(String, String)],
+    max_depth: usize,
+) -> Result<ResolvedGraph, Error> {
+    let documents = parse_sources(parser, files)?;
+    resolve_document_selection(parser, &documents, None, max_depth)
+}
+
+fn parse_sources(
+    parser: &Parser,
+    files: &[(String, String)],
+) -> Result<Vec<(String, Value)>, Error> {
     let mut documents = Vec::with_capacity(files.len());
     for (path, source) in files {
         let (root, _) = parser.parse(source).map_err(|failure| {
@@ -32,7 +51,7 @@ pub fn resolve_program(
         })?;
         documents.push((path.clone(), root));
     }
-    resolve_documents(parser, &documents, requests, max_depth)
+    Ok(documents)
 }
 
 /// Parsed-source entry. Returned views own their data and borrow neither these
@@ -43,8 +62,17 @@ pub fn resolve_documents(
     requests: &[RootRequest],
     max_depth: usize,
 ) -> Result<ResolvedGraph, Error> {
+    resolve_document_selection(parser, documents, Some(requests), max_depth)
+}
+
+fn resolve_document_selection(
+    parser: &Parser,
+    documents: &[(String, Value)],
+    selection: Option<&[RootRequest]>,
+    max_depth: usize,
+) -> Result<ResolvedGraph, Error> {
     crate::stack::run(max_depth.max(documents.len()).max(MAX_CST_DEPTH), || {
-        if requests.is_empty() {
+        if selection.is_some_and(|requests| requests.is_empty()) {
             return Err(error("E_GRAPH_ROOT", "at least one root is required", None));
         }
         let mut core =
@@ -60,6 +88,20 @@ pub fn resolve_documents(
                 None,
             ));
         }
+        let discovered;
+        let requests = if let Some(requests) = selection {
+            requests
+        } else {
+            discovered = super::roots::library_roots(&core)?;
+            if discovered.is_empty() {
+                return Err(error(
+                    "E_GRAPH_UNSUPPORTED",
+                    "a declaration-free program has no publishable library roots",
+                    None,
+                ));
+            }
+            &discovered
+        };
         let file_scopes: Map<_, _> = core
             .file_scopes()
             .map(|(path, scope)| (files::key(path), scope))
@@ -106,10 +148,10 @@ pub fn resolve_documents(
             }
             let symbol = selected
                 .ok_or_else(|| error("E_GRAPH_ROOT", "a root selector must not be empty", None))?;
-            let outcome = if builder.session.core.symbol(symbol).kind() == Kind::NameAlias {
-                builder.alias(symbol)
-            } else {
-                builder.record(symbol)
+            let outcome = match builder.session.core.symbol(symbol).kind() {
+                Kind::NameAlias => builder.alias(symbol),
+                Kind::Module if selection.is_none() => builder.module(symbol),
+                _ => builder.record(symbol),
             };
             let mut diagnostics = Vec::new();
             let declaration = match outcome {
@@ -266,6 +308,27 @@ impl<'a> Builder<'_, 'a> {
             return Err(self.unsupported(symbol, "root owners must be plain, non-generic modules"));
         }
         Ok(())
+    }
+
+    fn module(&mut self, symbol: SymbolId) -> Result<usize, Error> {
+        self.plain_module(symbol)?;
+        let view = self.session.core.symbol(symbol);
+        let name = self
+            .session
+            .core
+            .grammar()
+            .first(view.origin.node().unwrap(), "name")
+            .unwrap();
+        let scope = view.scope;
+        let empty = self.session.store.empty_environment();
+        let term = self
+            .session
+            .resolve_scheduled(name, scope, empty)
+            .map_err(|diagnostic| semantic(vec![diagnostic]))?;
+        match self.publish_term(term, symbol)? {
+            Target::Declaration(node) => Ok(node),
+            _ => Err(self.unsupported(symbol, "a module root must resolve to a declaration")),
+        }
     }
 
     fn record(&mut self, symbol: SymbolId) -> Result<usize, Error> {
