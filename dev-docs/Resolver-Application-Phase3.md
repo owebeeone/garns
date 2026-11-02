@@ -30,7 +30,7 @@ The work order describes implementation responsibilities, not a claim that these
 
 The initial executable slice adds `resolve_library_program` in Rust and `resolve_library_sources` in the Python graph API. Rust inventories authored declarations from the same linked Core used by its scheduler session; Python supplies sources, without running its semantic resolver to enumerate roots. Import package bindings are not independent authored roots. Plain module containers, supported records and aliases become explicit roots in document/declaration order. Unused alias failures remain failed outcomes alongside healthy roots.
 
-The selected-root API keeps its existing coverage and empty-request behavior. Auto-discovered plain module roots use the existing declaration representation; JSON import now admits those module library roots only for the base declaration view with no contextual role, preserving authored selector/path checking. No Taut source/generated records or JSON fields change.
+The selected-root API keeps its existing coverage and empty-request behavior. Auto-discovered plain module roots use the existing declaration representation; JSON import now admits those module library roots only for the base declaration view with empty transported arguments and bindings, preserving authored selector/path checking. No Taut source/generated records or JSON fields change.
 
 This is a library consumer-building API, not a replacement whole-language checker. Unsupported roots, generic containers and declaration-free inputs raise explicit unsupported-coverage errors. No fabricated successful application report or production Python fallback is introduced. Production check/analyze and the analysis graph adapter remain unchanged until the native world/creation/reporting path supports their existing contract.
 
@@ -45,3 +45,11 @@ Initial Code/State reviews report NO-GO, converging on module-root admission. Co
 The correction checks transported arguments/bindings instead of an unrepresented contextual role, and checks nominal coverage before identity-cache reuse. Record aliases remain explicitly unsupported in either declaration order; this checkpoint does not expand their representation. Plain module round trips and existing contextual alias targets remain supported.
 
 Focused evidence: 5 library-entry Rust tests plus 18 existing graph tests pass (`/tmp/garns-phase3-rem1-rust.log`); the rebuilt ABI3 extension passes 7 entry and 13 existing Python graph tests (`/tmp/garns-phase3-rem1-python-entry.log`, `/tmp/garns-phase3-rem1-python-graph.log`). Original counterexamples now have executable regression coverage. Originating reviewer closure remains required; this entry is not acceptance. Production consumers remain unchanged.
+
+## Accepted first checkpoint
+
+Status: **accepted at workspace `f7199827aca858591493f68b787ecb7d4c350d18`, GARNS `130593ee78abc7be2283df0c1fc1e3f66ff4e9fc`, Taut `5b5280ec472e891b34b10029647c6cb0fb90a40a`, after `Resolver-Application-Entry-ReviewCode-1.md` and `Resolver-Application-Entry-ReviewState-1.md` reported GO. This accepts native library-root discovery only.**
+
+One merged remediation round closed two distinct P2 defects (the module-root defect was independently found on both axes). Zero blocking findings remain for this checkpoint. Evidence and bounds are recorded above; no whole-language application acceptance is claimed. Review reports retain their exact original text, including Markdown hard-break spaces.
+
+Next stage: publish and check the world/creation/build/deployment semantics needed by the existing application contracts before replacing their Python consumers. Production consumers still use the Python semantic implementation; they have not silently switched or acquired a native-failure fallback. Taut remains pinned and unchanged. The accepted native-entry source is locally committed; no phase-three push or release is claimed.
