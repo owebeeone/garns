@@ -197,3 +197,116 @@ assert graph.worlds()[0].name == 'App'
                                         capture_output=True, check=True, cwd=cwd,
                                         env=dict(os.environ, PYTHONHASHSEED=seed))
                 self.assertEqual(result.stdout, expected)
+
+    def test_selected_consumer_members_are_checked_or_rejected(self):
+        for consumer, target in (('build', 'mainBuild'), ('deployment', 'mainDeployment')):
+            for member in ('record Row {id:Missing}', 'alias x=Missing', 'create Missing as unused'):
+                with self.subTest(consumer=consumer, member=member):
+                    source = ('world App {} create App as app ' + consumer + ' ' + target
+                              + ' {world app\n' + member + '}')
+                    with self.assertRaises(ValueError) as raised:
+                        resolve_application_sources({'main.garns': source}, 'main.garns')
+                    self.assertIn(raised.exception.code, ('E_SCHEDULER_UNSUPPORTED', 'E_NAME'))
+                    self.assertEqual(raised.exception.origin['line'], 2)
+
+    def test_import_rejects_foreign_or_missing_owned_context(self):
+        source = ('world App[type T] {record Row {id:T} resource Rows of Row {identity(id) supplied}} '
+                  'build B[type T] {create App[T] as app world app} '
+                  'deployment D[type T] {create App[T] as app world app} '
+                  'create B[Text] as mainBuild create D[Integer] as mainDeployment')
+        original = resolve_application_sources({'main.garns': source}, 'main.garns').to_json()
+        for corruption in ('missing-bindings', 'foreign-bindings', 'foreign-row', 'foreign-type'):
+            with self.subTest(corruption=corruption):
+                document = json.loads(original)
+                nodes = document['nodes']
+                def find(view, owner):
+                    return next((key, node) for key, node in nodes.items()
+                                if node.get('view') == view and node['path'][0] == owner)
+                _, field = find('field', 'mainBuild')
+                _, other_field = find('field', 'mainDeployment')
+                row_id, row = find('type', 'mainDeployment')
+                _, resource = find('resource', 'mainBuild')
+                if corruption == 'missing-bindings':
+                    field['bindings'] = field['arguments']
+                elif corruption == 'foreign-bindings':
+                    field['bindings'] = other_field['bindings']
+                elif corruption == 'foreign-type':
+                    field['details']['declared_type'] = {'ref': row_id}
+                else:
+                    resource['details']['row_type'] = {'ref': row_id}
+                    resource['details']['fields'] = row['details']['fields']
+                with self.assertRaises(ValueError) as raised:
+                    from_graph_json(json.dumps(document))
+                self.assertEqual(raised.exception.code, 'E_GRAPH_FORMAT')
+
+    def test_import_keeps_ownership_when_world_paths_and_bindings_match(self):
+        sources = {
+            'shared.garns': 'export world App {record Row {id:Text} resource Rows of Row {identity(id) supplied}}',
+            'left.garns': 'import "shared.garns" as Common export create Common.App as app',
+            'right.garns': 'import "shared.garns" as Common export create Common.App as app',
+            'main.garns': 'import "left.garns" as L import "right.garns" as R build mainBuild {world L.app} deployment mainDeployment {world R.app}',
+        }
+        live = resolve_application_sources(sources, 'main.garns')
+        first, second = live.worlds()
+        self.assertEqual(first.path, second.path)
+        self.assertEqual(first.bindings, second.bindings)
+        self.assertNotEqual(first.identity, second.identity)
+        original = live.to_json()
+        self.assertEqual(len(from_graph_json(original).worlds()), 2)
+        for corruption in ('foreign-row', 'foreign-type', 'shared-inventory'):
+            with self.subTest(corruption=corruption):
+                document = json.loads(original)
+                nodes = document['nodes']
+                worlds = [node for node in nodes.values() if node.get('view') == 'world']
+                def members(world):
+                    sequence = nodes[world['details']['declarations']['ref']]
+                    return [item['ref'] for item in sequence['representation']['items']]
+                first_members, second_members = map(members, worlds)
+                field_id = next(key for key in first_members if nodes[key].get('view') == 'field')
+                resource_id = next(key for key in first_members if nodes[key].get('view') == 'resource')
+                row_id = next(key for key in second_members if nodes[key].get('view') == 'type')
+                if corruption == 'foreign-row':
+                    nodes[resource_id]['details']['row_type'] = {'ref': row_id}
+                    nodes[resource_id]['details']['fields'] = nodes[row_id]['details']['fields']
+                elif corruption == 'foreign-type':
+                    nodes[field_id]['details']['declared_type'] = {'ref': row_id}
+                else:
+                    worlds[0]['details']['declarations'] = worlds[1]['details']['declarations']
+                with self.assertRaises(ValueError) as raised:
+                    from_graph_json(json.dumps(document))
+                self.assertEqual(raised.exception.code, 'E_GRAPH_FORMAT')
+
+    def test_import_rejects_foreign_rows_within_one_world(self):
+        source = ('module Data[type T] {record Row {id:T} resource Rows of Row {identity(id) supplied}} '
+                  'world App {create Data[Text] as left create Data[Text] as right} '
+                  'create App as app build mainBuild {world app}')
+        original = resolve_application_sources({'main.garns': source}, 'main.garns').to_json()
+        for corruption in ('foreign-row', 'foreign-type'):
+            with self.subTest(corruption=corruption):
+                document = json.loads(original)
+                nodes = document['nodes']
+                row_id, row = next((key, node) for key, node in nodes.items()
+                                   if node.get('view') == 'type' and node['path'] == ['app', 'right', 'Row'])
+                resource = next(node for node in nodes.values()
+                                if node.get('view') == 'resource' and node['path'] == ['app', 'left', 'Rows'])
+                if corruption == 'foreign-row':
+                    resource['details']['row_type'] = {'ref': row_id}
+                    resource['details']['fields'] = row['details']['fields']
+                else:
+                    field = next(node for node in nodes.values()
+                                 if node.get('view') == 'field' and node['path'] == ['app', 'left', 'Row', 'id'])
+                    field['details']['declared_type'] = {'ref': row_id}
+                with self.assertRaises(ValueError) as raised:
+                    from_graph_json(json.dumps(document))
+                self.assertEqual(raised.exception.code, 'E_GRAPH_FORMAT')
+
+    def test_unsupported_consumer_member_uses_its_defining_file(self):
+        sources = {
+            'library.garns': 'export world App {} export build Build {create App as app world app\nrecord Row {id:Missing}}',
+            'main.garns': 'import "library.garns" as Library create Library.Build as mainBuild',
+        }
+        with self.assertRaises(ValueError) as raised:
+            resolve_application_sources(sources, 'main.garns')
+        self.assertEqual(raised.exception.code, 'E_SCHEDULER_UNSUPPORTED')
+        self.assertEqual(raised.exception.origin['file'], 'library.garns')
+        self.assertEqual(raised.exception.origin['line'], 2)

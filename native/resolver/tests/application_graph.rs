@@ -147,9 +147,26 @@ fn resource_row_fields_share_identity_through_json() {
         let resource = world.find(&["Rows".into()]).unwrap();
         assert_eq!(resource.row_type().unwrap().identity(), row.identity());
         let field = row.fields().unwrap().next().unwrap();
-        assert_eq!(resource.resource_fields().unwrap().next().unwrap().identity(), field.identity());
-        assert_eq!(world.find(&["Rows".into(), "id".into()]).unwrap().identity(), field.identity());
-        assert_eq!(resource.identity_paths().unwrap(), &[vec!["id".to_string()]]);
+        assert_eq!(
+            resource
+                .resource_fields()
+                .unwrap()
+                .next()
+                .unwrap()
+                .identity(),
+            field.identity()
+        );
+        assert_eq!(
+            world
+                .find(&["Rows".into(), "id".into()])
+                .unwrap()
+                .identity(),
+            field.identity()
+        );
+        assert_eq!(
+            resource.identity_paths().unwrap(),
+            &[vec!["id".to_string()]]
+        );
     }
 }
 
@@ -167,24 +184,53 @@ fn nested_record_links_and_resource_identity_paths_round_trip() {
             assert_eq!(field.declared_type().unwrap().identity(), key.identity());
         }
         assert_eq!(
-            world.find(&["Rows".into(), "key".into(), "id".into()]).unwrap().identity(),
+            world
+                .find(&["Rows".into(), "key".into(), "id".into()])
+                .unwrap()
+                .identity(),
             key.fields().unwrap().next().unwrap().identity()
         );
-        assert_eq!(world.find(&["Rows".into()]).unwrap().identity_paths().unwrap(), &[vec!["key".to_string(), "id".to_string()]]);
+        assert_eq!(
+            world
+                .find(&["Rows".into()])
+                .unwrap()
+                .identity_paths()
+                .unwrap(),
+            &[vec!["key".to_string(), "id".to_string()]]
+        );
     }
 }
 
 #[test]
 fn recursive_record_links_reuse_the_published_record() {
     let parser = Parser::embedded().unwrap();
-    let files = vec![("main.garns".into(), "world App {record Node {next:Node}} create App as app build mainBuild {world app}".into())];
+    let files = vec![(
+        "main.garns".into(),
+        "world App {record Node {next:Node}} create App as app build mainBuild {world app}".into(),
+    )];
     let live = resolve_application_program(&parser, &files, "main.garns", 128).unwrap();
     let json = live.to_json().unwrap();
     for graph in [live, ResolvedGraph::from_json(&json).unwrap()] {
         let world = graph.worlds().next().unwrap();
         let record = world.find(&["Node".into()]).unwrap();
-        assert_eq!(record.fields().unwrap().next().unwrap().declared_type().unwrap().identity(), record.identity());
-        assert_eq!(world.find(&["Node".into(), "next".into(), "next".into()]).unwrap().identity(), record.fields().unwrap().next().unwrap().identity());
+        assert_eq!(
+            record
+                .fields()
+                .unwrap()
+                .next()
+                .unwrap()
+                .declared_type()
+                .unwrap()
+                .identity(),
+            record.identity()
+        );
+        assert_eq!(
+            world
+                .find(&["Node".into(), "next".into(), "next".into()])
+                .unwrap()
+                .identity(),
+            record.fields().unwrap().next().unwrap().identity()
+        );
         assert_eq!(world.declarations().unwrap().count(), 2);
     }
 }
@@ -192,9 +238,113 @@ fn recursive_record_links_reuse_the_published_record() {
 #[test]
 fn selected_application_matches_fixed_graph_json() {
     let parser = Parser::embedded().unwrap();
-    let files = vec![("main.garns".into(), include_str!("data/resolved_graph/application.garns").into())];
+    let files = vec![(
+        "main.garns".into(),
+        include_str!("data/resolved_graph/application.garns").into(),
+    )];
     let expected = include_str!("data/resolved_graph/application.resolved.garns.json");
     let graph = resolve_application_program(&parser, &files, "main.garns", 128).unwrap();
     assert_eq!(graph.to_json().unwrap(), expected);
-    assert_eq!(ResolvedGraph::from_json(expected).unwrap().to_json().unwrap(), expected);
+    assert_eq!(
+        ResolvedGraph::from_json(expected)
+            .unwrap()
+            .to_json()
+            .unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn selected_consumer_members_cannot_be_silently_skipped() {
+    let parser = Parser::embedded().unwrap();
+    for consumer in ["build", "deployment"] {
+        for member in [
+            "record Row {id:Missing}",
+            "alias x=Missing",
+            "create Missing as unused",
+        ] {
+            let source = format!(
+                "world App {{}} create App as app {consumer} {} {{world app\n{member}}}",
+                if consumer == "build" {
+                    "mainBuild"
+                } else {
+                    "mainDeployment"
+                }
+            );
+            let failure = resolve_application_program(
+                &parser,
+                &[("main.garns".into(), source)],
+                "main.garns",
+                128,
+            )
+            .unwrap_err();
+            assert!(matches!(
+                failure.code(),
+                "E_SCHEDULER_UNSUPPORTED" | "E_NAME"
+            ));
+        }
+    }
+}
+
+#[test]
+fn imported_owned_bindings_and_record_links_must_be_coherent() {
+    let parser = Parser::embedded().unwrap();
+    let source = "world App[type T] {record Row {id:T} resource Rows of Row {identity(id) supplied}} build B[type T] {create App[T] as app world app} deployment D[type T] {create App[T] as app world app} create B[Text] as mainBuild create D[Integer] as mainDeployment";
+    let live = resolve_application_program(
+        &parser,
+        &[("main.garns".into(), source.into())],
+        "main.garns",
+        128,
+    )
+    .unwrap();
+    let original: serde_json::Value = serde_json::from_str(&live.to_json().unwrap()).unwrap();
+    for corruption in [
+        "missing-bindings",
+        "foreign-bindings",
+        "foreign-row",
+        "foreign-type",
+    ] {
+        let mut document = original.clone();
+        let nodes = document["nodes"].as_object_mut().unwrap();
+        let find = |view: &str, prefix: &str| {
+            nodes
+                .iter()
+                .find(|(_, node)| node["view"] == view && node["path"][0] == prefix)
+                .unwrap()
+                .0
+                .clone()
+        };
+        let field = find("field", "mainBuild");
+        let other_field = find("field", "mainDeployment");
+        let row = find("type", "mainDeployment");
+        let resource = find("resource", "mainBuild");
+        match corruption {
+            "missing-bindings" => {
+                nodes.get_mut(&field).unwrap()["bindings"] = nodes[&field]["arguments"].clone()
+            }
+            "foreign-bindings" => {
+                nodes.get_mut(&field).unwrap()["bindings"] = nodes[&other_field]["bindings"].clone()
+            }
+            "foreign-row" => {
+                let fields = nodes[&row]["details"]["fields"].clone();
+                let resource = nodes.get_mut(&resource).unwrap();
+                resource["details"]["row_type"] = serde_json::json!({"ref": row});
+                resource["details"]["fields"] = fields;
+            }
+            "foreign-type" => {
+                nodes.get_mut(&field).unwrap()["details"]["declared_type"] =
+                    serde_json::json!({"ref": row})
+            }
+            _ => {
+                unreachable!();
+            }
+        }
+        assert_eq!(
+            ResolvedGraph::from_json(&document.to_string())
+                .unwrap_err()
+                .code(),
+            "E_GRAPH_FORMAT",
+            "{corruption}"
+        );
+    }
 }

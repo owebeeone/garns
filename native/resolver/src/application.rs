@@ -177,7 +177,50 @@ fn target(
         .first(at, "module_body")
         .unwrap_or(at);
     let mut worlds = Vec::new();
+    let mut creations = Vec::new();
     for clause in nodes(body) {
+        let grammar = session.core.grammar();
+        let rule = grammar.rule(clause);
+        if matches!(
+            rule,
+            "name"
+                | "template_parameters"
+                | "template_requires_clause"
+                | "template_requires_all_clause"
+        ) {
+            continue;
+        }
+        let creation = if rule == "create_decl" {
+            Some(clause)
+        } else if rule == "declaration"
+            && nodes(clause).all(|part| matches!(grammar.rule(part), "create_decl" | "visibility"))
+        {
+            grammar.first(clause, "create_decl")
+        } else {
+            None
+        };
+        if let Some(creation) = creation {
+            if nodes(creation).any(|part| grammar.is(part, "target_scope_clause")) {
+                return Err(unsupported_clause(session, symbol, creation));
+            }
+            let name = grammar.first(creation, "name").ok_or_else(|| {
+                diagnostic(session, authored, "E_INTERNAL", "creation has no name")
+            })?;
+            creations.push((
+                creation,
+                session.resolve_scheduled(name, scope, environment)?,
+            ));
+            continue;
+        }
+        // Closed grammar selectors have no semantic reference to resolve.
+        // Reference-bearing deployment configuration remains unsupported.
+        if rule == "build_property"
+            && descendant_tokens(clause)
+                .next()
+                .is_some_and(|token| matches!(token.text.as_str(), "language" | "api" | "contract"))
+        {
+            continue;
+        }
         if !matches!(
             session.core.grammar().rule(clause),
             "build_property" | "deployment_property"
@@ -185,7 +228,7 @@ fn target(
             .next()
             .is_none_or(|token| token.text != "world")
         {
-            continue;
+            return Err(unsupported_clause(session, symbol, clause));
         }
         let path = session
             .core
@@ -237,6 +280,12 @@ fn target(
             worlds.push(world);
         }
     }
+    for (creation, created) in creations {
+        let created = session.store.unalias(created);
+        if !worlds.contains(&created) {
+            return Err(unsupported_clause(session, symbol, creation));
+        }
+    }
     if worlds.is_empty() {
         return Err(diagnostic(
             session,
@@ -251,6 +300,22 @@ fn target(
         environment,
         worlds,
     })
+}
+
+fn unsupported_clause(
+    session: &Session<'_>,
+    owner: SymbolId,
+    at: &garns_syntax::Value,
+) -> Diagnostic {
+    let mut error = diagnostic(
+        session,
+        owner,
+        "E_SCHEDULER_UNSUPPORTED",
+        "selected consumer clause is not yet checked or published",
+    );
+    (error.line, error.column) = crate::cst::position(at);
+    error.source_node = Some(at as *const garns_syntax::Value as usize);
+    error
 }
 
 fn declaration_kind(session: &Session<'_>, mut term: TermId) -> Option<Kind> {

@@ -297,9 +297,25 @@ impl ResolvedGraph {
                 },
             });
         }
+        // This slice publishes owned closures, not shared/external records.
+        // Retain world identity independently of logical paths or bindings:
+        // different source files may use identical creation names and actuals.
+        let mut world_owners = vec![None; nodes.len()];
+        for (world, node) in nodes.iter().enumerate() {
+            if let View::World { declarations } = &node.view {
+                for &member in declarations {
+                    if world_owners[member].is_some_and(|owner| owner != world) {
+                        return Err(bad(
+                            "owned declaration belongs to multiple world inventories",
+                        ));
+                    }
+                    world_owners[member] = Some(world);
+                }
+            }
+        }
         // Validate linked categories only after every identity exists. This
         // avoids recursive graph reconstruction and preserves shared links.
-        for node in &nodes {
+        for (index, node) in nodes.iter().enumerate() {
             for &(formal, _) in &node.context.bindings {
                 if nodes[formal].kind != Kind::Parameter {
                     return Err(bad("binding formal must be a parameter declaration"));
@@ -312,13 +328,23 @@ impl ResolvedGraph {
                 } => {
                     if let Some(row) = row_type {
                         if !matches!(nodes[*row].kind, Kind::Record | Kind::BuiltinType)
-                            || !matches!(nodes[*row].view, View::Type { .. }) {
+                            || !matches!(nodes[*row].view, View::Type { .. })
+                        {
                             return Err(bad("invalid resource row category or type details"));
+                        }
+                        if nodes[*row].kind == Kind::Record
+                            && (!same_owned_component(&nodes, &world_owners, index, *row)
+                                || !same_bindings(&node.context, &nodes[*row].context))
+                        {
+                            return Err(bad("resource row is outside its owning component"));
                         }
                     }
                     if let Some(paths) = identity_paths {
                         for path in paths {
-                            if row_type.and_then(|row| field_path(&nodes, row, path)).is_none() {
+                            if row_type
+                                .and_then(|row| field_path(&nodes, row, path))
+                                .is_none()
+                            {
                                 return Err(bad(
                                     "resource identity path does not select a published field",
                                 ));
@@ -373,11 +399,20 @@ impl ResolvedGraph {
                 }
                 View::Field { declared_type } => {
                     if !matches!(nodes[*declared_type].kind, Kind::BuiltinType | Kind::Record)
-                        || !matches!(nodes[*declared_type].view, View::Type { .. }) {
-                        return Err(bad("field type must reference a published type declaration"));
+                        || !matches!(nodes[*declared_type].view, View::Type { .. })
+                    {
+                        return Err(bad(
+                            "field type must reference a published type declaration",
+                        ));
                     }
                 }
                 View::Type { fields } => {
+                    let owner_bindings = node
+                        .context
+                        .bindings
+                        .iter()
+                        .copied()
+                        .collect::<BTreeMap<_, _>>();
                     let mut names = BTreeSet::new();
                     for &field in fields {
                         let field = &nodes[field];
@@ -387,6 +422,29 @@ impl ResolvedGraph {
                             || !field.path.starts_with(&node.path)
                         {
                             return Err(bad("invalid field identity or ownership"));
+                        }
+                        if field.context.bindings.len() != owner_bindings.len()
+                            || field
+                                .context
+                                .bindings
+                                .iter()
+                                .any(|(formal, actual)| owner_bindings.get(formal) != Some(actual))
+                        {
+                            return Err(bad("field bindings disagree with their owning record"));
+                        }
+                        if let View::Field { declared_type } = field.view {
+                            if nodes[declared_type].kind == Kind::Record
+                                && !same_owned_component(
+                                    &nodes,
+                                    &world_owners,
+                                    index,
+                                    declared_type,
+                                )
+                            {
+                                return Err(bad(
+                                    "record field type is outside its owning component",
+                                ));
+                            }
                         }
                     }
                 }
@@ -736,4 +794,30 @@ fn validate_sequence_graph(records: &r::GraphDocument) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+// Owned record/resource paths end with their declaration name; the prefix
+// identifies their created component only within the same world inventory.
+fn same_owned_component(
+    nodes: &[Node],
+    owners: &[Option<usize>],
+    left: usize,
+    right: usize,
+) -> bool {
+    owners[left].is_some()
+        && owners[left] == owners[right]
+        && nodes[left].path.len() == nodes[right].path.len()
+        && nodes[left].path[..nodes[left].path.len().saturating_sub(1)]
+            == nodes[right].path[..nodes[right].path.len().saturating_sub(1)]
+}
+
+fn same_bindings(left: &Context, right: &Context) -> bool {
+    if left.bindings.len() != right.bindings.len() {
+        return false;
+    }
+    let bindings = left.bindings.iter().copied().collect::<BTreeMap<_, _>>();
+    right
+        .bindings
+        .iter()
+        .all(|(formal, actual)| bindings.get(formal) == Some(actual))
 }
