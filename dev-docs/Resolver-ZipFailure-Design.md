@@ -1,6 +1,6 @@
 # Canonical zip-failure constraints — design proposal
 
-Status: DRAFT, awaiting independent Consistency/Safety review. Design acceptance would authorize a follow-up implementation plan, not close the existing implementation finding or authorize source changes.
+Status: **design accepted at `440f704a` after Consistency and Safety both reported GO, with zero findings.** See `Resolver-ZipFailure-Design-ReviewVerdict.md`. This accepts the reviewed design body only; it does not close the existing implementation finding or authorize source changes.
 
 ## 1. Authority, problem and boundary
 

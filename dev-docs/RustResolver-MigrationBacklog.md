@@ -20,6 +20,15 @@ migration evidence, not an instruction to reproduce an incorrect legacy result.
 The phase-three Python application/CLI integration remains separate, as do formal
 acceptance rows beyond this implementation boundary.
 
+## Zip-failure design reviewed — 3 November 2026
+
+The operator authorized a new design-only review after the implementation stop.
+Consistency and Safety both reported GO with zero findings on the retained
+length/shape-constraint design. See [design acceptance](Resolver-ZipFailure-Design-ReviewVerdict.md).
+This does not close the implementation's open failure-evidence finding. Source,
+tests and the enabled red regression remain unchanged; implementation authority
+must be confirmed before source work resumes. No push or release is included.
+
 ## Current outcome-one coverage disposition — 2 November 2026
 
 The finite scheduler closeout is implemented: the four held semantic obligations,
