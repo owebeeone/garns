@@ -1,9 +1,11 @@
-"""Transport bindings, independent of Python resolver semantics or Taut runtime."""
+"""Transport bindings without Python resolver semantics or an installed Taut runtime."""
 
 import json
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
+import sys
 
 from garns.resolved_graph import records
 from garns.resolved_graph.generated.api import GraphDocument
@@ -45,6 +47,37 @@ class RecordBindingsTests(unittest.TestCase):
         declaration.sequence = next(n.sequence for n in document.nodes.values() if n.sequence is not None)
         with self.assertRaises(ValueError):
             records.dumps_records(document)
+
+    def test_native_oneof_validation_is_recursive_and_reports_are_snapshots(self):
+        document = records.read_records(GOLDEN)
+        self.assertTrue(document.is_valid())
+        declaration = next(n for n in document.nodes.values() if n.declaration is not None)
+        declaration.sequence = next(n.sequence for n in document.nodes.values() if n.sequence is not None)
+        self.assertTrue(document.is_valid(recursive=False))
+        report = document.validate()
+        self.assertFalse(report.is_valid())
+        self.assertTrue(report.is_complete())
+        self.assertIn("oneof.payload_unexpected", [issue.code for issue in report.issues])
+        declaration.sequence = None
+        self.assertTrue(document.is_valid())
+        self.assertFalse(report.is_valid())
+
+    def test_false_values_and_name_expression_use_native_cases(self):
+        api = records.api
+        value = api.ValueRecord(api.ValueKind.boolean, boolean_value=False)
+        self.assertTrue(value.is_valid())
+        value.integer_value = "0"
+        self.assertFalse(value.is_valid())
+        expression = api.ExpressionRecord(api.ExpressionView.name, "name", api.NodeRef("children"),
+                                         None, api.NodeRef("syntax"),
+                                         name_details=api.NameExpressionDetails(api.NodeRef("target")))
+        self.assertTrue(expression.is_valid())
+
+    def test_standalone_fixtures_need_no_installed_compiler_or_runtime(self):
+        fixture = GOLDEN.parent / "write_fixture.py"
+        result = subprocess.run([sys.executable, "-I", "-S", str(fixture)],
+                                capture_output=True, text=True, check=True)
+        self.assertTrue(records.loads_records(result.stdout).is_valid())
 
     def test_wrong_primitive_type_and_invalid_unicode_are_rejected(self):
         document = records.read_records(GOLDEN)

@@ -2,39 +2,54 @@
 
 Graph edges are NodeRef IDs, never nested graph objects. Taut Ref below embeds
 a record type; it does not itself create an identity-bearing graph edge.
-Tagged payloads require exactly the matching arm (Taut has no oneof).
-optional=True means a required nullable field, not an omittable field.
+Native Taut oneof rules enforce tagged payloads. Nullable oneof payloads may
+be absent in JSON; ordinary optional fields retain their required-nullable policy.
 """
 
-from taut.ir.dsl import BOOL, INT, STR, Enum, F, List, Map, Msg, Ref, schema
+from taut.ir.dsl import BOOL, INT, STR, Case, Enum, F, List, Map, Msg, OneOf, Ref, schema
+
+
+NodeTag = Enum("NodeTag",
+        declaration=0, binding=1, sequence=2, target_attachment=3,
+        expression=4, call_argument=5, syntax=6, requirement=7,
+        value=8, symbolic_input=9, pending=10, generic_dependency=11, cause=12,
+    )
+
+DeclarationView = Enum("DeclarationView",
+        declaration=0, world=1, resource=2, type_view=3,
+        field=4, callable=5, concept=6,
+    )
+
+SequenceKind = Enum("SequenceKind",items=0, slice=1, concat=2)
+
+ExpressionView = Enum("ExpressionView",
+        structural=0, name=1, call=2, concept_application=3,
+        literal=4, validation_input=5,
+    )
+
+ValueKind = Enum("ValueKind",integer=0, boolean=1, text=2, list_value=3)
+
+PendingOperation = Enum("PendingOperation",application=0, value=1, expansion=2, member=3, index=4)
+
+SegmentKind = Enum("SegmentKind",known=0, expansion=1)
 
 
 SCHEMA = schema(
     ResultState=Enum(complete=0, pending=1, failed=2),
     RootRole=Enum(world=0, library=1),
     Severity=Enum(error=0, warning=1, note=2),
-    NodeTag=Enum(
-        declaration=0, binding=1, sequence=2, target_attachment=3,
-        expression=4, call_argument=5, syntax=6, requirement=7,
-        value=8, symbolic_input=9, pending=10, generic_dependency=11, cause=12,
-    ),
-    DeclarationView=Enum(
-        declaration=0, world=1, resource=2, type_view=3,
-        field=4, callable=5, concept=6,
-    ),
+    NodeTag=NodeTag,
+    DeclarationView=DeclarationView,
     ImplementationKind=Enum(garns=0, builtin=1, external=2),
-    SequenceKind=Enum(items=0, slice=1, concat=2),
-    ExpressionView=Enum(
-        structural=0, name=1, call=2, concept_application=3,
-        literal=4, validation_input=5,
-    ),
+    SequenceKind=SequenceKind,
+    ExpressionView=ExpressionView,
     SyntaxForm=Enum(tree=0, token=1),
     RequirementRole=Enum(family=0, local=1),
-    ValueKind=Enum(integer=0, boolean=1, text=2, list_value=3),
+    ValueKind=ValueKind,
     ScalarValueKind=Enum(integer=0, boolean=1, text=2),
     SymbolicRole=Enum(value=0, type_role=1, module=2, family=3, pack=4),
-    PendingOperation=Enum(application=0, value=1, expansion=2, member=3, index=4),
-    SegmentKind=Enum(known=0, expansion=1),
+    PendingOperation=PendingOperation,
+    SegmentKind=SegmentKind,
 
     NodeRef=Msg(
         node_id=F(1, STR),
@@ -108,10 +123,10 @@ SCHEMA = schema(
     ),
     SequenceRecord=Msg(
         length=F(1, STR),  # Nat decimal.
-        representation=F(2, Ref.SequenceKind),
-        items=F(3, Ref.SequenceItems, optional=True),
-        slice=F(4, Ref.SequenceSlice, optional=True),
-        concat=F(5, Ref.SequenceConcat, optional=True),
+        representation=F(2, OneOf(SequenceKind, exhaustive=True)),
+        items=F(3, Ref.SequenceItems, Case(representation=SequenceKind.case.items)),
+        slice=F(4, Ref.SequenceSlice, Case(representation=SequenceKind.case.slice)),
+        concat=F(5, Ref.SequenceConcat, Case(representation=SequenceKind.case.concat)),
         next_id=6,
     ),
 
@@ -148,7 +163,7 @@ SCHEMA = schema(
         next_id=2,
     ),
     DeclarationRecord=Msg(
-        view=F(1, Ref.DeclarationView),
+        view=F(1, OneOf(DeclarationView, exhaustive=False)),
         kind=F(2, STR),
         name=F(3, STR),
         path=F(4, List(STR)),
@@ -159,12 +174,12 @@ SCHEMA = schema(
         target_scopes=F(9, Ref.NodeRef),
         alias_target=F(10, Ref.NodeRef, optional=True),
         constant_value=F(11, Ref.NodeRef, optional=True),
-        world=F(12, Ref.WorldDetails, optional=True),
-        resource=F(13, Ref.ResourceDetails, optional=True),
-        type_details=F(14, Ref.TypeDetails, optional=True),
-        field=F(15, Ref.FieldDetails, optional=True),
-        callable=F(16, Ref.CallableDetails, optional=True),
-        concept=F(17, Ref.ConceptDetails, optional=True),
+        world=F(12, Ref.WorldDetails, Case(view=DeclarationView.case.world)),
+        resource=F(13, Ref.ResourceDetails, Case(view=DeclarationView.case.resource)),
+        type_details=F(14, Ref.TypeDetails, Case(view=DeclarationView.case.type_view)),
+        field=F(15, Ref.FieldDetails, Case(view=DeclarationView.case.field)),
+        callable=F(16, Ref.CallableDetails, Case(view=DeclarationView.case.callable)),
+        concept=F(17, Ref.ConceptDetails, Case(view=DeclarationView.case.concept)),
         next_id=18,
     ),
     BindingRecord=Msg(
@@ -202,16 +217,16 @@ SCHEMA = schema(
         next_id=2,
     ),
     ExpressionRecord=Msg(
-        view=F(1, Ref.ExpressionView),
+        view=F(1, OneOf(ExpressionView, exhaustive=False)),
         syntax_kind=F(2, STR),
         children=F(3, Ref.NodeRef),
         result_type=F(4, Ref.NodeRef, optional=True),
         syntax=F(5, Ref.NodeRef),
-        name_details=F(6, Ref.NameExpressionDetails, optional=True),
-        call=F(7, Ref.CallExpressionDetails, optional=True),
-        concept_application=F(8, Ref.ConceptExpressionDetails, optional=True),
-        literal=F(9, Ref.LiteralExpressionDetails, optional=True),
-        validation_input=F(10, Ref.ValidationExpressionDetails, optional=True),
+        name_details=F(6, Ref.NameExpressionDetails, Case(view=ExpressionView.case.name)),
+        call=F(7, Ref.CallExpressionDetails, Case(view=ExpressionView.case.call)),
+        concept_application=F(8, Ref.ConceptExpressionDetails, Case(view=ExpressionView.case.concept_application)),
+        literal=F(9, Ref.LiteralExpressionDetails, Case(view=ExpressionView.case.literal)),
+        validation_input=F(10, Ref.ValidationExpressionDetails, Case(view=ExpressionView.case.validation_input)),
         next_id=11,
     ),
     CallArgumentRecord=Msg(
@@ -245,11 +260,11 @@ SCHEMA = schema(
         next_id=3,
     ),
     ValueRecord=Msg(
-        kind=F(1, Ref.ValueKind),
-        integer_value=F(2, STR, optional=True),  # Exact signed decimal.
-        boolean_value=F(3, BOOL, optional=True),
-        text_value=F(4, STR, optional=True),
-        list_value=F(5, Ref.ListValueDetails, optional=True),
+        kind=F(1, OneOf(ValueKind, exhaustive=True)),
+        integer_value=F(2, STR, Case(kind=ValueKind.case.integer)),  # Exact signed decimal.
+        boolean_value=F(3, BOOL, Case(kind=ValueKind.case.boolean)),
+        text_value=F(4, STR, Case(kind=ValueKind.case.text)),
+        list_value=F(5, Ref.ListValueDetails, Case(kind=ValueKind.case.list_value)),
         next_id=6,
     ),
     SymbolicInputRecord=Msg(
@@ -260,9 +275,9 @@ SCHEMA = schema(
         next_id=5,
     ),
     PendingSegment=Msg(
-        kind=F(1, Ref.SegmentKind),
-        items=F(2, Ref.NodeRef, optional=True),
-        expansion=F(3, Ref.NodeRef, optional=True),
+        kind=F(1, OneOf(SegmentKind, exhaustive=True)),
+        items=F(2, Ref.NodeRef, Case(kind=SegmentKind.case.known)),
+        expansion=F(3, Ref.NodeRef, Case(kind=SegmentKind.case.expansion)),
         next_id=4,
     ),
     PendingApplicationDetails=Msg(
@@ -286,13 +301,13 @@ SCHEMA = schema(
         next_id=3,
     ),
     PendingRecord=Msg(
-        operation=F(1, Ref.PendingOperation),
+        operation=F(1, OneOf(PendingOperation, exhaustive=True)),
         symbolic_inputs=F(2, Ref.NodeRef),
         origin=F(3, Ref.OriginRecord, optional=True),
-        application=F(4, Ref.PendingApplicationDetails, optional=True),
-        evaluation=F(5, Ref.PendingEvaluationDetails, optional=True),
-        member=F(6, Ref.PendingMemberDetails, optional=True),
-        index=F(7, Ref.PendingIndexDetails, optional=True),
+        application=F(4, Ref.PendingApplicationDetails, Case(operation=PendingOperation.case.application)),
+        evaluation=F(5, Ref.PendingEvaluationDetails, Case(operation=PendingOperation.case.value), Case(operation=PendingOperation.case.expansion)),
+        member=F(6, Ref.PendingMemberDetails, Case(operation=PendingOperation.case.member)),
+        index=F(7, Ref.PendingIndexDetails, Case(operation=PendingOperation.case.index)),
         next_id=8,
     ),
     GenericDependencyRecord=Msg(
@@ -312,20 +327,20 @@ SCHEMA = schema(
     ),
 
     NodeRecord=Msg(
-        tag=F(1, Ref.NodeTag),
-        declaration=F(2, Ref.DeclarationRecord, optional=True),
-        binding=F(3, Ref.BindingRecord, optional=True),
-        sequence=F(4, Ref.SequenceRecord, optional=True),
-        target_attachment=F(5, Ref.TargetAttachmentRecord, optional=True),
-        expression=F(6, Ref.ExpressionRecord, optional=True),
-        call_argument=F(7, Ref.CallArgumentRecord, optional=True),
-        syntax=F(8, Ref.SyntaxRecord, optional=True),
-        requirement=F(9, Ref.RequirementRecord, optional=True),
-        value=F(10, Ref.ValueRecord, optional=True),
-        symbolic_input=F(11, Ref.SymbolicInputRecord, optional=True),
-        pending=F(12, Ref.PendingRecord, optional=True),
-        generic_dependency=F(13, Ref.GenericDependencyRecord, optional=True),
-        cause=F(14, Ref.CauseRecord, optional=True),
+        tag=F(1, OneOf(NodeTag, exhaustive=True)),
+        declaration=F(2, Ref.DeclarationRecord, Case(tag=NodeTag.case.declaration)),
+        binding=F(3, Ref.BindingRecord, Case(tag=NodeTag.case.binding)),
+        sequence=F(4, Ref.SequenceRecord, Case(tag=NodeTag.case.sequence)),
+        target_attachment=F(5, Ref.TargetAttachmentRecord, Case(tag=NodeTag.case.target_attachment)),
+        expression=F(6, Ref.ExpressionRecord, Case(tag=NodeTag.case.expression)),
+        call_argument=F(7, Ref.CallArgumentRecord, Case(tag=NodeTag.case.call_argument)),
+        syntax=F(8, Ref.SyntaxRecord, Case(tag=NodeTag.case.syntax)),
+        requirement=F(9, Ref.RequirementRecord, Case(tag=NodeTag.case.requirement)),
+        value=F(10, Ref.ValueRecord, Case(tag=NodeTag.case.value)),
+        symbolic_input=F(11, Ref.SymbolicInputRecord, Case(tag=NodeTag.case.symbolic_input)),
+        pending=F(12, Ref.PendingRecord, Case(tag=NodeTag.case.pending)),
+        generic_dependency=F(13, Ref.GenericDependencyRecord, Case(tag=NodeTag.case.generic_dependency)),
+        cause=F(14, Ref.CauseRecord, Case(tag=NodeTag.case.cause)),
         next_id=15,
     ),
     GraphDocument=Msg(

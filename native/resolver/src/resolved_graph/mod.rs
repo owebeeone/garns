@@ -15,6 +15,7 @@ mod text;
 /// Schema-generated portable records; these are not mutable graph views.
 pub mod records {
     pub use super::generated::api::*;
+    pub use super::generated::validation::{ValidationOptions, ValidationReport};
 }
 
 use std::hash::{Hash, Hasher};

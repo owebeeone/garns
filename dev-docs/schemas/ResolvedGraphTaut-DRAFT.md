@@ -19,9 +19,10 @@ with their consuming packages. Taut and parser source remain unchanged.
 
 ## Tagged-record validation is mandatory
 
-**Taut has no `oneof`. Successful Taut schema/codec validation does not prove
-that a tagged record selects a valid payload.** The graph validator MUST enforce
-these rules before serialization or publication of an imported graph:
+**The schema now uses native Taut `OneOf` and field-local `Case` rules.**
+Generated recursive validation enforces tagged payload selection at record I/O
+boundaries. Construction and mutation remain unrestricted; validation is explicit.
+The graph importer separately validates references and publication invariants:
 
 | Record | Discriminator | Required payload; every other arm must be null |
 | --- | --- | --- |
@@ -37,8 +38,7 @@ Use nullness, not truthiness: false, zero and empty text are legitimate payloads
 The only zero-arm cases are the explicitly listed base declaration and structural
 expression. A mismatched arm, multiple arms or a missing required arm is invalid.
 Do not pick the first non-null arm, silently discard other arms or treat malformed
-input as a pending result. A single validator shared by import/export should own
-these rules; this task does not implement it.
+input as a pending result. The generated record validator is shared by import/export and checks these rules.
 
 These checks supplement reference validation: every `NodeRef` must exist and have
 the category required by its accessor; source/diagnostic references must resolve;
@@ -56,8 +56,9 @@ identities. No RPC service is declared; this is a data-only schema.
 
 `F(..., optional=True)` is Taut's required-nullable mode: the field remains
 present on its wire and may contain null. It is not GARNS optionality, Missing
-or typed null. `MISSING_OK` is not used. Inactive tagged arms are null in Taut
-records and omitted only by the explicit flattened JSON projection below.
+or typed null. `MISSING_OK` is not used. Inactive tagged arms are absent in JSON and become `None` in typed records.
+Native oneof encoding omits absent arms; the flattened graph projection also
+changes their layout. Ordinary nullable fields retain their existing behavior.
 
 The schema uses exact decimal strings for arbitrary-precision GARNS integers,
 sequence lengths/offsets and list-type depth. Taut `INT` is used only for the
@@ -77,8 +78,8 @@ Current Taut supplies an IR-driven JSON/CBOR bridge in `taut.wire.jsoncodec` and
 the `tautc json` command. Its current README still describes canonical JSON as
 deferred; source inspection confirms the bridge exists. We can reuse the
 supported codec without changing Taut. Its direct JSON shape is **not** the
-flattened shape of the graph text examples: nullable union arms remain fields,
-and Taut `INT` values become decimal JSON strings. The following explicit
+flattened shape of the graph text examples: native oneof arms are omitted when absent, while ordinary nullable fields remain
+fields and Taut `INT` values become decimal JSON strings. The following explicit
 projection is therefore required if that readable graph shape is retained.
 
 | Taut record/field | Graph JSON projection |
@@ -135,15 +136,14 @@ The implemented subset now has source -> scheduler -> graph -> JSON -> imported
 graph tests, a fixed source/JSON golden and Python fixture interoperability.
 Full graph/AST/other-node-family acceptance remains open.
 
-Reference toolchain inspected: local Taut commit
-`3c6d07ecb4cdb2496dd1a7524e270f8cc11a7640`, pinned in the developer-only
-`tools/requirements-resolved-graph-codegen.txt`. Normal builds do not use that
-toolchain or a machine-specific checkout path.
+Development compiler: the sibling Taut source checkout at the revision recorded
+in the GWZ workspace lock. `--taut-repo` selects another source checkout. The
+regeneration tool never falls back to an installed compiler.
 
 **Build policy (operator selected):** check in the generated Rust/Python source
 and the generated codec runtime pieces needed by those targets. Normal builds
 consume those files and do not execute or install Taut. Schema development and
-regeneration use a pinned Taut toolchain; provide an explicit regeneration command
+regeneration use the workspace Taut source checkout; provide an explicit regeneration command
 and a drift check that compares regenerated output with the checked-in source.
 Do not hand-edit generated files or maintain separate language definitions.
 The generated files are present in the working tree; no commit is claimed here.
@@ -178,9 +178,24 @@ Validation on this draft:
 - No production graph export/import, JSON flattening adapter, hash-ID generator,
   graph/variant validator or Python graph binding is implemented by these checks.
 
-With the pinned developer toolchain available, regenerate or check drift:
+With the sibling Taut source checkout available, regenerate or check drift:
 
 ```sh
 python tools/generate_resolved_graph.py
 python tools/generate_resolved_graph.py --check
 ```
+
+## Native oneof integration checkpoint
+
+All seven tagged record families now use native Taut rules, including the shared
+`evaluation` arm and implicit payload-free declaration/expression choices. Both
+generated APIs include descriptors and explicit validators. Checked-in runtime
+sources let ordinary builds and Python fixture tools run without Taut installed.
+The development compiler supports the colliding enum member through `.case.name`.
+
+Focused evidence: 25 Rust integration tests and seven Python record tests pass.
+The fixed source/JSON golden is unchanged. Tests include local versus recursive
+checks, invalid-draft rejection at I/O boundaries, false-valued payload presence,
+repair, Rust graph identity preservation and isolated Python-written fixtures.
+This integrates structural validation; it does not extend the producer beyond
+plain records and scalar types or prove complete graph publication.

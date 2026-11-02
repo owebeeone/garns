@@ -12,11 +12,23 @@ use super::*;
 
 /// Typed flat-record reader. Linking and graph validation happen in from_json.
 pub fn read_records(text: &str) -> Result<GraphDocument, Error> {
-    serde_json::from_value(expand(super::json_read::parse(text)?)?).map_err(|e| bad(e.to_string()))
+    let records = serde_json::from_value(expand(super::json_read::parse(text)?)?)
+        .map_err(|e| bad(e.to_string()))?;
+    validate_records(&records)?;
+    Ok(records)
+}
+
+fn validate_records(records: &GraphDocument) -> Result<(), Error> {
+    let report = records.validate();
+    if !report.is_valid() || !report.is_complete() {
+        return Err(bad(format!("invalid Taut graph records: {report:?}")));
+    }
+    Ok(())
 }
 
 /// Write the agreed graph JSON projection of the generated transport records.
 pub fn write_records(records: &GraphDocument) -> Result<String, Error> {
+    validate_records(records)?;
     let native = serde_json::to_value(records).map_err(|e| bad(e.to_string()))?;
     let flat = flatten(native)?;
     // Round through the typed reader as well, so omitted/malformed fields are

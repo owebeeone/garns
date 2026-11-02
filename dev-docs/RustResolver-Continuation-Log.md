@@ -2180,3 +2180,19 @@ The implementation is to occur in a separate Taut-focused workspace, not in this
 GARNS lane. No such workspace is created by this checkpoint, no production feature
 implementation or version bump is claimed, and no feature release has occurred.
 The 42 focused probe tests are prior limited evidence, not production acceptance.
+
+## Native Taut oneof transport integration — 2 November 2026
+
+The GARNS schema now uses native OneOf/Case rules for all seven tagged record
+families. Regeneration uses the sibling source compiler, with an explicit
+checkout override and no installed-compiler fallback. Rust and Python records,
+descriptors, validators and their runtime closure are checked into the source
+layout; normal builds and isolated Python fixture writers need no Taut install.
+
+Record I/O explicitly rejects invalid or incomplete generated validation reports.
+25 focused Rust integration tests and seven Python record tests pass, including
+the unchanged source/JSON golden and Python fixture interoperability. No broad
+regression or independent review was requested for this integration. Changes are
+uncommitted. Full publication remains open: the existing producer supports plain
+records and scalar types, not every node family declared in the transport schema.
+Parser, grammar and Taut implementation were unchanged by this GARNS batch.

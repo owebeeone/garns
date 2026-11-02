@@ -1,7 +1,7 @@
 """Taut-generated flat records and the first graph-JSON profile.
 
-No Taut package or Python resolver is used at runtime. These functions read and
-write transport records; Rust validates/links them when importing a graph.
+The checked-in Taut runtime is used without its compiler or Python resolver.
+These functions validate transport records; Rust links them when importing a graph.
 Currently supported: complete plain-record graphs with item sequences.
 """
 
@@ -140,7 +140,7 @@ def _typed(cls, value):
             raise ValueError("Unknown enum member")
         return cls[value]
     if is_dataclass(cls):
-        if type(value) is not dict or set(value) - set(_hints(cls)):
+        if type(value) is not dict or set(value) - {f.name for f in fields(cls)}:
             raise ValueError("Unknown record fields")
         return cls(**{f.name: _typed(_hints(cls)[f.name], value.get(f.name)) for f in fields(cls)})
     if type(value) is not cls or (cls is int and not -(2**63) <= value < 2**63):
@@ -175,13 +175,22 @@ def loads_records(text):
     """Read the supported JSON profile into schema-generated transport types."""
     value = json.loads(text, object_pairs_hook=_unique,
                        parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite JSON")))
-    return _typed(api.GraphDocument, _expand(value))
+    document = _typed(api.GraphDocument, _expand(value))
+    _validate(document)
+    return document
+
+
+def _validate(document):
+    report = document.validate()
+    if not report.is_valid() or not report.is_complete():
+        raise ValueError(f"Invalid Taut graph records: {report}")
 
 
 def dumps_records(document):
     """Write transport records; Rust still owns semantic graph import/linking."""
     if not isinstance(document, api.GraphDocument):
         raise TypeError("Expected a generated GraphDocument")
+    _validate(document)
     text = json.dumps(_flatten(_native(document)), sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     loads_records(text)
     return text
