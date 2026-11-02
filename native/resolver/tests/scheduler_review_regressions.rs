@@ -445,3 +445,44 @@ fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
         }
     }
 }
+
+#[test]
+fn failed_zip_index_retains_independent_receiver_type_failure() {
+    for receiver in ["1", "[1]", "V"] {
+        let dependent = receiver == "V";
+        let (formals, pattern, supplied) = if dependent {
+            ("value V,...Xs", "V,Xs...", "1,2,3")
+        } else {
+            ("...Xs", "Xs...", "2,3")
+        };
+        let source = format!(
+            "module Pair[value A:Integer,value B:Integer] {{}} module Bag[...Items] {{}}\n\
+            module Outer[...As] {{public alias Broken[...Cs]=Bag[Pair[As,Cs]...]}}\n\
+            module Carrier[value R] {{public alias Bad[...Cs]=R[Outer[1].Broken[Cs...]]}}\n\
+            module Pick[{formals}] {{public alias Result=Text}}\n\
+            specialize[{formals}] module Pick[{pattern}] requires supports(Carrier[{receiver}].Bad[Xs...]) {{public alias Result=Integer}}\n\
+            module Test {{public alias A=Pick[{supplied}].Result;public alias Good=Text}}"
+        );
+        for order in [["A", "Good"], ["Good", "A"]] {
+            program(&source, |s, scope| {
+                let mut bodies = None;
+                for _ in 0..2 {
+                    for name in order {
+                        let result = resolve(s, scope, name);
+                        if name == "A" && receiver == "1" {
+                            assert_eq!(result.unwrap_err().code, "E_CONSTANT_OPERAND_TYPE");
+                        } else {
+                            let actual = result.unwrap();
+                            assert_eq!(actual, resolve(s, scope, "Good").unwrap());
+                        }
+                    }
+                    if let Some(previous) = bodies {
+                        assert_eq!(s.store.counters.source_alias_bodies, previous);
+                    }
+                    bodies = Some(s.store.counters.source_alias_bodies);
+                }
+                support::assert_scheduler_roots(s);
+            });
+        }
+    }
+}

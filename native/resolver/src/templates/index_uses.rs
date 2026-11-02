@@ -14,7 +14,7 @@ impl<'a> Session<'a> {
     pub(super) fn index_failed_use(
         &mut self,
         receiver: ArgumentUse,
-        error: UseFailure,
+        mut error: UseFailure,
         index_at: &'a Value,
         at: &'a Value,
         scope: ScopeId,
@@ -43,7 +43,7 @@ impl<'a> Session<'a> {
                 .constant_value(receiver.term)
                 .is_some_and(|value| !matches!(value, Constant::List(_)))
             {
-                let error = UseFailure {
+                let receiver_error = UseFailure {
                     diagnostic: self.diagnostic(
                         Failure::new("E_CONSTANT_OPERAND_TYPE", "indexing requires a list"),
                         at,
@@ -51,16 +51,20 @@ impl<'a> Session<'a> {
                     ),
                     cause: FailureCause::Ordinary(receiver.type_evidence),
                 };
-                let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
+                let failure = Failure::new(
+                    receiver_error.diagnostic.code,
+                    receiver_error.diagnostic.message.clone(),
+                );
                 let soft = self
-                    .failure_can_reject_current(failure.code, error.cause)
+                    .failure_can_reject_current(failure.code, receiver_error.cause)
                     .map_err(|failure| UseFailure {
                         diagnostic: self.diagnostic(failure, at, scope),
                         cause: FailureCause::Ordinary(closed),
                     })?;
                 if !soft {
-                    return Err(error);
+                    return Err(receiver_error);
                 }
+                self.retain_required_failure(&mut error, &receiver_error);
             }
         }
         return Err(error);
