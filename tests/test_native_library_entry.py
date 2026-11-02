@@ -1,5 +1,6 @@
 """Root discovery and semantic outcomes stay in the actual native session."""
 import json
+from pathlib import Path
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -23,6 +24,33 @@ class NativeLibraryEntryTests(unittest.TestCase):
             self.assertEqual(first.declared_type.identity, second.declared_type.identity)
             self.assertEqual(first.declared_type.identity, roots[('Data', 'T')].alias_target.identity)
             self.assertEqual(roots[('Data',)].kind, 'module')
+
+    def test_contextual_modules_cannot_be_imported_as_plain_roots(self):
+        fixture = Path(__file__).resolve().parents[1] / 'native/resolver/tests/data/templates/defaults.resolved.garns.json'
+        original = json.loads(fixture.read_text())
+        for bindings_only in (False, True):
+            with self.subTest(bindings_only=bindings_only):
+                document = json.loads(json.dumps(original))
+                node_id, module = next((key, node) for key, node in document['nodes'].items()
+                                       if node.get('kind') == 'module' and node.get('name') == 'Pair'
+                                       and document['nodes'][node['arguments']['ref']]['length'] != '0')
+                if bindings_only:
+                    empty = next(key for key, node in document['nodes'].items()
+                                 if node.get('tag') == 'sequence' and node['length'] == '0')
+                    module['arguments'] = {'ref': empty}
+                root = document['roots'][0]
+                root['node'] = {'ref': node_id}
+                root['selector'] = ['Pair']
+                with self.assertRaises(ValueError) as raised:
+                    from_graph_json(json.dumps(document))
+                self.assertEqual(raised.exception.code, 'E_GRAPH_FORMAT')
+
+    def test_record_alias_coverage_is_independent_of_declaration_order(self):
+        for members in ('record Row {id:Integer} alias A=Row;',
+                        'alias A=Row;record Row {id:Integer}'):
+            with self.subTest(members=members), self.assertRaises(ValueError) as raised:
+                resolve_library_sources({'main.garns': 'module Data {' + members + 'alias Good=Text}'})
+            self.assertEqual(raised.exception.code, 'E_GRAPH_UNSUPPORTED')
 
     def test_unused_failure_survives_native_discovery(self):
         graph = resolve_library_sources({'main.garns': 'module Data {public alias Good=Integer;private alias Bad=Missing}'})

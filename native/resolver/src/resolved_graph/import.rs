@@ -356,7 +356,8 @@ impl ResolvedGraph {
                     let supported = matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
                         || (nodes[id].kind == Kind::Module
                             && matches!(nodes[id].view, View::Base)
-                            && nodes[id].context.role.is_empty());
+                            && nodes[id].context.arguments.is_empty()
+                            && nodes[id].context.bindings.is_empty());
                     if !supported || root.selector != nodes[id].path {
                         return Err(bad("root must select its authored declaration path"));
                     }

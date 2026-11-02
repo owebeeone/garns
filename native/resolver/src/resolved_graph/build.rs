@@ -455,6 +455,10 @@ impl<'a> Builder<'_, 'a> {
                 }
             }
             Term::Nominal { symbol, .. } => {
+                let kind = self.session.core.symbol(symbol).kind();
+                if !matches!(kind, Kind::BuiltinType | Kind::Module | Kind::Parameter) {
+                    return Err(self.unsupported(site, "nominal declaration is not yet published"));
+                }
                 if let Some(&node) = self.identities.get(&symbol) {
                     Target::Declaration(node)
                 } else {

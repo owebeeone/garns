@@ -92,3 +92,16 @@ fn unsupported_application_roots_are_not_fabricated_as_empty_success() {
         assert_eq!(failure.code(), "E_GRAPH_UNSUPPORTED", "{source}");
     }
 }
+
+#[test]
+fn record_alias_coverage_does_not_depend_on_root_publication_order() {
+    let parser = Parser::embedded().unwrap();
+    for source in [
+        "module Data {record Row {id:Integer} alias A=Row;alias Good=Text}",
+        "module Data {alias A=Row;record Row {id:Integer} alias Good=Text}",
+    ] {
+        let files = vec![("main.garns".into(), source.into())];
+        let failure = resolve_library_program(&parser, &files, 128).unwrap_err();
+        assert_eq!(failure.code(), "E_GRAPH_UNSUPPORTED", "{source}");
+    }
+}
