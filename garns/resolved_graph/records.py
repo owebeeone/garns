@@ -2,7 +2,8 @@
 
 The checked-in Taut runtime is used without its compiler or Python resolver.
 These functions validate transport records; Rust links them when importing a graph.
-Currently supported: complete plain-record graphs with item sequences.
+The admitted profile includes complete/failed library roots, declarations,
+scalar values, bindings and item sequences. Rust performs graph linking.
 """
 
 from dataclasses import fields, is_dataclass
@@ -44,19 +45,39 @@ def _origin(value, flat):
     return {after if k == before else k: v for k, v in value.items()}
 
 
+def _diagnostic_origins(value, flat):
+    if isinstance(value, list):
+        for item in value:
+            _diagnostic_origins(item, flat)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key in ("origin", "failure_origin"):
+                value[key] = _origin(item, flat)
+            else:
+                _diagnostic_origins(item, flat)
+
+
 def _expand(document):
     _exact(document, ["format", "version", "state", "sources", "roots", "nodes", "diagnostics", "generic_dependencies"])
-    if document["format"] != "garns.resolved-graph" or type(document["version"]) is not int or document["version"] != 1 or document["state"] != "complete":
-        raise ValueError("Only complete graph v1 is supported in this slice")
-    if document["diagnostics"] != [] or document["generic_dependencies"] != []:
-        raise ValueError("Diagnostics/dependencies are not yet supported")
+    if document["format"] != "garns.resolved-graph" or type(document["version"]) is not int or document["version"] != 1 or document["state"] not in ("complete", "failed"):
+        raise ValueError("Only complete or failed graph v1 is supported in this slice")
+    if document["generic_dependencies"] != []:
+        raise ValueError("Generic dependencies are not yet supported")
     for source in document["sources"]:
         _exact(source, ["id", "path"])
         source["source_id"] = source.pop("id")
     for root in document["roots"]:
-        _exact(root, ["role", "selector", "state", "node", "diagnostics", "generic_dependencies"])
-        if root["role"] != "library" or root["state"] != "complete" or root["diagnostics"] != [] or root["generic_dependencies"] != []:
-            raise ValueError("Only complete library roots are supported")
+        keys = ["role", "selector", "state", "node", "diagnostics", "generic_dependencies"]
+        if "source" in root:
+            keys.append("source")
+        _exact(root, keys)
+        if root["role"] != "library" or root["state"] not in ("complete", "failed") or root["generic_dependencies"] != []:
+            raise ValueError("Only complete or failed library roots are supported")
+        root["source_id"] = root.pop("source", None)
+    for diagnostic in document["diagnostics"]:
+        _exact(diagnostic, ["id", "severity", "code", "message", "origin", "related", "candidates", "provenance"])
+        diagnostic["diagnostic_id"] = diagnostic.pop("id")
+        _diagnostic_origins(diagnostic, False)
     for node_id, node in document["nodes"].items():
         tag = node.get("tag")
         if tag == "declaration":
@@ -76,6 +97,9 @@ def _expand(document):
             node["origin"] = _origin(node["origin"], False)
             node.pop("tag")
             payload = node
+        elif tag == "binding":
+            _exact(node, ["tag", "formal", "actual"])
+            payload = {key: value for key, value in node.items() if key != "tag"}
         elif tag == "value":
             _exact(node, ["tag", "kind", "value"])
             kind = node["kind"]
@@ -96,6 +120,13 @@ def _expand(document):
 
 
 def _flatten(document):
+    for root in document["roots"]:
+        source = root.pop("source_id", None)
+        if source is not None:
+            root["source"] = source
+    for diagnostic in document["diagnostics"]:
+        diagnostic["id"] = diagnostic.pop("diagnostic_id")
+        _diagnostic_origins(diagnostic, True)
     for source in document["sources"]:
         source["id"] = source.pop("source_id")
     for node_id, node in document["nodes"].items():
@@ -118,6 +149,8 @@ def _flatten(document):
             payload["details"] = details
             payload["view"] = "type" if view == "type_view" else view
             payload["origin"] = _origin(payload["origin"], True)
+        elif tag == "binding":
+            pass
         elif tag == "value":
             kind = payload["kind"]
             arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)

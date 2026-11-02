@@ -1,3 +1,5 @@
+#[path = "support/graph_golden.rs"]
+mod graph_golden;
 use garns_resolver::resolved_graph::{RootRequest, resolve_program};
 use garns_syntax::Parser;
 
@@ -28,7 +30,7 @@ fn published_graph_preserves_shared_types_after_the_session_is_gone() {
     assert_eq!(graph.roots().len(), 1);
     let root = graph.roots().next().unwrap();
     assert_eq!(root.request().selector, ["Data", "User"]);
-    let record = root.declaration();
+    let record = root.declaration().unwrap();
     assert_eq!(record.name(), "User");
     assert_eq!(
         record.kind(),
@@ -71,7 +73,7 @@ fn published_graph_preserves_shared_types_after_the_session_is_gone() {
 fn roots_share_a_type_but_keep_equal_record_and_field_contents_distinct() {
     let source = "module Data { public record A {id:Integer} public record B {id:Integer} }";
     let graph = graph(source, &[&["Data", "A"], &["Data", "B"], &["Data", "A"]]).unwrap();
-    let roots: Vec<_> = graph.roots().map(|r| r.declaration()).collect();
+    let roots: Vec<_> = graph.roots().map(|r| r.declaration().unwrap()).collect();
     assert_eq!(graph.node_count(), 5);
     assert_eq!(roots[0].identity(), roots[2].identity());
     assert_ne!(roots[0].identity(), roots[1].identity());
@@ -92,8 +94,20 @@ fn graph_local_identity_does_not_collide_across_graphs() {
     let first = graph(source, &[&["Data", "Row"]]).unwrap();
     let second = graph(source, &[&["Data", "Row"]]).unwrap();
     assert_ne!(
-        first.roots().next().unwrap().declaration().identity(),
-        second.roots().next().unwrap().declaration().identity()
+        first
+            .roots()
+            .next()
+            .unwrap()
+            .declaration()
+            .unwrap()
+            .identity(),
+        second
+            .roots()
+            .next()
+            .unwrap()
+            .declaration()
+            .unwrap()
+            .identity()
     );
 }
 
@@ -112,6 +126,14 @@ fn unsupported_shapes_fail_instead_of_publishing_missing_semantics() {
         let failure = graph(&source, &[&["Data", "Row"]]).unwrap_err();
         assert_eq!(failure.code(), "E_GRAPH_UNSUPPORTED", "{source}: {failure}");
     }
+    for source in [
+        "module Data {public alias A=list[Integer]}",
+    ] {
+        assert_eq!(
+            graph(source, &[&["Data", "A"]]).unwrap_err().code(),
+            "E_GRAPH_UNSUPPORTED"
+        );
+    }
     let failure = graph(
         "module Data requires false {public record Row {id:Integer}}",
         &[&["Data", "Row"]],
@@ -123,13 +145,17 @@ fn unsupported_shapes_fail_instead_of_publishing_missing_semantics() {
 #[test]
 fn semantic_errors_retain_the_scheduler_diagnostic() {
     let source = "module Data {record Row {id:Missing}}";
-    let failure = graph(source, &[&["Data", "Row"]]).unwrap_err();
-    assert_eq!(failure.code(), "E_NAME");
+    let failure = graph(source, &[&["Data", "Row"]]).unwrap();
+    assert_eq!(failure.state(), "failed");
+    assert!(failure.roots().next().unwrap().declaration().is_none());
     assert_eq!(failure.diagnostics().len(), 1);
     assert_eq!(failure.diagnostics()[0].code, "E_NAME");
-    assert_eq!(failure.origin().unwrap().file, "main.garns");
     assert_eq!(
-        failure.origin().unwrap().column,
+        failure.diagnostics()[0].origin.as_ref().unwrap().file,
+        "main.garns"
+    );
+    assert_eq!(
+        failure.diagnostics()[0].origin.as_ref().unwrap().column,
         source.find("Missing").unwrap() + 1
     );
     assert!(
@@ -191,7 +217,7 @@ fn parsed_document_entry_preserves_the_file_identity_contract() {
     let graph = resolve_documents(&parser, &documents, &requests, 128).unwrap();
     drop(documents);
     drop(parser);
-    let record = graph.roots().next().unwrap().declaration();
+    let record = graph.roots().next().unwrap().declaration().unwrap();
     assert_eq!(record.origin().unwrap().file, r"D:\Project\Main.garns");
     assert_eq!(record.fields().unwrap().len(), 2);
 }
@@ -199,22 +225,19 @@ fn parsed_document_entry_preserves_the_file_identity_contract() {
 #[test]
 fn source_graph_round_trips_through_taut_records_and_json_without_resolution() {
     use garns_resolver::resolved_graph::ResolvedGraph;
-    let graph = graph(
+    let (graph, _) = graph_golden::check(
         include_str!("data/resolved_graph/shared_type.garns"),
         &[&["Data", "User"]],
-    )
-    .unwrap();
-    let text = graph.to_json().unwrap();
-    assert_eq!(
-        text,
-        include_str!("data/resolved_graph/shared_type.resolved.garns.json")
+        "resolved_graph/shared_type.resolved.garns.json",
     );
+    let text = graph.to_json().unwrap();
+
     let records = garns_resolver::resolved_graph::read_records(&text).unwrap();
     let json = garns_resolver::resolved_graph::write_records(&records).unwrap();
     assert_eq!(json, text);
     let restored = ResolvedGraph::from_json(&json).unwrap();
     assert_eq!(restored.node_count(), graph.node_count());
-    let record = restored.roots().next().unwrap().declaration();
+    let record = restored.roots().next().unwrap().declaration().unwrap();
     let fields: Vec<_> = record.fields().unwrap().collect();
     assert_ne!(fields[0].identity(), fields[1].identity());
     assert_eq!(
@@ -303,6 +326,7 @@ fn short_ids_are_emitted_and_long_external_ids_remain_opaque() {
         .next()
         .unwrap()
         .declaration()
+        .unwrap()
         .fields()
         .unwrap()
         .collect();
@@ -396,7 +420,7 @@ fn python_generated_records_write_a_fixture_that_rust_loads() {
     let fixture = String::from_utf8(output.stdout).unwrap();
     assert_eq!(fixture, text);
     let loaded = garns_resolver::resolved_graph::ResolvedGraph::from_json(&fixture).unwrap();
-    let record = loaded.roots().next().unwrap().declaration();
+    let record = loaded.roots().next().unwrap().declaration().unwrap();
     let fields: Vec<_> = record.fields().unwrap().collect();
     assert_eq!(
         fields[0].declared_type().unwrap().identity(),
@@ -428,7 +452,7 @@ fn python_generated_records_write_a_fixture_that_rust_loads() {
         &String::from_utf8(output.stdout).unwrap(),
     )
     .unwrap();
-    let record = loaded.roots().next().unwrap().declaration();
+    let record = loaded.roots().next().unwrap().declaration().unwrap();
     assert_eq!(record.origin().unwrap().file, "synthetic.garns");
     let fields: Vec<_> = record.fields().unwrap().collect();
     assert_eq!(
@@ -449,7 +473,10 @@ fn scalar_alias_roots_preserve_targets_and_reject_unpublished_results() {
     let text = live.to_json().unwrap();
     let imported = ResolvedGraph::from_json(&text).unwrap();
     for graph in [&live, &imported] {
-        let roots: Vec<_> = graph.roots().map(|root| root.declaration()).collect();
+        let roots: Vec<_> = graph
+            .roots()
+            .map(|root| root.declaration().unwrap())
+            .collect();
         assert_ne!(roots[0].identity(), roots[1].identity());
         assert_eq!(
             roots[0].alias_target().unwrap().identity(),
@@ -551,7 +578,7 @@ fn exact_value_nodes_preserve_sharing_types_and_lifetime() {
         assert_eq!(graph.node_count(), 9);
         let values: Vec<_> = graph
             .roots()
-            .map(|root| root.declaration().alias_value().unwrap())
+            .map(|root| root.declaration().unwrap().alias_value().unwrap())
             .collect();
         assert_eq!(values[0].identity(), values[1].identity());
         assert_ne!(values[0].identity(), values[2].identity());
@@ -578,4 +605,191 @@ fn exact_value_nodes_preserve_sharing_types_and_lifetime() {
             "E_GRAPH_FORMAT"
         );
     }
+}
+
+#[test]
+fn module_applications_keep_bindings_and_captured_family_identity() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let live = graph(
+        include_str!("data/templates/defaults.garns"),
+        &[
+            &["Test", "dependent_default"],
+            &["Test", "formal_default"],
+            &["Test", "forwarded_contract"],
+        ],
+    )
+    .unwrap();
+    let imported = ResolvedGraph::from_json(&live.to_json().unwrap()).unwrap();
+    for graph in [&live, &imported] {
+        let targets: Vec<_> = graph
+            .roots()
+            .map(|root| root.declaration().unwrap().alias_target().unwrap())
+            .collect();
+        assert_ne!(targets[0].identity(), targets[1].identity());
+        assert_eq!(targets[1].identity(), targets[2].identity());
+        let names: Vec<_> = targets[1]
+            .arguments()
+            .map(|argument| argument.declaration().unwrap().name().to_owned())
+            .collect();
+        assert_eq!(names, ["Boolean", "Integer"]);
+        let bindings: Vec<_> = targets[1]
+            .bindings()
+            .map(|(formal, actual)| {
+                (
+                    formal.name().to_owned(),
+                    actual.declaration().unwrap().name().to_owned(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            bindings,
+            [
+                ("A".to_owned(), "Boolean".to_owned()),
+                ("B".to_owned(), "Integer".to_owned())
+            ]
+        );
+    }
+    let live = graph(
+        include_str!("data/templates/expansions.garns"),
+        &[
+            &["Test", "captured_family"],
+            &["Test", "captured_application"],
+        ],
+    )
+    .unwrap();
+    let imported = ResolvedGraph::from_json(&live.to_json().unwrap()).unwrap();
+    for graph in [&live, &imported] {
+        let tuples: Vec<_> = graph
+            .roots()
+            .map(|root| root.declaration().unwrap().alias_target().unwrap())
+            .collect();
+        let family_args: Vec<_> = tuples[0].arguments().collect();
+        let applied_args: Vec<_> = tuples[1].arguments().collect();
+        let family = family_args[0]
+            .items()
+            .unwrap()
+            .next()
+            .unwrap()
+            .declaration()
+            .unwrap();
+        let applied = applied_args[0]
+            .items()
+            .unwrap()
+            .next()
+            .unwrap()
+            .declaration()
+            .unwrap();
+        assert_eq!(family.name(), applied.name());
+        assert_ne!(family.identity(), applied.identity());
+        assert_eq!(family.arguments().len(), 0);
+        assert_eq!(applied.arguments().len(), 1);
+        let bindings: Vec<_> = applied.bindings().collect();
+        assert_eq!(bindings[0].0.name(), "Ks");
+        assert_eq!(bindings[0].1.items().unwrap().len(), 0);
+    }
+}
+
+#[test]
+fn specialization_formals_with_the_same_path_keep_distinct_identity() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let source = "module Box[type T] {}\nmodule Pick[value Flag:Integer,module F[type T]];\nspecialize[module F[type T]] module Pick[1,F] {public alias Result=F}\nspecialize[module F[type T]] module Pick[2,F] {public alias Result=F}\nmodule Test {public alias A=Pick[1,Box].Result;public alias B=Pick[2,Box].Result}";
+    let live = graph(source, &[&["Test", "A"], &["Test", "B"]]).unwrap();
+    let imported = ResolvedGraph::from_json(&live.to_json().unwrap()).unwrap();
+    for graph in [&live, &imported] {
+        let targets: Vec<_> = graph
+            .roots()
+            .map(|root| root.declaration().unwrap().alias_target().unwrap())
+            .collect();
+        let first = targets[0]
+            .bindings()
+            .map(|(formal, _)| formal)
+            .find(|formal| formal.name() == "F" && formal.origin().unwrap().line == 3)
+            .unwrap();
+        let second = targets[1]
+            .bindings()
+            .map(|(formal, _)| formal)
+            .find(|formal| formal.name() == "F" && formal.origin().unwrap().line == 4)
+            .unwrap();
+        assert_eq!(first.path(), second.path());
+        assert_ne!(first.identity(), second.identity());
+    }
+}
+
+#[test]
+fn failed_roots_preserve_the_entry_source_and_successful_siblings() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let parser = Parser::embedded().unwrap();
+    let files = vec![
+        ("entry.garns".to_owned(), "import \"shared.garns\" as Common module Test {public alias Good=Integer;public alias Bad=Common.Broken.Fail;public alias Other=Text}".to_owned()),
+        ("shared.garns".to_owned(), "export module Broken {public alias Fail=Missing}".to_owned()),
+    ];
+    let requests = ["Good", "Bad", "Other"].map(|name| RootRequest {
+        file: "entry.garns".to_owned(),
+        selector: vec!["Test".to_owned(), name.to_owned()],
+    });
+    let live = resolve_program(&parser, &files, &requests, 128).unwrap();
+    let text = live.to_json().unwrap();
+    let imported = ResolvedGraph::from_json(&text).unwrap();
+    for graph in [&live, &imported] {
+        assert_eq!(graph.state(), "failed");
+        let roots: Vec<_> = graph.roots().collect();
+        assert_eq!(
+            roots[0]
+                .declaration()
+                .unwrap()
+                .alias_target()
+                .unwrap()
+                .name(),
+            "Integer"
+        );
+        assert_eq!(
+            roots[2]
+                .declaration()
+                .unwrap()
+                .alias_target()
+                .unwrap()
+                .name(),
+            "Text"
+        );
+        assert_eq!(roots[1].request().file, "entry.garns");
+        assert_eq!(roots[1].state(), "failed");
+        assert!(roots[1].declaration().is_none());
+        let diagnostic = roots[1].diagnostics().next().unwrap();
+        assert_eq!(diagnostic.code, "E_NAME");
+        assert_eq!(diagnostic.origin.as_ref().unwrap().file, "shared.garns");
+    }
+    for mode in ["state", "node", "diagnostics", "source"] {
+        let mut document: serde_json::Value = serde_json::from_str(&text).unwrap();
+        match mode {
+            "state" => {
+                document["state"] = serde_json::json!("complete");
+            }
+            "node" => {
+                document["roots"][1]["node"] = document["roots"][0]["node"].clone();
+            }
+            "diagnostics" => {
+                document["roots"][1]["diagnostics"] = serde_json::json!([]);
+            }
+            "source" => {
+                document["roots"][1]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("source");
+            }
+            _ => unreachable!(),
+        }
+        assert_eq!(
+            ResolvedGraph::from_json(&document.to_string())
+                .unwrap_err()
+                .code(),
+            "E_GRAPH_FORMAT"
+        );
+    }
+    let mut legacy: serde_json::Value = serde_json::from_str(include_str!(
+        "data/resolved_graph/shared_type.resolved.garns.json"
+    ))
+    .unwrap();
+    legacy["roots"][0].as_object_mut().unwrap().remove("source");
+    let graph = ResolvedGraph::from_json(&legacy.to_string()).unwrap();
+    assert_eq!(graph.roots().next().unwrap().request().file, "main.garns");
 }

@@ -73,71 +73,18 @@ fn peeling_enters_and_finishes_in_the_scheduler() {
     }
 }
 
-fn rendered(s: &Session<'_>, term: TermId) -> String {
-    use garns_resolver::templates::Term;
-    match s.store.term(s.store.unalias(term)) {
-        Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } | Term::Family { symbol, .. } => {
-            s.core.symbol(*symbol).name.clone()
-        }
-        Term::FamilyView { family, .. } => rendered(s, *family),
-        Term::Declared { reference, .. } => rendered(s, *reference),
-        Term::Application {
-            family, arguments, ..
-        } => {
-            let mut values = Vec::new();
-            for value in s.store.elements(*arguments) {
-                if let Term::Pack(pack) = *s.store.term(value) {
-                    values.extend(s.store.elements(pack).map(|value| rendered(s, value)));
-                } else {
-                    values.push(rendered(s, value));
-                }
-            }
-            format!("{}[{}]", rendered(s, *family), values.join(", "))
-        }
-        Term::Constant { .. } => match s.constant_value(term).unwrap() {
-            garns_values::Constant::Integer(value) => value.to_string(),
-            garns_values::Constant::Boolean(value) => value.to_string(),
-            garns_values::Constant::Text(value) => serde_json::to_string(value.as_str()).unwrap(),
-            other => panic!("unmigrated report value {other:?}"),
-        },
-        other => panic!("golden needs a closed result {other:?}"),
-    }
-}
-
-fn golden(source: &str, expected: &str) {
-    for reverse in [false, true] {
-        support::program(source, move |s, scope| {
-            let mut rows: Vec<_> = expected
-                .lines()
-                .filter(|line| !line.is_empty())
-                .map(|line| line.split_once(" = ").unwrap())
-                .collect();
-            if reverse {
-                rows.reverse();
-            }
-            for _ in 0..2 {
-                for &(name, rhs) in &rows {
-                    let result = answer(s, scope, name);
-                    if let Some(code) = rhs.strip_prefix("error ") {
-                        let error = result.unwrap_err();
-                        assert_eq!(error.code, code, "{name}: {error:?}");
-                    } else {
-                        let value = result.unwrap_or_else(|error| panic!("{name}: {error:?}"));
-                        assert_eq!(rendered(s, value), rhs, "{name}");
-                    }
-                }
-            }
-            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
-            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
-        });
-    }
-}
-
 #[test]
 fn forwarding_and_zip_enter_and_finish_in_the_scheduler() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/expansions.garns"),
-        include_str!("data/templates/expansions.expected"),
+        &[
+            &["Test", "forward"],
+            &["Test", "zip"],
+            &["Test", "empty"],
+            &["Test", "captured_family"],
+            &["Test", "captured_application"],
+        ],
+        "templates/expansions.resolved.garns.json",
     );
 }
 
@@ -183,9 +130,17 @@ fn early_review_regressions_are_scheduler_only() {
 
 #[test]
 fn pack_builtins_indices_and_type_defaults_are_scheduler_dependencies() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Xs] {} module Pair[type A, type B] {} module Select[...Xs] { public alias First = Xs...[0]; public alias Last = Xs...[2]; public alias Count = pack_length[Xs...]; public alias At = pack_element[1, Xs...]; public alias Project = Pair[Xs, Boolean]...[1] } module Default[type T, type U = T] { public alias Result = Pair[T, U] } module Test { public alias first = Select[Text, Integer, Boolean].First; public alias last = Select[Text, Integer, Boolean].Last; public alias length = Select[Text, Integer, Boolean].Count; public alias element = Select[Text, Integer, Boolean].At; public alias projection = Select[Text, Integer, Boolean].Project; public alias defaults = Default[Text].Result }",
-        "first = Text\nlast = Boolean\nlength = 3\nelement = Integer\nprojection = Pair[Integer, Boolean]\ndefaults = Pair[Text, Text]",
+        &[
+            &["Test", "first"],
+            &["Test", "last"],
+            &["Test", "length"],
+            &["Test", "element"],
+            &["Test", "projection"],
+            &["Test", "defaults"],
+        ],
+        "templates/inline_pack_builtins_indices_and_type_defaults_are_scheduler_dependencies.resolved.garns.json",
     );
 }
 
@@ -311,24 +266,42 @@ fn recursive_written_constructors_reach_the_result_in_one_scheduler() {
 }
 #[test]
 fn family_defaults_and_forwarding_keep_the_authored_contract() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/defaults.garns"),
-        include_str!("data/templates/defaults.expected"),
+        &[
+            &["Test", "dependent_default"],
+            &["Test", "formal_default"],
+            &["Test", "forwarded_contract"],
+        ],
+        "templates/defaults.resolved.garns.json",
     );
 }
 
 #[test]
 fn family_pack_patterns_are_scheduler_selections() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/family_patterns.garns"),
-        include_str!("data/templates/family_patterns.expected"),
+        &[
+            &["Test", "fixed"],
+            &["Test", "variadic"],
+            &["Test", "incompatible"],
+            &["Test", "captured_family"],
+            &["Test", "captured_application"],
+            &["Test", "applied_family"],
+            &["Test", "applied_item"],
+            &["Test", "reapplied_family"],
+            &["Test", "applied_pack"],
+            &["Test", "incompatible_application"],
+        ],
+        "templates/family_patterns.resolved.garns.json",
     );
 }
 #[test]
 fn forwarding_alias_templates_and_public_formals_keep_identity() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Xs] {} alias Forward[...Xs] = Tuple[Boolean, Xs..., Integer] module Count[public type A, ...Xs]; specialize[type H, ...T] module Count[H,T...] {} module Test { public alias A = Forward[Text]; public alias B = Count[Text, Integer].A }",
-        "A = Tuple[Boolean, Text, Integer]\nB = Text",
+        &[&["Test", "A"], &["Test", "B"]],
+        "templates/inline_forwarding_alias_templates_and_public_formals_keep_identity.resolved.garns.json",
     );
 }
 #[test]
@@ -508,9 +481,17 @@ fn nested_probes_are_scheduler_only() {
 
 #[test]
 fn written_module_families_auto_apply_but_captured_families_do_not() {
-    golden(
+    graph_golden::check(
         "module M[...Xs] {} module N[type T = Integer] {} alias ReturnFamily[type T] = M module Take[module X] {} module Default[module X = M] { public alias Result = Take[X] } module Forward[...Xs] { public alias Result = Take[Xs...] } module Test { public alias A = Take[M]; public alias B = Take[M[]]; public alias C = Take[N]; public alias D = Forward[M].Result; public alias E = Default[].Result; public alias F = Take[ReturnFamily[Text]] }",
-        "A = Take[M[]]\nB = Take[M[]]\nC = Take[N[Integer]]\nD = error E_ARGUMENT_KIND\nE = Take[M[]]\nF = Take[M[]]",
+        &[
+            &["Test", "A"],
+            &["Test", "B"],
+            &["Test", "C"],
+            &["Test", "D"],
+            &["Test", "E"],
+            &["Test", "F"],
+        ],
+        "templates/inline_written_module_families_auto_apply_but_captured_families_do_not.resolved.garns.json",
     );
 }
 
@@ -534,16 +515,27 @@ fn mixed_source_selection_cycles_are_typed_and_leave_the_session_reusable() {
 
 #[test]
 fn constructed_replay_and_nested_family_forwarding_preserve_causes() {
-    golden(
+    graph_golden::check(
         "module Box[value N:Integer] {} alias Wrap[value N:Integer] = Box[N] module Pick[value N:Integer,module X] {public alias Result = Integer} specialize[value N:Integer] module Pick[N,Wrap[N]] {public alias Result = Text} module Base {} module Other {} module P[module X = Other] {} alias Inner[module F[module X = Base]] = F[] alias Outer[module G[module X = Base]] = Inner[G] module Test {public alias yes=Pick[1,Box[1]].Result;public alias no=Pick[2,Box[1]].Result;public alias forwarded=Outer[P];public alias supplied_default=P[]}",
-        "yes = Text\nno = Integer\nforwarded = P[Base]\nsupplied_default = P[Other]",
+        &[
+            &["Test", "yes"],
+            &["Test", "no"],
+            &["Test", "forwarded"],
+            &["Test", "supplied_default"],
+        ],
+        "templates/inline_constructed_replay_and_nested_family_forwarding_preserve_causes.resolved.garns.json",
     );
 }
 #[test]
 fn alias_replay_does_not_hide_later_independent_comparison_failures() {
-    golden(
+    graph_golden::check(
         "alias Chain[value N:Integer] = 0 < [1][N] < [1][2] alias Reversed[value N:Integer] = 0 < [1][2] < [1][N] module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Chain[N]) {public alias Result=Text} module Other[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Other[N] requires supports(Reversed[N]) {public alias Result=Text} module Test {public alias soft_first=Pick[2].Result;public alias hard_first=Other[2].Result;public alias good=Integer}",
-        "soft_first = error E_CONSTANT_INVALID_VALUE\nhard_first = error E_CONSTANT_INVALID_VALUE\ngood = Integer",
+        &[
+            &["Test", "soft_first"],
+            &["Test", "hard_first"],
+            &["Test", "good"],
+        ],
+        "templates/inline_alias_replay_does_not_hide_later_independent_comparison_failures.resolved.garns.json",
     );
 }
 
@@ -596,17 +588,19 @@ fn pending_scalar_identity_preserves_the_same_expression_in_distinct_bindings() 
 
 #[test]
 fn independent_written_arguments_survive_a_soft_earlier_failure() {
-    golden(
+    graph_golden::check(
         "module Missing {} module Need[module X,value N:Integer] {} module Pick[module M]{public alias Result=Integer} specialize[module M] module Pick[M] requires supports(Need[M.Absent,1+true]) {public alias Result=Text} module Test {public alias A=Pick[Missing].Result;public alias Good=Integer}",
-        "A = error E_CONSTANT_OPERAND_TYPE\nGood = Integer",
+        &[&["Test", "A"], &["Test", "Good"]],
+        "templates/inline_independent_written_arguments_survive_a_soft_earlier_failure.resolved.garns.json",
     );
 }
 
 #[test]
 fn failed_prefix_formation_precedes_tail_construction() {
-    golden(
+    graph_golden::check(
         "module Rest[value H:Integer,...T] {public alias Result=Integer} module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Rest[[1][N],2].Result) {public alias Result=Text} module Hard[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Hard[N] requires supports(Rest[[1][2],N].Result) {public alias Result=Text} module Test {public alias soft=Pick[2].Result;public alias good=Pick[0].Result;public alias hard=Hard[2].Result}",
-        "soft = Integer\ngood = Text\nhard = error E_CONSTANT_INVALID_VALUE",
+        &[&["Test", "soft"], &["Test", "good"], &["Test", "hard"]],
+        "templates/inline_failed_prefix_formation_precedes_tail_construction.resolved.garns.json",
     );
 }
 
@@ -614,16 +608,27 @@ fn failed_prefix_formation_precedes_tail_construction() {
 fn member_support_and_member_values_have_distinct_cached_results() {
     graph_golden::check(
         "module Read[value N] {public alias Result=N} module Pick[value N] {public alias Result=Integer} specialize[value N] module Pick[N] requires supports(Read[N].Result) {public alias Result=Text} module Test {public alias zero=Read[0].Result; public alias no=Read[false].Result; public alias zero_exists=Pick[0].Result; public alias no_exists=Pick[false].Result}",
-        &[&["Test", "zero"], &["Test", "no"], &["Test", "zero_exists"], &["Test", "no_exists"]],
+        &[
+            &["Test", "zero"],
+            &["Test", "no"],
+            &["Test", "zero_exists"],
+            &["Test", "no_exists"],
+        ],
         "templates/member_values.resolved.garns.json",
     );
 }
 
 #[test]
 fn member_support_preserves_missing_member_and_body_failure_boundaries() {
-    golden(
+    graph_golden::check(
         "module Good {public alias Key=Integer} module Missing {} module Read[module M] {public alias Result=M.Key} module Hard[module M] {public alias Result=Missing.Key} module Empty[module M] {} module Pick[module M] {public alias Result=Text} specialize[module M] module Pick[M] requires supports(Read[M].Result) {public alias Result=Integer} module Broken[module M] {public alias Result=Text} specialize[module M] module Broken[M] requires supports(Hard[M].Result) {public alias Result=Integer} module Absent[module M] {public alias Result=Text} specialize[module M] module Absent[M] requires supports(Empty[M].Result) {public alias Result=Integer} module Test {public alias good=Pick[Good].Result; public alias missing=Pick[Missing].Result; public alias independent=Broken[Good].Result; public alias absent=Absent[Good].Result}",
-        "good = Integer\nmissing = Text\nindependent = error E_MEMBER\nabsent = Text",
+        &[
+            &["Test", "good"],
+            &["Test", "missing"],
+            &["Test", "independent"],
+            &["Test", "absent"],
+        ],
+        "templates/inline_member_support_preserves_missing_member_and_body_failure_boundaries.resolved.garns.json",
     );
 }
 

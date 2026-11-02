@@ -23,7 +23,7 @@ def _bindings():
     required = ("NativeResolvedGraph", "NativeGraphDeclaration", "NativeGraphType",
                 "NativeGraphField", "NativeGraphRoot", "NativeGraphIdentity",
                 "resolve_graph_sources", "import_graph_json", "read_graph_json")
-    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 1 or any(
+    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 2 or any(
             not hasattr(module, name) for name in required):
         raise NativeGraphUnavailable("The native graph bindings are incompatible; rebuild the extension")
     # Virtual ABC registration preserves the existing consumer interface without
@@ -48,6 +48,8 @@ def resolve_sources(documents, roots, *, max_depth=128):
     documents can also be a mapping of logical file paths to source text.
     Paths retain their supplied spelling; no filesystem resolution is implied.
     Unsupported native coverage raises an error instead of invoking Python.
+    Resolution errors reached in a requested root become failed root outcomes;
+    loading/linking, malformed requests and internal failures still raise.
     """
     if type(max_depth) is not int or max_depth < 1:
         raise ValueError("max_depth must be a positive integer")

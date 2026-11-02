@@ -1,0 +1,1274 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-085052a52e1032e2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-0acb3a93dd174852": {
+      "actual": {
+        "ref": "n-a083434f2e946809"
+      },
+      "formal": {
+        "ref": "n-fbb3ef19a760d79a"
+      },
+      "tag": "binding"
+    },
+    "n-116c4b8a7ac9d9ca": {
+      "alias_target": {
+        "ref": "n-82769c878e56b810"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "captured_family",
+      "origin": {
+        "column": 12,
+        "end_column": 48,
+        "end_line": 18,
+        "line": 18,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "captured_family"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-175fc2a8ad101650": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-1a1253b3c6b9e2ba": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "V",
+      "origin": {
+        "column": 21,
+        "end_column": 27,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair",
+        "V"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-1e9564c4261524fc": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-2ca2673b2e33d98b"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-203ac16dcce2ae94": {
+      "actual": {
+        "ref": "n-d87a1187eb6321d2"
+      },
+      "formal": {
+        "ref": "n-1a1253b3c6b9e2ba"
+      },
+      "tag": "binding"
+    },
+    "n-222f629d68f43d19": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "Ks",
+      "origin": {
+        "column": 14,
+        "end_column": 19,
+        "end_line": 8,
+        "line": 8,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Outer",
+        "Ks"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-2443f1bf70670276": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-bd3921542df12912"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-282f3acf1ddf3b78": {
+      "actual": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "formal": {
+        "ref": "n-fbb3ef19a760d79a"
+      },
+      "tag": "binding"
+    },
+    "n-2ca2673b2e33d98b": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-974e5614f632e496"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-347262327f1b059a": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-721090b32d48a1ba"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-3d7506456a408e27": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-8c1c2d06908f47bd"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-468342260b459134": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-6229cec17e9642cd"
+          },
+          {
+            "ref": "n-6c445dc5d912b4fe"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-47da065c0a099473": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-c7b3ca81b29f14a8"
+      },
+      "bindings": {
+        "ref": "n-fe3ee81114d8df1d"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-4dbed3a89f9a082c": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-f74a63d74e96e7c5"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-4e1927bd1edb5192": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-1e9564c4261524fc"
+      },
+      "bindings": {
+        "ref": "n-4dbed3a89f9a082c"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-5108b1416aad41d4": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-a2c01afccb95035c"
+          },
+          {
+            "ref": "n-203ac16dcce2ae94"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-531b6b7008587e52": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Boolean",
+      "origin": null,
+      "path": [
+        "Boolean"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-5d904fe7fb51bde8": {
+      "actual": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "formal": {
+        "ref": "n-222f629d68f43d19"
+      },
+      "tag": "binding"
+    },
+    "n-6229cec17e9642cd": {
+      "actual": {
+        "ref": "n-d87a1187eb6321d2"
+      },
+      "formal": {
+        "ref": "n-7e70070733dd3d8a"
+      },
+      "tag": "binding"
+    },
+    "n-6912be8560f1679a": {
+      "alias_target": {
+        "ref": "n-753e9dd0085e896b"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "forward",
+      "origin": {
+        "column": 12,
+        "end_column": 60,
+        "end_line": 15,
+        "line": 15,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "forward"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-6c445dc5d912b4fe": {
+      "actual": {
+        "ref": "n-721090b32d48a1ba"
+      },
+      "formal": {
+        "ref": "n-1a1253b3c6b9e2ba"
+      },
+      "tag": "binding"
+    },
+    "n-721090b32d48a1ba": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Text",
+      "origin": null,
+      "path": [
+        "Text"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-753e9dd0085e896b": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f88d6cb380788025"
+      },
+      "bindings": {
+        "ref": "n-3d7506456a408e27"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-783c9627b722e99a": {
+      "alias_target": {
+        "ref": "n-eb57c2d1b946a24c"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "zip",
+      "origin": {
+        "column": 12,
+        "end_column": 72,
+        "end_line": 16,
+        "line": 16,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "zip"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-7e70070733dd3d8a": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "K",
+      "origin": {
+        "column": 13,
+        "end_column": 19,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair",
+        "K"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-82769c878e56b810": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-2443f1bf70670276"
+      },
+      "bindings": {
+        "ref": "n-8cc1041fe900e34a"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-8c1c2d06908f47bd": {
+      "actual": {
+        "ref": "n-f67095dfb654be7e"
+      },
+      "formal": {
+        "ref": "n-fbb3ef19a760d79a"
+      },
+      "tag": "binding"
+    },
+    "n-8cc1041fe900e34a": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-dcd504ff345e41d6"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-974e5614f632e496": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-c7b3ca81b29f14a8"
+      },
+      "bindings": {
+        "ref": "n-c6628d62b272bb40"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Outer",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 12,
+        "line": 8,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Outer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-975a68dc56408b79": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Outer",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 12,
+        "line": 8,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Outer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-9e255103fdff00e1": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Outer",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 12,
+        "line": 8,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Outer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-a083434f2e946809": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-b33ef6cef229e781"
+          },
+          {
+            "ref": "n-ec15d6567cc23efa"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-a0fda93d51070136": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-a2c01afccb95035c": {
+      "actual": {
+        "ref": "n-721090b32d48a1ba"
+      },
+      "formal": {
+        "ref": "n-7e70070733dd3d8a"
+      },
+      "tag": "binding"
+    },
+    "n-b319196056ab477e": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-b33ef6cef229e781": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-be7581de4263ce1c"
+      },
+      "bindings": {
+        "ref": "n-468342260b459134"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-bd3921542df12912": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-9e255103fdff00e1"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-be7581de4263ce1c": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-d87a1187eb6321d2"
+          },
+          {
+            "ref": "n-721090b32d48a1ba"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-c6628d62b272bb40": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-5d904fe7fb51bde8"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-c7b3ca81b29f14a8": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-f1611dea775bc5aa"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-cac3827d177191bd": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-0acb3a93dd174852"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-d2b3f589eea47cab": {
+      "alias_target": {
+        "ref": "n-47da065c0a099473"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "empty",
+      "origin": {
+        "column": 12,
+        "end_column": 48,
+        "end_line": 17,
+        "line": 17,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "empty"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-d87a1187eb6321d2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Integer",
+      "origin": null,
+      "path": [
+        "Integer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-dcd504ff345e41d6": {
+      "actual": {
+        "ref": "n-bd3921542df12912"
+      },
+      "formal": {
+        "ref": "n-fbb3ef19a760d79a"
+      },
+      "tag": "binding"
+    },
+    "n-e37972a086ac8c8d": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-a083434f2e946809"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-eb57c2d1b946a24c": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-e37972a086ac8c8d"
+      },
+      "bindings": {
+        "ref": "n-cac3827d177191bd"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Tuple",
+      "origin": {
+        "column": 1,
+        "end_column": 26,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-ec15d6567cc23efa": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-347262327f1b059a"
+      },
+      "bindings": {
+        "ref": "n-5108b1416aad41d4"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f67095dfb654be7e": {
+      "length": "6",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-721090b32d48a1ba"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          },
+          {
+            "ref": "n-531b6b7008587e52"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          },
+          {
+            "ref": "n-531b6b7008587e52"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f69e30ede87ad361": {
+      "alias_target": {
+        "ref": "n-4e1927bd1edb5192"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "captured_application",
+      "origin": {
+        "column": 12,
+        "end_column": 55,
+        "end_line": 19,
+        "line": 19,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "captured_application"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-f74a63d74e96e7c5": {
+      "actual": {
+        "ref": "n-2ca2673b2e33d98b"
+      },
+      "formal": {
+        "ref": "n-fbb3ef19a760d79a"
+      },
+      "tag": "binding"
+    },
+    "n-f88d6cb380788025": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-f67095dfb654be7e"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-fbb3ef19a760d79a": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "Items",
+      "origin": {
+        "column": 14,
+        "end_column": 22,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Tuple",
+        "Items"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-fe3ee81114d8df1d": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-282f3acf1ddf3b78"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-6912be8560f1679a"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "forward"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-783c9627b722e99a"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "zip"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-d2b3f589eea47cab"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "empty"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-116c4b8a7ac9d9ca"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "captured_family"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-f69e30ede87ad361"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "captured_application"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

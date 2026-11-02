@@ -7,7 +7,7 @@ use crate::declarations::Core;
 use crate::declarations::files;
 use crate::declarations::model::{Entity, SymbolId};
 use crate::intern::{Map, map};
-use crate::templates::{Session, Term};
+use crate::templates::{EnvironmentId, PackId, Session, Term, TermId};
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
@@ -72,6 +72,12 @@ pub fn resolve_documents(
             identities: map(),
             values: Vec::new(),
             value_ids: map(),
+            packs: Vec::new(),
+            pack_ids: map(),
+            terms: map(),
+            definitions: map(),
+            diagnostics: Vec::new(),
+            diagnostic_ids: map(),
             work: Work::default(),
         };
         let mut roots = Vec::with_capacity(requests.len());
@@ -100,13 +106,26 @@ pub fn resolve_documents(
             }
             let symbol = selected
                 .ok_or_else(|| error("E_GRAPH_ROOT", "a root selector must not be empty", None))?;
+            let outcome = if builder.session.core.symbol(symbol).kind() == Kind::NameAlias {
+                builder.alias(symbol)
+            } else {
+                builder.record(symbol)
+            };
+            let mut diagnostics = Vec::new();
+            let declaration = match outcome {
+                Ok(node) => Some(node),
+                Err(failure) if !failure.diagnostics.is_empty() => {
+                    for diagnostic in failure.diagnostics {
+                        diagnostics.push(builder.diagnostic(diagnostic));
+                    }
+                    None
+                }
+                Err(failure) => return Err(failure),
+            };
             roots.push(Root {
                 request: request.clone(),
-                declaration: if builder.session.core.symbol(symbol).kind() == Kind::NameAlias {
-                    builder.alias(symbol)?
-                } else {
-                    builder.record(symbol)?
-                },
+                declaration,
+                diagnostics,
             });
         }
         if !builder.session.route_audit.root.is_empty()
@@ -118,13 +137,41 @@ pub fn resolve_documents(
                 None,
             ));
         }
-        builder.work.published_nodes = (builder.nodes.len() + builder.values.len()) as u64;
+        let mut ordered: Vec<_> = builder.diagnostics.into_iter().enumerate().collect();
+        ordered.sort_by_key(|(_, diagnostic)| {
+            (
+                diagnostic
+                    .origin
+                    .as_ref()
+                    .map(|origin| (origin.file.clone(), origin.line, origin.column)),
+                diagnostic.code.clone(),
+                diagnostic.message.clone(),
+                format!("{:?}", diagnostic.related),
+            )
+        });
+        let mut remap = vec![0; ordered.len()];
+        for (index, (old, _)) in ordered.iter().enumerate() {
+            remap[*old] = index;
+        }
+        let diagnostics = ordered
+            .into_iter()
+            .map(|(_, diagnostic)| diagnostic)
+            .collect();
+        for root in &mut roots {
+            for diagnostic in &mut root.diagnostics {
+                *diagnostic = remap[*diagnostic];
+            }
+        }
+        builder.work.published_nodes =
+            (builder.nodes.len() + builder.values.len() + builder.packs.len()) as u64;
         Ok(ResolvedGraph {
             data: Arc::new(Data {
                 identity: Arc::new(()),
                 roots,
+                diagnostics,
                 nodes: builder.nodes,
                 values: builder.values,
+                packs: builder.packs,
                 audit: builder.session.route_audit.clone(),
                 work: builder.work,
                 imported_text: None,
@@ -140,10 +187,62 @@ struct Builder<'s, 'a> {
     identities: Map<SymbolId, usize>,
     values: Vec<Constant>,
     value_ids: Map<Constant, usize>,
+    packs: Vec<Vec<Target>>,
+    pack_ids: Map<PackId, usize>,
+    terms: Map<TermId, Target>,
+    definitions: Map<SymbolId, usize>,
+    diagnostics: Vec<GraphDiagnostic>,
+    diagnostic_ids: Map<String, usize>,
     work: Work,
 }
 
 impl<'a> Builder<'_, 'a> {
+    fn diagnostic(&mut self, diagnostic: Diagnostic) -> usize {
+        let related: Vec<_> = diagnostic
+            .related
+            .iter()
+            .map(|note| serde_json::json!([note.file, note.line, note.column, note.declaration]))
+            .collect();
+        let key = serde_json::json!([
+            diagnostic.code,
+            diagnostic.message,
+            diagnostic.file,
+            diagnostic.line,
+            diagnostic.column,
+            related
+        ])
+        .to_string();
+        if let Some(&index) = self.diagnostic_ids.get(&key) {
+            return index;
+        }
+        let origin = |file, line, column| {
+            Some(Origin {
+                file,
+                line,
+                column,
+                end_line: None,
+                end_column: None,
+            })
+        };
+        let value = GraphDiagnostic {
+            code: diagnostic.code.to_owned(),
+            message: diagnostic.message,
+            origin: origin(diagnostic.file, diagnostic.line, diagnostic.column),
+            related: diagnostic
+                .related
+                .into_iter()
+                .map(|note| GraphRelated {
+                    message: note.declaration,
+                    origin: origin(note.file, note.line, note.column),
+                })
+                .collect(),
+        };
+        let index = self.diagnostics.len();
+        self.diagnostics.push(value);
+        self.diagnostic_ids.insert(key, index);
+        index
+    }
+
     fn unsupported(&self, symbol: SymbolId, message: &str) -> Error {
         error(
             "E_GRAPH_UNSUPPORTED",
@@ -242,44 +341,317 @@ impl<'a> Builder<'_, 'a> {
             .session
             .resolve_scheduled(rhs, scope, empty)
             .map_err(|diagnostic| semantic(vec![diagnostic]))?;
-        let mut term = self.session.store.unalias(term);
-        while let Term::Declared { reference, .. } = *self.session.store.term(term) {
-            term = self.session.store.unalias(reference);
-        }
-        if let Term::Constant { .. } = self.session.store.term(term) {
-            let constant = self
-                .session
-                .constant_value(term)
-                .ok_or_else(|| self.unsupported(symbol, "constant alias has no evaluated value"))?
-                .clone();
-            if matches!(constant, Constant::List(_)) {
-                return Err(self.unsupported(symbol, "list value aliases are not yet published"));
+        match self.publish_term(term, symbol)? {
+            Target::Declaration(target) => Ok(self.insert(symbol, View::Alias { target })),
+            Target::Value(value) => Ok(self.insert(symbol, View::ValueAlias { value })),
+            Target::Pack(_) => {
+                Err(self.unsupported(symbol, "pack alias roots are not yet published"))
             }
-            let value = if let Some(&index) = self.value_ids.get(&constant) {
-                index
-            } else {
-                let index = self.values.len();
-                self.values.push(constant.clone());
-                self.value_ids.insert(constant, index);
-                index
-            };
-            return Ok(self.insert(symbol, View::ValueAlias { value }));
         }
-        let Term::Nominal { symbol: target, .. } = *self.session.store.term(term) else {
-            return Err(self.unsupported(symbol, "alias result is not yet published"));
+    }
+
+    fn publish_term(&mut self, term: TermId, site: SymbolId) -> Result<Target, Error> {
+        let term = self.session.store.unalias(term);
+        if let Some(&target) = self.terms.get(&term) {
+            return Ok(target);
+        }
+        let target = match self.session.store.term(term).clone() {
+            Term::Declared { reference, .. } => self.publish_term(reference, site)?,
+            Term::Constant { .. } => {
+                let constant = self
+                    .session
+                    .constant_value(term)
+                    .ok_or_else(|| self.unsupported(site, "constant alias has no evaluated value"))?
+                    .clone();
+                if matches!(constant, Constant::List(_)) {
+                    return Err(self.unsupported(site, "list value aliases are not yet published"));
+                }
+                let value = if let Some(&index) = self.value_ids.get(&constant) {
+                    index
+                } else {
+                    let index = self.values.len();
+                    self.values.push(constant.clone());
+                    self.value_ids.insert(constant, index);
+                    index
+                };
+                Target::Value(value)
+            }
+            Term::Pack(pack) => {
+                if let Some(&index) = self.pack_ids.get(&pack) {
+                    Target::Pack(index)
+                } else {
+                    let elements: Vec<_> = self.session.store.elements(pack).collect();
+                    let items = elements
+                        .into_iter()
+                        .map(|item| self.publish_term(item, site))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let index = self.packs.len();
+                    self.packs.push(items);
+                    self.pack_ids.insert(pack, index);
+                    Target::Pack(index)
+                }
+            }
+            Term::Nominal { symbol, .. } => {
+                if let Some(&node) = self.identities.get(&symbol) {
+                    Target::Declaration(node)
+                } else {
+                    let kind = self.session.core.symbol(symbol).kind();
+                    if kind == Kind::Module {
+                        self.module_publishable(symbol)?;
+                    }
+                    let view = match kind {
+                        Kind::BuiltinType => View::Type { fields: Vec::new() },
+                        Kind::Module | Kind::Parameter => View::Base,
+                        _ => {
+                            return Err(
+                                self.unsupported(site, "nominal declaration is not yet published")
+                            );
+                        }
+                    };
+                    Target::Declaration(self.insert(symbol, view))
+                }
+            }
+            Term::Family {
+                symbol,
+                environment,
+                ..
+            }
+            | Term::Bound {
+                symbol,
+                environment,
+                ..
+            } => {
+                let role = if matches!(self.session.store.term(term), Term::Family { .. }) {
+                    "family"
+                } else {
+                    "bound"
+                };
+                self.contextual(term, symbol, environment, role, Vec::new(), site)?
+            }
+            Term::Application {
+                family, arguments, ..
+            } => {
+                let family_target = self.publish_term(family, site)?;
+                let Target::Declaration(family_node) = family_target else {
+                    return Err(self.unsupported(site, "application family is not a declaration"));
+                };
+                let symbol = match self.session.store.term(family) {
+                    Term::Family { symbol, .. } => *symbol,
+                    _ => {
+                        return Err(self.unsupported(
+                            site,
+                            "application family contract is not yet published",
+                        ));
+                    }
+                };
+                let environment = self
+                    .session
+                    .published_application_environment(term)
+                    .ok_or_else(|| {
+                        self.unsupported(site, "application has no retained binding snapshot")
+                    })?;
+                let (selected, environment) = self
+                    .session
+                    .published_application(term)
+                    .unwrap_or((symbol, environment));
+                let elements: Vec<_> = self.session.store.elements(arguments).collect();
+                let arguments = elements
+                    .into_iter()
+                    .map(|item| self.publish_term(item, site))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let target =
+                    self.contextual(term, selected, environment, "application", arguments, site)?;
+                // Include the applied family's contract in the instance identity.
+                // This is copied metadata, not another binding or selection pass.
+                let Target::Declaration(node) = target else {
+                    unreachable!()
+                };
+                let contract = self.nodes[family_node].context.definition.clone();
+                if let Some(contract) = contract {
+                    self.nodes[node]
+                        .context
+                        .definition
+                        .as_mut()
+                        .unwrap()
+                        .push_str(&contract);
+                }
+                target
+            }
+            Term::FamilyView {
+                family,
+                formal,
+                environment,
+                ..
+            } => {
+                let target = self.publish_term(family, site)?;
+                let Target::Declaration(node) = target else {
+                    return Err(self.unsupported(site, "family view target is not a declaration"));
+                };
+                let symbol = match self.session.store.term(family) {
+                    Term::Family { symbol, .. }
+                    | Term::Bound { symbol, .. }
+                    | Term::Nominal { symbol, .. } => *symbol,
+                    _ => {
+                        return Err(
+                            self.unsupported(site, "nested family view is not yet published")
+                        );
+                    }
+                };
+                let result =
+                    self.contextual(term, symbol, environment, "family_view", Vec::new(), site)?;
+                let formal = self.formal(formal);
+                let Target::Declaration(view) = result else {
+                    unreachable!()
+                };
+                self.nodes[view]
+                    .context
+                    .bindings
+                    .retain(|&(known, _)| known != formal);
+                self.nodes[view]
+                    .context
+                    .bindings
+                    .push((formal, Target::Declaration(node)));
+                result
+            }
+            _ => return Err(self.unsupported(site, "alias result is not yet published")),
         };
-        let target_view = self.session.core.symbol(target);
-        if !matches!(target_view.entity, Entity::Builtin(Kind::BuiltinType))
-            || !target_view.formals.is_empty()
-        {
-            return Err(self.unsupported(symbol, "alias target is not yet published"));
+        self.terms.insert(term, target);
+        Ok(target)
+    }
+
+    fn module_publishable(&self, symbol: SymbolId) -> Result<(), Error> {
+        let view = self.session.core.symbol(symbol);
+        if let Some(at) = view.origin.node() {
+            let grammar = self.session.core.grammar();
+            if nodes(at).any(|part| {
+                matches!(
+                    grammar.rule(part),
+                    "template_requires_clause" | "template_requires_all_clause" | "base_spec"
+                )
+            }) {
+                return Err(self.unsupported(
+                    symbol,
+                    "module requirements and inheritance are not yet published",
+                ));
+            }
         }
-        let target = self
-            .identities
-            .get(&target)
-            .copied()
-            .unwrap_or_else(|| self.insert(target, View::Type { fields: Vec::new() }));
-        Ok(self.insert(symbol, View::Alias { target }))
+        Ok(())
+    }
+
+    fn header(&self, symbol: SymbolId) -> Option<String> {
+        self.session.core.symbol(symbol).origin.node().map(|at| {
+            let tokens: Vec<_> = crate::cst::descendant_tokens(at)
+                .take_while(|token| token.text != "{")
+                .map(|token| token.text.as_str())
+                .collect();
+            serde_json::to_string(&tokens).unwrap()
+        })
+    }
+
+    fn identity_owner(&mut self, symbol: SymbolId) -> Option<usize> {
+        let scope = self.session.core.symbol(symbol).scope;
+        if let crate::declarations::model::ScopeRole::Owned(owner) =
+            self.session.core.scope(scope).role
+        {
+            Some(self.definition(owner))
+        } else {
+            None
+        }
+    }
+
+    fn definition(&mut self, symbol: SymbolId) -> usize {
+        if let Some(&node) = self.definitions.get(&symbol) {
+            return node;
+        }
+        let node = self.append(symbol, View::Base);
+        self.definitions.insert(symbol, node);
+        let owner = self.identity_owner(symbol);
+        self.nodes[node].context = Context {
+            role: "definition",
+            definition: self.header(symbol),
+            identity_owner: owner,
+            ..Context::default()
+        };
+        node
+    }
+
+    fn formal(&mut self, symbol: SymbolId) -> usize {
+        if let Some(&node) = self.identities.get(&symbol) {
+            return node;
+        }
+        let node = self.insert(symbol, View::Base);
+        let owner = self.identity_owner(symbol);
+        self.nodes[node].context = Context {
+            role: "formal",
+            definition: self.header(symbol),
+            identity_owner: owner,
+            ..Context::default()
+        };
+        node
+    }
+
+    fn contextual(
+        &mut self,
+        term: TermId,
+        symbol: SymbolId,
+        environment: EnvironmentId,
+        role: &'static str,
+        arguments: Vec<Target>,
+        site: SymbolId,
+    ) -> Result<Target, Error> {
+        let kind = self.session.core.symbol(symbol).kind();
+        if kind == Kind::BuiltinType && !self.session.core.symbol(symbol).formals.is_empty() {
+            return Err(self.unsupported(
+                site,
+                "parameterized builtin type views are not yet published",
+            ));
+        }
+        if kind == Kind::Module {
+            self.module_publishable(symbol)?;
+        }
+        let view = match kind {
+            Kind::Module => View::Base,
+            Kind::BuiltinType => View::Type { fields: Vec::new() },
+            _ => {
+                return Err(
+                    self.unsupported(site, "contextual declaration kind is not yet published")
+                );
+            }
+        };
+        let node = self.append(symbol, view);
+        self.terms.insert(term, Target::Declaration(node));
+        let mut found = map();
+        let mut current = Some(environment);
+        while let Some(environment) = current {
+            for &(formal, actual) in self.session.store.bindings(environment) {
+                found.entry(formal).or_insert(actual);
+            }
+            current = self.session.store.parent_environment(environment);
+        }
+        let mut entries: Vec<_> = found.into_iter().collect();
+        entries.sort_by_key(|(formal, _)| {
+            let view = self.session.core.symbol(*formal);
+            let origin = origin(&self.session.core, *formal);
+            (
+                self.session.core.scope_file(view.scope).to_owned(),
+                origin.map(|o| (o.line, o.column)),
+                view.name.clone(),
+            )
+        });
+        let mut bindings = Vec::with_capacity(entries.len());
+        for (formal, actual) in entries {
+            let formal = self.formal(formal);
+            bindings.push((formal, self.publish_term(actual, site)?));
+        }
+        let definition = self.header(symbol);
+        self.nodes[node].context = Context {
+            role,
+            arguments,
+            bindings,
+            definition,
+            identity_owner: None,
+        };
+        Ok(Target::Declaration(node))
     }
 
     fn field(&mut self, symbol: SymbolId) -> Result<usize, Error> {
@@ -337,6 +709,12 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn insert(&mut self, symbol: SymbolId, view: View) -> usize {
+        let node = self.append(symbol, view);
+        self.identities.insert(symbol, node);
+        node
+    }
+
+    fn append(&mut self, symbol: SymbolId, view: View) -> usize {
         let declaration = self.session.core.symbol(symbol);
         let mut path = vec![declaration.name.clone()];
         let mut scope = declaration.scope;
@@ -355,8 +733,8 @@ impl<'a> Builder<'_, 'a> {
             path,
             origin: origin(&self.session.core, symbol),
             view,
+            context: Context::default(),
         });
-        self.identities.insert(symbol, node);
         node
     }
 }

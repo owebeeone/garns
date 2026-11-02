@@ -1,0 +1,137 @@
+{
+  "diagnostics": [
+    {
+      "candidates": [],
+      "code": "E_CONSTANT_OPERAND_TYPE",
+      "id": "d-edfd9c3c9c046ac1",
+      "message": "expected IntegerValue",
+      "origin": {
+        "column": 179,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "provenance": null,
+      "related": [],
+      "severity": "error"
+    }
+  ],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-ba4c56e204f24313": {
+      "alias_target": {
+        "ref": "n-d87a1187eb6321d2"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "Good",
+      "origin": {
+        "column": 271,
+        "end_column": 289,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "Good"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-d87a1187eb6321d2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Integer",
+      "origin": null,
+      "path": [
+        "Integer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [
+        "d-edfd9c3c9c046ac1"
+      ],
+      "generic_dependencies": [],
+      "node": null,
+      "role": "library",
+      "selector": [
+        "Test",
+        "A"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "failed"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-ba4c56e204f24313"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "Good"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "failed",
+  "version": 1
+}

@@ -217,6 +217,15 @@ pub(super) fn domain(role: FormalRole) -> Domain {
 }
 
 impl<'a> Session<'a> {
+    /// Read-only publication snapshot. Never selects a body or resumes evaluation.
+    pub(crate) fn published_application(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+        self.selected.get(&term).copied()
+    }
+
+    pub(crate) fn published_application_environment(&self, term: TermId) -> Option<EnvironmentId> {
+        self.application_environments.get(&term).copied()
+    }
+
     pub fn new(core: Core<'a>, max_depth: usize) -> Result<Self> {
         let evaluator = garns_values::Evaluator::new(core.parser());
         let validity = garns_values::validity::Validity::new(core.parser());

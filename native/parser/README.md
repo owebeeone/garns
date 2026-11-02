@@ -119,14 +119,18 @@ handles are frozen views retaining the Rust arena, not Python graph copies.
 `graph.roots()` enumerates these library roots. Compare `.identity` values to
 check shared nodes; Python wrapper object identity is not significant.
 
-This currently supports plain records with scalar builtin field types and
-non-generic alias roots resolving to scalar builtin types or integer/Boolean/text
-values. Exact value targets use the existing immutable Python Value classes. Alias targets retain
-shared graph identity in live and imported views. Worlds,
-expressions, generic bindings and the normal application entry switchover are
-not implemented by this slice. Unsupported forms raise errors without falling
-back to the older resolver. Graph binding compatibility has its own version;
-parser API version 2 and parser behavior are unchanged.
+The admitted graph slice includes plain records with scalar builtin field types,
+scalar-valued aliases, closed module applications, captured family contexts and
+mixed complete/failed root outcomes. Arguments, bindings, exact values, identities
+and diagnostics survive import. Worlds/resources, expressions, pending results,
+guarded/inherited modules and parameterized builtin type views are not yet
+published; unsupported coverage raises without invoking the older resolver.
+
+Graph binding contract version **2** exposes nullable root declarations and
+owned diagnostics plus argument/binding views. Rebuild older graph binaries;
+the Python facade rejects contract version 1. Parser API version 2 and parser
+behavior are unchanged. The same stable-ABI wheel is tested on Python 3.11 and
+3.14; no release or other platform/free-threaded compatibility is claimed.
 
 Build/install by the commands above. Normal builds do not require Taut because
 the generated Rust/Python transport sources are checked in. Run the real-wheel

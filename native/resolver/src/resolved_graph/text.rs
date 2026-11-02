@@ -51,38 +51,32 @@ impl ResolvedGraph {
             return read_records(text);
         }
         let mut ids = Ids::default();
-        let declarations: Vec<_> = self
-            .data
-            .nodes
-            .iter()
-            .map(|node| {
-                ids.assign(
-                    "n",
-                    &json!([
-                        "garns.graph.identity",
-                        2,
-                        "declaration",
-                        node.kind.as_str(),
-                        node.origin.as_ref().map(|o| &o.file),
-                        node.path
-                    ]),
-                )
-            })
-            .collect::<Result<_, _>>()?;
-        let mut sources = BTreeMap::new();
+        let mut source_paths = std::collections::BTreeSet::new();
         for node in &self.data.nodes {
-            if let Some(origin) = &node.origin
-                && !sources.contains_key(&origin.file)
-            {
-                sources.insert(
-                    origin.file.clone(),
-                    ids.assign(
-                        "s",
-                        &json!(["garns.graph.identity", 2, "source", origin.file]),
-                    )?,
-                );
+            if let Some(origin) = &node.origin {
+                source_paths.insert(origin.file.clone());
             }
         }
+        for root in &self.data.roots {
+            source_paths.insert(root.request.file.clone());
+        }
+        for diagnostic in &self.data.diagnostics {
+            if let Some(origin) = &diagnostic.origin {
+                source_paths.insert(origin.file.clone());
+            }
+            for related in &diagnostic.related {
+                if let Some(origin) = &related.origin {
+                    source_paths.insert(origin.file.clone());
+                }
+            }
+        }
+        let sources = source_paths
+            .into_iter()
+            .map(|path| {
+                let id = ids.assign("s", &json!(["garns.graph.identity", 2, "source", path]))?;
+                Ok((path, id))
+            })
+            .collect::<Result<BTreeMap<_, _>, Error>>()?;
         let mut nodes = BTreeMap::new();
         let empty = ids.assign("n", &json!(["garns.graph.identity", 2, "sequence", []]))?;
         nodes.insert(empty.clone(), json!({"tag":"sequence", "sequence":{"length":"0","representation":"items","items":{"items":[]}}}));
@@ -106,11 +100,46 @@ impl ResolvedGraph {
             })
             .collect::<Result<Vec<_>, Error>>()?;
 
+        let (declarations, packs) = contextual_ids(&self.data, &values, &mut ids)?;
+        let target_ref = |target: Target| match target {
+            Target::Declaration(index) => reference(&declarations[index]),
+            Target::Value(index) => reference(&values[index]),
+            Target::Pack(index) => reference(&packs[index]),
+        };
+        for (index, items) in self.data.packs.iter().enumerate() {
+            let items: Vec<_> = items.iter().map(|&target| target_ref(target)).collect();
+            nodes.insert(packs[index].clone(), json!({"tag":"sequence","sequence":{"length":items.len().to_string(),"representation":"items","items":{"items":items}}}));
+        }
         for (index, node) in self.data.nodes.iter().enumerate() {
             let position = node.origin.as_ref().map(|o| json!({"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}));
             let mut declaration = json!({"view":"type_view", "kind":node.kind.as_str(), "name":node.name, "path":node.path, "origin":position,
                 "bindings":reference(&empty), "arguments":reference(&empty),"template_requirements":reference(&empty),"target_scopes":reference(&empty),"alias_target":null,"constant_value":null});
+            if !node.context.arguments.is_empty() {
+                let items: Vec<_> = node
+                    .context
+                    .arguments
+                    .iter()
+                    .map(|&target| target_ref(target))
+                    .collect();
+                let sequence = emit_sequence(&mut ids, &mut nodes, items)?;
+                declaration["arguments"] = reference(&sequence);
+            }
+            if !node.context.bindings.is_empty() {
+                let mut bindings = Vec::with_capacity(node.context.bindings.len());
+                for &(formal, actual) in &node.context.bindings {
+                    let payload = json!({"formal":reference(&declarations[formal]),"actual":target_ref(actual)});
+                    let id =
+                        ids.assign("n", &json!(["garns.graph.identity", 2, "binding", payload]))?;
+                    nodes.insert(id.clone(), json!({"tag":"binding","binding":payload}));
+                    bindings.push(reference(&id));
+                }
+                let sequence = emit_sequence(&mut ids, &mut nodes, bindings)?;
+                declaration["bindings"] = reference(&sequence);
+            }
             match &node.view {
+                View::Base => {
+                    declaration["view"] = json!("declaration");
+                }
                 View::Type { fields } => {
                     let items: Vec<_> = fields
                         .iter()
@@ -146,14 +175,159 @@ impl ResolvedGraph {
                 json!({"tag":"declaration","declaration":declaration}),
             );
         }
-        let roots: Vec<_> = self.data.roots.iter().map(|root| json!({"role":"library","selector":root.request.selector,"state":"complete","node":reference(&declarations[root.declaration]),"diagnostics":[],"generic_dependencies":[]})).collect();
+        let position = |origin: &Option<Origin>| {
+            origin.as_ref().map(|o| json!({"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}))
+        };
+        let mut diagnostics = Vec::new();
+        let mut diagnostic_ids = Vec::new();
+        for diagnostic in &self.data.diagnostics {
+            let related: Vec<_> = diagnostic
+                .related
+                .iter()
+                .map(
+                    |related| json!({"message":related.message,"origin":position(&related.origin)}),
+                )
+                .collect();
+            let mut record = json!({"severity":"error","code":diagnostic.code,"message":diagnostic.message,"origin":position(&diagnostic.origin),"related":related,"candidates":[],"provenance":null});
+            let id = ids.assign(
+                "d",
+                &json!(["garns.graph.identity", 2, "diagnostic", record]),
+            )?;
+            record["diagnostic_id"] = json!(id);
+            diagnostic_ids.push(id);
+            diagnostics.push(record);
+        }
+        let roots: Vec<_> = self.data.roots.iter().map(|root| {
+            let diagnostic_refs: Vec<_> = root.diagnostics.iter().map(|&index| &diagnostic_ids[index]).collect();
+            json!({"role":"library","selector":root.request.selector,"state":if root.declaration.is_some() {"complete"} else {"failed"},"source_id":sources[&root.request.file],"node":root.declaration.map(|index| reference(&declarations[index])),"diagnostics":diagnostic_refs,"generic_dependencies":[]})
+        }).collect();
         let sources: Vec<_> = sources
             .into_iter()
             .map(|(path, id)| json!({"source_id":id,"path":path}))
             .collect();
-        serde_json::from_value(json!({"format":"garns.resolved-graph","version":1,"state":"complete","sources":sources,"roots":roots,"nodes":nodes,"diagnostics":[],"generic_dependencies":[]}))
+        serde_json::from_value(json!({"format":"garns.resolved-graph","version":1,"state":self.state(),"sources":sources,"roots":roots,"nodes":nodes,"diagnostics":diagnostics,"generic_dependencies":[]}))
             .map_err(|e| bad(e.to_string()))
     }
+}
+
+fn emit_sequence(
+    ids: &mut Ids,
+    nodes: &mut BTreeMap<String, Value>,
+    items: Vec<Value>,
+) -> Result<String, Error> {
+    let id = ids.assign("n", &json!(["garns.graph.identity", 2, "sequence", items]))?;
+    nodes.insert(id.clone(), json!({"tag":"sequence","sequence":{"length":items.len().to_string(),"representation":"items","items":{"items":items}}}));
+    Ok(id)
+}
+
+fn contextual_ids(
+    data: &Data,
+    values: &[String],
+    ids: &mut Ids,
+) -> Result<(Vec<String>, Vec<String>), Error> {
+    let mut assigned: BTreeMap<Target, String> = values
+        .iter()
+        .enumerate()
+        .map(|(index, id)| (Target::Value(index), id.clone()))
+        .collect();
+    let mut active = std::collections::BTreeSet::new();
+    let roots = (0..data.nodes.len())
+        .map(Target::Declaration)
+        .chain((0..data.packs.len()).map(Target::Pack));
+    for root in roots {
+        let mut stack = vec![(root, false)];
+        while let Some((target, finish)) = stack.pop() {
+            if assigned.contains_key(&target) {
+                continue;
+            }
+            if !finish {
+                if !active.insert(target) {
+                    return Err(bad("cyclic captured identity context is not yet supported"));
+                }
+                stack.push((target, true));
+                let mut children = Vec::new();
+                match target {
+                    Target::Declaration(index) => {
+                        let context = &data.nodes[index].context;
+                        children.extend(context.arguments.iter().copied());
+                        if let Some(owner) = context.identity_owner {
+                            children.push(Target::Declaration(owner));
+                        }
+                        for &(formal, actual) in &context.bindings {
+                            children.push(Target::Declaration(formal));
+                            children.push(actual);
+                        }
+                    }
+                    Target::Pack(index) => children.extend(data.packs[index].iter().copied()),
+                    Target::Value(_) => unreachable!(),
+                }
+                for child in children.into_iter().rev() {
+                    if !assigned.contains_key(&child) {
+                        stack.push((child, false));
+                    }
+                }
+                continue;
+            }
+            active.remove(&target);
+            let key = match target {
+                Target::Declaration(index) => {
+                    let node = &data.nodes[index];
+                    let base = json!([
+                        "garns.graph.identity",
+                        2,
+                        "declaration",
+                        node.kind.as_str(),
+                        node.origin.as_ref().map(|o| &o.file),
+                        node.path
+                    ]);
+                    let context = &node.context;
+                    if context.role.is_empty() {
+                        base
+                    } else {
+                        let arguments: Vec<_> = context
+                            .arguments
+                            .iter()
+                            .map(|target| &assigned[target])
+                            .collect();
+                        let bindings: Vec<_> = context
+                            .bindings
+                            .iter()
+                            .map(|(formal, actual)| {
+                                json!([assigned[&Target::Declaration(*formal)], assigned[actual]])
+                            })
+                            .collect();
+                        json!([
+                            base,
+                            "context",
+                            context.role,
+                            context.definition,
+                            context
+                                .identity_owner
+                                .map(|owner| &assigned[&Target::Declaration(owner)]),
+                            arguments,
+                            bindings
+                        ])
+                    }
+                }
+                Target::Pack(index) => {
+                    let items: Vec<_> = data.packs[index]
+                        .iter()
+                        .map(|target| json!({"node_id":assigned[target]}))
+                        .collect();
+                    json!(["garns.graph.identity", 2, "sequence", items])
+                }
+                Target::Value(_) => unreachable!(),
+            };
+            assigned.insert(target, ids.assign("n", &key)?);
+        }
+    }
+    let declarations = (0..data.nodes.len())
+        .map(|index| assigned[&Target::Declaration(index)].clone())
+        .collect();
+    let packs = (0..data.packs.len())
+        .map(|index| assigned[&Target::Pack(index)].clone())
+        .collect();
+    Ok((declarations, packs))
 }
 
 #[derive(Default)]

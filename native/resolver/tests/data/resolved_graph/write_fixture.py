@@ -58,6 +58,6 @@ nodes = {
 }
 document = r.GraphDocument("garns.resolved-graph", 1, r.ResultState.complete,
     [r.SourceRecord(source_id, "synthetic.garns")],
-    [r.RootOutcome(r.RootRole.library, ["Data", "User"], r.ResultState.complete, ref("User"), [], [])],
+    [r.RootOutcome(r.RootRole.library, ["Data", "User"], r.ResultState.complete, ref("User"), [], [], source_id)],
     nodes, [], [])
 sys.stdout.write(records.dumps_records(document))

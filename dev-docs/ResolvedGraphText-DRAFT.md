@@ -582,3 +582,18 @@ Canonical output uses two-space indentation, LF line endings and one final newli
 Conformance checks compare fresh builds, reversed input-file/root traversal (while
 retaining requested root order), and fresh Python processes with different hash
 seeds and working directories. Graph tables are compared without renumbering IDs.
+
+## Root source and failure publication amendment
+
+Root outcomes now include `source`, a SourceId identifying the requested logical
+file independently of any result or diagnostic node. The Taut source is nullable
+`RootOutcome.source_id` (field 7). New output always supplies it; complete legacy
+JSON can omit it and recover the file from its declaration origin. Failed roots
+require it, because their diagnostic origin can be in a different imported file.
+A complete root has a node and no error diagnostics; a failed root has no node
+and at least one error diagnostic. Successful and failed roots may coexist.
+Document state and diagnostic references are checked on import.
+
+Native graph contract version 2 exposes these outcomes and immutable diagnostic
+records. The parser contract remains version 2. This amendment does not mean
+that every node family or pending result is now produced by the Rust slice.

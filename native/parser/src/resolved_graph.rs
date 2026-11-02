@@ -119,13 +119,23 @@ impl NativeGraphDeclaration {
     }
 
     #[getter]
-    fn bindings<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn bindings<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let pairs = self
+            .inner
+            .bindings()
+            .map(|(formal, actual)| Ok((declaration(py, formal)?, argument(py, actual)?)))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, pairs)
     }
 
     #[getter]
-    fn arguments<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn arguments<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let values = self
+            .inner
+            .arguments()
+            .map(|value| argument(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
 
     #[getter]
@@ -202,6 +212,58 @@ impl NativeGraphField {
     }
 }
 
+fn diagnostic_view(py: Python<'_>, diagnostic: &graph::GraphDiagnostic) -> PyResult<Py<PyAny>> {
+    let data = PyDict::new(py);
+    data.set_item("severity", "error")?;
+    data.set_item("code", &diagnostic.code)?;
+    data.set_item("message", &diagnostic.message)?;
+    data.set_item("origin", origin(py, diagnostic.origin.as_ref())?)?;
+    let mut related = Vec::new();
+    for note in &diagnostic.related {
+        let data = PyDict::new(py);
+        data.set_item("message", &note.message)?;
+        data.set_item("origin", origin(py, note.origin.as_ref())?)?;
+        related.push(freeze(py, data)?);
+    }
+    data.set_item("related", PyTuple::new(py, related)?)?;
+    freeze(py, data)
+}
+
+fn argument(py: Python<'_>, value: graph::ArgumentView) -> PyResult<Py<PyAny>> {
+    enum Frame {
+        Visit(graph::ArgumentView),
+        Pack(usize),
+    }
+    let mut stack = vec![Frame::Visit(value)];
+    let mut values = Vec::new();
+    while let Some(frame) = stack.pop() {
+        match frame {
+            Frame::Visit(value) => {
+                if let Some(declared) = value.declaration() {
+                    values.push(declaration(py, declared)?);
+                } else if let Some(value) = value.value() {
+                    values.push(constant(py, value.constant())?);
+                } else if let Some(items) = value.items() {
+                    let items: Vec<_> = items.collect();
+                    stack.push(Frame::Pack(items.len()));
+                    stack.extend(items.into_iter().rev().map(Frame::Visit));
+                } else {
+                    return Err(PyRuntimeError::new_err(
+                        "E_INTERNAL: invalid graph argument",
+                    ));
+                }
+            }
+            Frame::Pack(length) => {
+                let items = values.split_off(values.len() - length);
+                values.push(PyTuple::new(py, items)?.into_any().unbind());
+            }
+        }
+    }
+    values
+        .pop()
+        .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: missing graph argument"))
+}
+
 fn constant(py: Python<'_>, value: &graph::Constant) -> PyResult<Py<PyAny>> {
     let types = py.import("garns.values")?;
     match value {
@@ -258,12 +320,17 @@ impl NativeGraphRoot {
 
     #[getter]
     fn state(&self) -> &str {
-        "complete"
+        self.inner.state()
     }
 
     #[getter]
-    fn diagnostics<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn diagnostics<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let values = self
+            .inner
+            .diagnostics()
+            .map(|diagnostic| diagnostic_view(py, diagnostic))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
 
     #[getter]
@@ -282,8 +349,11 @@ impl NativeGraphRoot {
     }
 
     #[getter]
-    fn declaration(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        declaration(py, self.inner.declaration())
+    fn declaration(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        self.inner
+            .declaration()
+            .map(|value| declaration(py, value))
+            .transpose()
     }
 }
 
@@ -294,6 +364,22 @@ pub struct NativeResolvedGraph {
 
 #[pymethods]
 impl NativeResolvedGraph {
+    #[getter]
+    fn state(&self) -> &str {
+        self.inner.state()
+    }
+
+    #[getter]
+    fn diagnostics<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let values = self
+            .inner
+            .diagnostics()
+            .iter()
+            .map(|diagnostic| diagnostic_view(py, diagnostic))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+
     fn roots<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
         PyTuple::new(
             py,
@@ -302,7 +388,7 @@ impl NativeResolvedGraph {
     }
 
     fn worlds<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        // The Rust producer/importer currently admit library record roots only.
+        // The Rust producer/importer currently admit library roots only.
         PyTuple::empty(py)
     }
 
@@ -398,6 +484,6 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
-    module.add("RESOLVED_GRAPH_API_VERSION", 1)?;
+    module.add("RESOLVED_GRAPH_API_VERSION", 2)?;
     Ok(())
 }

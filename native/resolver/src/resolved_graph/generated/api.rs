@@ -474,6 +474,7 @@ pub struct RootOutcome {
     pub node: Option<NodeRef>,
     pub diagnostics: Vec<String>,
     pub generic_dependencies: Vec<NodeRef>,
+    pub source_id: Option<String>,
 }
 impl RootOutcome {
     pub const MAX_DEPTH: usize = 32;
@@ -486,6 +487,7 @@ impl RootOutcome {
             (4, match &self.node { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (5, Cbor::Array(self.diagnostics.iter().map(|x| Cbor::Text(x.clone())).collect())),
             (6, Cbor::Array(self.generic_dependencies.iter().map(|x| x.to_cbor()).collect())),
+            (7, match &self.source_id { Some(v) => Cbor::Text(v.clone()), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -496,6 +498,7 @@ impl RootOutcome {
             node: { let v = c.try_get(4)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
             diagnostics: c.try_get(5)?.try_array()?.iter().map(|x| Ok(x.try_text()?)).collect::<Result<Vec<_>, DecodeError>>()?,
             generic_dependencies: c.try_get(6)?.try_array()?.iter().map(|x| NodeRef::from_cbor(x)).collect::<Result<Vec<_>, DecodeError>>()?,
+            source_id: { let v = c.try_get(7)?; if v.is_null() { None } else { Some(v.try_text()?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -1882,7 +1885,7 @@ pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::v
 impl RootOutcome {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "8d6fdd08523dc040867d27aa1271af1bbdbc00d1e3faf9011cdea6c1e4441542";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "459b96b175dce91d322dee143616b14fda5fc9de0b916e705461d136fe26d05d";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_RootOutcome.descriptor()
 }
@@ -2484,8 +2487,9 @@ FieldDescriptor::new("state", Some("state"), 3, TypeDescriptor::Enum(ResultState
 FieldDescriptor::new("node", Some("node"), 4, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("diagnostics", Some("diagnostics"), 5, TypeDescriptor::List(&TypeDescriptor::String), "required", false, false, &[]),
 FieldDescriptor::new("generic_dependencies", Some("generic_dependencies"), 6, TypeDescriptor::List(&TypeDescriptor::Message(NodeRef::descriptor)), "required", false, false, &[]),
+FieldDescriptor::new("source_id", Some("source_id"), 7, TypeDescriptor::String, "nullable", false, false, &[]),
 ], &[
-], &[], &[], &[], Some(7), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[], &[], &[], Some(8), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(true, Some(value.role.wire())),
 1 => FieldState::new(true, None),
@@ -2493,6 +2497,7 @@ match index {
 3 => FieldState::new(value.node.is_some(), None),
 4 => FieldState::new(true, None),
 5 => FieldState::new(true, None),
+6 => match &value.source_id { Some(v) => FieldState::from_primitive(PrimitiveValue::String(v)), None => FieldState::new(false, None) },
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {

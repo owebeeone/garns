@@ -41,13 +41,66 @@ impl ResolvedGraph {
                 values.push(value);
             }
         }
+        validate_sequence_graph(&records)?;
+        let mut pending_packs = Vec::new();
+        for node in records.nodes.values() {
+            if let Some(binding) = &node.binding {
+                if records
+                    .nodes
+                    .get(&binding.actual.node_id)
+                    .is_some_and(|node| node.tag == r::NodeTag::Sequence)
+                {
+                    pending_packs.push(binding.actual.node_id.clone());
+                }
+            }
+            if let Some(declaration) = &node.declaration {
+                for item in sequence(&records, &declaration.arguments)? {
+                    if records
+                        .nodes
+                        .get(&item.node_id)
+                        .is_some_and(|node| node.tag == r::NodeTag::Sequence)
+                    {
+                        pending_packs.push(item.node_id.clone());
+                    }
+                }
+            }
+        }
+        let mut used_packs = BTreeSet::new();
+        while let Some(id) = pending_packs.pop() {
+            if !used_packs.insert(id.clone()) {
+                continue;
+            }
+            for item in sequence_record(&records.nodes[&id])? {
+                if records
+                    .nodes
+                    .get(&item.node_id)
+                    .is_some_and(|node| node.tag == r::NodeTag::Sequence)
+                {
+                    pending_packs.push(item.node_id.clone());
+                }
+            }
+        }
+        let pack_ids: BTreeMap<_, _> = used_packs
+            .iter()
+            .enumerate()
+            .map(|(index, id)| (id.as_str(), index))
+            .collect();
+        let packs = used_packs
+            .iter()
+            .map(|id| {
+                sequence_record(&records.nodes[id])?
+                    .iter()
+                    .map(|item| import_target(item, &identities, &value_ids, &pack_ids))
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut nodes = Vec::with_capacity(identities.len());
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
                 sequence_record(node)?;
                 continue;
             }
-            if node.tag == r::NodeTag::Value {
+            if matches!(node.tag, r::NodeTag::Value | r::NodeTag::Binding) {
                 continue;
             }
             let declaration = node
@@ -55,21 +108,39 @@ impl ResolvedGraph {
                 .as_ref()
                 .ok_or_else(|| bad("missing declaration"))?;
             for reference in [
-                &declaration.bindings,
-                &declaration.arguments,
                 &declaration.template_requirements,
                 &declaration.target_scopes,
             ] {
                 if !sequence(&records, reference)?.is_empty() {
-                    return Err(bad(
-                        "bindings, arguments, requirements and targets are not yet imported",
-                    ));
+                    return Err(bad("requirements and targets are not yet imported"));
                 }
             }
             let kind =
                 Kind::parse(&declaration.kind).ok_or_else(|| bad("unknown declaration kind"))?;
             if declaration.name.is_empty() || declaration.path.last() != Some(&declaration.name) {
                 return Err(bad("declaration path must end with its name"));
+            }
+            let arguments = sequence(&records, &declaration.arguments)?
+                .iter()
+                .map(|item| import_target(item, &identities, &value_ids, &pack_ids))
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut bindings = Vec::new();
+            let mut seen_formals = BTreeSet::new();
+            for reference in sequence(&records, &declaration.bindings)? {
+                let binding = records
+                    .nodes
+                    .get(&reference.node_id)
+                    .filter(|node| node.tag == r::NodeTag::Binding)
+                    .and_then(|node| node.binding.as_ref())
+                    .ok_or_else(|| bad("expected a binding node"))?;
+                let formal = lookup(&identities, &binding.formal)?;
+                if !seen_formals.insert(formal) {
+                    return Err(bad("duplicate formal in declaration bindings"));
+                }
+                bindings.push((
+                    formal,
+                    import_target(&binding.actual, &identities, &value_ids, &pack_ids)?,
+                ));
             }
             let view = match declaration.view {
                 r::DeclarationView::TypeView => {
@@ -126,6 +197,11 @@ impl ResolvedGraph {
                         }
                     }
                 }
+                r::DeclarationView::Declaration
+                    if matches!(kind, Kind::Module | Kind::Parameter) =>
+                {
+                    View::Base
+                }
                 _ => return Err(bad("declaration view not yet imported")),
             };
             if kind != Kind::NameAlias
@@ -151,16 +227,27 @@ impl ResolvedGraph {
                 path: declaration.path.clone(),
                 origin,
                 view,
+                context: Context {
+                    arguments,
+                    bindings,
+                    ..Context::default()
+                },
             });
         }
         // Validate linked categories only after every identity exists. This
         // avoids recursive graph reconstruction and preserves shared links.
         for node in &nodes {
+            for &(formal, _) in &node.context.bindings {
+                if nodes[formal].kind != Kind::Parameter {
+                    return Err(bad("binding formal must be a parameter declaration"));
+                }
+            }
             match &node.view {
+                View::Base => {}
                 View::ValueAlias { .. } => {}
                 View::Alias { target } => {
-                    if nodes[*target].kind != Kind::BuiltinType {
-                        return Err(bad("this slice requires a scalar builtin alias target"));
+                    if !matches!(nodes[*target].kind, Kind::BuiltinType | Kind::Module) {
+                        return Err(bad("invalid completed alias target category"));
                     }
                 }
                 View::Field { declared_type } => {
@@ -187,34 +274,142 @@ impl ResolvedGraph {
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
                 for item in sequence_record(node)? {
-                    lookup(&identities, item)?;
+                    if !records.nodes.contains_key(&item.node_id) {
+                        return Err(bad("dangling sequence item reference"));
+                    }
                 }
+            }
+        }
+        for node in records.nodes.values() {
+            if let Some(binding) = &node.binding {
+                let formal = lookup(&identities, &binding.formal)?;
+                if nodes[formal].kind != Kind::Parameter {
+                    return Err(bad("binding formal must be a parameter declaration"));
+                }
+                import_target(&binding.actual, &identities, &value_ids, &pack_ids)?;
             }
         }
         if records.roots.is_empty() {
             return Err(bad("at least one graph root is required"));
         }
+        let mut diagnostics = Vec::new();
+        let mut diagnostic_ids = BTreeMap::new();
+        for diagnostic in &records.diagnostics {
+            if !valid_id(&diagnostic.diagnostic_id, "d")
+                || diagnostic_ids
+                    .insert(diagnostic.diagnostic_id.as_str(), diagnostics.len())
+                    .is_some()
+            {
+                return Err(bad("invalid or duplicate diagnostic ID"));
+            }
+            if diagnostic.severity != r::Severity::Error
+                || diagnostic.provenance.is_some()
+                || !diagnostic.candidates.is_empty()
+            {
+                return Err(bad("diagnostic form is not yet imported"));
+            }
+            diagnostics.push(GraphDiagnostic {
+                code: diagnostic.code.clone(),
+                message: diagnostic.message.clone(),
+                origin: diagnostic
+                    .origin
+                    .as_ref()
+                    .map(|origin| import_origin(origin, &sources))
+                    .transpose()?,
+                related: diagnostic
+                    .related
+                    .iter()
+                    .map(|related| {
+                        Ok(GraphRelated {
+                            message: related.message.clone(),
+                            origin: related
+                                .origin
+                                .as_ref()
+                                .map(|origin| import_origin(origin, &sources))
+                                .transpose()?,
+                        })
+                    })
+                    .collect::<Result<Vec<_>, Error>>()?,
+            });
+        }
         let mut roots = Vec::with_capacity(records.roots.len());
         for root in &records.roots {
-            let id = lookup(
-                &identities,
-                root.node.as_ref().ok_or_else(|| bad("missing root node"))?,
-            )?;
-            if !matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
-                || root.selector != nodes[id].path
-            {
-                return Err(bad("root must select its authored declaration path"));
+            let diagnostic_refs: Vec<_> = root
+                .diagnostics
+                .iter()
+                .map(|id| {
+                    diagnostic_ids
+                        .get(id.as_str())
+                        .copied()
+                        .ok_or_else(|| bad("dangling diagnostic reference"))
+                })
+                .collect::<Result<_, _>>()?;
+            let declaration = match root.state {
+                r::ResultState::Complete => {
+                    if !diagnostic_refs.is_empty() {
+                        return Err(bad("complete root has error diagnostics"));
+                    }
+                    let id = lookup(
+                        &identities,
+                        root.node.as_ref().ok_or_else(|| bad("missing root node"))?,
+                    )?;
+                    if !matches!(nodes[id].kind, Kind::Record | Kind::NameAlias)
+                        || root.selector != nodes[id].path
+                    {
+                        return Err(bad("root must select its authored declaration path"));
+                    }
+                    Some(id)
+                }
+                r::ResultState::Failed => {
+                    if root.node.is_some() || diagnostic_refs.is_empty() {
+                        return Err(bad("failed root needs diagnostics and no result node"));
+                    }
+                    None
+                }
+                r::ResultState::Pending => return Err(bad("pending roots are not yet imported")),
+            };
+            let file = if let Some(source) = &root.source_id {
+                (*sources
+                    .get(source)
+                    .ok_or_else(|| bad("dangling root source reference"))?)
+                .clone()
+            } else if let Some(id) = declaration {
+                nodes[id]
+                    .origin
+                    .as_ref()
+                    .ok_or_else(|| bad("root has no authored source"))?
+                    .file
+                    .clone()
+            } else {
+                return Err(bad("failed root requires an explicit source reference"));
+            };
+            if root.selector.is_empty() || root.selector.iter().any(|part| part.is_empty()) {
+                return Err(bad("empty root selector"));
             }
             roots.push(Root {
                 request: RootRequest {
-                    file: nodes[id].origin.as_ref().unwrap().file.clone(),
+                    file,
                     selector: root.selector.clone(),
                 },
-                declaration: id,
+                declaration,
+                diagnostics: diagnostic_refs,
             });
         }
+        let failed = roots.iter().any(|root| root.declaration.is_none());
+        if (records.state == r::ResultState::Failed) != failed
+            || (records.state == r::ResultState::Complete && !diagnostics.is_empty())
+        {
+            return Err(bad("document state disagrees with root outcomes"));
+        }
+        let referenced: BTreeSet<_> = roots
+            .iter()
+            .flat_map(|root| root.diagnostics.iter().copied())
+            .collect();
+        if referenced.len() != diagnostics.len() {
+            return Err(bad("unreferenced error diagnostics"));
+        }
         let work = Work {
-            published_nodes: (nodes.len() + values.len()) as u64,
+            published_nodes: (nodes.len() + values.len() + packs.len()) as u64,
             retained_transport_bytes: canonical.len() as u64,
             ..Work::default()
         };
@@ -223,7 +418,9 @@ impl ResolvedGraph {
                 identity: Arc::new(()),
                 nodes,
                 values,
+                packs,
                 roots,
+                diagnostics,
                 work,
                 audit: RouteAudit::default(),
                 imported_text: Some(canonical),
@@ -348,4 +545,58 @@ fn scalar_value(value: &r::ValueRecord) -> Result<Constant, Error> {
         }
         r::ValueKind::ListValue => Err(bad("list values are not yet imported")),
     }
+}
+
+fn import_target(
+    reference: &r::NodeRef,
+    declarations: &BTreeMap<&str, usize>,
+    values: &BTreeMap<&str, usize>,
+    packs: &BTreeMap<&str, usize>,
+) -> Result<Target, Error> {
+    let id = reference.node_id.as_str();
+    if let Some(&index) = declarations.get(id) {
+        Ok(Target::Declaration(index))
+    } else if let Some(&index) = values.get(id) {
+        Ok(Target::Value(index))
+    } else if let Some(&index) = packs.get(id) {
+        Ok(Target::Pack(index))
+    } else {
+        Err(bad("dangling or wrong-kind argument reference"))
+    }
+}
+
+fn validate_sequence_graph(records: &r::GraphDocument) -> Result<(), Error> {
+    let mut complete = BTreeSet::new();
+    let mut active = BTreeSet::new();
+    for (id, node) in &records.nodes {
+        if node.tag != r::NodeTag::Sequence {
+            continue;
+        }
+        let mut stack = vec![(id.as_str(), false)];
+        while let Some((id, finish)) = stack.pop() {
+            if complete.contains(id) {
+                continue;
+            }
+            if finish {
+                active.remove(id);
+                complete.insert(id);
+                continue;
+            }
+            if !active.insert(id) {
+                return Err(bad("cyclic sequence representation"));
+            }
+            stack.push((id, true));
+            let node = &records.nodes[id];
+            for item in sequence_record(node)?.iter().rev() {
+                let child = records
+                    .nodes
+                    .get(&item.node_id)
+                    .ok_or_else(|| bad("dangling sequence item reference"))?;
+                if child.tag == r::NodeTag::Sequence {
+                    stack.push((item.node_id.as_str(), false));
+                }
+            }
+        }
+    }
+    Ok(())
 }

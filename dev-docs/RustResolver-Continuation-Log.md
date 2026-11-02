@@ -2230,3 +2230,21 @@ applications, captured families and per-root failures remain open.
 49 focused Rust tests and 19 Python tests with 16 subtests pass. Regeneration drift
 and whitespace checks pass. The operator requested a local commit, without push.
 No parser/grammar or Taut implementation changes are part of this value slice.
+
+## Complete existing golden-corpus migration — 2 November 2026
+
+All ten shared resolver fixtures and ten inline cases now compare whole graph
+JSON (176 root outcomes). Custom result renderers are removed; routing, identity
+and causal assertions remain. Closed applications/families retain bindings and
+argument packs. Equal-path specialization formals retain distinct identities.
+Selected-root failures preserve diagnostics and successful siblings. A nullable
+Taut RootOutcome source reference restores failed-root entry files independently
+of diagnostic origins. Native graph API 2 rejects older graph binaries; parser
+API and grammar remain unchanged.
+
+53 focused Rust tests pass. The same ABI3 wheel passes 24 Python tests with 23
+subtests on Python 3.11 and 3.14. Frozen snapshots, historical outcome comparison,
+regeneration drift and whitespace checks pass. Full language/node-family graph
+publication and older-evaluator retirement remain open; see the rewritten
+ResolvedGraph-GoldenMigration.md for the admitted slice and remaining limitations.
+The operator authorized committing and pushing this checkpoint.

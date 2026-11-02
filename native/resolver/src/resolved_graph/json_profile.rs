@@ -143,6 +143,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
             }
+            "binding" => {}
             "value" => {
                 let kind = payload["kind"]
                     .as_str()
@@ -167,6 +168,28 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
             .unwrap()
             .insert("tag".to_owned(), json!(tag));
         *node = payload;
+    }
+    for root in document["roots"]
+        .as_array_mut()
+        .ok_or_else(|| bad("roots must be an array"))?
+    {
+        let map = root.as_object_mut().ok_or_else(|| bad("invalid root"))?;
+        if let Some(source) = map.remove("source_id").filter(|value| !value.is_null()) {
+            map.insert("source".to_owned(), source);
+        }
+    }
+    for diagnostic in document["diagnostics"]
+        .as_array_mut()
+        .ok_or_else(|| bad("diagnostics must be an array"))?
+    {
+        let map = diagnostic
+            .as_object_mut()
+            .ok_or_else(|| bad("invalid diagnostic"))?;
+        let id = map
+            .remove("diagnostic_id")
+            .ok_or_else(|| bad("missing diagnostic ID"))?;
+        map.insert("id".to_owned(), id);
+        diagnostic_origins(diagnostic, true)?;
     }
     for source in document["sources"]
         .as_array_mut()
@@ -200,15 +223,15 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
     )?;
     if document["format"] != "garns.resolved-graph"
         || document["version"] != 1
-        || document["state"] != "complete"
+        || !matches!(document["state"].as_str(), Some("complete" | "failed"))
     {
         return Err(bad(
             "this graph reader requires format v1 and a complete result",
         ));
     }
-    if document["diagnostics"] != json!([]) || document["generic_dependencies"] != json!([]) {
+    if document["generic_dependencies"] != json!([]) {
         return Err(bad(
-            "diagnostics/dependencies are not yet supported in this slice",
+            "generic dependencies are not yet supported in this slice",
         ));
     }
     for source in document["sources"]
@@ -221,29 +244,52 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         map.insert("source_id".to_owned(), id);
     }
     for root in document["roots"]
-        .as_array()
+        .as_array_mut()
         .ok_or_else(|| bad("roots must be an array"))?
     {
-        exact(
-            root,
-            &[
-                "role",
-                "selector",
-                "state",
-                "node",
-                "diagnostics",
-                "generic_dependencies",
-            ],
-        )?;
+        let mut keys = vec![
+            "role",
+            "selector",
+            "state",
+            "node",
+            "diagnostics",
+            "generic_dependencies",
+        ];
+        if object(root)?.contains_key("source") {
+            keys.push("source");
+        }
+        exact(root, &keys)?;
         if root["role"] != "library"
-            || root["state"] != "complete"
-            || root["diagnostics"] != json!([])
+            || !matches!(root["state"].as_str(), Some("complete" | "failed"))
             || root["generic_dependencies"] != json!([])
         {
-            return Err(bad(
-                "only completed library roots are supported in this slice",
-            ));
+            return Err(bad("only complete or failed library roots are supported"));
         }
+        let map = root.as_object_mut().unwrap();
+        let source = map.remove("source").unwrap_or(Value::Null);
+        map.insert("source_id".to_owned(), source);
+    }
+    for diagnostic in document["diagnostics"]
+        .as_array_mut()
+        .ok_or_else(|| bad("diagnostics must be an array"))?
+    {
+        exact(
+            diagnostic,
+            &[
+                "id",
+                "severity",
+                "code",
+                "message",
+                "origin",
+                "related",
+                "candidates",
+                "provenance",
+            ],
+        )?;
+        let map = diagnostic.as_object_mut().unwrap();
+        let id = map.remove("id").unwrap();
+        map.insert("diagnostic_id".to_owned(), id);
+        diagnostic_origins(diagnostic, false)?;
     }
     for node in document["nodes"]
         .as_object_mut()
@@ -306,6 +352,9 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
             }
+            "binding" => {
+                exact(&payload, &["tag", "formal", "actual"])?;
+            }
             "value" => {
                 exact(&payload, &["tag", "kind", "value"])?;
                 let kind = payload["kind"]
@@ -326,4 +375,25 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
     }
     refs(&mut document, false);
     Ok(document)
+}
+
+fn diagnostic_origins(value: &mut Value, flat: bool) -> Result<(), Error> {
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                diagnostic_origins(item, flat)?;
+            }
+        }
+        Value::Object(map) => {
+            for (key, value) in map {
+                if key == "origin" || key == "failure_origin" {
+                    origin(value, flat)?;
+                } else {
+                    diagnostic_origins(value, flat)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }

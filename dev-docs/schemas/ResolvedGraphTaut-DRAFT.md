@@ -199,3 +199,12 @@ checks, invalid-draft rejection at I/O boundaries, false-valued payload presence
 repair, Rust graph identity preservation and isolated Python-written fixtures.
 This integrates structural validation; it does not extend the producer beyond
 plain records and scalar types or prove complete graph publication.
+
+## Root outcome amendment
+
+`RootOutcome.source_id` is nullable field 7 and projects to root `source`. New
+writers populate it; complete legacy JSON may omit it. Failed roots require an
+explicit source because no result node exists and the error may originate in an
+imported file. Regenerated constructors take the added nullable field explicitly.
+Rust publishes complete and failed root outcomes with owned diagnostic records.
+This does not add a Taut compiler feature or complete every graph node family.

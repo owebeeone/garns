@@ -1,106 +1,102 @@
 # Resolved graph JSON golden migration
 
-Status: partial implementation. The scalar-golden/ABI3 checkpoint is committed locally; remaining migration is open.
+Status: implemented for the existing Rust resolver golden corpus. All ten shared
+source fixtures and ten inline source cases use whole resolved-graph JSON goldens:
+20 snapshots, 176 requested root outcomes. No Rust acceptance test reads the old
+`.expected` files; those remain historical evidence. The custom result renderers
+were removed from `template_goldens.rs` and `scheduler_variadics.rs`.
 
-Scope: replace custom resolver-result renderers with snapshots from the normal
-strict-scheduler graph publication API, then round-trip through Rust import and
-Python native views. Edit GARNS publication, transport, bindings and focused tests.
-Taut implementation, parser semantics and grammar remain reference-only. The
-operator separately authorized the native stable-ABI build configuration change.
+## Scope and acceptance
 
-## Converted shared fixture groups
+Editable components: GARNS graph publication/import, transport schema and checked-in
+records, native Python graph bindings, focused tests and graph documentation.
+Read-only scheduler accessors expose already-retained application bindings and
+selected bodies; they never select, bind or evaluate again. Taut implementation,
+parser semantics and grammar are unchanged. The earlier operator-authorized ABI3
+configuration remains in place; this checkpoint does not release a package.
 
-| Fixture | Roots | Snapshot |
-| --- | ---: | --- |
-| peeling | 2 | peeling.resolved.garns.json |
-| alias_patterns | 7 | alias_patterns.resolved.garns.json |
-| argument_probes | 28 | argument_probes.resolved.garns.json |
-| family_probes | 6 | family_probes.resolved.garns.json |
-| nested_probes | 59 | nested_probes.resolved.garns.json |
-| alias_probes | 10 | alias_probes.resolved.garns.json |
-| index_probes | 10 | index_probes.resolved.garns.json |
+The common test helper calls production `resolve_program`, requires empty legacy
+route audits, compares the complete JSON file, reverses requested-root traversal
+and checks identical node IDs/data, then imports and reexports without resolution.
+An explicit `GARNS_UPDATE_GRAPH_GOLDENS=1` developer action rewrites snapshots;
+ordinary tests never update evidence. Routing, causal, identity and work assertions
+remain direct tests. No tests are skipped to hide missing graph publication.
 
-Snapshots live beside the original source fixtures under
-`native/resolver/tests/data/templates/`. The initial 102 scalar target types were compared
-with the former text expectations during migration. Those files remain as
-historical references; the converted test calls no longer read them. The legacy
-aggregate no longer repeats these four converted scalar groups; peeling has a
-dedicated graph acceptance test there. Scheduler tests retain explicit routing
-and work-counter assertions where those are their purpose.
+| Snapshot under `native/resolver/tests/data/templates/` | Roots |
+| --- | ---: |
+| `alias_patterns.resolved.garns.json` | 7 |
+| `alias_probes.resolved.garns.json` | 10 |
+| `argument_probes.resolved.garns.json` | 28 |
+| `defaults.resolved.garns.json` | 3 |
+| `expansions.resolved.garns.json` | 5 |
+| `family_patterns.resolved.garns.json` | 10 |
+| `family_probes.resolved.garns.json` | 6 |
+| `index_probes.resolved.garns.json` | 10 |
+| `inline_alias_replay_does_not_hide_later_independent_comparison_failures.resolved.garns.json` | 3 |
+| `inline_constructed_replay_and_nested_family_forwarding_preserve_causes.resolved.garns.json` | 4 |
+| `inline_failed_prefix_formation_precedes_tail_construction.resolved.garns.json` | 3 |
+| `inline_forwarding_alias_templates_and_public_formals_keep_identity.resolved.garns.json` | 2 |
+| `inline_independent_written_arguments_survive_a_soft_earlier_failure.resolved.garns.json` | 2 |
+| `inline_member_support_preserves_missing_member_and_body_failure_boundaries.resolved.garns.json` | 4 |
+| `inline_pack_builtins_indices_and_type_defaults_are_scheduler_dependencies.resolved.garns.json` | 6 |
+| `inline_written_module_families_auto_apply_but_captured_families_do_not.resolved.garns.json` | 6 |
+| `member_values.resolved.garns.json` | 4 |
+| `nested_probes.resolved.garns.json` | 59 |
+| `peeling.resolved.garns.json` | 2 |
+| `recursive_written_constructors.resolved.garns.json` | 2 |
 
-`tests/support/graph_golden.rs` calls production `resolve_program`, compares the
-whole canonical JSON file, verifies reversed request traversal preserves all node
-IDs/table ordering, and imports without invoking resolution. Snapshot rewriting
-requires the explicit developer environment switch `GARNS_UPDATE_GRAPH_GOLDENS=1`;
-ordinary tests never rewrite expected output. Expected strings are not wrapped
-in JSON and no second test-only serializer is used.
+A one-time structural comparison confirmed that the 176 historical target names,
+arguments, exact values and error codes remain consistent with these snapshots.
 
-Production publication now supports non-generic alias roots resolving to scalar
-builtin type declarations. Alias identities remain distinct while common targets
-share identity; both Rust and Python expose those links on live/imported graphs.
-Malformed alias targets and non-published results still fail explicitly. This is
-not proof that all internal template contexts or the whole program are published.
+## Published contexts and identity
 
-## Remaining migration
+The Rust arena preserves declaration, scalar value and ordered argument-pack
+identity. Closed module applications retain arguments and formal bindings. A
+captured family remains distinct from its application, including empty packs.
+Formals with equal qualified paths in different specializations retain distinct
+identity through their owning definition and header. Repeated completed contexts
+share identity. Python exposes immutable Rust declaration views and existing
+immutable scalar Value objects; it does not run a second resolver.
 
-- defaults and expansions: publish instantiated modules, ordered arguments,
-  bindings, and captured families without collapsing distinct semantic roles.
-- family_patterns: also publish per-root failures and diagnostics within a graph
-  containing successful roots.
-- Inline scheduler goldens: recursive constructor counts and member value checks
-  now use JSON snapshots too. Convert the remaining custom text comparisons after
-  the application and failure paths work. Keep direct causal/routing/work assertions.
+Canonical node IDs include instance arguments, bindings and declaration context;
+positions and allocation order are excluded. Ordered node/object keys and logical
+source records are deterministic. Root and semantic sequence order are preserved.
+The existing XXH3-64 collision suffix exception remains unchanged. Checks cover
+reversed traversal, separate processes/hash seeds and working directories.
 
-Existing comparisons remain active until their graph equivalents exist; no test
-is skipped or replaced by an expectation that publication is unsupported.
+## Failed roots and source recovery
 
-## Stable serialization
+Resolution failures reached in a selected root produce `state: failed`, no result
+node, and references to owned diagnostics. Successful sibling roots remain usable.
+Document state reflects the aggregate root outcomes. Diagnostic codes, messages,
+origins and related notes survive Rust/JSON/Python import. Import rejects dangling
+references and inconsistent root, document or diagnostic state.
 
-The text contract now explicitly requires lexical node-ID/object-key ordering,
-logical source-path ordering, requested root ordering, authored semantic sequence
-ordering, two-space indentation, LF endings and a trailing newline. Source names
-come from logical inputs and never from the test working directory. Tests cover
-fresh builds, reversed input traversal and separate Python processes/hash seeds.
-The finite-hash collision exception remains unchanged.
+The Taut `RootOutcome` adds nullable `source_id` at field 7, projected as `source`.
+This is necessary because a failed root has no result node, and its diagnostic
+may refer to an imported file rather than the requested entry file. New writers
+emit the explicit source reference. Complete legacy JSON without it remains
+readable using the result declaration's origin; failed roots require it. This
+compatibility statement concerns the JSON projection, not older generated CBOR
+record APIs. Generated constructors now take the added nullable field explicitly.
 
-## Native ABI checkpoint
+Native graph API version 2 exposes nullable root declarations, root/document state,
+owned diagnostics, arguments and bindings. Older graph binaries are rejected by
+the Python facade. Parser API version 2 is unchanged. Loading/linking, malformed
+requests, unsupported coverage and internal failures still raise; they are not
+misrepresented as successful or pending roots.
 
-PyO3's `abi3-py310` preserves the extension's declared Python 3.10 minimum while
-allowing one standard-CPython wheel across minor versions on the same platform.
-GARNS itself requires Python 3.11. Test one built wheel under Python 3.11 and 3.14;
-there is no release or cross-platform/free-threaded compatibility claim here.
-The earlier test crash came from loading a CPython-3.11-specific development build
-under newer interpreters through an untagged filename. Normal wheel tags and the
-stable ABI replace that unsafe test setup; no Taut defect was involved.
+## Verification and limits
 
-## Verified checkpoint
+53 focused Rust tests pass. The same `cp310-abi3` wheel passes 24 Python tests with
+23 subtests under both Python 3.11 and 3.14. Generated-source drift and whitespace
+checks pass. The existing import-path checks are included in this focused set.
+No broad regression or independent agent review was requested for this checkpoint.
 
-48 focused Rust tests pass (graph publication, native oneof, scheduler and
-template golden suites), with no failures or ignores. The exact same built
-`cp310-abi3` wheel passes 17 Python tests plus 12 subtests under each of Python
-3.11 and 3.14. Generated Taut drift and whitespace checks pass. Changes remain
-uncommitted; no release was attempted.
-
-## Exact value publication slice
-
-Alias targets now include scalar integer, Boolean and text value nodes in the
-Rust-owned arena. Values are interned by typed content: repeated zero values share
-identity, while zero and false remain distinct. Rust ValueView handles preserve
-identity and graph lifetime. The text writer emits exact decimal strings for
-integers and distinct Boolean/text payloads; the importer rejects noncanonical
-numbers and text without re-evaluating source.
-
-Python exposes these scalar targets through existing immutable `garns.values`
-classes; declarations and graph data remain Rust-owned. Hexadecimal conversion at
-the binding boundary avoids CPython's decimal integer conversion limit. Tests
-include a 5,000-digit integer, false, zero, empty text, shared identities, imported
-views and retained value handles after dropping the graph.
-
-The alias_probes and index_probes snapshots preserve all 20 former results. Two
-inline scalar groups also use JSON: recursive_written_constructors and member_values.
-Seven of ten shared groups are converted; applications/families and mixed failed
-roots remain open. Application/family and failed-root publication remain separate unfinished work.
-
-Value checkpoint validation: 49 focused Rust tests and 19 Python tests (16
-subtests) pass. The checked-in generated Taut sources match regeneration. The
-three remaining shared fixtures and remaining inline text goldens stay active.
+This completes migration of the existing golden comparisons, not complete graph
+publication for every language construct. Worlds/resources, expression/requirement
+views, pending results, guarded/inherited module publication, parameterized builtin
+type views and record extensions remain outside the admitted producer slice.
+Unsupported forms fail explicitly. Argument packs currently use item sequences;
+preserving native slice/concat representations is further publication work.
+Neither the older evaluator nor its caches were retired by this checkpoint.

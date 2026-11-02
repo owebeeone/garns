@@ -79,7 +79,8 @@ SCHEMA = schema(
         node=F(4, Ref.NodeRef, optional=True),
         diagnostics=F(5, List(STR)),
         generic_dependencies=F(6, List(Ref.NodeRef)),
-        next_id=7,
+        source_id=F(7, STR, optional=True),  # Required for failed-root source recovery.
+        next_id=8,
     ),
     RelatedDiagnostic=Msg(
         message=F(1, STR),

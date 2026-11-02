@@ -24,6 +24,62 @@ def live():
 
 
 class NativeGraphViewsTests(unittest.TestCase):
+    def test_failed_roots_keep_the_requested_file_and_do_not_discard_successful_roots(self):
+        sources = {
+            "entry.garns": 'import "shared.garns" as Common module Test {public alias Good=Integer;public alias Bad=Common.Broken.Fail;public alias Other=Text}',
+            "shared.garns": 'export module Broken {public alias Fail=Missing}',
+        }
+        live = resolve_sources(sources, [("entry.garns", ("Test", name)) for name in ("Good", "Bad", "Other")])
+        for graph in (live, from_graph_json(live.to_json())):
+            self.assertEqual(graph.state, "failed")
+            good, bad, other = graph.roots()
+            self.assertEqual(good.declaration.alias_target.name, "Integer")
+            self.assertEqual(other.declaration.alias_target.name, "Text")
+            self.assertEqual(bad.file, "entry.garns")
+            self.assertEqual(bad.state, "failed")
+            self.assertIsNone(bad.declaration)
+            diagnostic, = bad.diagnostics
+            self.assertEqual(diagnostic["code"], "E_NAME")
+            self.assertEqual(diagnostic["origin"]["file"], "shared.garns")
+            with self.assertRaises(TypeError):
+                diagnostic["code"] = "changed"
+        directory = DATA.parent / "templates"
+        expected = (directory / "family_patterns.resolved.garns.json").read_text(encoding="utf-8")
+        selectors = [tuple(root["selector"]) for root in json.loads(expected)["roots"]]
+        live = resolve_sources({"main.garns": (directory / "family_patterns.garns").read_text(encoding="utf-8")},
+                               [("main.garns", selector) for selector in selectors], max_depth=4096)
+        self.assertEqual(live.to_json(), expected)
+        restored = from_graph_json(expected)
+        self.assertEqual(restored.to_json(), expected)
+        self.assertEqual([root.state for root in restored.roots()].count("failed"), 2)
+
+
+    def test_module_applications_preserve_arguments_bindings_and_family_distinctions(self):
+        for name in ("defaults", "expansions"):
+            directory = DATA.parent / "templates"
+            expected = (directory / f"{name}.resolved.garns.json").read_text(encoding="utf-8")
+            selectors = [tuple(root["selector"]) for root in json.loads(expected)["roots"]]
+            live = resolve_sources({"main.garns": (directory / f"{name}.garns").read_text(encoding="utf-8")},
+                                   [("main.garns", selector) for selector in selectors], max_depth=4096)
+            for graph in (live, from_graph_json(expected)):
+                self.assertEqual(graph.to_json(), expected)
+                targets = {root.selector[-1]: root.declaration.alias_target for root in graph.roots()}
+                if name == "defaults":
+                    first = targets["formal_default"]
+                    second = targets["forwarded_contract"]
+                    self.assertEqual(first.identity, second.identity)
+                    self.assertEqual(tuple(value.name for value in first.arguments), ("Boolean", "Integer"))
+                    self.assertEqual(tuple((formal.name, actual.name) for formal, actual in first.bindings), (("A", "Boolean"), ("B", "Integer")))
+                else:
+                    family, = targets["captured_family"].arguments[0]
+                    applied, = targets["captured_application"].arguments[0]
+                    self.assertEqual(family.name, applied.name)
+                    self.assertNotEqual(family.identity, applied.identity)
+                    self.assertEqual(family.arguments, ())
+                    self.assertEqual(applied.arguments, ((),))
+                    self.assertEqual(tuple((formal.name, actual) for formal, actual in applied.bindings), (("Ks", ()),))
+
+
     def test_value_aliases_use_exact_immutable_values_on_live_and_imported_graphs(self):
         from garns.values import IntegerValue, BooleanValue, StringValue
         source = 'module Data {public alias A=999999999999999999999999999999999999999; public alias B=0; public alias C=false; public alias D=""}'
@@ -190,11 +246,12 @@ class NativeGraphViewsTests(unittest.TestCase):
 
     def test_errors_preserve_codes_and_locations_without_legacy_fallback(self):
         with patch("garns.resolved_graph.from_documents", side_effect=AssertionError("legacy fallback")) as old:
-            with self.assertRaises(ValueError) as caught:
-                resolve_sources({"main.garns": "module Data {record User {id:Missing}}"}, [("main.garns", ("Data", "User"))])
-            self.assertEqual(caught.exception.code, "E_NAME")
-            self.assertEqual(caught.exception.origin["file"], "main.garns")
-            self.assertEqual(caught.exception.diagnostics[0]["code"], "E_NAME")
+            failed = resolve_sources({"main.garns": "module Data {record User {id:Missing}}"}, [("main.garns", ("Data", "User"))])
+            self.assertEqual(failed.state, "failed")
+            self.assertIsNone(failed.roots()[0].declaration)
+            self.assertEqual(failed.diagnostics[0]["code"], "E_NAME")
+            self.assertEqual(failed.diagnostics[0]["origin"]["file"], "main.garns")
+            self.assertEqual(failed.roots()[0].diagnostics[0]["code"], "E_NAME")
             with self.assertRaises(ValueError) as caught:
                 resolve_sources({"main.garns": "module Data {record User {id:Integer optional}}"}, [("main.garns", ("Data", "User"))])
             self.assertEqual(caught.exception.code, "E_GRAPH_UNSUPPORTED")

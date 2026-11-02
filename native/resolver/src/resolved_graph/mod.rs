@@ -71,10 +71,27 @@ impl Hash for Identity {
 
 #[derive(Debug)]
 enum View {
+    Base,
     Type { fields: Vec<usize> },
     Field { declared_type: usize },
     Alias { target: usize },
     ValueAlias { value: usize },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Target {
+    Declaration(usize),
+    Value(usize),
+    Pack(usize),
+}
+
+#[derive(Debug, Default)]
+struct Context {
+    role: &'static str,
+    arguments: Vec<Target>,
+    bindings: Vec<(usize, Target)>,
+    definition: Option<String>,
+    identity_owner: Option<usize>,
 }
 
 #[derive(Debug)]
@@ -84,12 +101,14 @@ struct Node {
     path: Vec<String>,
     origin: Option<Origin>,
     view: View,
+    context: Context,
 }
 
 #[derive(Debug)]
 struct Root {
     request: RootRequest,
-    declaration: usize,
+    declaration: Option<usize>,
+    diagnostics: Vec<usize>,
 }
 
 /// Construction work, kept outside the semantic node payload.
@@ -107,7 +126,9 @@ struct Data {
     identity: Arc<()>,
     nodes: Vec<Node>,
     values: Vec<Constant>,
+    packs: Vec<Vec<Target>>,
     roots: Vec<Root>,
+    diagnostics: Vec<GraphDiagnostic>,
     audit: RouteAudit,
     work: Work,
     // Nonsemantic canonical encoding cache. Import preserves external IDs;
@@ -131,7 +152,24 @@ impl ResolvedGraph {
     }
 
     pub fn node_count(&self) -> usize {
-        self.data.nodes.len() + self.data.values.len()
+        self.data.nodes.len() + self.data.values.len() + self.data.packs.len()
+    }
+
+    pub fn state(&self) -> &'static str {
+        if self
+            .data
+            .roots
+            .iter()
+            .any(|root| root.declaration.is_none())
+        {
+            "failed"
+        } else {
+            "complete"
+        }
+    }
+
+    pub fn diagnostics(&self) -> &[GraphDiagnostic] {
+        &self.data.diagnostics
     }
 
     pub fn route_audit(&self) -> &RouteAudit {
@@ -155,11 +193,28 @@ impl RootView {
         &self.data.roots[self.index].request
     }
 
-    pub fn declaration(&self) -> Declaration {
-        Declaration {
-            data: self.data.clone(),
-            node: self.data.roots[self.index].declaration,
+    pub fn declaration(&self) -> Option<Declaration> {
+        self.data.roots[self.index]
+            .declaration
+            .map(|node| Declaration {
+                data: self.data.clone(),
+                node,
+            })
+    }
+
+    pub fn state(&self) -> &'static str {
+        if self.data.roots[self.index].declaration.is_some() {
+            "complete"
+        } else {
+            "failed"
         }
+    }
+
+    pub fn diagnostics(&self) -> impl ExactSizeIterator<Item = &GraphDiagnostic> {
+        self.data.roots[self.index]
+            .diagnostics
+            .iter()
+            .map(|&index| &self.data.diagnostics[index])
     }
 }
 
@@ -204,6 +259,36 @@ impl Declaration {
             data: self.data.clone(),
             node: target,
         })
+    }
+
+    pub fn arguments(&self) -> impl ExactSizeIterator<Item = ArgumentView> + '_ {
+        self.data.nodes[self.node]
+            .context
+            .arguments
+            .iter()
+            .map(|&target| ArgumentView {
+                data: self.data.clone(),
+                target,
+            })
+    }
+
+    pub fn bindings(&self) -> impl ExactSizeIterator<Item = (Declaration, ArgumentView)> + '_ {
+        self.data.nodes[self.node]
+            .context
+            .bindings
+            .iter()
+            .map(|&(formal, target)| {
+                (
+                    Declaration {
+                        data: self.data.clone(),
+                        node: formal,
+                    },
+                    ArgumentView {
+                        data: self.data.clone(),
+                        target,
+                    },
+                )
+            })
     }
 
     /// Exact immutable value target of a scalar-valued alias.
@@ -290,4 +375,61 @@ impl ValueView {
             node: self.data.nodes.len() + self.index,
         }
     }
+}
+
+/// A bound argument: declaration, immutable value or shared ordered pack.
+#[derive(Clone, Debug)]
+pub struct ArgumentView {
+    data: Arc<Data>,
+    target: Target,
+}
+
+impl ArgumentView {
+    pub fn declaration(&self) -> Option<Declaration> {
+        if let Target::Declaration(node) = self.target {
+            Some(Declaration {
+                data: self.data.clone(),
+                node,
+            })
+        } else {
+            None
+        }
+    }
+
+    pub fn value(&self) -> Option<ValueView> {
+        if let Target::Value(index) = self.target {
+            Some(ValueView {
+                data: self.data.clone(),
+                index,
+            })
+        } else {
+            None
+        }
+    }
+
+    pub fn items(&self) -> Option<impl ExactSizeIterator<Item = ArgumentView> + '_> {
+        if let Target::Pack(index) = self.target {
+            Some(self.data.packs[index].iter().map(|&target| ArgumentView {
+                data: self.data.clone(),
+                target,
+            }))
+        } else {
+            None
+        }
+    }
+}
+
+/// Owned diagnostic output; imported diagnostic codes do not borrow compiler data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GraphDiagnostic {
+    pub code: String,
+    pub message: String,
+    pub origin: Option<Origin>,
+    pub related: Vec<GraphRelated>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GraphRelated {
+    pub message: String,
+    pub origin: Option<Origin>,
 }
