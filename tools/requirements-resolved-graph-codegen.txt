@@ -1,4 +1,5 @@
-# Regeneration uses the sibling Taut source checkout, not an installed compiler.
-# Run: python tools/generate_resolved_graph.py [--taut-repo /path/to/taut]
+# Development-only compiler; normal builds use checked-in generated sources.
+# Install in a virtual environment, then run python tools/generate_resolved_graph.py.
+taut-proto==0.11.1
 # Normal builds use the checked-in generated records and runtime sources.
-# The GWZ workspace lock records the development compiler revision.
+# This exact package pin records the development compiler version.

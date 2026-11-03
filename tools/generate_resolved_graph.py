@@ -1,15 +1,15 @@
-"""Regenerate checked-in graph records using the sibling Taut source checkout.
+"""Regenerate checked-in graph records using the pinned Taut release.
 
 Normal builds use checked-in source; the Taut compiler is development-only.
---taut-repo selects another source checkout. An installed compiler is never used.
+Install tools/requirements-resolved-graph-codegen.txt in the active environment.
 --check compares output without modifying the working tree.
 """
 
 import argparse
 import difflib
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import re
-import sys
 import tempfile
 
 
@@ -17,17 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "native/resolver/src/resolved_graph/resolved_graph.taut.py"
 RUST = ROOT / "native/resolver/src/resolved_graph/generated"
 PYTHON = ROOT / "garns/resolved_graph/generated"
-TAUT = ROOT.parent / "taut"
+TAUT_VERSION = "0.11.1"
 
 
-def compiler(repository):
-    source = (repository / "src").resolve()
-    if not (source / "taut/gen/scaffold.py").is_file():
-        raise ValueError(f"Taut source checkout required: {repository}")
-    loaded = sys.modules.get("taut")
-    if loaded is not None and not Path(loaded.__file__).resolve().is_relative_to(source):
-        raise ValueError("A different Taut package is already loaded; run generation in a fresh process")
-    sys.path.insert(0, str(source))
+def compiler():
+    try:
+        installed = version("taut-proto")
+    except PackageNotFoundError as error:
+        raise ValueError("Install tools/requirements-resolved-graph-codegen.txt in this Python environment") from error
+    if installed != TAUT_VERSION:
+        raise ValueError(f"Taut {TAUT_VERSION} is required; this environment has {installed}")
     from taut.gen.scaffold import emit
     from taut.ir.load import load_schema
     from taut.ir.validate import validate_or_raise
@@ -56,8 +55,8 @@ def rust_projection(text, schema):
     return "\n".join(lines) + "\n"
 
 
-def outputs(repository=TAUT):
-    emit, load_schema, validate = compiler(repository)
+def outputs():
+    emit, load_schema, validate = compiler()
     schema = load_schema(SCHEMA)
     validate(schema)
     # Resolve the host's temporary-directory alias before Taut's owner checks.
@@ -78,10 +77,9 @@ def outputs(repository=TAUT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--taut-repo", type=Path, default=TAUT)
     args = parser.parse_args()
     stale = []
-    for path, content in outputs(args.taut_repo):
+    for path, content in outputs():
         existing = path.read_text() if path.exists() else ""
         if args.check:
             if existing != content:

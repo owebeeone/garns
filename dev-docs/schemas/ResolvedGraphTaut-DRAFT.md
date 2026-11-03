@@ -136,14 +136,14 @@ The implemented subset now has source -> scheduler -> graph -> JSON -> imported
 graph tests, a fixed source/JSON golden and Python fixture interoperability.
 Full graph/AST/other-node-family acceptance remains open.
 
-Development compiler: the sibling Taut source checkout at the revision recorded
-in the GWZ workspace lock. `--taut-repo` selects another source checkout. The
-regeneration tool never falls back to an installed compiler.
+Development compiler: released `taut-proto==0.11.1`, installed in a virtual
+environment from `tools/requirements-resolved-graph-codegen.txt`. The generator
+checks that exact package version and no longer requires a sibling checkout.
 
 **Build policy (operator selected):** check in the generated Rust/Python source
 and the generated codec runtime pieces needed by those targets. Normal builds
 consume those files and do not execute or install Taut. Schema development and
-regeneration use the workspace Taut source checkout; provide an explicit regeneration command
+regeneration use the pinned development compiler; provide an explicit regeneration command
 and a drift check that compares regenerated output with the checked-in source.
 Do not hand-edit generated files or maintain separate language definitions.
 The generated files are present in the working tree; no commit is claimed here.
@@ -178,11 +178,14 @@ Validation on this draft:
 - No production graph export/import, JSON flattening adapter, hash-ID generator,
   graph/variant validator or Python graph binding is implemented by these checks.
 
-With the sibling Taut source checkout available, regenerate or check drift:
+From the GARNS member root, install the development compiler and regenerate or
+check drift:
 
 ```sh
-python tools/generate_resolved_graph.py
-python tools/generate_resolved_graph.py --check
+uv venv .venv
+uv pip install --python .venv/bin/python -r tools/requirements-resolved-graph-codegen.txt
+.venv/bin/python tools/generate_resolved_graph.py
+.venv/bin/python tools/generate_resolved_graph.py --check
 ```
 
 ## Native oneof integration checkpoint
