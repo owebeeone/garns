@@ -1,0 +1,9 @@
+# Component transport design remediation 2
+
+Object: bounded document-only correction after replacement review at GARNS971b3e194145237a3087d2bf2e9d8c468bfdfea4. Consistency reports GO; Safety closes its original lookup findings and raises one new P2-3 for missing inventory completeness. Safety explicitly classifies this as bounded validation, not a new architecture/node category. No schema/generated implementation or dependency change occurs in this revision.
+
+Safety P2-3 disposition: correct. Add Exact component inventory closure: ordered per-world depth-first traversal of actual primary/base/shared/owned/supplied views; direct body members plus nested data declaration members; existing module/world/instance/shared/template-parameter exclusions; no lexical-only, alias-target, field-type, resource-row or callable-local expansion. Shared identities dedup only within each world, preserving the same provider nodes in every borrowing world's complete inventory. The required supplied sequence must exactly equal the recomputed sequence, including order, with no omissions/extras/duplicates. Visibility does not hide inventory entries.
+
+Closure tests specified in the draft delete each record/field/resource/callable, empty the inventory, add a lexical-only helper, duplicate or permute entries while keeping other metadata intact. All must fail import. Valid private declarations, nested fields and shared providers retain live/imported enumeration parity. Original lookup continuation/completeness, failure behavior and coordinate-independent identity requirements remain unchanged.
+
+This is the second merged document remediation. The same replacement Consistency/Safety reviewers recheck their original findings and changed inventory contract. Implementer does not self-close Safety P2-3. A further new architectural root found by a reviewer triggers the review-loop stop; no third architectural patch is authorized automatically.
