@@ -1,0 +1,21 @@
+Gap unit: handwritten-oracle (2026-11-14). Nothing in LANE/ROOT/workspace was touched.
+
+Files added (kept in place):
+  snap-c9255ad/native/resolver/tests/handwritten_rows.rs        (Task A runner)
+  snap-079e9a1/native/resolver/tests/handwritten_rows.rs        (same file)
+  snap-c9255ad/native/resolver/tests/gap_probable_defects.rs    (Task B, 26 tests)
+  snap-079e9a1/native/resolver/tests/gap_probable_defects.rs    (same file)
+  snap-c9255ad/native/resolver/tests/gap_explore.rs             (print-only harness; no-op without GAP_EXPLORE)
+  gap-oracle/snap-e6f7502/                                      (git archive e6f7502 native + the two test files, graph tests stripped; own target/)
+  gap-oracle/*.cases, *.log, master copies of the .rs files
+
+Rerun (one snapshot at a time), from <snapshot>/native:
+  cargo test --offline --locked -p garns_resolver --test handwritten_rows --no-fail-fast -- --nocapture --test-threads=1
+  cargo test --offline --locked -p garns_resolver --test gap_probable_defects --no-fail-fast -- --nocapture --test-threads=1
+  GAP_EXPLORE=<abs path>/gap-oracle/f5.cases cargo test --offline --locked -p garns_resolver --test gap_explore -- --nocapture
+
+Results:
+  handwritten rows: 140/140 at 079e9a1, c9255ad and e6f7502, in declaration order, reverse order and one-session-per-query.
+  gap_probable_defects: 079e9a1 10 passed / 16 failed; c9255ad 10 passed / 16 failed (same 16);
+                        e6f7502 (24 tests, no graph entry) 20 passed / 4 failed (the 4 F5 tests).
+Note: gap_probable_defects adds 16 failing tests to any whole-suite run in the two snapshots.
