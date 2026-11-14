@@ -1,0 +1,81 @@
+# Term rendering specification
+
+Controlling plan: `dev-docs/ResolverEngine-Redesign-DesignAndPlan-DRAFT.md` §3.3. The
+variant list is `test-capture-inventory.md` §3, confirmed against
+`native/oracle/src/templates/model.rs` (`Term`, 23 variants, at `c9255ad`).
+
+A rendering is the text in `Rendered::Term`. It is total (every variant, every field),
+id-free (no `TermId`, `PackId`, `EnvironmentId`, `InstanceId`, `SignatureId`,
+`ConstraintId`, `ConstantId`, syntax index or symbol number appears) and deterministic
+(the same term in two sessions renders to the same bytes). Engines produce it; tests
+compare it byte for byte. `garns_cases::render::Doc` prints this grammar, and the oracle's
+renderer (step 0.2b) must build its output with it.
+
+## Lexical grammar
+
+```
+value := node | list | set | text | atom
+node  := TAG "(" [field ("," field)*] ")"     fields in the order given below
+field := NAME "=" value
+list  := "[" [value ("," value)*] "]"         in the term's own order
+set   := "{" [value ("," value)*] "}"         rendered members sorted by byte order, duplicates removed
+text  := a JSON string literal, as serde_json writes it
+atom  := "none" | "true" | "false" | "builtin" | integer | word
+```
+
+`integer` is decimal with an optional leading `-`, any size. `word` is a lower-case
+spelling from a fixed vocabulary: a declaration kind as `declarations/kinds.rs` spells
+it (`module`, `name_alias`, `parameter`, `package`, `enum_variant`, ...), a category, or a
+pack builtin. There is no whitespace anywhere.
+
+A rendering longer than 1,048,576 bytes (`render::LIMIT`) is replaced in full by
+`Oversize(limit=1048576)`. Shared subterms are rendered in full each time they occur.
+
+## Shared forms
+
+| Form | Rendering |
+|---|---|
+| `S` symbol | `Sym(path=text,kind=word,at=O)`. `path` is the owner-walk path, names joined by `.` (as `resolved_graph/build.rs:816-827`); `kind` is `Symbol::kind()` spelled. |
+| `O` origin | `builtin`, or `P` of the declaring node |
+| `P` position | `Pos(file=text,line=integer,column=integer)`, the file path as registered, 1-based line and column |
+| `E` environment | `Env(bindings={Bind(formal=S,value=T),...})`. Bindings are flattened over the parent chain; when a formal is bound more than once the nearest binding wins. Empty: `Env(bindings={})`. |
+| `C` category | `type`, `intent`, `target`, `policy`, `component`, `value`, `record`, `role`, `projection`, `order`, `fields`, `assignments`, `module`, `family`, `concept` |
+| `D` domain | a set of `C`, every category the domain accepts |
+| `G` signature | `Signature(formals=[F,...])` |
+| `F` formal | `Fixed(symbol=S,domain=D,constraint=K,default=T,family=G)`, with `none` for an absent constraint, default or family; or `PackFormal(symbol=S)` |
+| `K` constraint | `Spelling(tokens=[text,...])`, the token texts of the constraint's spelling, when the formal has one; otherwise the constraint term `T`, or `none` |
+| `I` instance | `Instance(declaration=S,environment=E,creation=[S,...],surface=bool,role_owner=I)`, `role_owner` `none` when absent; `creation` lists the creation sites outermost first |
+| `V` constant value | text as `text`, integer as `integer`, boolean as `true`/`false`, list as a `list` of `V` |
+| `X` segment | `Known(elements=[T,...])` or `Pending(term=T)` |
+
+## The 23 variants
+
+| # | Variant | Rendering |
+|---|---|---|
+| 1 | `Component` | `Component(instance=I,definition=T)` |
+| 2 | `Alias` | `Alias(reference=T,target=T)` |
+| 3 | `Declared` | `Declared(reference=T,target=T,transparent=bool)` |
+| 4 | `Surface` | `Surface(term=T)` |
+| 5 | `PackBuiltin` | `PackBuiltin(builtin=length)` or `PackBuiltin(builtin=element)` |
+| 6 | `Nominal` | `Nominal(symbol=S,category=C)` |
+| 7 | `Bound` | `Bound(symbol=S,environment=E,category=C)` |
+| 8 | `Constant` | `Constant(value=V,type=T)` |
+| 9 | `Variable` | `Variable(symbol=S,domain=D)` |
+| 10 | `FamilyVariable` | `FamilyVariable(symbol=S,signature=G)` |
+| 11 | `Family` | `Family(symbol=S,environment=E,signature=G)` |
+| 12 | `FamilyView` | `FamilyView(family=T,formal=S,signature=G,environment=E)` |
+| 13 | `Application` | `Application(family=T,arguments=[T,...],category=C,selected=S)`, where `selected` is the selected specialization's symbol (`Session.selected`), or `none` |
+| 14 | `Member` | `Member(receiver=T,name=text)` |
+| 15 | `Pack` | `Pack(elements=[T,...])` |
+| 16 | `Sequence` | `Sequence(fixed=[T,...],tail=T)`, `tail` `none` when absent |
+| 17 | `DependentPack` | `DependentPack(formal=S)` |
+| 18 | `PendingApplication` | `PendingApplication(family=T,segments=[X,...])` |
+| 19 | `PendingReference` | `PendingReference(at=P,steps=integer,template=T)`, `at` the position of the syntax node |
+| 20 | `PendingExpansion` | `PendingExpansion(at=P,environment=E)` |
+| 21 | `PendingValue` | `PendingValue(at=P,environment=E)` |
+| 22 | `PendingIndex` | `PendingIndex(receiver=T,index=T)` |
+| 23 | `PendingPackIndex` | `PendingPackIndex(at=P,environment=E)` |
+
+The result of a query is rendered as the query returned it: an `Alias` is not stripped
+unless the capture's own helper strips it. Reference renderings for every variant are the
+unit tests in `src/render.rs`.

@@ -1,0 +1,80 @@
+//! The conformance runner (plan §3.2, §3.5): the engine adapter, the order-mode
+//! driver, the case-file loader and the oracle adapter (`oracle`). `fake` is an
+//! in-process engine for testing the runner itself.
+
+pub mod fake;
+pub mod oracle;
+
+use garns_cases::compare::Mismatch;
+use garns_cases::order::{ORDERS, Order, Run, check};
+use garns_cases::{Case, OrderClass, json};
+use std::path::{Path, PathBuf};
+
+/// An engine under test. `run` replays one case's script in `order`, each session
+/// cold then warm, and returns the observations in script order
+/// (`garns_cases::order::replay` implements this over a session-level engine).
+pub trait Engine {
+    fn run(&mut self, case: &Case, order: Order) -> Result<Run, String>;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Failure {
+    Unclassified,
+    Incomplete,
+    Engine { order: Order, error: String },
+    Mismatch { order: Order, mismatches: Vec<Mismatch> },
+}
+
+/// Checks an `Independent` case in all three orders, cold and warm, and an
+/// `OracleOrderDependent` case in recorded order, cold, against its recorded outcome.
+pub fn check_case(engine: &mut dyn Engine, case: &Case) -> Vec<Failure> {
+    if !case.complete {
+        return vec![Failure::Incomplete];
+    }
+    let (orders, warm): (&[Order], bool) = match case.order {
+        OrderClass::Independent => (&ORDERS, true),
+        OrderClass::OracleOrderDependent => (&[Order::Recorded], false),
+        OrderClass::Unclassified => return vec![Failure::Unclassified],
+    };
+    let expected = case.expected();
+    let mut failures = Vec::new();
+    for &order in orders {
+        match engine.run(case, order) {
+            Err(error) => failures.push(Failure::Engine { order, error }),
+            Ok(run) => {
+                let mismatches = check(&expected, order, &run, warm);
+                if !mismatches.is_empty() {
+                    failures.push(Failure::Mismatch { order, mismatches });
+                }
+            }
+        }
+    }
+    failures
+}
+
+/// Every `.json` case file under `dir`, recursively, sorted by path.
+pub fn load_dir(dir: &Path) -> Result<Vec<(PathBuf, Case)>, String> {
+    let mut paths = Vec::new();
+    collect(dir, &mut paths).map_err(|e| format!("{}: {e}", dir.display()))?;
+    paths.sort();
+    paths
+        .into_iter()
+        .map(|path| {
+            let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let case = json::parse_case(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+            Ok((path, case))
+        })
+        .collect()
+}
+
+fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            collect(&path, out)?;
+        } else if path.extension().is_some_and(|e| e == "json") {
+            out.push(path);
+        }
+    }
+    Ok(())
+}

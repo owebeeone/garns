@@ -1,0 +1,10 @@
+[package]
+name = "garns_conformance"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+description = "GARNS conformance runner: engine adapter, order driver, case loader, oracle adapter"
+
+[dependencies]
+garns_cases = { path = "../cases" }
+serde_json = "1"

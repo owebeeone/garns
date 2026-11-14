@@ -100,6 +100,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "garns_cases"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "garns_conformance"
+version = "0.1.0"
+dependencies = [
+ "garns_cases",
+ "serde_json",
+]
+
+[[package]]
 name = "garns_resolver"
 version = "0.1.0"
 dependencies = [

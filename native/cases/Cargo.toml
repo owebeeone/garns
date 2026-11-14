@@ -1,0 +1,9 @@
+[package]
+name = "garns_cases"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+description = "GARNS conformance cases: case model, observations, comparison and rendering grammar"
+
+[dependencies]
+serde_json = "1"
