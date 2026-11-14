@@ -514,3 +514,49 @@ From `garns/native`:
 - The kernel and engine exemptions name files that do not exist yet. They apply by path suffix inside the crate (`src/packs.rs`, `src/recipe_sets.rs`, `src/execution/tests.rs`), so step 2.2 and later must place those files at exactly those crate-relative paths or update the lint.
 - The per-step report depends on commit subjects beginning `Phase 0 step <id>`. Later phases should keep that form, or extend `STEPS` in `size.rs`.
 - **Commit shas.** This section does not name its own commit shas.
+
+## Step 0.6: baseline sheet
+
+### What was built
+
+No Rust code. Two files under `garns/dev-docs/ResolverEngine-Redesign-Phase0/`:
+
+- `baseline.md`: every count of plan section 1.2 (S1 to S14) and the related counts of 1.3 and 1.4, re-measured at `c9255ad`, with the method per number, a column comparing each with the plan, and a short list of the figures a pattern cannot reproduce.
+- `baseline_measure.py`: 403 lines of Python (standard library only) that print the measured rows (`id | measure | value`, 48 rows) for any directory that contains `src/`. It blanks comments and strings, then matches code patterns; no syntax tree.
+
+### Choices the plan left open
+
+- **Measure an export, not the oracle.** `native/oracle` has the capture edits of steps 0.2b and 0.3 (90 engine files, 32,619 lines), so the baseline is taken from `git archive c9255ad native/resolver`. Four rows differ between the two trees (engine size, S8 lines, S10 function bodies, S13 `retained` path lines, S14 share); the export agrees with the plan on all of them.
+- **S10 query layer** is defined as functions whose signature names `TaskContext`, whole engine. That reproduces 63 functions and 7,873 lines; restricting to the `retained_selection` tree gives 62.
+- **Counts of 1.3 and 1.4** were added (they are cheap and the plan's gates mention them), though the step named S1 to S14 only.
+
+### Results
+
+- One count differs from section 1.2: S11 pointer-cast keys, plan 57, measured 58. The extra match is `stack.rs:35`, a stack-address probe; excluding `stack.rs` gives 57. Every other S1 to S14 count, and the 1.3 and 1.4 counts, equal the plan.
+- Not mechanical: S5 (15 hand-assembled sites, a cited list), the reachability behind S13's 890 lines, and S8's "one scalar walker unreachable". The sheet says so per row.
+
+### Lines
+
+| Item | Lines |
+|---|---|
+| `baseline_measure.py` | 403 |
+| `baseline.md` | about 110 (prose and tables) |
+| `.rs` lines | 0 (step has no Rust; no §4 figure) |
+
+### Commands and results
+
+From `garns`, with `/tmp/base` any empty directory:
+
+| Command | Result |
+|---|---|
+| `git archive c9255ad native/resolver \| tar -x -C /tmp/base` | exported |
+| `python3 -I dev-docs/ResolverEngine-Redesign-Phase0/baseline_measure.py /tmp/base/native/resolver /tmp/base/native/resolver/tests` | 48 rows; all equal section 1.2 except S11 (58 against 57) |
+| the same against `native/oracle` | differs only in the five rows named above (capture edits) |
+
+No cargo build or test was run: the step changes no crate.
+
+### Deviations and open issues
+
+- No deviation from the plan. The plan is not edited.
+- The script's file lists and type names are those of `c9255ad`. When the new engine exists, a later phase must adapt the file sets, or compare through the structure lint and size report instead; the sheet states which figures have a lint rule.
+- **Commit shas.** This section does not name its own commit shas.
