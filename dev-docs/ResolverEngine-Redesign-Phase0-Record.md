@@ -205,3 +205,91 @@ The replay binary is built from `native/oracle` with `cargo build --offline --bi
 - **Open, replay speed.** One replay process per request, and environment rebuilding renders every candidate. This is fine for the sample, but step 0.3 should measure the full corpus.
 - **Open, the parity tests.** Parity tests enter at `run_source` and are not captured. The plan drops them.
 - **Open, commit shas.** This section does not name its own commit shas.
+
+## Step 0.3: the captured corpus, order classes and coverage
+
+No change to `native/oracle`: none of permitted edits 2 to 6 was needed. `native/cases`, `native/Cargo.toml` and `native/Cargo.lock` are unchanged.
+
+### What was built
+
+- **`native/conformance/src/bin/classify_captured.rs`**, the step's tooling: `classify_captured <staging dir> <case dir> <exclusion list>`, with `GARNS_ORACLE_REPLAY` set (and `GARNS_JOBS`, worker threads, optional).
+  - It reads every captured session in the staging directory. An incomplete session is an error.
+  - It drops the sessions of tests named in the exclusion list.
+  - It replays every other case through `garns_conformance::oracle::Replay` in the three orders, sets the order class with `garns_cases::order::classify`, and writes the case to `<case dir>/<file stem>/<test>__<session>.json`, with `json::case_to_json`, compact.
+  - It prints the orders that disagree for each order-dependent case, then per source test file: tests with cases, cases, excluded tests, excluded sessions.
+  - So classification uses the runner's oracle adapter and the shared order rule; there is one implementation.
+- **`native/conformance/cases/growth-tests.txt`**: the exclusion list, the 60 growth tests on the session or graph entry from `test-capture-inventory.md` §6, one `<file> <test>` line each. Line numbers were mapped to test names in the sources at `c9255ad`. The inventory's `probe_sources.rs:532` is `captured_probe_arguments_keep_linear_pack_and_default_work` at `:542`, whose metric lines `:573-578` the inventory cites.
+- **`native/conformance/cases/captured/`**: 986 case files in 42 directories, status `captured`, provenance as the capture wrote it (source test file, test name, session number), order class set. 4,665,868 bytes.
+- **`conformance/tests/driver.rs` `oracle_cases_reproduce`**: now checks cases on one thread per core, each with its own `Replay`, and prints each failing case with its failures and the class counts. Its behaviour is otherwise unchanged.
+- **`dev-docs/ResolverEngine-Redesign-Phase0/coverage.md`**: the per-file coverage table, the reconciliation with the inventory, the order-dependent cases and their causes, and the dispositions of the 74 in-source unit tests, with the 3 in unassigned files listed.
+
+### Choices the plan left open
+
+- **Growth sessions are filtered** (the step 0.2b open issue). §3.4 says growth tests are not captured literally; step 0.7 ports their generators. The capture still records them, which shows the suite passes with capture on. `classify_captured` drops them by the exclusion list.
+  - 287 sessions of 60 tests were dropped: 152.7 MB of the 157.4 MB capture.
+  - What is kept is 4.7 MB.
+  - The off-entry growth tests (Store-level and declaration-level) create no sessions, so they are not listed.
+- **Case directory layout**: one subdirectory per source test file. The file name is the test name and session number, so a case file names its source test.
+- **The exclusion list is a data file, not source.** Test names contain words the §3.10 lint bans in sources, and case data is exempt.
+- **No order-dependent case is a fault**, so no permitted edit was used. The 16 cases and their causes are below and in `coverage.md`.
+- **Speed** (the step 0.2b open issue). One process per request is fast enough. Classifying 986 cases (2,958 replays, debug build) took 1 min 48 s on 12 cores. The runner's check (2,926 replays) took 2 min 6 s.
+
+### Results
+
+- Capture run: 563 passed, 0 failed, 1 ignored, the counts of steps 0.1b and 0.2b. It wrote 1,273 session files: 0 incomplete, no temporary file left, and no `garns capture:` fault line in the log.
+  - All 1,273 files are byte-identical to step 0.2b's capture, so the capture is deterministic.
+  - `git status native/oracle` is clean after the run, so `tests/data` and the goldens are unchanged. `GARNS_UPDATE_GRAPH_GOLDENS` was never set.
+- Classification: 986 cases, 970 `Independent` and 16 `OracleOrderDependent`; 287 sessions excluded; 0 errors.
+- Runner against the oracle: 986 of 986 reproduce. Every `Independent` case reproduces in all three orders, cold and warm, and every `OracleOrderDependent` case in recorded order. No case fails, and no case file holds an `E_REPLAY_` code.
+- The 16 order-dependent cases. No order-dependent case is a capture or replay fault:
+
+| Cases | Disagreeing orders | Cause |
+|---|---|---|
+| 10 `application_graph.rs` sessions | reverse and one session per query, cold | A later step's environment is built from an earlier step's result. Without that step first, the replay answers `E_REPLAY_ENVIRONMENT` at those positions, and nowhere else. This is order dependence by construction, as step 0.2b expected. The other 7 application sessions are `Independent`. |
+| `g6au_nested_supports_resources.rs` `contextual_depth_failure_does_not_poison_a_shallow_suffix`, sessions 0 and 1 | recorded warm (session 0), reverse, one session per query | Depth-limit history (`E_ALIAS_LIMIT` at 64), the known order dependence at `:221-234` |
+| `g6au_nested_supports_resources.rs` `structured_edge_keeps_the_whole_cyclic_dependency_closure`, sessions 0 and 1 | reverse and one session per query, cold | `E_ALIAS_CYCLE` is reported at the cycle member entered first: line 2 recorded, line 4 reversed. The test asserts only the code (`:173`). |
+| `retained_formal_members.rs` `signature_sites_and_depth_limits_follow_the_contract`, sessions 6 and 7 | recorded warm, reverse | Depth limits 32 and 40: `A` fails cold and succeeds warm |
+
+- Coverage, from `coverage.md`:
+  - 489 integration tests in 58 files: 343 captured as 986 cases, 60 growth tests excluded, and 86 not captured with dispositions (20 declaration-level, 29 Store-level, 24 parity-only, 8 prototype, 4 with no resolver entry, and `library_entry.rs:82`, which fails before any query).
+  - The 339 support and file-local-helper tests are all captured (280) or growth tests (59).
+  - No unexplained zero.
+  - The 74 in-source tests: none is captured, because the library's test binary registers no sources. They are disposed of per §3.4; the 3 in unassigned files are `retained_support/tests.rs:4`, `retained_requirements.rs:66` and `value_uses.rs:110`.
+
+### Lines
+
+Physical lines of `.rs` files.
+
+| Part | Lines |
+|---|---|
+| `conformance/src/bin/classify_captured.rs` | 149 |
+| `conformance/tests/driver.rs` (+19, −4) | +15 |
+| Step 0.3 | 164, against the step figure of 150 (9% over) |
+| `garns_conformance` total | 445, against the crate target of 2,000 |
+
+Case data is reported separately: 986 JSON files (4,665,868 bytes) and `growth-tests.txt` (63 lines). The step adds `coverage.md` (118 lines) as documentation.
+
+### Commands and results
+
+Staging and outputs are in the session scratchpad (`<scratch>`), which is not committed.
+
+| Command | Result |
+|---|---|
+| `cd native/oracle && GARNS_CAPTURE_DIR=<scratch>/capture-0.3 cargo test --offline --locked --no-fail-fast` | 563 passed, 0 failed, 1 ignored; 1,273 files, 0 incomplete, 3 min 48 s |
+| `cmp` of every file against step 0.2b's `<scratch>/capture-full` | 0 differ |
+| `git status --short native/oracle` | empty |
+| `cd native && cargo build --offline -p garns_conformance --bins --tests` | built, no warnings |
+| `cd native && GARNS_ORACLE_REPLAY=$PWD/oracle/target/debug/garns_oracle_replay ./target/debug/classify_captured <scratch>/capture-0.3 $PWD/conformance/cases/captured $PWD/conformance/cases/growth-tests.txt` | independent 970, order-dependent 16, excluded 287, errors 0 |
+| `cd native && cargo test --offline -p garns_cases -p garns_conformance` | 14 passed, 0 failed (the oracle check skips without the variables) |
+| `cd native && GARNS_ORACLE_REPLAY=$PWD/oracle/target/debug/garns_oracle_replay GARNS_CASE_DIR=$PWD/conformance/cases/captured cargo test --offline -p garns_conformance --test driver oracle_cases_reproduce -- --nocapture` | "986 cases (970 independent, 16 order-dependent), 0 failed"; 1 passed |
+
+The replay binary is the debug build that `cargo test` in `native/oracle` produces (`cargo build --offline --bin garns_oracle_replay` builds it alone).
+
+### Deviations and open issues
+
+- **No deviation from scope.** The oracle is untouched in this step.
+- **Growth sessions are not committed.** This follows §3.4. Step 0.7 must port the 60 listed tests as generators; their outcome expectations are not in any case file until then.
+- **For step 5.4 and the Phase 4 gates: diagnostic line under order.** In the cyclic-closure cases, DR-8's line comparison holds the new engine to the recorded order's cycle entry (line 2), because order-dependent cases are checked in recorded order only.
+- **For step 1.5: tests with no case.** The 86 tests that are not captured have the §3.4 dispositions given in `coverage.md`. For the Store-level tests (`templates.rs`, `environments.rs`, `substitution.rs`), "kernel where the subject is carried, otherwise dropped" is not yet decided per test. The same holds for the declaration-level `packs.rs` and `name_lookup.rs`, and for the parser-only `variadic_coverage_reconciliation.rs:142`. The same goes for the 3 in-source tests in unassigned files.
+- **For the Phase 0 exit (the fixed sample).** Classification and the runner both go through `Replay` and `garns_cases::order`, so they classify identically by construction. The exit's fixed-sample check is not run here.
+- **Commit shas.** This section does not name its own commit shas.

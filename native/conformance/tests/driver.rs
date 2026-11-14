@@ -86,12 +86,27 @@ fn the_subprocess_adapter_speaks_the_replay_protocol() {
 
 #[test]
 fn oracle_cases_reproduce() {
-    let (Some(mut oracle), Some(dir)) = (Replay::oracle(), std::env::var_os("GARNS_CASE_DIR")) else {
+    let (Some(oracle), Some(dir)) = (Replay::oracle(), std::env::var_os("GARNS_CASE_DIR")) else {
         println!("skipped: set GARNS_ORACLE_REPLAY and GARNS_CASE_DIR to run the cases against the oracle");
         return;
     };
     let cases = load_dir(std::path::Path::new(&dir)).unwrap();
-    let failed: Vec<_> = cases.iter().filter(|(_, case)| !check_case(&mut oracle, case).is_empty()).map(|(p, _)| p).collect();
-    println!("{} cases, {} failed", cases.len(), failed.len());
-    assert!(failed.is_empty(), "failing cases: {failed:?}");
+    let jobs = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let failed: Vec<_> = std::thread::scope(|scope| {
+        let chunks = cases.chunks(cases.len().div_ceil(jobs).max(1));
+        let workers: Vec<_> = chunks
+            .map(|chunk| {
+                let mut oracle = Replay { binary: oracle.binary.clone() };
+                scope.spawn(move || chunk.iter().map(|(p, c)| (p, check_case(&mut oracle, c))).collect::<Vec<_>>())
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).filter(|(_, f)| !f.is_empty()).collect()
+    });
+    let count = |class| cases.iter().filter(|(_, c)| c.order == class).count();
+    let (independent, dependent) = (count(OrderClass::Independent), count(OrderClass::OracleOrderDependent));
+    println!("{} cases ({independent} independent, {dependent} order-dependent), {} failed", cases.len(), failed.len());
+    for (path, failures) in &failed {
+        println!("FAILED {}: {failures:?}", path.display());
+    }
+    assert!(failed.is_empty(), "{} failing cases", failed.len());
 }
