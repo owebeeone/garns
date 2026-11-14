@@ -1,0 +1,14 @@
+module Count[...Xs];
+
+specialize module Count[] {
+    public alias Result = Integer
+}
+
+specialize[type H, ...Tail] module Count[H, Tail...] {
+    public alias Result = Count[Tail...].Result
+}
+
+module Test {
+    public alias empty = Count[].Result
+    public alias many = Count[Text, Boolean, Integer].Result
+}

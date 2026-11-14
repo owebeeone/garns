@@ -1,0 +1,148 @@
+module Present { public type Key = Integer; public alias values = [10, 20]; public alias offset = (1) }
+module Missing {}
+module Far { public alias values = [10, 20]; public alias offset = (2) }
+module Wrong { public alias values = [10, 20]; public alias offset = true }
+module PresentFamily[type T] { public alias Key = T }
+module MissingFamily[type T] {}
+alias Key[module X] = X.Key
+module Container[module X, module Y] { public alias Key = Y.Key }
+
+module Need[module M] requires supports(M.Key) {}
+module NeedIndex[module M] requires supports(M.values[M.offset]) {}
+module NeedValue[module M] requires supports(M.offset + 1) {}
+module NeedPack[...Xs] requires supports(Key[Xs...]) {}
+module NeedFamily[module F[type T]] requires supports(F[Integer].Key) {}
+module NeedOr[module M, value N:Integer] requires supports(M.Key) or evaluate(N > 0) {}
+module NeedAnd[module M, value N:Integer] requires supports(M.Key) and evaluate(N > 0) {}
+module NeedFirst[...Xs] requires supports(Xs...[0].Key) {}
+module NeedIndexed[value N:Integer, ...Xs] requires supports(Xs...[N].Key) {}
+module NeedBuiltin[...Xs] requires supports(pack_element[0, Xs...].Key) {}
+module NeedNonempty[...Xs] requires evaluate(pack_length[Xs...] > 0) {}
+module NeedList[value Items:list[Integer]] requires evaluate(Items[0] > 0) {}
+module Captured[module Ignore, module M] { public module Need[module Dummy] requires supports(M.Key) {} }
+module Selected[module M] {}
+specialize[module X] module Selected[X] { public alias Key = X.Key }
+module SelectedPack[...Xs] {}
+specialize[module Head, ...Tail] module SelectedPack[Head, Tail...] { public alias Key = Head.Key; public alias Next = Tail...[0].Key }
+module SelectedDefault[type T];
+specialize[type X, value N:Integer = 1, value Next:Integer = N + 1] module SelectedDefault[X] { public alias Answer = Next }
+module Holder[module M] {}
+module Unwrap[module Item] {}
+specialize[module X] module Unwrap[Holder[X]] { public alias Key = X.Key }
+module NeedConstructor[module Item] requires supports(Unwrap[Item].Key) {}
+module Maker[module X] { public alias Key = X.Key }
+module Higher[module Item] {}
+specialize[module F[module X], module Y] module Higher[F[Y]] { public alias Key = Y.Key }
+module Types { public type Wrapped[type T, module Ignore] = list[T]; public record Data { Key:Integer } }
+module Unlist[type Item] {}
+specialize[type X] module Unlist[list[X]] { public alias Item = X }
+module Box[module M] { public alias Item = M }
+
+module Pick[module M] { public alias Result = Integer }
+specialize[module M] module Pick[M] requires supports(Need[M]) { public alias Result = Text }
+module Wrapped[module M] { public alias Result = Integer }
+specialize[module M] module Wrapped[M] requires supports(Need[Container[Missing, M]]) { public alias Result = Text }
+module Index[module M] { public alias Result = Integer }
+specialize[module M] module Index[M] requires supports(NeedIndex[M]) { public alias Result = Text }
+module Value[module M] { public alias Result = Integer }
+specialize[module M] module Value[M] requires supports(NeedValue[M]) { public alias Result = Text }
+module Pack[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Pack[Ys...] requires supports(NeedPack[Ys...]) { public alias Result = Text }
+module Family[module F[type T]] { public alias Result = Integer }
+specialize[module F[type T]] module Family[F] requires supports(NeedFamily[F]) { public alias Result = Text }
+module Or[module M, value N:Integer] { public alias Result = Integer }
+specialize[module M, value N:Integer] module Or[M, N] requires supports(NeedOr[M, N]) { public alias Result = Text }
+module And[module M, value N:Integer] { public alias Result = Integer }
+specialize[module M, value N:Integer] module And[M, N] requires supports(NeedAnd[M, N]) { public alias Result = Text }
+module First[...Xs] { public alias Result = Integer }
+specialize[...Ys] module First[Ys...] requires supports(NeedFirst[Ys...]) { public alias Result = Text }
+module Indexed[value N:Integer, ...Xs] { public alias Result = Integer }
+specialize[value N:Integer, ...Ys] module Indexed[N, Ys...] requires supports(NeedIndexed[N, Ys...]) { public alias Result = Text }
+module WrappedIndex[...Xs] { public alias Result = Integer }
+specialize[...Ys] module WrappedIndex[Ys...] requires supports(Box[Ys]...[0].Item.Key) { public alias Result = Text }
+module Builtin[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Builtin[Ys...] requires supports(NeedBuiltin[Ys...]) { public alias Result = Text }
+module Nonempty[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Nonempty[Ys...] requires supports(NeedNonempty[Ys...]) { public alias Result = Text }
+module Last[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Last[Ys...] requires supports(pack_element[pack_length[Ys...] - 1, Ys...].Key) { public alias Result = Text }
+module List[value Items:list[Integer]] { public alias Result = Integer }
+specialize[value Items:list[Integer]] module List[Items] requires supports(NeedList[Items]) { public alias Result = Text }
+module Owner[module M] { public alias Result = Integer }
+specialize[module M] module Owner[M] requires supports(Captured[Missing, M].Need[Missing]) { public alias Result = Text }
+module SelectedProbe[module M] { public alias Result = Integer }
+specialize[module M] module SelectedProbe[M] requires supports(Selected[M].Key) { public alias Result = Text }
+module SelectedPackProbe[...Xs] { public alias Result = Integer }
+specialize[...Ys] module SelectedPackProbe[Ys...] requires supports(SelectedPack[Ys...].Key) { public alias Result = Text }
+module SelectedTailProbe[...Xs] { public alias Result = Integer }
+specialize[...Ys] module SelectedTailProbe[Ys...] requires supports(SelectedPack[Ys...].Next) { public alias Result = Text }
+module SelectedDefaultProbe[type T] { public alias Result = Integer }
+specialize[type T] module SelectedDefaultProbe[T] requires supports(SelectedDefault[T].Answer + 1) { public alias Result = Text }
+module ConstructorProbe[module M] { public alias Result = Integer }
+specialize[module M] module ConstructorProbe[M] requires supports(NeedConstructor[Holder[M]]) { public alias Result = Text }
+module HigherProbe[module M] { public alias Result = Integer }
+specialize[module M] module HigherProbe[M] requires supports(Higher[Maker[M]].Key) { public alias Result = Text }
+module TypeConstructorProbe[type T, module M] { public alias Result = Integer }
+specialize[type T, module M] module TypeConstructorProbe[T, M] requires supports(Unlist[Types.Wrapped[T, M]].Item.Key) { public alias Result = Text }
+
+module Test {
+    public alias member_present = Pick[Present].Result
+    public alias member_missing = Pick[Missing].Result
+    public alias wrapped_present = Wrapped[Present].Result
+    public alias wrapped_missing = Wrapped[Missing].Result
+    public alias index_valid = Index[Present].Result
+    public alias index_far = Index[Far].Result
+    public alias index_wrong_type = Index[Wrong].Result
+    public alias value_valid = Value[Present].Result
+    public alias value_wrong_type = Value[Wrong].Result
+    public alias pack_present = Pack[Present].Result
+    public alias pack_missing = Pack[Missing].Result
+    public alias pack_empty = Pack[].Result
+    public alias pack_wrong_kind = Pack[Integer].Result
+    public alias family_present = Family[PresentFamily].Result
+    public alias family_missing = Family[MissingFamily].Result
+    public alias or_member = Or[Present, -1].Result
+    public alias or_value = Or[Missing, 1].Result
+    public alias or_neither = Or[Missing, -1].Result
+    public alias and_both = And[Present, 1].Result
+    public alias and_member_missing = And[Missing, 1].Result
+    public alias and_value_false = And[Present, -1].Result
+    public alias first_present = First[Present, Missing].Result
+    public alias first_missing = First[Missing, Present].Result
+    public alias first_empty = First[].Result
+    public alias selected_present = Indexed[1, Missing, Present].Result
+    public alias selected_missing = Indexed[1, Present, Missing].Result
+    public alias selected_far = Indexed[2, Present].Result
+    public alias selected_negative = Indexed[-1, Present].Result
+    public alias wrapped_index_present = WrappedIndex[Present].Result
+    public alias wrapped_index_missing = WrappedIndex[Missing].Result
+    public alias builtin_present = Builtin[Present, Missing].Result
+    public alias builtin_missing = Builtin[Missing, Present].Result
+    public alias builtin_empty = Builtin[].Result
+    public alias builtin_length_nonempty = Nonempty[Missing].Result
+    public alias builtin_length_empty = Nonempty[].Result
+    public alias builtin_last_present = Last[Missing, Present].Result
+    public alias builtin_last_missing = Last[Present, Missing].Result
+    public alias builtin_last_empty = Last[].Result
+    public alias list_positive = List[[1, -1]].Result
+    public alias list_negative = List[[-1, 1]].Result
+    public alias list_empty = List[[]].Result
+    public alias captured_present = Owner[Present].Result
+    public alias captured_missing = Owner[Missing].Result
+    public alias selected_body_present = SelectedProbe[Present].Result
+    public alias selected_body_missing = SelectedProbe[Missing].Result
+    public alias selected_pack_present = SelectedPackProbe[Present, Missing].Result
+    public alias selected_pack_missing = SelectedPackProbe[Missing, Present].Result
+    public alias selected_tail_present = SelectedTailProbe[Missing, Present].Result
+    public alias selected_tail_missing = SelectedTailProbe[Present, Missing].Result
+    public alias selected_tail_empty = SelectedTailProbe[Present].Result
+    public alias selected_default = SelectedDefaultProbe[Integer].Result
+    public alias selected_pack_empty = SelectedPackProbe[].Result
+    public alias selected_pack_wrong_kind = SelectedPackProbe[Integer].Result
+    public alias constructor_present = ConstructorProbe[Present].Result
+    public alias constructor_missing = ConstructorProbe[Missing].Result
+    public alias higher_present = HigherProbe[Present].Result
+    public alias higher_missing = HigherProbe[Missing].Result
+    public alias type_constructor_present = TypeConstructorProbe[Types.Data, Missing].Result
+    public alias type_constructor_missing = TypeConstructorProbe[Integer, Missing].Result
+}

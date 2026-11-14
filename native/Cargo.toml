@@ -6,6 +6,8 @@
 [workspace]
 resolver = "3"
 members = ["syntax", "resolver", "parser", "values"]
+# The frozen oracle is its own workspace (redesign plan, section 3.1).
+exclude = ["oracle"]
 
 [workspace.package]
 version = "0.1.0"

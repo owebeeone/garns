@@ -1,0 +1,510 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-30aec9adbfb227fd": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-5180806bfbcf0d19"
+      },
+      "bindings": {
+        "ref": "n-e19a7d7124460e65"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-485dd85e8fc1b32c": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-5180806bfbcf0d19": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-531b6b7008587e52"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-5278fba949a2e517": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-531b6b7008587e52": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Boolean",
+      "origin": null,
+      "path": [
+        "Boolean"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-545a4d4633303265": {
+      "alias_target": {
+        "ref": "n-a8ce407169ce81d0"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "dependent_default",
+      "origin": {
+        "column": 12,
+        "end_column": 61,
+        "end_line": 21,
+        "line": 21,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "dependent_default"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-7481601963868bd1": {
+      "alias_target": {
+        "ref": "n-30aec9adbfb227fd"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "formal_default",
+      "origin": {
+        "column": 12,
+        "end_column": 57,
+        "end_line": 22,
+        "line": 22,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "formal_default"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-74f035a8946afa36": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "B",
+      "origin": {
+        "column": 21,
+        "end_column": 27,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair",
+        "B"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-75f999ad6d46c2de": {
+      "alias_target": {
+        "ref": "n-30aec9adbfb227fd"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "name_alias",
+      "name": "forwarded_contract",
+      "origin": {
+        "column": 12,
+        "end_column": 61,
+        "end_line": 23,
+        "line": 23,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Test",
+        "forwarded_contract"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-a617fea7c8526cc3": {
+      "actual": {
+        "ref": "n-d87a1187eb6321d2"
+      },
+      "formal": {
+        "ref": "n-74f035a8946afa36"
+      },
+      "tag": "binding"
+    },
+    "n-a8ce407169ce81d0": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-b5bcf2f28ce5e401"
+      },
+      "bindings": {
+        "ref": "n-b22726dbfa334fc7"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Pair",
+      "origin": {
+        "column": 1,
+        "end_column": 31,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-b22726dbfa334fc7": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-ba66f99d0bfcf897"
+          },
+          {
+            "ref": "n-a617fea7c8526cc3"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-b5bcf2f28ce5e401": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-d87a1187eb6321d2"
+          },
+          {
+            "ref": "n-d87a1187eb6321d2"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-ba66f99d0bfcf897": {
+      "actual": {
+        "ref": "n-d87a1187eb6321d2"
+      },
+      "formal": {
+        "ref": "n-fccfdcff56781a0e"
+      },
+      "tag": "binding"
+    },
+    "n-d2d1d7fdbfaa6026": {
+      "actual": {
+        "ref": "n-531b6b7008587e52"
+      },
+      "formal": {
+        "ref": "n-fccfdcff56781a0e"
+      },
+      "tag": "binding"
+    },
+    "n-d87a1187eb6321d2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Integer",
+      "origin": null,
+      "path": [
+        "Integer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-e19a7d7124460e65": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-d2d1d7fdbfaa6026"
+          },
+          {
+            "ref": "n-a617fea7c8526cc3"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-fccfdcff56781a0e": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "A",
+      "origin": {
+        "column": 13,
+        "end_column": 19,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Pair",
+        "A"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-545a4d4633303265"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "dependent_default"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-7481601963868bd1"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "formal_default"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    },
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-75f999ad6d46c2de"
+      },
+      "role": "library",
+      "selector": [
+        "Test",
+        "forwarded_contract"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

@@ -1,0 +1,74 @@
+module Present { public type Key = Text }
+module Missing {}
+alias Key[module X] = X.Key
+alias Forward[module X] = Key[X]
+alias Default[module X, module Y = X] = Key[Y]
+alias Identity[module X] = X
+alias Increment[value N:Integer] = N + 1
+alias PackKey[...Xs] = Key[Xs...]
+module Definitions { public alias Key[module X] = X.Key }
+module Pair[type X, type Y] {}
+module Tuple[...Xs] {}
+module Outer[...Xs] { public alias Zip[...Ys] = Tuple[Pair[Xs, Ys]...] }
+module Positive[value N:Integer] requires evaluate(N > 0) {}
+module OrPositive[value N:Integer] requires evaluate(N > 0) or evaluate(false) {}
+module Implies[value N:Integer] requires evaluate(N > 0) implies evaluate(false) {}
+
+module Direct[module M] { public alias Result = Integer }
+specialize[module M] module Direct[M] requires supports(Key[M]) { public alias Result = Text }
+module Nested[module M] { public alias Result = Integer }
+specialize[module M] module Nested[M] requires supports(Forward[M]) { public alias Result = Text }
+module Defaulted[module M] { public alias Result = Integer }
+specialize[module M] module Defaulted[M] requires supports(Default[M]) { public alias Result = Text }
+module ThroughIdentity[module M] { public alias Result = Integer }
+specialize[module M] module ThroughIdentity[M] requires supports(Identity[M].Key) { public alias Result = Text }
+module Calculated[module M] { public alias Result = Integer }
+specialize[module M] module Calculated[M] requires supports(Increment[1] + 2) { public alias Result = Text }
+module Holder[module X] { public alias Key = X.Key }
+module ThroughHolder[module M] { public alias Result = Integer }
+specialize[module M] module ThroughHolder[M] requires supports(Holder[M].Key) { public alias Result = Text }
+module Variadic[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Variadic[Ys...] requires supports(PackKey[Ys...]) { public alias Result = Text }
+module MemberTemplate[module M] { public alias Result = Integer }
+specialize[module M] module MemberTemplate[M] requires supports(Definitions.Key[M]) { public alias Result = Text }
+module Typed[type T, value N:T] { public alias Result = Integer }
+specialize[type T, value N:T] module Typed[T, N] requires supports(N + "x") { public alias Result = Text }
+module Zipped[...Xs] { public alias Result = Integer }
+specialize[...Ys] module Zipped[Ys...] requires supports(Outer[Ys...].Zip[Integer, Integer]) { public alias Result = Text }
+module Guarded[value N:Integer] { public alias Result = Integer }
+specialize[value N:Integer] module Guarded[N] requires supports(Positive[N]) { public alias Result = Text }
+module GuardedOr[value N:Integer] { public alias Result = Integer }
+specialize[value N:Integer] module GuardedOr[N] requires supports(OrPositive[N]) { public alias Result = Text }
+module GuardedImplies[value N:Integer] { public alias Result = Integer }
+specialize[value N:Integer] module GuardedImplies[N] requires supports(Implies[N]) { public alias Result = Text }
+
+module Test {
+    public alias direct_present = Direct[Present].Result
+    public alias direct_missing = Direct[Missing].Result
+    public alias nested_present = Nested[Present].Result
+    public alias nested_missing = Nested[Missing].Result
+    public alias default_present = Defaulted[Present].Result
+    public alias default_missing = Defaulted[Missing].Result
+    public alias identity_present = ThroughIdentity[Present].Result
+    public alias identity_missing = ThroughIdentity[Missing].Result
+    public alias calculated = Calculated[Present].Result
+    public alias holder_present = ThroughHolder[Present].Result
+    public alias holder_missing = ThroughHolder[Missing].Result
+    public alias pack_present = Variadic[Present].Result
+    public alias pack_missing = Variadic[Missing].Result
+    public alias pack_empty = Variadic[].Result
+    public alias pack_long = Variadic[Present, Present].Result
+    public alias pack_wrong_kind = Variadic[Integer].Result
+    public alias member_template_present = MemberTemplate[Present].Result
+    public alias member_template_missing = MemberTemplate[Missing].Result
+    public alias dependent_value_type_valid = Typed[Text, "y"].Result
+    public alias dependent_value_type_invalid = Typed[Integer, 1].Result
+    public alias zipped_equal = Zipped[Text, Text].Result
+    public alias zipped_unequal = Zipped[Text].Result
+    public alias evaluated_guard_true = Guarded[1].Result
+    public alias evaluated_guard_false = Guarded[-1].Result
+    public alias guard_or_true = GuardedOr[1].Result
+    public alias guard_or_false = GuardedOr[-1].Result
+    public alias guard_implies_false = GuardedImplies[1].Result
+    public alias guard_implies_true = GuardedImplies[-1].Result
+}

@@ -1,0 +1,934 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-066f6fb442f82539": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-594e389c158406cf"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-0c9456f4e2a0aa88": {
+      "alias_target": {
+        "ref": "n-7c55b6d96d7c2ae5"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "instance",
+      "name": "left",
+      "origin": {
+        "column": 5,
+        "end_column": 30,
+        "end_line": 7,
+        "line": 7,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-11f7c3b8d101c679": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-721090b32d48a1ba"
+        }
+      },
+      "kind": "field",
+      "name": "id",
+      "origin": {
+        "column": 25,
+        "end_column": 30,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Key",
+        "id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-12d397e0c98c521c": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "parameter",
+      "name": "T",
+      "origin": {
+        "column": 13,
+        "end_column": 19,
+        "end_line": 1,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "T"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-237690068ea78c5a": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-f2cac06d69f9034d"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-26605dae1847d57a": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "constraints": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "fields": {
+          "ref": "n-7aeb1fbe99d84386"
+        },
+        "identity_paths": [
+          [
+            "key",
+            "id"
+          ]
+        ],
+        "row_type": {
+          "ref": "n-7e52072a854bdb2b"
+        },
+        "target_name": null
+      },
+      "kind": "target",
+      "name": "Rows",
+      "origin": {
+        "column": 5,
+        "end_column": 55,
+        "end_line": 4,
+        "line": 4,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Rows"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "resource"
+    },
+    "n-324a3dcc8dc32a77": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-a8200920cc642f7d"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "Key",
+      "origin": {
+        "column": 12,
+        "end_column": 32,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Key"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-46fc269694ce2b7e": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-6d2915c028926d33"
+          },
+          {
+            "ref": "n-c8d3d7501db17948"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-594e389c158406cf": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-721090b32d48a1ba"
+        }
+      },
+      "kind": "field",
+      "name": "id",
+      "origin": {
+        "column": 25,
+        "end_column": 30,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Key",
+        "id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-6c00a86073206c63": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-46fc269694ce2b7e"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "Row",
+      "origin": {
+        "column": 12,
+        "end_column": 51,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Row"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-6d2915c028926d33": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-ef7acdd8d7ddc8cc"
+        }
+      },
+      "kind": "field",
+      "name": "key",
+      "origin": {
+        "column": 25,
+        "end_column": 33,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Row",
+        "key"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-721090b32d48a1ba": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Text",
+      "origin": null,
+      "path": [
+        "Text"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-75e39db07c0b2252": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-324a3dcc8dc32a77"
+        }
+      },
+      "kind": "field",
+      "name": "key",
+      "origin": {
+        "column": 25,
+        "end_column": 33,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Row",
+        "key"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-7aeb1fbe99d84386": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-75e39db07c0b2252"
+          },
+          {
+            "ref": "n-b930f584b63c507e"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-7c55b6d96d7c2ae5": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-de6238699eae2ec6"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Data",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 5,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Data"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-7d523e9a98accfcd": {
+      "length": "14",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-0c9456f4e2a0aa88"
+          },
+          {
+            "ref": "n-f9ce523ecc730b1e"
+          },
+          {
+            "ref": "n-ef7acdd8d7ddc8cc"
+          },
+          {
+            "ref": "n-594e389c158406cf"
+          },
+          {
+            "ref": "n-6c00a86073206c63"
+          },
+          {
+            "ref": "n-6d2915c028926d33"
+          },
+          {
+            "ref": "n-c8d3d7501db17948"
+          },
+          {
+            "ref": "n-d925d177fa5fd54c"
+          },
+          {
+            "ref": "n-324a3dcc8dc32a77"
+          },
+          {
+            "ref": "n-11f7c3b8d101c679"
+          },
+          {
+            "ref": "n-7e52072a854bdb2b"
+          },
+          {
+            "ref": "n-75e39db07c0b2252"
+          },
+          {
+            "ref": "n-b930f584b63c507e"
+          },
+          {
+            "ref": "n-26605dae1847d57a"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-7e52072a854bdb2b": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-7aeb1fbe99d84386"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "Row",
+      "origin": {
+        "column": 12,
+        "end_column": 51,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Row"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-9b58fdad452c445b": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Data",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 5,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-a8200920cc642f7d": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-11f7c3b8d101c679"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-b930f584b63c507e": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-324a3dcc8dc32a77"
+        }
+      },
+      "kind": "field",
+      "name": "alternate",
+      "origin": {
+        "column": 35,
+        "end_column": 49,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Row",
+        "alternate"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-c202f7ae278940fd": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-de6238699eae2ec6"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "module",
+      "name": "Data",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 5,
+        "line": 1,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right",
+        "Data"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-c8d3d7501db17948": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-ef7acdd8d7ddc8cc"
+        }
+      },
+      "kind": "field",
+      "name": "alternate",
+      "origin": {
+        "column": 35,
+        "end_column": 49,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Row",
+        "alternate"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-d925d177fa5fd54c": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "constraints": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "fields": {
+          "ref": "n-46fc269694ce2b7e"
+        },
+        "identity_paths": [
+          [
+            "key",
+            "id"
+          ]
+        ],
+        "row_type": {
+          "ref": "n-6c00a86073206c63"
+        },
+        "target_name": null
+      },
+      "kind": "target",
+      "name": "Rows",
+      "origin": {
+        "column": 5,
+        "end_column": 55,
+        "end_line": 4,
+        "line": 4,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Rows"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "resource"
+    },
+    "n-de6238699eae2ec6": {
+      "length": "1",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-721090b32d48a1ba"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-ef7acdd8d7ddc8cc": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-237690068ea78c5a"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-066f6fb442f82539"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "Key",
+      "origin": {
+        "column": 12,
+        "end_column": 32,
+        "end_line": 2,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "left",
+        "Key"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f2cac06d69f9034d": {
+      "actual": {
+        "ref": "n-721090b32d48a1ba"
+      },
+      "formal": {
+        "ref": "n-12d397e0c98c521c"
+      },
+      "tag": "binding"
+    },
+    "n-f9ce523ecc730b1e": {
+      "alias_target": {
+        "ref": "n-c202f7ae278940fd"
+      },
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {},
+      "kind": "instance",
+      "name": "right",
+      "origin": {
+        "column": 5,
+        "end_column": 31,
+        "end_line": 8,
+        "line": 8,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "right"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "declaration"
+    },
+    "n-fccd244704ac6bfb": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "declarations": {
+          "ref": "n-7d523e9a98accfcd"
+        }
+      },
+      "kind": "world",
+      "name": "App",
+      "origin": {
+        "column": 1,
+        "end_column": 2,
+        "end_line": 9,
+        "line": 6,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "app",
+        "App"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "world"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-fccd244704ac6bfb"
+      },
+      "role": "world",
+      "selector": [
+        "app"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

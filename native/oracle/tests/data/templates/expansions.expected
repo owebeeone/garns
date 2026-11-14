@@ -1,0 +1,5 @@
+forward = Tuple[Text, Integer, Boolean, Integer, Integer, Boolean]
+zip = Tuple[Pair[Integer, Text], Pair[Text, Integer]]
+empty = Tuple[]
+captured_family = Tuple[Outer]
+captured_application = Tuple[Outer[]]

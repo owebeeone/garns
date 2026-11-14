@@ -1,0 +1,441 @@
+//! The first supported graph-JSON projection over Taut-generated records.
+//! Serde owns JSON syntax; this module only maps the declared record layout.
+
+use super::Error;
+use serde_json::{Map, Value, json};
+
+type Object = Map<String, Value>;
+
+pub(super) fn bad(message: impl Into<String>) -> Error {
+    Error {
+        code: "E_GRAPH_FORMAT",
+        message: message.into(),
+        origin: None,
+        diagnostics: Vec::new(),
+    }
+}
+
+pub(super) fn object(value: &Value) -> Result<&Object, Error> {
+    value
+        .as_object()
+        .ok_or_else(|| bad("expected a JSON object"))
+}
+
+pub(super) fn exact(value: &Value, keys: &[&str]) -> Result<(), Error> {
+    let object = object(value)?;
+    if object.len() != keys.len() || keys.iter().any(|key| !object.contains_key(*key)) {
+        return Err(bad(format!("required fields are {keys:?}")));
+    }
+    Ok(())
+}
+
+fn refs(value: &mut Value, flat: bool) {
+    match value {
+        Value::Array(items) => {
+            for value in items {
+                refs(value, flat);
+            }
+        }
+        Value::Object(object) => {
+            let (from, to) = if flat {
+                ("node_id", "ref")
+            } else {
+                ("ref", "node_id")
+            };
+            if object.len() == 1
+                && let Some(value) = object.remove(from)
+            {
+                object.insert(to.to_owned(), value);
+            }
+            for value in object.values_mut() {
+                refs(value, flat);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn origin(value: &mut Value, flat: bool) -> Result<(), Error> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let (from, to) = if flat {
+        ("source_id", "source")
+    } else {
+        ("source", "source_id")
+    };
+    exact(value, &[from, "line", "column", "end_line", "end_column"])?;
+    let map = value.as_object_mut().unwrap();
+    let id = map.remove(from).unwrap();
+    map.insert(to.to_owned(), id);
+    Ok(())
+}
+
+pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
+    let nodes = document["nodes"]
+        .as_object_mut()
+        .ok_or_else(|| bad("nodes must be a map"))?;
+    for node in nodes.values_mut() {
+        let tag = node["tag"]
+            .as_str()
+            .ok_or_else(|| bad("missing node tag"))?
+            .to_owned();
+        let wrapper = object(node)?;
+        if wrapper
+            .iter()
+            .any(|(key, value)| key != "tag" && key != &tag && !value.is_null())
+        {
+            return Err(bad("extra tagged payload"));
+        }
+        let mut payload = wrapper
+            .get(&tag)
+            .filter(|value| !value.is_null())
+            .cloned()
+            .ok_or_else(|| bad("missing tagged payload"))?;
+        match tag.as_str() {
+            "declaration" => {
+                let view = payload["view"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing declaration view"))?
+                    .to_owned();
+                let arm = match view.as_str() {
+                    "world" => "world",
+                    "resource" => "resource",
+                    "type_view" => "type_details",
+                    "field" => "field",
+                    "declaration" => "",
+                    _ => return Err(bad("declaration view not yet supported by this JSON slice")),
+                };
+                let map = payload.as_object_mut().unwrap();
+                let details = if arm.is_empty() {
+                    json!({})
+                } else {
+                    map.remove(arm)
+                        .filter(|value| !value.is_null())
+                        .ok_or_else(|| bad("missing declaration details"))?
+                };
+                for other in [
+                    "world",
+                    "resource",
+                    "type_details",
+                    "field",
+                    "callable",
+                    "concept",
+                ] {
+                    if let Some(value) = map.remove(other)
+                        && !value.is_null()
+                    {
+                        return Err(bad("mismatched declaration details"));
+                    }
+                }
+                let mut details = details;
+                if view == "resource" {
+                    if let Some(paths) = details["identity_paths"].as_array_mut() {
+                        for path in paths {
+                            *path = path["components"].take();
+                        }
+                    }
+                }
+                map.insert("details".to_owned(), details);
+                if view == "type_view" {
+                    map.insert("view".to_owned(), json!("type"));
+                }
+                origin(map.get_mut("origin").unwrap(), true)?;
+            }
+            "sequence" => {
+                if payload["representation"] != "items"
+                    || !payload["slice"].is_null()
+                    || !payload["concat"].is_null()
+                {
+                    return Err(bad(
+                        "only item sequences are supported by this first JSON slice",
+                    ));
+                }
+                payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
+            }
+            "binding" => {}
+            "value" => {
+                let kind = payload["kind"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing value kind"))?;
+                let field = match kind {
+                    "integer" => "integer_value",
+                    "boolean" => "boolean_value",
+                    "text" => "text_value",
+                    _ => return Err(bad("value kind not yet supported")),
+                };
+                let value = payload
+                    .get(field)
+                    .filter(|value| !value.is_null())
+                    .ok_or_else(|| bad("missing scalar value"))?
+                    .clone();
+                payload = json!({"kind":kind,"value":value});
+            }
+            _ => return Err(bad("node kind not yet supported by this JSON slice")),
+        }
+        payload
+            .as_object_mut()
+            .unwrap()
+            .insert("tag".to_owned(), json!(tag));
+        *node = payload;
+    }
+    for root in document["roots"]
+        .as_array_mut()
+        .ok_or_else(|| bad("roots must be an array"))?
+    {
+        let map = root.as_object_mut().ok_or_else(|| bad("invalid root"))?;
+        if let Some(source) = map.remove("source_id").filter(|value| !value.is_null()) {
+            map.insert("source".to_owned(), source);
+        }
+    }
+    for diagnostic in document["diagnostics"]
+        .as_array_mut()
+        .ok_or_else(|| bad("diagnostics must be an array"))?
+    {
+        let map = diagnostic
+            .as_object_mut()
+            .ok_or_else(|| bad("invalid diagnostic"))?;
+        let id = map
+            .remove("diagnostic_id")
+            .ok_or_else(|| bad("missing diagnostic ID"))?;
+        map.insert("id".to_owned(), id);
+        diagnostic_origins(diagnostic, true)?;
+    }
+    for source in document["sources"]
+        .as_array_mut()
+        .ok_or_else(|| bad("sources must be an array"))?
+    {
+        let map = source
+            .as_object_mut()
+            .ok_or_else(|| bad("invalid source"))?;
+        let id = map
+            .remove("source_id")
+            .ok_or_else(|| bad("missing source ID"))?;
+        map.insert("id".to_owned(), id);
+    }
+    refs(&mut document, true);
+    Ok(document)
+}
+
+pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
+    exact(
+        &document,
+        &[
+            "format",
+            "version",
+            "state",
+            "sources",
+            "roots",
+            "nodes",
+            "diagnostics",
+            "generic_dependencies",
+        ],
+    )?;
+    if document["format"] != "garns.resolved-graph"
+        || document["version"] != 1
+        || !matches!(document["state"].as_str(), Some("complete" | "failed"))
+    {
+        return Err(bad(
+            "this graph reader requires format v1 and a complete result",
+        ));
+    }
+    if document["generic_dependencies"] != json!([]) {
+        return Err(bad(
+            "generic dependencies are not yet supported in this slice",
+        ));
+    }
+    for source in document["sources"]
+        .as_array_mut()
+        .ok_or_else(|| bad("sources must be an array"))?
+    {
+        exact(source, &["id", "path"])?;
+        let map = source.as_object_mut().unwrap();
+        let id = map.remove("id").unwrap();
+        map.insert("source_id".to_owned(), id);
+    }
+    for root in document["roots"]
+        .as_array_mut()
+        .ok_or_else(|| bad("roots must be an array"))?
+    {
+        let mut keys = vec![
+            "role",
+            "selector",
+            "state",
+            "node",
+            "diagnostics",
+            "generic_dependencies",
+        ];
+        if object(root)?.contains_key("source") {
+            keys.push("source");
+        }
+        exact(root, &keys)?;
+        if root["role"] != "library" && root["role"] != "world"
+            || !matches!(root["state"].as_str(), Some("complete" | "failed"))
+            || root["generic_dependencies"] != json!([])
+        {
+            return Err(bad(
+                "only complete or failed library/world roots are supported",
+            ));
+        }
+        let map = root.as_object_mut().unwrap();
+        let source = map.remove("source").unwrap_or(Value::Null);
+        map.insert("source_id".to_owned(), source);
+    }
+    for diagnostic in document["diagnostics"]
+        .as_array_mut()
+        .ok_or_else(|| bad("diagnostics must be an array"))?
+    {
+        exact(
+            diagnostic,
+            &[
+                "id",
+                "severity",
+                "code",
+                "message",
+                "origin",
+                "related",
+                "candidates",
+                "provenance",
+            ],
+        )?;
+        let map = diagnostic.as_object_mut().unwrap();
+        let id = map.remove("id").unwrap();
+        map.insert("diagnostic_id".to_owned(), id);
+        diagnostic_origins(diagnostic, false)?;
+    }
+    for node in document["nodes"]
+        .as_object_mut()
+        .ok_or_else(|| bad("nodes must be a map"))?
+        .values_mut()
+    {
+        let tag = node["tag"]
+            .as_str()
+            .ok_or_else(|| bad("missing tag"))?
+            .to_owned();
+        let mut payload = node.clone();
+        match tag.as_str() {
+            "declaration" => {
+                exact(
+                    &payload,
+                    &[
+                        "tag",
+                        "view",
+                        "kind",
+                        "name",
+                        "path",
+                        "origin",
+                        "bindings",
+                        "arguments",
+                        "template_requirements",
+                        "target_scopes",
+                        "alias_target",
+                        "constant_value",
+                        "details",
+                    ],
+                )?;
+                let view = payload["view"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing view"))?
+                    .to_owned();
+                let (native, arm, keys): (&str, &str, &[&str]) = match view.as_str() {
+                    "type" => (
+                        "type_view",
+                        "type_details",
+                        &["base_type", "requires", "fields"],
+                    ),
+                    "world" => ("world", "world", &["declarations"]),
+                    "resource" => (
+                        "resource",
+                        "resource",
+                        &[
+                            "row_type",
+                            "fields",
+                            "identity_paths",
+                            "constraints",
+                            "target_name",
+                        ],
+                    ),
+                    "field" => ("field", "field", &["declared_type"]),
+                    "declaration" => ("declaration", "", &[]),
+                    _ => return Err(bad("declaration view not yet supported")),
+                };
+                exact(&payload["details"], keys)?;
+                let map = payload.as_object_mut().unwrap();
+                let mut details = map.remove("details").unwrap();
+                if view == "resource" && !details["identity_paths"].is_null() {
+                    let paths = details["identity_paths"]
+                        .as_array_mut()
+                        .ok_or_else(|| bad("identity paths must be an array or null"))?;
+                    for path in paths {
+                        let parts = path
+                            .as_array()
+                            .ok_or_else(|| bad("identity path must be an array"))?;
+                        if parts.is_empty()
+                            || parts
+                                .iter()
+                                .any(|part| part.as_str().is_none_or(str::is_empty))
+                        {
+                            return Err(bad("identity path requires nonempty text components"));
+                        }
+                        *path = json!({"components":path.take()});
+                    }
+                }
+                map.insert("view".to_owned(), json!(native));
+                if !arm.is_empty() {
+                    map.insert(arm.to_owned(), details);
+                }
+                origin(map.get_mut("origin").unwrap(), false)?;
+            }
+            "sequence" => {
+                exact(&payload, &["tag", "length", "representation"])?;
+                exact(&payload["representation"], &["kind", "items"])?;
+                if payload["representation"]["kind"] != "items" {
+                    return Err(bad("only item sequences are supported"));
+                }
+                payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
+            }
+            "binding" => {
+                exact(&payload, &["tag", "formal", "actual"])?;
+            }
+            "value" => {
+                exact(&payload, &["tag", "kind", "value"])?;
+                let kind = payload["kind"]
+                    .as_str()
+                    .ok_or_else(|| bad("missing value kind"))?;
+                let field = match kind {
+                    "integer" => "integer_value",
+                    "boolean" => "boolean_value",
+                    "text" => "text_value",
+                    _ => return Err(bad("value kind not yet supported")),
+                };
+                payload = json!({"kind":kind,field:payload["value"]});
+            }
+            _ => return Err(bad("node kind not yet supported")),
+        }
+        payload.as_object_mut().unwrap().remove("tag");
+        *node = json!({"tag":tag.clone(),tag:payload});
+    }
+    refs(&mut document, false);
+    Ok(document)
+}
+
+fn diagnostic_origins(value: &mut Value, flat: bool) -> Result<(), Error> {
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                diagnostic_origins(item, flat)?;
+            }
+        }
+        Value::Object(map) => {
+            for (key, value) in map {
+                if key == "origin" || key == "failure_origin" {
+                    origin(value, flat)?;
+                } else {
+                    diagnostic_origins(value, flat)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
