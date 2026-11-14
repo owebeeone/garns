@@ -46,7 +46,7 @@ pub struct QueryRef {
     pub alias: Option<String>,
 }
 
-/// Empty, or a rendered environment (`RENDERING.md`, form `E`).
+/// Empty, or a rendered environment (`RENDERING.md`, the `Context` form of `EnvRef`).
 pub type EnvRef = Option<String>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

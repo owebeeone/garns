@@ -8,6 +8,7 @@
 mod admission;
 mod binder;
 mod binding;
+pub mod capture;
 mod capture_uses;
 mod conditions;
 mod constants;

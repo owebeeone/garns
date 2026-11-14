@@ -8,6 +8,8 @@ description = "GARNS resolver with variadic templates (pure Rust)"
 [dependencies]
 garns_syntax = { path = "../syntax" }
 garns_values = { path = "../values" }
+# Conformance case format for the capture and replay (redesign plan section 3.1, edits 2 and 6).
+garns_cases = { path = "../cases" }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 xxhash-rust = { version = "0.8.18", features = ["xxh3"] }

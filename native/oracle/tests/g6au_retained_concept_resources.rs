@@ -324,13 +324,15 @@ fn unbounded_concept_instances_fail_with_the_concept_budget_and_recover() {
 /// This is bounded I5 evidence, not the later 65,536-level acceptance gate.
 #[test]
 fn deep_countdown_uses_one_retained_driver_on_a_fixed_stack() {
+    let capture = garns_resolver::templates::capture::test_name();
     std::thread::Builder::new()
         .name("concept-fixed-stack".into())
         .stack_size(8 * 1024 * 1024)
-        .spawn(|| {
+        .spawn(move || {
             let source = "concept Countdown[value N:Integer] = evaluate(Countdown[N-1])
             specialize concept Countdown[0] = evaluate(true)
             module Test {public alias Cold=Countdown[4096]; public alias Warm=Countdown[4096]}";
+            garns_resolver::templates::capture::install(&capture, &[("/p/concept-depth.garns", source)], 65_536);
             let parser = Parser::embedded().unwrap();
             let (root, _) = parser
                 .parse(source)

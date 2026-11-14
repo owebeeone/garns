@@ -86,7 +86,9 @@ fn resolve_document_selection(
     max_depth: usize,
     application_entry: Option<&str>,
 ) -> Result<ResolvedGraph, Error> {
+    let capture = crate::templates::capture::test_name();
     crate::stack::run(max_depth.max(documents.len()).max(MAX_CST_DEPTH), || {
+        crate::templates::capture::install_parsed(&capture, documents, max_depth);
         if selection.is_some_and(|requests| requests.is_empty()) {
             return Err(error("E_GRAPH_ROOT", "at least one root is required", None));
         }

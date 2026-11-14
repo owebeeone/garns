@@ -993,6 +993,11 @@ impl Store {
         ConstraintId(self.constraint_spellings.intern(tokens).0)
     }
 
+    /// The token spelling of a constraint, read only (capture renderer).
+    pub(super) fn constraint_tokens(&self, id: ConstraintId) -> &[(usize, String)] {
+        self.constraint_spellings.get(id.0)
+    }
+
     pub fn category(&mut self, id: TermId) -> Option<Category> {
         let id = self.unalias(id);
         if let Some(&category) = self.categories.get(&id) {

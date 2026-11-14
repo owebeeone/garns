@@ -78,4 +78,26 @@ A rendering longer than 1,048,576 bytes (`render::LIMIT`) is replaced in full by
 
 The result of a query is rendered as the query returned it: an `Alias` is not stripped
 unless the capture's own helper strips it. Reference renderings for every variant are the
-unit tests in `src/render.rs`.
+unit tests in `tests/rendering.rs`.
+
+## Observations and step references (step 0.2b)
+
+- **Result.** The oracle capture records the term `resolve_scheduled` or `apply_scheduled`
+  returned, unstripped. `class` labels the identity of the alias-stripped term
+  (`Store::unalias`), the identity `support::resolve` hands the tests; `equivalent_to`
+  is `Store::equivalent` between alias-stripped terms; `dependent` is
+  `Store::contains_dependent` of the alias-stripped term. An error has class 0, no
+  equivalents and `dependent` false.
+- **Selection.** `selected` in an `Application` is the selection the session held when
+  the step's query returned.
+- **`EnvRef`.** Empty for the session's empty environment. Otherwise the `Context` form,
+  which keeps every layer of the chain, because the flattened `E` form does not tell
+  component and owned environments apart:
+  `Context(owner=S,instance=I,bindings={Bind(formal=S,value=T),...},parent=R)`, with
+  `none` for an absent owner, instance or parent, and only the layer's own bindings.
+- **`QueryRef`.** With an alias name, the site is the first tree after the `=` of that
+  alias declaration (file and position as given), resolved in the alias's own scope.
+  Without one, the site is the outermost tree that starts at the position, below the
+  innermost declaration around it, resolved in that declaration's members scope when
+  the position follows the declaration's first `{` token, and in its declaring scope
+  otherwise.

@@ -13,7 +13,10 @@ pub fn program_with_depth(
     max_depth: usize,
     work: impl FnOnce(&mut Session<'_>, ScopeId) + Send,
 ) {
+    // Conformance capture (redesign plan section 3.4); inactive unless GARNS_CAPTURE_DIR is set.
+    let capture = garns_resolver::templates::capture::test_name();
     garns_resolver::stack::run(8192, || {
+        garns_resolver::templates::capture::install(&capture, &[("/p/main.garns", source)], max_depth);
         let parser = Parser::embedded().unwrap();
         let (root, _) = parser
             .parse(source)

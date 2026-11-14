@@ -728,10 +728,13 @@ fn visibility_is_checked_for_each_request_even_after_internal_memoization() {
 
 #[test]
 fn imported_aliases_resolve_to_the_exported_family_identity() {
+    let capture = garns_resolver::templates::capture::test_name();
     garns_resolver::stack::run(8192, || {
         let parser = Parser::embedded().unwrap();
-        let documents: Vec<_> = [("/p/a.garns", "export module Box[type T] { public alias Item = T }"),
-            ("/p/b.garns", "import \"a.garns\" as a select {Box}\nmodule Test { public alias A = a.Box[Integer].Item; public alias B = Box[Integer].Item }")]
+        let sources = [("/p/a.garns", "export module Box[type T] { public alias Item = T }"),
+            ("/p/b.garns", "import \"a.garns\" as a select {Box}\nmodule Test { public alias A = a.Box[Integer].Item; public alias B = Box[Integer].Item }")];
+        garns_resolver::templates::capture::install(&capture, &sources, 4096);
+        let documents: Vec<_> = sources
             .into_iter().map(|(path, source)| (path.to_owned(), parser.parse(source).unwrap_or_else(|_| panic!("invalid test program: {source}")).0)).collect();
         let mut core = Core::new(&parser, &documents).unwrap();
         core.link_all();

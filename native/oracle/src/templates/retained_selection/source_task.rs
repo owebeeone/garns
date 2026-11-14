@@ -82,7 +82,9 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
     ) -> Answer<TermId> {
         let site = self.source_site(at, scope);
-        self.run_source(Source::Entry(site), environment)
+        let result = self.run_source(Source::Entry(site), environment);
+        crate::templates::capture::query(self, None, at, scope, environment, &result);
+        result
     }
 
     /// Complete an ordinary zero-written-argument application outside a running
@@ -95,7 +97,9 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
     ) -> Answer<TermId> {
         let site = self.source_site(at, scope);
-        self.run_source(Source::Apply(receiver, site), environment)
+        let result = self.run_source(Source::Apply(receiver, site), environment);
+        crate::templates::capture::query(self, Some(receiver), at, scope, environment, &result);
+        result
     }
 
     pub(in crate::templates) fn run_source(
