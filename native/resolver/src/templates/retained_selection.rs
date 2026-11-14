@@ -86,6 +86,7 @@ enum Operation {
     Source(source_task::Source),
     Selection,
     Concept,
+    DefinitionCondition,
     /// A public member alias: false requests its value, true its support result.
     /// Both use the same member producer and preserve canonical child causes.
     Member(u32, bool),
@@ -116,6 +117,7 @@ enum Output {
     ),
     Use(std::result::Result<uses::UseId, super::reference_uses::UseFailure>),
     Term(Answer<TermId>),
+    Lookup(Answer<source_task::PublicationLookup>),
     Stage(Answer<()>),
     Check(Answer<RetainedStage>),
     Candidate(Answer<Rc<RetainedCandidate>>),
@@ -144,6 +146,9 @@ fn failed_output(
                 Output::Use(Err(failure))
             }
         }
+        Operation::Source(source_task::Source::Publication(_, _, _, _)) => {
+            Output::Lookup(Err(error))
+        }
         Operation::Source(source_task::Source::Signature(_, _)) => Output::Signature(Err(error)),
         Operation::Source(_) => Output::Term(Err(error)),
         Operation::Selection => Output::Selection(Err(error)),
@@ -155,7 +160,8 @@ fn failed_output(
             Output::Requirement(Err(error))
         }
         Operation::Replay(_, _) | Operation::Guard(_) => Output::Check(Err(error)),
-        Operation::Concept
+        Operation::DefinitionCondition
+        | Operation::Concept
         | Operation::Member(_, _)
         | Operation::Expression(_, _)
         | Operation::Call(_, _, _) => {
@@ -176,6 +182,7 @@ struct SelectionWork {
 type Frames = Rc<Vec<RefCell<Option<CandidateFrame>>>>;
 struct Job<'a> {
     plan: Rc<Plan<'a>>,
+    definition_observations: Option<Rc<RefCell<Vec<definition_condition::ConditionExpression>>>>,
     frames: Frames,
     evaluations: Rc<RefCell<crate::intern::Map<EvaluationOwner, Rc<EvaluationFrame<'a>>>>>,
     /// The ordinary select_body caller publishes/counts this root selection.
@@ -185,12 +192,18 @@ struct Job<'a> {
 type Jobs<'a> = Rc<RefCell<crate::intern::Map<TermId, Rc<Job<'a>>>>>;
 
 pub(in crate::templates) mod source_alias;
+pub(in crate::templates) mod source_composition;
 mod source_contract;
 mod source_creation;
 mod source_patterns;
 pub(in crate::templates) mod source_task;
 pub(in crate::templates) mod source_uses;
 pub(super) use source_task::SourceKey;
+mod definition_condition;
+pub(crate) use definition_condition::{
+    ConceptCheckFrame, ConceptConditionCheck, ConditionExpression, ConditionSource,
+    ConditionSourceKind,
+};
 mod argument_task;
 mod call_task;
 mod completion;
@@ -201,6 +214,7 @@ mod source_binding_task;
 mod source_index;
 mod source_registration;
 mod source_scalar;
+mod source_roles;
 mod source_signature;
 mod support_task;
 mod tasks;
@@ -408,6 +422,7 @@ impl<'a> Session<'a> {
         );
         self.store.counters.retained_plan_entries += 1;
         Ok(Rc::new(Job {
+            definition_observations: None,
             plan,
             frames,
             evaluations: Rc::new(RefCell::new(crate::intern::map())),

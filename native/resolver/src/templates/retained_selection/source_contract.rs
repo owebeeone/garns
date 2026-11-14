@@ -6,6 +6,9 @@ use super::source_task::{Source, term};
 use super::*;
 use crate::declarations::model::Entity;
 
+mod constructors;
+mod nominal;
+
 /// The semantic pair consumed by the bounded admission leaf. Resolve it on
 /// the graph first; the leaf then reads the completed compatibility proof.
 pub(super) fn admission_pair(
@@ -77,7 +80,7 @@ async fn discharge<'run, 'a: 'run>(
     let (at, scope) = host.borrow().syntax_nodes[site as usize];
     enum Step {
         Pair(TermId, TermId, bool, usize),
-        RequirementComplete(SymbolId),
+        RequirementComplete(SymbolId, SymbolId),
         Members {
             public: TermId,
             environment: EnvironmentId,
@@ -90,9 +93,13 @@ async fn discharge<'run, 'a: 'run>(
     let mut pending = vec![Step::Pair(actual, expected, false, depth)];
     let mut seen = crate::intern::map();
     while let Some(step) = pending.pop() {
-        if let Step::RequirementComplete(requirement) = step {
-            host.borrow()
-                .structural_requirement_complete(requirement, at, scope)?;
+        if let Step::RequirementComplete(provided, requirement) = step {
+            if !host
+                .borrow()
+                .structural_requirement_complete(provided, requirement)
+            {
+                return Ok(false);
+            }
             continue;
         }
         if let Step::Pair(actual, expected, structural, depth) = step {
@@ -109,6 +116,51 @@ async fn discharge<'run, 'a: 'run>(
             let (actual, expected) = match plan {
                 CompatibilityPlan::Done(true) => continue,
                 CompatibilityPlan::Done(false) => return Ok(false),
+                CompatibilityPlan::Role(actual, owner) => {
+                    if !super::source_roles::compatible(
+                        context,
+                        key,
+                        host,
+                        actual,
+                        owner,
+                        site,
+                        depth + 1,
+                    )
+                    .await?
+                    {
+                        return Ok(false);
+                    }
+                    continue;
+                }
+                CompatibilityPlan::Constructor(a, e) => {
+                    let Some(pairs) =
+                        constructors::requirements(context, key, host, a, e, site, depth + 1)
+                            .await?
+                    else {
+                        return Ok(false);
+                    };
+                    pending.extend(
+                        pairs
+                            .into_iter()
+                            .rev()
+                            .map(|(a, e)| Step::Pair(a, e, false, depth + 1)),
+                    );
+                    continue;
+                }
+                CompatibilityPlan::Nominal(a, e) => {
+                    let Some(pairs) =
+                        nominal::requirements(context, key, host, a, e, site, depth + 1).await?
+                    else {
+                        return Ok(false);
+                    };
+                    pending.extend(
+                        pairs
+                            .into_iter()
+                            .rev()
+                            .map(|(a, e)| Step::Pair(a, e, false, depth + 1)),
+                    );
+                    continue;
+                }
                 CompatibilityPlan::Structural(a, e) => (a, e),
             };
             let mut s = host.borrow_mut();
@@ -240,17 +292,24 @@ async fn discharge<'run, 'a: 'run>(
             index: index + 1,
             depth,
         });
-        pending.push(Step::RequirementComplete(requirement));
+        pending.push(Step::RequirementComplete(provided, requirement));
         match kind {
             Kind::Type | Kind::Intent | Kind::Format | Kind::Enum | Kind::Primitive => {
                 pending.push(Step::Pair(supplied, required_value, false, depth + 1))
             }
-            Kind::Module | Kind::Record | Kind::Signature | Kind::ValueType | Kind::Context => {
-                pending.push(Step::Pair(supplied, required_value, true, depth + 1))
-            }
+            Kind::Module
+            | Kind::Record
+            | Kind::ProjectionRow
+            | Kind::Signature
+            | Kind::ValueType
+            | Kind::Context => pending.push(Step::Pair(supplied, required_value, true, depth + 1)),
             Kind::Field => {
                 let mut values = Vec::new();
                 for (symbol, environment) in [(provided, environment), (requirement, bindings)] {
+                    if let Some(ty) = host.borrow_mut().synthetic_field_type(symbol, environment) {
+                        values.push(ty);
+                        continue;
+                    }
                     let dependency = {
                         let mut s = host.borrow_mut();
                         let v = s.core.symbol(symbol);
@@ -265,7 +324,7 @@ async fn discharge<'run, 'a: 'run>(
                             context,
                             key,
                             host,
-                            Source::Reference(dependency, false),
+                            Source::TypeReference(dependency),
                             environment,
                             depth + 1,
                         )
@@ -273,6 +332,69 @@ async fn discharge<'run, 'a: 'run>(
                     );
                 }
                 pending.push(Step::Pair(values[0], values[1], false, depth + 1));
+            }
+            Kind::Target
+            | Kind::Source
+            | Kind::View
+            | Kind::Policy
+            | Kind::Predicate
+            | Kind::Host
+            | Kind::Method
+            | Kind::Function
+            | Kind::Member
+            | Kind::Derived
+            | Kind::Operation
+            | Kind::Query
+            | Kind::Question => {
+                if kind == Kind::Target
+                    && !identity_contract_matches(&host.borrow(), provided, requirement)
+                {
+                    return Ok(false);
+                }
+                let (own, base, uc) = {
+                    let mut s = host.borrow_mut();
+                    let category =
+                        super::super::resolve::category(kind).unwrap_or(Category::Module);
+                    let own = s.store.intern(Term::Bound {
+                        symbol: provided,
+                        environment,
+                        category,
+                    });
+                    let base = s.store.intern(Term::Bound {
+                        symbol: requirement,
+                        environment: bindings,
+                        category,
+                    });
+                    let uc = super::super::reference_uses::UseContext {
+                        token: s.substitution.fresh_token(),
+                        environment: s.uses.empty_environment(),
+                    };
+                    (own, base, uc)
+                };
+                match super::source_composition::contracts::requirements(
+                    context,
+                    key,
+                    host,
+                    own,
+                    base,
+                    site,
+                    uc,
+                    depth + 1,
+                )
+                .await
+                {
+                    Ok(pairs) => {
+                        pending.extend(
+                            pairs.into_iter().rev().map(|pair| {
+                                Step::Pair(pair.actual, pair.expected, false, depth + 1)
+                            }),
+                        );
+                    }
+                    Err(error) if error.diagnostic.code == "E_OVERRIDE_CONTRACT" => {
+                        return Ok(false);
+                    }
+                    Err(error) => return Err(error.diagnostic),
+                }
             }
             _ => {
                 return host.borrow().fail(
@@ -285,4 +407,20 @@ async fn discharge<'run, 'a: 'run>(
         }
     }
     Ok(true)
+}
+
+fn identity_contract_matches(s: &Session<'_>, actual: SymbolId, expected: SymbolId) -> bool {
+    let tokens = |symbol| {
+        let mut pending: Vec<_> = s.core.symbol(symbol).origin.node().into_iter().collect();
+        while let Some(node) = pending.pop() {
+            if s.core.grammar().is(node, "identity_clause") {
+                return crate::cst::descendant_tokens(node)
+                    .map(|token| token.text.as_str())
+                    .collect::<Vec<_>>();
+            }
+            pending.extend(crate::cst::nodes(node));
+        }
+        Vec::new()
+    };
+    tokens(actual) == tokens(expected)
 }

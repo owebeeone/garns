@@ -23,16 +23,34 @@ pub(super) async fn produce<'run, 'a: 'run>(
         })?;
         (at, scope, s.source_site(target, scope))
     };
-    let mut definition = term(
+    let uc = {
+        let mut s = host.borrow_mut();
+        let use_environment = s
+            .store
+            .environment_instance(key.environment)
+            .and_then(|instance| s.creation_uses.get(&instance))
+            .map(|&id| s.uses.get(id).environment)
+            .unwrap_or_else(|| s.uses.empty_environment());
+        super::super::reference_uses::UseContext {
+            token: s.substitution.fresh_token(),
+            environment: use_environment,
+        }
+    };
+    let mut definition_use = super::source_uses::request(
         context,
         key,
         host,
-        Source::Reference(target_site, false),
+        super::source_uses::UseOp::Reference(target_site),
         key.environment,
+        uc,
         depth + 1,
     )
-    .await?;
-    definition = host.borrow().store.unalias(definition);
+    .await
+    .map_err(|failure| failure.diagnostic)?;
+    let mut definition = {
+        let s = host.borrow();
+        s.store.unalias(s.uses.get(definition_use).term)
+    };
     let needs_application = matches!(
         host.borrow().store.term(definition),
         Term::Family { .. }
@@ -46,16 +64,21 @@ pub(super) async fn produce<'run, 'a: 'run>(
             }
     );
     if needs_application {
-        definition = term(
+        definition_use = super::source_uses::request(
             context,
             key,
             host,
-            Source::Apply(definition, site),
+            super::source_uses::UseOp::ApplyTerm(definition_use, site),
             key.environment,
+            uc,
             depth + 1,
         )
-        .await?;
-        definition = host.borrow().store.unalias(definition);
+        .await
+        .map_err(|failure| failure.diagnostic)?;
+        definition = {
+            let s = host.borrow();
+            s.store.unalias(s.uses.get(definition_use).term)
+        };
     }
     let mut s = host.borrow_mut();
     if matches!(s.store.term(definition), Term::Component { .. }) {
@@ -165,6 +188,38 @@ pub(super) async fn produce<'run, 'a: 'run>(
         }
         ancestor = previous.role_owner;
     }
+    let attachment = s
+        .core
+        .grammar()
+        .first(at, "target_scope_clause")
+        .and_then(|clause| {
+            s.core
+                .grammar()
+                .first(clause, "type_ref")
+                .map(|target| (clause, target))
+        });
+    drop(s);
+    let attachment = if let Some((clause, target)) = attachment {
+        let target_site = host.borrow_mut().source_site(target, scope);
+        let module = term(
+            context,
+            key,
+            host,
+            Source::TypeReference(target_site),
+            key.environment,
+            depth + 1,
+        )
+        .await?;
+        Some(super::super::source_attachments::checked_target_scope(
+            &mut host.borrow_mut(),
+            symbol,
+            module,
+            clause,
+        )?)
+    } else {
+        None
+    };
+    let mut s = host.borrow_mut();
     let parent = owner
         .map(|id| s.store.instance_key(id).creation)
         .unwrap_or_else(|| s.store.root_creation());
@@ -177,6 +232,11 @@ pub(super) async fn produce<'run, 'a: 'run>(
         role_owner: owner,
     });
     s.component_definitions.insert(instance, definition);
+    s.creation_uses.insert(instance, definition_use);
+    if let Some(attachment) = attachment {
+        s.creation_attachments
+            .insert(instance, attachment.attach(instance, symbol));
+    }
     Ok(s.store.intern(Term::Component {
         instance,
         definition,
@@ -256,6 +316,11 @@ fn closed_inputs(s: &mut Session<'_>, selected: SymbolId, environment: Environme
                             return false;
                         }
                     }
+                    Term::ContextualField { referent, owner } => {
+                        pending.push(Input::Term(referent));
+                        pending.push(Input::Term(owner));
+                    }
+                    Term::IdentityRole { owner } => pending.push(Input::Term(owner)),
                     Term::Component { definition, .. } | Term::Surface(definition) => {
                         pending.push(Input::Term(definition));
                     }

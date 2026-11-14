@@ -4,8 +4,20 @@ from pathlib import Path
 
 from .diagnostics import (DiagnosticArgumentParser, DiagnosticFormat, add_diagnostic_option,
                           emit, location, record)
-from .frontend.analysis import analyze
 from .frontend.loader import load
+from .native_services import NativeServiceUnavailable, SnapshotPathError, _canonical_documents
+
+
+def _analyze_snapshot(documents, entry):
+    """Use the production frontend until native analysis parity is established."""
+    from .frontend.analysis import analyze as analyze_frontend
+
+    return analyze_frontend(documents, entry)
+
+
+def analyze(documents, entry):
+    """Analyze snapshots using the established canonical filesystem paths."""
+    return _analyze_snapshot(_canonical_documents(documents), Path(entry).resolve())
 
 
 def main(argv=None):
@@ -38,6 +50,12 @@ def main(argv=None):
                 report['diagnostics'].append(dict(code='E_RENAMER_OUTPUT', message=str(error),
                     file=str(entry), line=1, column=1, related=[]))
                 report['complete'] = report['passed'] = False
+    except SnapshotPathError as error:
+        emit([record("E_CST_FORMAT", str(error))], output_format)
+        return 2
+    except NativeServiceUnavailable as error:
+        emit([record('E_NATIVE_UNAVAILABLE', str(error))], output_format)
+        return 2
     except Exception as error:
         emit([record('E_INTERNAL', f'{type(error).__name__}: {error}')], output_format)
         return 2

@@ -692,6 +692,15 @@ impl Store {
                     transparent,
                 })
             }
+            Term::ContextualField { referent, owner } => {
+                let referent = self.substitute_at(referent, overlay, base, memo, depth + 1)?;
+                let owner = self.substitute_at(owner, overlay, base, memo, depth + 1)?;
+                self.intern(Term::ContextualField { referent, owner })
+            }
+            Term::IdentityRole { owner } => {
+                let owner = self.substitute_at(owner, overlay, base, memo, depth + 1)?;
+                self.intern(Term::IdentityRole { owner })
+            }
             Term::Surface(inner) => {
                 let inner = self.substitute_at(inner, overlay, base, memo, depth + 1)?;
                 self.intern(Term::Surface(inner))

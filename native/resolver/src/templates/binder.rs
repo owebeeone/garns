@@ -105,7 +105,7 @@ pub(super) fn bind_step<H: BindingHost>(
                     "missing required template argument",
                 )));
             };
-            let value = host.store().unalias(value);
+            let value = host.store().normalize_argument(&formal.slot, value);
             host.admit(formal, value)?;
             value
         }
@@ -120,7 +120,9 @@ pub(super) fn bind_step<H: BindingHost>(
 
 pub(super) fn bind_finish<H: BindingHost>(progress: BindProgress, host: &mut H) -> Binding {
     let arguments = host.store().pack(progress.arguments);
-    let environment = host.store().environment(progress.bound.into_iter().collect());
+    let environment = host
+        .store()
+        .environment(progress.bound.into_iter().collect());
     Binding::Bound {
         arguments,
         environment,

@@ -63,7 +63,7 @@ def outputs():
     with tempfile.TemporaryDirectory(prefix="garns-graph-codegen-", dir=Path(tempfile.gettempdir()).resolve()) as scratch:
         directory = Path(scratch)
         emit(schema, directory, langs=["rust", "python"], services=[], runtime=True,
-             validation=True, schema_identity="garns.resolved_graph.v1",
+             validation=True, schema_identity="garns.resolved_graph.v2",
              runtime_bindings={"rust": {"module": "crate::resolved_graph::generated"}})
         yield RUST / "api.rs", rust_projection((directory / "rust/api.rs").read_text(), schema)
         for name in ("cbor.rs", "descriptors.rs", "ext.rs", "validation.rs"):

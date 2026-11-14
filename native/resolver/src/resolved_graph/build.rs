@@ -11,6 +11,15 @@ use crate::templates::{EnvironmentId, InstanceId, PackId, Session, Term, TermId}
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
 
 mod application;
+mod application_v2;
+mod expression_prune;
+mod declaration_facets;
+mod occurrences;
+pub(super) mod expressions;
+mod interface_views;
+mod relation_views;
+mod query_views;
+mod type_views;
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
 pub fn resolve_program(
@@ -44,6 +53,16 @@ pub fn resolve_application_program(
 ) -> Result<ResolvedGraph, Error> {
     let documents = parse_sources(parser, files)?;
     resolve_document_selection(parser, &documents, None, max_depth, Some(entry))
+}
+
+/// Reuse already decoded CST values without reparsing or reopening source.
+pub fn resolve_application_documents(
+    parser: &Parser,
+    documents: &[(String, Value)],
+    entry: &str,
+    max_depth: usize,
+) -> Result<ResolvedGraph, Error> {
+    resolve_document_selection(parser, documents, None, max_depth, Some(entry))
 }
 
 fn parse_sources(
@@ -132,8 +151,24 @@ fn resolve_document_selection(
         let mut builder = Builder {
             session: &mut session,
             nodes: Vec::new(),
+            expressions: Vec::new(),
+            syntax: Vec::new(),
+            callables: map(),
+            query_rows: map(),
+            query_row_sources: map(),
+            occurrences: occurrences::State::default(),
+            checked_declarations: map(),
+            expression_owners: map(),
+            checked_facts: map(),
             identities: map(),
             values: Vec::new(),
+            runtime_literals: Vec::new(),
+            field_expressions: std::collections::BTreeMap::new(),
+            requirements: Vec::new(),
+            declaration_requirements: std::collections::BTreeMap::new(),
+            declaration_target_scopes: std::collections::BTreeMap::new(),
+            runtime_literal_ids: map(),
+            v2_state: application_v2::State::default(),
             value_ids: map(),
             packs: Vec::new(),
             pack_ids: map(),
@@ -146,7 +181,7 @@ fn resolve_document_selection(
             work: Work::default(),
         };
         if let Some(targets) = application {
-            return builder.application_graph(targets);
+            return builder.application_graph_v2(targets);
         }
         let mut roots = Vec::with_capacity(requests.len());
         for request in requests {
@@ -206,6 +241,22 @@ struct Builder<'s, 'a> {
     session: &'s mut Session<'a>,
     nodes: Vec<Node>,
     identities: Map<SymbolId, usize>,
+    expressions: Vec<ExpressionNode>,
+    syntax: Vec<SyntaxNode>,
+    callables: Map<(SymbolId, EnvironmentId), usize>,
+    query_rows: Map<TermId, usize>,
+    query_row_sources: Map<TermId, Arc<crate::application_report::CheckedFacts<'a>>>,
+    occurrences: occurrences::State,
+    checked_declarations: Map<(SymbolId, EnvironmentId), usize>,
+    expression_owners: Map<(SymbolId, EnvironmentId), usize>,
+    checked_facts: Map<(SymbolId, EnvironmentId), Arc<crate::application_report::CheckedFacts<'a>>>,
+    v2_state: application_v2::State,
+    runtime_literals: Vec<RuntimeLiteral>,
+    field_expressions: std::collections::BTreeMap<usize, FieldExpressions>,
+    requirements: Vec<RequirementNode>,
+    declaration_requirements: std::collections::BTreeMap<usize, Vec<usize>>,
+    declaration_target_scopes: std::collections::BTreeMap<usize, Vec<Attachment>>,
+    runtime_literal_ids: Map<RuntimeLiteral, usize>,
     values: Vec<Constant>,
     value_ids: Map<Constant, usize>,
     packs: Vec<Vec<Target>>,
@@ -221,6 +272,10 @@ struct Builder<'s, 'a> {
 
 impl<'a> Builder<'_, 'a> {
     fn finish(mut self, mut roots: Vec<Root>) -> Result<ResolvedGraph, Error> {
+        self.finalize_checked_views()?;
+        self.finalize_declaration_facets()?;
+        self.prune_unpublished_expressions();
+        self.v2_sync();
         if !self.session.route_audit.root.is_empty() || !self.session.route_audit.in_task.is_empty()
         {
             return Err(error(
@@ -254,19 +309,31 @@ impl<'a> Builder<'_, 'a> {
                 *diagnostic = remap[*diagnostic];
             }
         }
-        self.work.published_nodes =
-            (self.nodes.len() + self.values.len() + self.packs.len()) as u64;
+        self.work.published_nodes = (self.nodes.len()
+            + self.values.len()
+            + self.packs.len()
+            + self.expressions.len()
+            + self.syntax.len()) as u64;
         Ok(ResolvedGraph {
             data: Arc::new(Data {
                 identity: Arc::new(()),
                 roots,
                 diagnostics,
                 nodes: self.nodes,
+                constant_identities: canonical_value_identities(&self.values),
                 values: self.values,
+                runtime_literals: self.runtime_literals,
+                field_expressions: self.field_expressions,
+                requirements: self.requirements,
+                declaration_requirements: self.declaration_requirements,
+                declaration_target_scopes: self.declaration_target_scopes,
                 packs: self.packs,
+                expressions: self.expressions,
+                syntax: self.syntax,
                 audit: self.session.route_audit.clone(),
                 work: self.work,
                 imported_text: None,
+                metadata: self.v2_state.metadata,
             }),
         })
     }
@@ -458,9 +525,7 @@ impl<'a> Builder<'_, 'a> {
                     .constant_value(term)
                     .ok_or_else(|| self.unsupported(site, "constant alias has no evaluated value"))?
                     .clone();
-                if matches!(constant, Constant::List(_)) {
-                    return Err(self.unsupported(site, "list value aliases are not yet published"));
-                }
+
                 let value = if let Some(&index) = self.value_ids.get(&constant) {
                     index
                 } else {
@@ -699,12 +764,6 @@ impl<'a> Builder<'_, 'a> {
         site: SymbolId,
     ) -> Result<Target, Error> {
         let kind = self.session.core.symbol(symbol).kind();
-        if kind == Kind::BuiltinType && !self.session.core.symbol(symbol).formals.is_empty() {
-            return Err(self.unsupported(
-                site,
-                "parameterized builtin type views are not yet published",
-            ));
-        }
         if kind == Kind::Module {
             self.module_publishable(symbol)?;
         }
@@ -719,6 +778,14 @@ impl<'a> Builder<'_, 'a> {
         };
         let node = self.append(symbol, view);
         self.terms.insert(term, Target::Declaration(node));
+        let mut arguments = arguments;
+        if kind == Kind::BuiltinType && arguments.is_empty() {
+            for formal in self.session.core.symbol(symbol).formals.clone() {
+                if let Some(actual) = self.session.store.binding(environment, formal) {
+                    arguments.push(self.v2_binding_target(actual, site, environment)?);
+                }
+            }
+        }
         let mut found = map();
         let mut current = Some(environment);
         while let Some(environment) = current {
@@ -739,8 +806,17 @@ impl<'a> Builder<'_, 'a> {
         });
         let mut bindings = Vec::with_capacity(entries.len());
         for (formal, actual) in entries {
+            let builtin_formal = kind == Kind::BuiltinType
+                && self.session.core.symbol(symbol).formals.contains(&formal);
             let formal = self.formal(formal);
-            bindings.push((formal, self.publish_term(actual, site)?));
+            if builtin_formal {
+                let definition = self.definition(symbol);
+                self.nodes[formal].context.identity_owner = Some(definition);
+            }
+            let actual = 
+                self.v2_binding_target(actual, site, environment)?
+            ;
+            bindings.push((formal, actual));
         }
         let definition = self.header(symbol);
         self.nodes[node].context = Context {
@@ -749,6 +825,7 @@ impl<'a> Builder<'_, 'a> {
             bindings,
             definition,
             identity_owner: None,
+            identity_anchor: None,
         };
         Ok(Target::Declaration(node))
     }

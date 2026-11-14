@@ -369,6 +369,11 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
         } else {
             (self.at, self.scope)
         };
+        if let Some(causal) = &mut self.causal
+            && let Some(argument) = causal.current
+        {
+            causal.current = Some(self.session.normalize_argument_use(&slot, argument));
+        }
         let result = self.session.admit_source(&slot, actual, at, scope);
         let context = self.session.admission_context(&slot);
         if let Err(error) = &result
@@ -507,6 +512,21 @@ impl<'a> Session<'a> {
         state.preformed.clone()
     }
 
+    /// Already admitted prefix uses carry the same normalized terms as bindings.
+    pub(super) fn source_binding_prefix_arguments(
+        &self,
+        state: &SourceBindingState<'a>,
+    ) -> Vec<UseId> {
+        state
+            .causal
+            .as_ref()
+            .unwrap()
+            .arguments
+            .iter()
+            .map(|&(_, id)| id)
+            .collect()
+    }
+
     pub(super) fn source_binding_slot(
         &self,
         state: &SourceBindingState<'a>,
@@ -564,13 +584,16 @@ impl<'a> Session<'a> {
             let Entity::Formal(view) = &self.core.symbol(formal.symbol).entity else {
                 unreachable!()
             };
-            return Some((slot, argument, view.default?, view.constraint_scope));
+            let (at, scope) = (view.default?, view.constraint_scope);
+            let argument = self.normalize_argument_use(&slot, argument);
+            return Some((slot, argument, at, scope));
         };
         let at = if state.actual_origins {
             origin.unwrap_or(state.at)
         } else {
             state.at
         };
+        let argument = self.normalize_argument_use(&slot, argument);
         Some((slot, argument, at, state.scope))
     }
 
@@ -1062,6 +1085,18 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
+    fn normalize_argument_use(&mut self, slot: &Slot, argument: UseId) -> UseId {
+        let value = self.uses.get(argument);
+        let term = self.store.normalize_argument(slot, value.term);
+        if term == self.store.unalias(value.term) {
+            argument
+        } else {
+            let result = self.uses.derived(super::uses::ArgumentUse { term, ..value });
+            self.uses.record_base(result, argument);
+            result
+        }
+    }
+
     pub(super) fn admission_context(&self, slot: &Slot) -> rules::AdmissionContext {
         let Slot::Fixed {
             domain,
@@ -1099,6 +1134,14 @@ impl<'a> Session<'a> {
         scope: ScopeId,
     ) -> Answer<()> {
         self.bounded_helper("admission");
+        let actual = self.store.normalize_argument(slot, actual);
+        if let Slot::Fixed { domain, .. } = slot
+            && let Some(&(application, _, _, _)) = self.pending_applications.get(&self.store.unalias(actual))
+            && let Some(category) = self.store.category(application)
+            && !domain.accepts(category)
+        {
+            return self.fail("E_ARGUMENT_KIND", "argument has incompatible known symbolic kind", at, scope);
+        }
         if let Slot::Fixed {
             domain,
             constraint: Some(expected),

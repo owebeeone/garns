@@ -64,7 +64,12 @@ pub(in crate::templates::retained_selection) async fn run<'run, 'a: 'run>(
         let site = host.borrow_mut().source_site(child, scope);
         return request_description(context, key, host, site, uc, depth + 1).await;
     }
-    if reference || matches!(rule, "number" | "string" | "true" | "false") {
+    if reference
+        || matches!(
+            rule,
+            "number" | "string" | "true" | "false" | "prefix_optional" | "optional_generic"
+        )
+    {
         let operation = if reference {
             UseOp::Reference(site)
         } else {
@@ -174,6 +179,7 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
     depth: usize,
 ) -> Answer {
     let value = host.borrow().uses.get(id);
+    let synthetic = host.borrow_mut().synthetic_reference_type(value.term);
     let (known, mut pending, declared) = {
         let mut s = host.borrow_mut();
         let (at, scope) = s.syntax_nodes[site as usize];
@@ -198,7 +204,7 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
                 })?
                 .and_then(|(symbol, environment)| {
                     let v = s.core.symbol(symbol);
-                    (v.kind() == Kind::Field)
+                    (matches!(v.kind(), Kind::Field | Kind::Value))
                         .then(|| {
                             v.declaration()
                                 .and_then(|d| d.declared_type)
@@ -214,15 +220,37 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
     let mut type_evidence = value.type_evidence;
     let ty = if let Some(known) = known {
         known
+    } else if let Some(term) = synthetic {
+        let mut s = host.borrow_mut();
+        pending = s.store.contains_dependent(term);
+        s.observe_condition_source(
+            super::super::definition_condition::ConditionSourceKind::DeclaredType,
+            site,
+            key.environment,
+            value.term,
+            Some(term),
+        );
+        if pending {
+            ValidType::UNKNOWN
+        } else {
+            s.constant_type(term).map_or(
+                ValidType {
+                    lists: 0,
+                    leaf: Some(Leaf::Entity(term.0)),
+                },
+                ValidType::constant,
+            )
+        }
     } else if pending {
         ValidType::UNKNOWN
     } else if let Some((node, scope, environment)) = declared {
+        let reference_site = site;
         let site = host.borrow_mut().source_site(node, scope);
         let ty = request(
             context,
             key,
             host,
-            UseOp::Reference(site),
+            UseOp::TypeReference(site),
             environment,
             UseContext {
                 environment: value.environment,
@@ -237,6 +265,13 @@ pub(super) async fn describe_use<'run, 'a: 'run>(
         })?;
         let mut s = host.borrow_mut();
         let ty = s.uses.get(ty);
+        s.observe_condition_source(
+            super::super::definition_condition::ConditionSourceKind::DeclaredType,
+            reference_site,
+            key.environment,
+            value.term,
+            Some(ty.term),
+        );
         pending = s.store.contains_dependent(ty.term);
         type_evidence = s.uses.join(value.kind_evidence, ty.evidence);
         if pending {

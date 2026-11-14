@@ -23,6 +23,7 @@ mod parity;
 pub(crate) mod references;
 mod syntax;
 mod specializations;
+mod synthetic_rows;
 
 use garns_syntax::Value;
 use std::cell::RefCell;

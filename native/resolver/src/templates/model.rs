@@ -90,6 +90,15 @@ pub enum Term {
         transparent: bool,
     },
     Surface(TermId),
+    /// A selected field keeps its canonical declaration and exact role owner.
+    ContextualField {
+        referent: TermId,
+        owner: TermId,
+    },
+    /// The identity-role constraint is contextual to its actual target input.
+    IdentityRole {
+        owner: TermId,
+    },
     PackBuiltin(PackBuiltin),
     Nominal {
         symbol: SymbolId,
@@ -625,6 +634,10 @@ impl Store {
                         || tail.is_some_and(|term| self.contains_dependent(term))
                 }
                 Term::FamilyView { family, .. } => self.contains_dependent(*family),
+                Term::ContextualField { referent, owner } => {
+                    self.contains_dependent(*referent) || self.contains_dependent(*owner)
+                }
+                Term::IdentityRole { owner } => self.contains_dependent(*owner),
                 Term::Surface(inner)
                 | Term::Component {
                     definition: inner, ..
@@ -656,6 +669,10 @@ impl Store {
                         || tail.is_some_and(|tail| self.requires_replay(tail))
                 }
                 Term::Member { receiver, .. } => self.requires_replay(*receiver),
+                Term::ContextualField { referent, owner } => {
+                    self.requires_replay(*referent) || self.requires_replay(*owner)
+                }
+                Term::IdentityRole { owner } => self.requires_replay(*owner),
                 Term::Surface(inner)
                 | Term::FamilyView { family: inner, .. }
                 | Term::Component {
@@ -1005,6 +1022,7 @@ impl Store {
         }
         let category = match self.term(id) {
             Term::Declared { .. } => Some(Category::Type),
+            Term::ContextualField { .. } | Term::IdentityRole { .. } => Some(Category::Role),
             Term::Component { .. } => Some(Category::Component),
             Term::Nominal { category, .. }
             | Term::Bound { category, .. }

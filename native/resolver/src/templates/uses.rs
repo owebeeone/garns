@@ -1,7 +1,7 @@
 //! Per-use evidence is separate from semantic identity. A captured argument can
 //! keep one term ID while its source and immediate-context evidence change.
 use super::{Failure, Result, Store, TermId};
-use crate::declarations::model::SymbolId;
+use crate::declarations::model::{ScopeId, SymbolId};
 use crate::intern::{Interner, Map, map};
 use crate::packs::Packs;
 
@@ -36,6 +36,39 @@ pub struct Site {
     pub file: String,
     pub line: usize,
     pub column: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct SourceSpan {
+    pub start_offset: usize,
+    pub start_line: usize,
+    pub start_column: usize,
+    pub end_offset: usize,
+    pub end_line: usize,
+    pub end_column: usize,
+}
+impl From<garns_syntax::Span> for SourceSpan {
+    fn from(span: garns_syntax::Span) -> Self {
+        Self {
+            start_offset: span.start.offset,
+            start_line: span.start.line,
+            start_column: span.start.column,
+            end_offset: span.end.offset,
+            end_line: span.end.line,
+            end_column: span.end.column,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct SourceOrigin {
+    pub scope: ScopeId,
+    pub span: Option<SourceSpan>,
+    pub container: Option<SourceSpan>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct SiteKey {
+    origin: Site,
+    source: Option<SourceOrigin>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -113,7 +146,7 @@ pub(super) enum Evidence {
 /// Evidence joins are hash-consed DAG nodes, never copies of growing token sets.
 /// Membership memoizes each (node, token) pair, including negative answers.
 pub struct Uses {
-    sites: Interner<Site>,
+    sites: Interner<SiteKey>,
     arguments: Vec<ArgumentUse>,
     packs: Packs,
     pack_views: Interner<UsePack>,
@@ -188,10 +221,30 @@ impl Uses {
         *self.evidence.get(evidence.0)
     }
     pub fn site(&mut self, site: Site) -> SiteId {
-        SiteId(self.sites.intern(site).0)
+        SiteId(
+            self.sites
+                .intern(SiteKey {
+                    origin: site,
+                    source: None,
+                })
+                .0,
+        )
     }
     pub fn origin(&self, site: SiteId) -> &Site {
-        self.sites.get(site.0)
+        &self.sites.get(site.0).origin
+    }
+    pub(super) fn site_with_source(&mut self, site: Site, source: SourceOrigin) -> SiteId {
+        SiteId(
+            self.sites
+                .intern(SiteKey {
+                    origin: site,
+                    source: Some(source),
+                })
+                .0,
+        )
+    }
+    pub(crate) fn source_origin(&self, site: SiteId) -> Option<&SourceOrigin> {
+        self.sites.get(site.0).source.as_ref()
     }
     pub fn closed(&self) -> EvidenceId {
         self.closed
@@ -394,6 +447,11 @@ impl Uses {
         self.closed_projectors.contains_key(&argument)
     }
     pub(super) fn record_base(&mut self, argument: UseId, base: UseId) {
+        // A closed decoration can return its input unchanged. Such a result
+        // already is its source; a self edge would make undecoration loop.
+        if argument == base {
+            return;
+        }
         let a = self.get(argument);
         let b = self.get(base);
         if self.closed_projector(base)
@@ -417,6 +475,12 @@ impl Uses {
         {
             self.decorated_base.insert(argument, base);
         }
+    }
+
+    /// The recorded source-preserving parent of this use, without replaying or
+    /// traversing its proof. Naming/report consumers may inspect origin chains.
+    pub(crate) fn source_base(&self, argument: UseId) -> Option<UseId> {
+        self.decorated_base.get(&argument).copied()
     }
 
     /// Strip probe decorations and term-unaliasing copies back to their source.

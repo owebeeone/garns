@@ -1,42 +1,63 @@
 //! Authored references are continuations in the selection scheduler. Every
 //! semantic dependency is requested before consuming its result; there is no
 //! synchronous resolver fallback at this entry.
+use super::source_uses::UseOp;
 use super::*;
 use crate::declarations::model::{Entity, FormalRole};
 use crate::declarations::references::{Step, spine};
-use crate::templates::reference_uses::FailureCause;
+use crate::templates::reference_uses::{FailureCause, UseContext};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(in crate::templates) enum Source {
     Causal(super::source_uses::Demand),
     Entry(u32),
+    TypeEntry(u32),
     /// A query after the caller has separately reported registration diagnostics.
     RegisteredEntry(u32),
     Registration(u32),
     Reference(u32, bool),
+    TypeReference(u32),
     Symbol(SymbolId, u32),
     Alias(SymbolId, u32),
     Creation(SymbolId, u32),
     Signature(SymbolId, u32),
     Apply(TermId, u32),
     Member(TermId, u32, u32),
+    MemberOrigin(TermId, u32, u32),
+    NameOrigin(u32, u32),
+    Publication(TermId, u32, bool, u32),
+    Composition(TermId, u32),
+    Compatibility(TermId, TermId, u32),
     PatternArguments(SignatureId, u32, bool),
 }
 pub(in crate::templates) type SourceKey = (Source, EnvironmentId, bool);
+
+#[derive(Clone, Debug)]
+pub(crate) struct PublicationLookup {
+    pub source: Option<TermId>,
+    pub target: TermId,
+}
 
 impl Source {
     pub(super) fn site(self) -> u32 {
         match self {
             Self::Causal(demand) => demand.operation.site(),
             Self::Entry(s)
+            | Self::TypeEntry(s)
             | Self::RegisteredEntry(s)
             | Self::Registration(s)
+            | Self::TypeReference(s)
             | Self::Reference(s, _)
             | Self::Symbol(_, s)
             | Self::Creation(_, s)
             | Self::Alias(_, s)
             | Self::Signature(_, s)
             | Self::Apply(_, s)
+            | Self::Compatibility(_, _, s)
+            | Self::Composition(_, s)
+            | Self::Publication(_, _, _, s)
+            | Self::MemberOrigin(_, _, s)
+            | Self::NameOrigin(_, s)
             | Self::Member(_, _, s)
             | Self::PatternArguments(_, s, _) => s,
         }
@@ -45,8 +66,10 @@ impl Source {
         match self {
             Self::Causal(_) => "causal",
             Self::Entry(_) => "entry",
+            Self::TypeEntry(_) => "type-entry",
             Self::RegisteredEntry(_) => "registered-entry",
             Self::Registration(_) => "registration",
+            Self::TypeReference(_) => "type-reference",
             Self::Reference(_, false) => "reference",
             Self::Reference(_, true) => "pattern",
             Self::Symbol(_, _) => "symbol",
@@ -55,6 +78,11 @@ impl Source {
             Self::Signature(_, _) => "signature",
             Self::Apply(_, _) => "application",
             Self::Member(_, _, _) => "member",
+            Self::MemberOrigin(_, _, _) => "member-origin",
+            Self::NameOrigin(_, _) => "name-origin",
+            Self::Publication(_, _, _, _) => "publication-lookup",
+            Self::Composition(_, _) => "composition",
+            Self::Compatibility(_, _, _) => "compatibility",
             Self::PatternArguments(_, _, _) => "pattern-arguments",
         }
     }
@@ -85,6 +113,15 @@ impl<'a> Session<'a> {
         self.run_source(Source::Entry(site), environment)
     }
 
+    /// Complete registration through its ordinary dependency producer. The
+    /// supplied authored site anchors diagnostics; it is never interpreted as a
+    /// reference or manufactured application.
+    pub(crate) fn register_scheduled(&mut self, at: &'a Value, scope: ScopeId) -> Answer<()> {
+        let site = self.source_site(at, scope);
+        self.run_source(Source::Registration(site), self.store.empty_environment())
+            .map(|_| ())
+    }
+
     /// Complete an ordinary zero-written-argument application outside a running
     /// scheduler. Application consumers use this for concrete consumer headers.
     pub(crate) fn apply_scheduled(
@@ -96,6 +133,62 @@ impl<'a> Session<'a> {
     ) -> Answer<TermId> {
         let site = self.source_site(at, scope);
         self.run_source(Source::Apply(receiver, site), environment)
+    }
+
+    /// Resolve one member through the same source dependency graph, including
+    /// native composition and the requester's visibility boundary.
+    pub(crate) fn resolve_member_scheduled(
+        &mut self,
+        receiver: TermId,
+        name: &str,
+        at: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<TermId> {
+        let site = self.source_site(at, scope);
+        let name = self.retained_member_names.intern(name.to_owned()).0;
+        self.run_source(Source::Member(receiver, name, site), environment)
+    }
+
+    /// Structural compatibility admission uses the native source graph's
+    /// existing member/signature dependencies, never a synchronous evaluator.
+    pub(crate) fn admit_compatible_scheduled(
+        &mut self,
+        actual: TermId,
+        expected: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<()> {
+        let site = self.source_site(at, scope);
+        self.run_source(Source::Compatibility(actual, expected, site), environment)
+            .map(|_| ())
+    }
+
+    pub(crate) fn resolve_type_scheduled(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<TermId> {
+        let site = self.source_site(at, scope);
+        self.run_source(Source::TypeEntry(site), environment)
+    }
+
+    /// Validate completed native composition edges without starting an alternate
+    /// resolver. Selected body consumers call this before publishing closure.
+    pub(crate) fn composition_scheduled(
+        &mut self,
+        receiver: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<()> {
+        let site = self.source_site(at, scope);
+        self.run_source(
+            Source::Composition(receiver, site),
+            self.store.empty_environment(),
+        )
+        .map(|_| ())
     }
 
     pub(in crate::templates) fn run_source(
@@ -110,6 +203,19 @@ impl<'a> Session<'a> {
         if let Some(result) = self.source_results.get(&(source, environment, effects)) {
             return result.clone();
         }
+        let output = self.run_source_output(source, environment, effects);
+        let Output::Term(result) = output.as_ref() else {
+            unreachable!()
+        };
+        result.clone()
+    }
+
+    pub(super) fn run_source_output(
+        &mut self,
+        source: Source,
+        environment: EnvironmentId,
+        effects: bool,
+    ) -> Rc<Output> {
         let empty = self.store.pack([]);
         let application = self.store.intern(Term::Pack(empty));
         self.source_depths.clear();
@@ -127,11 +233,52 @@ impl<'a> Session<'a> {
             Rc::new(RefCell::new(crate::intern::map())),
         );
         self.source_active = previous;
-        let Output::Term(result) = result.as_ref() else {
+        result
+    }
+
+    pub(crate) fn lookup_for_publication(
+        &mut self,
+        root: TermId,
+        context: TermId,
+        name: &str,
+        initial: bool,
+        at: &'a Value,
+    ) -> Answer<PublicationLookup> {
+        let Some((owner, environment, instance)) = self.component_view_context(root) else {
+            let scope = self
+                .core
+                .file_scopes()
+                .next()
+                .map(|(_, scope)| scope)
+                .expect("publication document");
+            return self.fail(
+                "E_SCHEDULER_UNSUPPORTED",
+                "publication lookup requires a selected root",
+                at,
+                scope,
+            );
+        };
+        let environment = self
+            .store
+            .component_environment(environment, owner, instance);
+        let scope = self
+            .core
+            .symbol(owner)
+            .members()
+            .unwrap_or(self.core.symbol(owner).scope);
+        let site = self.source_site(at, scope);
+        let name = self.retained_member_names.intern(name.to_owned()).0;
+        let output = self.run_source_output(
+            Source::Publication(context, name, initial, site),
+            environment,
+            true,
+        );
+        let Output::Lookup(result) = output.as_ref() else {
             unreachable!()
         };
         result.clone()
     }
+
     pub(in crate::templates) fn run_use(
         &mut self,
         operation: super::source_uses::UseOp,
@@ -185,19 +332,27 @@ pub(super) async fn request<'run, 'a: 'run>(
     environment: EnvironmentId,
     depth: usize,
 ) -> Answer<Rc<Output>> {
+    let alias_effects = if let Source::Alias(symbol, site) = source {
+        let mut s = host.borrow_mut();
+        let (_, environment) = s.source_alias_key(symbol, site, environment)?;
+        s.source_alias_effects(symbol, environment)
+    } else {
+        false
+    };
     let effects = key.effects
-        && !matches!(
-            source,
-            Source::Alias(_, _)
-                | Source::Signature(_, _)
-                | Source::Registration(_)
-                | Source::PatternArguments(_, _, _)
-                | Source::Causal(super::source_uses::Demand {
-                    operation: super::source_uses::UseOp::Probe(_)
-                        | super::source_uses::UseOp::Describe(_),
-                    ..
-                })
-        );
+        && (alias_effects
+            || !matches!(
+                source,
+                Source::Alias(_, _)
+                    | Source::Signature(_, _)
+                    | Source::Registration(_)
+                    | Source::PatternArguments(_, _, _)
+                    | Source::Causal(super::source_uses::Demand {
+                        operation: super::source_uses::UseOp::Probe(_)
+                            | super::source_uses::UseOp::Describe(_),
+                        ..
+                    })
+            ));
     if matches!(source, Source::Creation(_, _)) && !effects {
         let session = host.borrow();
         let (at, scope) = session.syntax_nodes[source.site() as usize];
@@ -233,8 +388,10 @@ pub(super) async fn request<'run, 'a: 'run>(
                 && matches!(
                     source,
                     Source::Reference(_, _)
+                        | Source::TypeReference(_)
                         | Source::Causal(super::source_uses::Demand {
                             operation: super::source_uses::UseOp::Form(_, _)
+                                | super::source_uses::UseOp::TypeReference(_)
                                 | super::source_uses::UseOp::Reference(_)
                                 | super::source_uses::UseOp::Describe(_),
                             ..
@@ -308,6 +465,9 @@ fn failed(session: &Session<'_>, source: Source, error: Diagnostic) -> Output {
             Output::Use(Err(failure))
         };
     }
+    if matches!(source, Source::Publication(_, _, _, _)) {
+        return Output::Lookup(Err(error));
+    }
     if matches!(source, Source::Signature(_, _)) {
         Output::Signature(Err(error))
     } else {
@@ -365,14 +525,44 @@ pub(super) async fn run<'run, 'a: 'run>(
                 .await,
             );
         }
-        return Output::Use(
-            super::source_uses::run(&context, key, &host, &jobs, demand, depth).await,
-        );
+        let result = super::source_uses::run(&context, key, &host, &jobs, demand, depth).await;
+        if let Ok(id) = &result {
+            let mut session = host.borrow_mut();
+            let term = session.uses.get(*id).term;
+            let kind = match demand.operation {
+                super::source_uses::UseOp::TypeReference(_) => {
+                    definition_condition::ConditionSourceKind::Type
+                }
+                super::source_uses::UseOp::Probe(_) => {
+                    definition_condition::ConditionSourceKind::Probe
+                }
+                super::source_uses::UseOp::Form(_, _) => {
+                    definition_condition::ConditionSourceKind::Value
+                }
+                super::source_uses::UseOp::Symbol(_, _)
+                | super::source_uses::UseOp::Alias(_, _) => {
+                    definition_condition::ConditionSourceKind::Declaration
+                }
+                super::source_uses::UseOp::Apply(_, _)
+                | super::source_uses::UseOp::ApplyTerm(_, _)
+                | super::source_uses::UseOp::ApplyFormed(_, _, _, _) => {
+                    definition_condition::ConditionSourceKind::Application
+                }
+                _ => definition_condition::ConditionSourceKind::Reference,
+            };
+            session.observe_condition_source(kind, source.site(), key.environment, term, None);
+        }
+        return Output::Use(result);
     }
     if let Source::Signature(symbol, _) = source {
         return Output::Signature(
             super::source_signature::signature(&context, key, &host, symbol, source.site(), depth)
                 .await,
+        );
+    }
+    if let Source::Publication(receiver, name, initial, site) = source {
+        return Output::Lookup(
+            publication(&context, key, &host, receiver, name, initial, site, depth).await,
         );
     }
     let result = match source {
@@ -398,7 +588,7 @@ pub(super) async fn run<'run, 'a: 'run>(
                 .await
             }
         }
-        Source::Entry(site) => {
+        Source::Entry(site) | Source::TypeEntry(site) => {
             // List constant interning consumes this bounded intrinsic family;
             // its signature is a dependency rather than a recursive side effect.
             let (list, empty) = {
@@ -436,7 +626,11 @@ pub(super) async fn run<'run, 'a: 'run>(
                         &context,
                         key,
                         &host,
-                        Source::Reference(site, false),
+                        if matches!(source, Source::TypeEntry(_)) {
+                            Source::TypeReference(site)
+                        } else {
+                            Source::Reference(site, false)
+                        },
                         key.environment,
                         depth,
                     )
@@ -447,6 +641,27 @@ pub(super) async fn run<'run, 'a: 'run>(
         }
         Source::Registration(_) => {
             super::source_registration::register(&context, key, &host, depth, at, scope).await
+        }
+        Source::TypeReference(site) => {
+            let uc = {
+                let mut s = host.borrow_mut();
+                super::super::reference_uses::UseContext {
+                    token: s.substitution.fresh_token(),
+                    environment: s.uses.empty_environment(),
+                }
+            };
+            super::source_uses::request(
+                &context,
+                key,
+                &host,
+                super::source_uses::UseOp::TypeReference(site),
+                key.environment,
+                uc,
+                depth,
+            )
+            .await
+            .map(|id| host.borrow().uses.get(id).term)
+            .map_err(|error| error.diagnostic)
         }
         Source::Reference(_, pattern) => {
             reference(&context, key, &host, source.site(), pattern, depth).await
@@ -463,6 +678,42 @@ pub(super) async fn run<'run, 'a: 'run>(
         Source::Apply(receiver, site) => {
             super::source_binding_task::apply(&context, key, &host, receiver, site, depth).await
         }
+        Source::Compatibility(actual, expected, site) => {
+            match super::source_contract::compatible(
+                &context, key, &host, actual, expected, site, depth,
+            )
+            .await
+            {
+                Ok(true) => Ok(actual),
+                Ok(false) => host.borrow().fail(
+                    "E_CONSTRAINT",
+                    "type does not satisfy its structural contract",
+                    at,
+                    scope,
+                ),
+                Err(error) => Err(error),
+            }
+        }
+        Source::Composition(receiver, site) => {
+            super::source_composition::validate(&context, key, &host, receiver, site, depth).await
+        }
+        Source::MemberOrigin(receiver, name, site) => {
+            member_origin(&context, key, &host, receiver, name, site, depth).await
+        }
+        Source::NameOrigin(name, site) => {
+            let uc = {
+                let mut s = host.borrow_mut();
+                super::super::reference_uses::UseContext {
+                    token: s.substitution.fresh_token(),
+                    environment: s.uses.empty_environment(),
+                }
+            };
+            let name = host.borrow().retained_member_names.get(name).clone();
+            super::source_composition::name_origin(&context, key, &host, &name, site, uc, depth)
+                .await
+                .map(|id| host.borrow().uses.get(id).term)
+                .map_err(|failure| failure.diagnostic)
+        }
         Source::Member(receiver, name, site) => {
             member(&context, key, &host, receiver, name, site, depth).await
         }
@@ -472,18 +723,22 @@ pub(super) async fn run<'run, 'a: 'run>(
             )
             .await
         }
-        Source::Signature(_, _) | Source::Causal(_) => unreachable!(),
+        Source::Signature(_, _) | Source::Causal(_) | Source::Publication(_, _, _, _) => {
+            unreachable!()
+        }
     };
     let reusable = match &result {
         // Environments are immutable identities. A pending result in this
         // environment remains pending; rebinding requests a different key.
         Ok(_) => true,
         Err(error) => {
-            matches!(source, Source::Entry(_) | Source::RegisteredEntry(_))
-                && !matches!(
-                    error.code,
-                    "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
-                )
+            matches!(
+                source,
+                Source::Entry(_) | Source::TypeEntry(_) | Source::RegisteredEntry(_)
+            ) && !matches!(
+                error.code,
+                "E_ALIAS_LIMIT" | "E_CONCEPT_LIMIT" | "E_INTERNAL"
+            )
         }
     };
     if reusable && !matches!(source, Source::Registration(_)) {
@@ -688,6 +943,32 @@ pub(super) async fn segment<'run, 'a: 'run>(
                     .await?
                 };
             }
+            Step::Runtime { at } if !pattern => {
+                let (argument, uc, child) = {
+                    let mut s = host.borrow_mut();
+                    let child = s.source_site(at, scope);
+                    let origin = s.use_site(at, scope);
+                    let closed = s.uses.closed();
+                    let argument = s.fallback_argument(value, origin, closed);
+                    let uc = UseContext {
+                        token: s.substitution.fresh_token(),
+                        environment: s.uses.empty_environment(),
+                    };
+                    (argument, uc, child)
+                };
+                let argument = super::source_uses::request(
+                    context,
+                    key,
+                    host,
+                    UseOp::Construct(argument, child),
+                    key.environment,
+                    uc,
+                    depth + 1,
+                )
+                .await
+                .map_err(|failure| failure.diagnostic)?;
+                value = host.borrow().uses.get(argument).term;
+            }
             _ => {
                 return host.borrow().fail(
                     "E_SCHEDULER_UNSUPPORTED",
@@ -848,7 +1129,7 @@ async fn evaluate_symbol<'run, 'a: 'run>(
             category,
         }
     });
-    if authored && matches!(kind, Kind::NameAlias | Kind::Type) {
+    if authored && matches!(kind, Kind::NameAlias | Kind::Type | Kind::ContextAlias) {
         let (rhs, local) = host.borrow().alias_target(symbol, at, scope)?;
         let alias_site = host.borrow_mut().source_site(rhs, local);
         let target = term(
@@ -878,6 +1159,116 @@ async fn evaluate_symbol<'run, 'a: 'run>(
     Ok(reference)
 }
 
+async fn member_origin<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    receiver: TermId,
+    name: u32,
+    site: u32,
+    depth: usize,
+) -> Answer<TermId> {
+    let normalized =
+        super::source_roles::plain_receiver(context, key, host, receiver, name, site, depth + 1)
+            .await?;
+    if normalized != receiver {
+        return term(
+            context,
+            key,
+            host,
+            Source::MemberOrigin(normalized, name, site),
+            key.environment,
+            depth + 1,
+        )
+        .await;
+    }
+    let role = {
+        let mut s = host.borrow_mut();
+        let (at, scope) = s.syntax_nodes[site as usize];
+        let origin = s.use_site(at, scope);
+        let closed = s.uses.closed();
+        let value = s.fallback_argument(receiver, origin, closed);
+        super::source_roles::identity_role(&mut s, value, name, site).map(|id| s.uses.get(id).term)
+    };
+    if let Some(role) = role {
+        return Ok(role);
+    }
+    let identity_target = host.borrow().identity_member_target(receiver);
+    if let Some(target) = identity_target {
+        return term(
+            context,
+            key,
+            host,
+            Source::MemberOrigin(target, name, site),
+            key.environment,
+            depth + 1,
+        )
+        .await;
+    }
+    if let Some(surface) = surface_member(&mut host.borrow_mut(), receiver, name, site)? {
+        return Ok(surface);
+    }
+    let (receiver, uc) = {
+        let mut s = host.borrow_mut();
+        let (at, scope) = s.syntax_nodes[site as usize];
+        let origin = s.use_site(at, scope);
+        let closed = s.uses.closed();
+        let receiver = s.fallback_argument(receiver, origin, closed);
+        let uc = super::super::reference_uses::UseContext {
+            token: s.substitution.fresh_token(),
+            environment: s.uses.empty_environment(),
+        };
+        (receiver, uc)
+    };
+    let target =
+        super::source_composition::lookup(context, key, host, receiver, name, site, uc, depth + 1)
+            .await;
+    let target = match target {
+        Ok(target) => host.borrow().uses.get(target).term,
+        Err(failure) if failure.diagnostic.code == "E_MEMBER" => {
+            let row = {
+                let mut s = host.borrow_mut();
+                let receiver = s.uses.get(receiver).term;
+                if let Some((symbol, environment, _)) = member_context(&mut s, receiver, site)? {
+                    let view = s.core.symbol(symbol);
+                    if matches!(view.kind(), Kind::Target | Kind::Source | Kind::View) {
+                        let row = view.declaration().and_then(|view| view.declared_type);
+                        let scope = view.scope;
+                        row.map(|node| (s.source_site(node, scope), environment))
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            };
+            let Some((row, environment)) = row else {
+                return Err(failure.diagnostic);
+            };
+            let row = term(
+                context,
+                key,
+                host,
+                Source::Reference(row, false),
+                environment,
+                depth + 1,
+            )
+            .await?;
+            return term(
+                context,
+                key,
+                host,
+                Source::MemberOrigin(row, name, site),
+                environment,
+                depth + 1,
+            )
+            .await;
+        }
+        Err(failure) => return Err(failure.diagnostic),
+    };
+    Ok(target)
+}
+
 async fn member<'run, 'a: 'run>(
     context: &TaskContext<'run, Key, Output>,
     key: Key,
@@ -887,24 +1278,146 @@ async fn member<'run, 'a: 'run>(
     site: u32,
     depth: usize,
 ) -> Answer<TermId> {
-    if let Some(surface) = surface_member(&mut host.borrow_mut(), receiver, name, site)? {
-        return Ok(surface);
-    }
-    let target = member_identity(&mut host.borrow_mut(), receiver, name, site)?;
-    let Some((found, environment)) = target else {
-        let mut session = host.borrow_mut();
-        let name = session.retained_member_names.get(name).clone();
-        return Ok(session.store.intern(Term::Member { receiver, name }));
-    };
-    term(
+    let origin = term(
         context,
         key,
         host,
-        Source::Symbol(found, site),
-        environment,
+        Source::MemberOrigin(receiver, name, site),
+        key.environment,
+        depth,
+    )
+    .await?;
+    let target = dereference_origin(context, key, host, origin, site, depth).await?;
+    let normalized =
+        super::source_roles::plain_receiver(context, key, host, receiver, name, site, depth + 1)
+            .await?;
+    let target = super::source_roles::finish_plain(
+        context,
+        key,
+        host,
+        normalized,
+        origin,
+        target,
+        name,
+        site,
         depth + 1,
     )
-    .await
+    .await?;
+    if normalized != receiver {
+        super::source_roles::finish_plain(
+            context,
+            key,
+            host,
+            receiver,
+            origin,
+            target,
+            name,
+            site,
+            depth + 1,
+        )
+        .await
+    } else {
+        Ok(target)
+    }
+}
+
+async fn dereference_origin<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    origin: TermId,
+    site: u32,
+    depth: usize,
+) -> Answer<TermId> {
+    let identity = {
+        let s = host.borrow();
+        match *s.store.term(origin) {
+            Term::Bound {
+                symbol,
+                environment,
+                ..
+            } => Some((symbol, environment)),
+            _ => None,
+        }
+    };
+    if let Some((symbol, environment)) = identity {
+        term(
+            context,
+            key,
+            host,
+            Source::Symbol(symbol, site),
+            environment,
+            depth + 1,
+        )
+        .await
+    } else {
+        Ok(origin)
+    }
+}
+
+async fn publication<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    receiver: TermId,
+    name: u32,
+    initial: bool,
+    site: u32,
+    depth: usize,
+) -> Answer<PublicationLookup> {
+    let operation = if initial {
+        Source::NameOrigin(name, site)
+    } else {
+        Source::MemberOrigin(receiver, name, site)
+    };
+    let origin = term(context, key, host, operation, key.environment, depth + 1).await?;
+    let source = {
+        let s = host.borrow();
+        matches!(s.store.term(origin), Term::Bound { .. }).then_some(origin)
+    };
+    let mut target = dereference_origin(context, key, host, origin, site, depth + 1).await?;
+    if !initial {
+        let normalized = super::source_roles::plain_receiver(
+            context,
+            key,
+            host,
+            receiver,
+            name,
+            site,
+            depth + 1,
+        )
+        .await?;
+        target = super::source_roles::finish_plain(
+            context,
+            key,
+            host,
+            normalized,
+            origin,
+            target,
+            name,
+            site,
+            depth + 1,
+        )
+        .await?;
+        if normalized != receiver {
+            target = super::source_roles::finish_plain(
+                context,
+                key,
+                host,
+                receiver,
+                origin,
+                target,
+                name,
+                site,
+                depth + 1,
+            )
+            .await?;
+        }
+    }
+    Ok(PublicationLookup {
+        source,
+        target: host.borrow().store.unalias(target),
+    })
 }
 
 // The application-only cycle adapter cannot interpret source-anchor keys. A
@@ -962,14 +1475,12 @@ pub(super) fn cycle_error(
     ))
 }
 
-pub(super) fn member_identity(
+pub(in crate::templates) fn member_context(
     session: &mut Session<'_>,
     receiver: TermId,
-    name: u32,
     site: u32,
-) -> Answer<Option<(SymbolId, EnvironmentId)>> {
+) -> Answer<Option<(SymbolId, EnvironmentId, bool)>> {
     let (at, scope) = session.syntax_nodes[site as usize];
-    let name = session.retained_member_names.get(name);
     let mut base = session.store.unalias(receiver);
     while let Term::Declared { reference, .. } = *session.store.term(base) {
         base = session.store.unalias(reference);
@@ -989,6 +1500,12 @@ pub(super) fn member_identity(
         None
     };
     let (symbol, environment) = match *session.store.term(base) {
+        Term::PendingApplication { .. } => {
+            let Some(context) = session.pending_body_context(base) else {
+                return Ok(None);
+            };
+            context
+        }
         Term::Application { .. } => session.selected.get(&base).copied().ok_or_else(|| {
             session.diagnostic(
                 Failure::new(
@@ -1012,9 +1529,13 @@ pub(super) fn member_identity(
             ..
         } => (
             symbol,
-            session
-                .store
-                .owned_environment(environment, symbol, Vec::new()),
+            if session.store.environment_owner(environment) == Some(symbol) {
+                environment
+            } else {
+                session
+                    .store
+                    .owned_environment(environment, symbol, Vec::new())
+            },
         ),
         Term::Bound {
             symbol,
@@ -1022,9 +1543,13 @@ pub(super) fn member_identity(
             ..
         } => (
             symbol,
-            session
-                .store
-                .owned_environment(environment, symbol, Vec::new()),
+            if session.store.environment_owner(environment) == Some(symbol) {
+                environment
+            } else {
+                session
+                    .store
+                    .owned_environment(environment, symbol, Vec::new())
+            },
         ),
         _ => {
             return Ok(None);
@@ -1037,6 +1562,34 @@ pub(super) fn member_identity(
     } else {
         environment
     };
+    Ok(Some((symbol, environment, surface)))
+}
+
+pub(super) enum MemberIdentity {
+    Found(SymbolId, EnvironmentId),
+    Hidden(SymbolId),
+}
+
+pub(super) fn member_identity_access(
+    session: &mut Session<'_>,
+    receiver: TermId,
+    name: u32,
+    site: u32,
+    inherited: bool,
+    protected: bool,
+) -> Answer<Option<MemberIdentity>> {
+    let Some((symbol, environment, surface)) = member_context(session, receiver, site)? else {
+        return Ok(None);
+    };
+    let (at, scope) = session.syntax_nodes[site as usize];
+    let name = session.retained_member_names.get(name);
+    let mut base = session.store.unalias(receiver);
+    if let Term::Surface(inner) = *session.store.term(base) {
+        base = inner;
+    }
+    if let Term::Component { definition, .. } = *session.store.term(base) {
+        base = session.store.unalias(definition);
+    }
     let found = session
         .core
         .symbol(symbol)
@@ -1072,7 +1625,11 @@ pub(super) fn member_identity(
                 scope,
             )
         })?;
-    if session.core.symbol(found).visibility != Visibility::Public {
+    let visibility = session.core.symbol(found).visibility;
+    if inherited && visibility == Visibility::Private {
+        return Ok(Some(MemberIdentity::Hidden(found)));
+    }
+    if visibility != Visibility::Public {
         if surface {
             return session.fail(
                 "E_MEMBER",
@@ -1094,16 +1651,17 @@ pub(super) fn member_identity(
             }
             current = view.parent;
         }
-        if !inside {
-            return session.fail(
-                "E_VISIBILITY",
-                format!("member {name} is not public"),
+        if !inside && !(inherited && protected && visibility == Visibility::Protected) {
+            let mut diagnostic = session.diagnostic(
+                Failure::new("E_VISIBILITY", format!("member {name} is not public")),
                 at,
                 scope,
             );
+            diagnostic.related.push(session.core.note(found));
+            return Err(diagnostic);
         }
     }
-    Ok(Some((found, environment)))
+    Ok(Some(MemberIdentity::Found(found, environment)))
 }
 
 // Surface is a projection of a module's public contract, not an authored
@@ -1118,6 +1676,9 @@ pub(super) fn surface_member(
         return Ok(None);
     }
     let base = session.store.unalias(receiver);
+    if matches!(session.store.term(base), Term::Surface(_)) {
+        return Ok(Some(base));
+    }
     let mut cursor = base;
     let symbol = loop {
         match *session.store.term(cursor) {

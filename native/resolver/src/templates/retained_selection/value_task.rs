@@ -16,6 +16,8 @@ pub(super) async fn run<'run, 'a: 'run>(
     host.borrow_mut().store.counters.retained_expression_tasks += 1;
     let plan = host.borrow().retained_expression_plans.shared(expression);
     let frame = job.evaluations.borrow()[&owner].clone();
+    let environment = frame.environment;
+    let mut reference = None;
     let value = match &plan.kind {
         ExpressionKind::SourceUse {
             probe,
@@ -50,13 +52,27 @@ pub(super) async fn run<'run, 'a: 'run>(
                 }
                 failure
             });
+            reference = result
+                .as_ref()
+                .ok()
+                .map(|id| host.borrow().uses.get(*id).term);
             Rc::new(
                 host.borrow_mut()
                     .retained_value_from_use(&frame, source, result),
             )
         }
         ExpressionKind::Scalar { .. } => {
-            scalar_task::run(context, key, host, jobs, job, owner, expression, frame).await
+            scalar_task::run(
+                context,
+                key,
+                host.clone(),
+                jobs,
+                job.clone(),
+                owner,
+                expression,
+                frame,
+            )
+            .await
         }
         ExpressionKind::Concept(_) | ExpressionKind::Support(_) => {
             let output = context
@@ -128,6 +144,86 @@ pub(super) async fn run<'run, 'a: 'run>(
             }
         }
     };
+    if let Some(observations) = &job.definition_observations {
+        if value.failure.is_none() {
+            let children = match &plan.kind {
+                ExpressionKind::Not(child) => vec![child.0],
+                ExpressionKind::Boolean { operands, .. } => {
+                    operands.iter().map(|id| id.0).collect()
+                }
+                _ => Vec::new(),
+            };
+            let constant = value
+                .value
+                .clone()
+                .map(|constant| {
+                    host.borrow_mut()
+                        .intern_constant(constant, plan.source, plan.scope, 0)
+                })
+                .transpose();
+            if let Ok(constant) = constant {
+                let mut result_type = constant.and_then(|id| match host.borrow().store.term(id) {
+                    Term::Constant { ty, .. } => Some(*ty),
+                    _ => None,
+                });
+                if let Some(reference) = reference {
+                    let sources = host.borrow().condition_sources.clone();
+                    if let Some(sources) = sources {
+                        result_type = result_type.or_else(|| {
+                            sources
+                                .borrow()
+                                .iter()
+                                .rev()
+                                .find(|source| {
+                                    source.source == plan.source as *const Value as usize
+                                        && source.reference == reference
+                                        && source.result_type.is_some()
+                                })
+                                .and_then(|source| source.result_type)
+                        });
+                    }
+                }
+                if result_type.is_none()
+                    && matches!(
+                        plan.kind,
+                        ExpressionKind::Not(_)
+                            | ExpressionKind::Boolean { .. }
+                            | ExpressionKind::Concept(_)
+                            | ExpressionKind::Support(_)
+                            | ExpressionKind::SourceUse { probe: true, .. }
+                    )
+                {
+                    let mut session = host.borrow_mut();
+                    let symbol = session
+                        .core
+                        .intrinsic("Boolean")
+                        .expect("Boolean intrinsic");
+                    result_type = Some(session.store.intern(Term::Nominal {
+                        symbol,
+                        category: Category::Type,
+                    }));
+                }
+                let result_is_reference = reference.is_some_and(|term| {
+                    host.borrow_mut()
+                        .condition_result_is_reference(term, result_type)
+                });
+                observations
+                    .borrow_mut()
+                    .push(definition_condition::ConditionExpression {
+                        id: expression.0,
+                        source: plan.source as *const Value as usize,
+                        scope: plan.scope,
+                        environment,
+                        children,
+                        reference,
+                        result_type,
+                        result_is_reference,
+                        constant,
+                        pending: value.value.is_none(),
+                    });
+            }
+        }
+    }
     Output::Value(value)
 }
 

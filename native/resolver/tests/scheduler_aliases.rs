@@ -180,3 +180,39 @@ fn enclosing_bindings_respect_each_candidates_rejection_permission() {
         });
     }
 }
+
+#[test]
+fn selected_owner_reference_aliases_select_the_same_creation_without_permission_leaks() {
+    let source = "module Data[public type Item] {} world Root {public create Data[Text] as left public alias left as right public alias right as again private alias left as hidden} create Root as root module Pick[component C] {public alias Item=Integer} specialize[component C] module Pick[C] requires supports(C.right) {public alias Item=Text} create Pick[root] as picked module Test {alias Original=root.left;alias Alias=root.right;alias Again=root.again;alias Private=root.hidden;alias Probe=picked.Item;alias Good=Text}";
+    for warm in [false, true] {
+        program(source, |s, scope| {
+            if warm { resolve(s, scope, "Alias").unwrap(); }
+            let before = s.store.counters.instances;
+            assert_eq!(resolve(s, scope, "Probe").unwrap_err().code, "E_SCHEDULER_UNSUPPORTED");
+            assert_eq!(s.store.counters.instances, before.max(1));
+            let selected = resolve(s, scope, "Again").unwrap();
+            assert_eq!(resolve(s, scope, "Alias").unwrap(), selected);
+            assert_eq!(resolve(s, scope, "Original").unwrap(), selected);
+            assert_eq!(s.store.counters.instances, 2);
+            let private = resolve(s, scope, "Private").unwrap_err();
+            assert_eq!(private.code, "E_VISIBILITY");
+            assert!(!private.related.is_empty());
+            assert_eq!(resolve(s, scope, "Probe").unwrap_err().code, "E_SCHEDULER_UNSUPPORTED");
+            resolve(s, scope, "Good").unwrap();
+            assert_eq!(s.store.counters.instances, 2);
+            support::assert_scheduler_roots(s);
+        });
+    }
+}
+
+#[test]
+fn selected_owner_alias_cycles_still_retire_and_leave_healthy_work_usable() {
+    program("module Box {public alias b as a public alias a as b} create Box as box module Test {alias Bad=box.a;alias Good=Text}", |s, scope| {
+        for _ in 0..2 {
+            assert_eq!(resolve(s, scope, "Bad").unwrap_err().code, "E_ALIAS_CYCLE");
+            resolve(s, scope, "Good").unwrap();
+        }
+        assert_eq!(s.store.counters.instances, 1);
+        support::assert_scheduler_roots(s);
+    });
+}

@@ -69,7 +69,7 @@ Parse coefficient/exponent by exact string/integer operations, never float conve
 
 ## Version coordination and validation
 
-Coordinate with the pending component ownership/lookup v2 work as one graph format version transition. Use one final v2 field allocation and generated schema identity across Rust/Python/JSON/CBOR; do not publish two incompatible schemas both called v2. Current JSON validators explicitly require version 1, so consumers need coordinated dispatch or explicit version rejection before linking.
+Coordinate with the pending component ownership/lookup v2 work as one graph format version transition. Use one final v2 field allocation and generated schema identity across Rust/Python/JSON/CBOR; do not publish two incompatible schemas both called v2. If component v2 is frozen or released first, numeric/null transport requires the next explicitly supported version instead of reinterpreting that v2. Current JSON validators explicitly require version 1, so consumers need coordinated dispatch or explicit version rejection before linking.
 
 A v1 producer continues emitting v1 payloads with existing meanings and explicit unsupported diagnostics for unavailable literals. A v2 consumer may support v1 through a distinct validated reader; v1 integer constant records retain their integer-constant identity. Conversion of v1 number-expression values to Decimal must be an explicit binding policy based on expression category/syntax and must not change root constant APIs. A v1 reader rejects v2 documents, and a v2 decimal/null arm inside a document labeled v1 is invalid. Version relabeling and field-presence guessing are not migration.
 

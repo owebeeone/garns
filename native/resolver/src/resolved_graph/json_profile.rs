@@ -1,4 +1,4 @@
-//! The first supported graph-JSON projection over Taut-generated records.
+//! The single current graph-JSON projection over Taut-generated records.
 //! Serde owns JSON syntax; this module only maps the declared record layout.
 
 use super::Error;
@@ -72,6 +72,7 @@ fn origin(value: &mut Value, flat: bool) -> Result<(), Error> {
 }
 
 pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
+    version(&document)?;
     let nodes = document["nodes"]
         .as_object_mut()
         .ok_or_else(|| bad("nodes must be a map"))?;
@@ -103,8 +104,11 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "resource" => "resource",
                     "type_view" => "type_details",
                     "field" => "field",
+                    "callable" => "callable",
+                    "concept" => "concept",
+                    "relation" => "relation",
                     "declaration" => "",
-                    _ => return Err(bad("declaration view not yet supported by this JSON slice")),
+                    _ => return Err(bad("unknown declaration view")),
                 };
                 let map = payload.as_object_mut().unwrap();
                 let details = if arm.is_empty() {
@@ -121,6 +125,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "field",
                     "callable",
                     "concept",
+                    "relation",
                 ] {
                     if let Some(value) = map.remove(other)
                         && !value.is_null()
@@ -129,11 +134,20 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     }
                 }
                 let mut details = details;
+
                 if view == "resource" {
                     if let Some(paths) = details["identity_paths"].as_array_mut() {
                         for path in paths {
                             *path = path["components"].take();
                         }
+                    }
+                }
+                if view == "relation" {
+                    for path in details["key_paths"]
+                        .as_array_mut()
+                        .ok_or_else(|| bad("relation keys must be an array"))?
+                    {
+                        *path = path["components"].take();
                     }
                 }
                 map.insert("details".to_owned(), details);
@@ -143,35 +157,54 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 origin(map.get_mut("origin").unwrap(), true)?;
             }
             "sequence" => {
-                if payload["representation"] != "items"
-                    || !payload["slice"].is_null()
-                    || !payload["concat"].is_null()
-                {
-                    return Err(bad(
-                        "only item sequences are supported by this first JSON slice",
-                    ));
-                }
-                payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
+                sequence_payload(&mut payload, true)?;
             }
-            "binding" => {}
+            "component_view" | "component_edge" | "lookup" => {
+                component_payload(&mut payload, &tag, true)?;
+            }
+            "target_attachment" | "requirement" | "symbolic_input" | "generic_dependency"
+            | "cause" => {
+                origin(
+                    payload
+                        .get_mut("origin")
+                        .ok_or_else(|| bad("missing record origin"))?,
+                    true,
+                )?;
+                if tag == "symbolic_input" && payload["role"] == "type_role" {
+                    payload["role"] = json!("type");
+                }
+            }
+            "binding" | "call_argument" => {}
+            "pending" => pending_payload(&mut payload, true)?,
+            "expression" => {
+                expression_payload(&mut payload, true)?;
+            }
+            "syntax" => {
+                origin(
+                    payload
+                        .get_mut("origin")
+                        .ok_or_else(|| bad("missing syntax origin"))?,
+                    true,
+                )?;
+            }
             "value" => {
                 let kind = payload["kind"]
                     .as_str()
                     .ok_or_else(|| bad("missing value kind"))?;
-                let field = match kind {
-                    "integer" => "integer_value",
-                    "boolean" => "boolean_value",
-                    "text" => "text_value",
-                    _ => return Err(bad("value kind not yet supported")),
-                };
+                let field = value_arm(kind)?;
                 let value = payload
                     .get(field)
                     .filter(|value| !value.is_null())
                     .ok_or_else(|| bad("missing scalar value"))?
                     .clone();
-                payload = json!({"kind":kind,"value":value});
+                literal_payload(kind, &value)?;
+                payload = if kind == "list_value" {
+                    json!({"kind":"list","element_type":value["element_type"],"items":value["items"]})
+                } else {
+                    json!({"kind":kind,"value":value})
+                };
             }
-            _ => return Err(bad("node kind not yet supported by this JSON slice")),
+            _ => return Err(bad("unknown node tag")),
         }
         payload
             .as_object_mut()
@@ -218,6 +251,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
 }
 
 pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
+    version(&document)?;
     exact(
         &document,
         &[
@@ -232,17 +266,12 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         ],
     )?;
     if document["format"] != "garns.resolved-graph"
-        || document["version"] != 1
-        || !matches!(document["state"].as_str(), Some("complete" | "failed"))
+        || !matches!(
+            document["state"].as_str(),
+            Some("complete" | "pending" | "failed")
+        )
     {
-        return Err(bad(
-            "this graph reader requires format v1 and a complete result",
-        ));
-    }
-    if document["generic_dependencies"] != json!([]) {
-        return Err(bad(
-            "generic dependencies are not yet supported in this slice",
-        ));
+        return Err(bad("this graph reader requires graph v2"));
     }
     for source in document["sources"]
         .as_array_mut()
@@ -270,12 +299,12 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         }
         exact(root, &keys)?;
         if root["role"] != "library" && root["role"] != "world"
-            || !matches!(root["state"].as_str(), Some("complete" | "failed"))
-            || root["generic_dependencies"] != json!([])
+            || !matches!(
+                root["state"].as_str(),
+                Some("complete" | "pending" | "failed")
+            )
         {
-            return Err(bad(
-                "only complete or failed library/world roots are supported",
-            ));
+            return Err(bad("invalid library/world root state"));
         }
         let map = root.as_object_mut().unwrap();
         let source = map.remove("source").unwrap_or(Value::Null);
@@ -315,24 +344,29 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         let mut payload = node.clone();
         match tag.as_str() {
             "declaration" => {
-                exact(
-                    &payload,
-                    &[
-                        "tag",
-                        "view",
-                        "kind",
-                        "name",
-                        "path",
-                        "origin",
-                        "bindings",
-                        "arguments",
-                        "template_requirements",
-                        "target_scopes",
-                        "alias_target",
-                        "constant_value",
-                        "details",
-                    ],
-                )?;
+                let mut declaration_keys = vec![
+                    "tag",
+                    "view",
+                    "kind",
+                    "name",
+                    "path",
+                    "origin",
+                    "bindings",
+                    "arguments",
+                    "template_requirements",
+                    "target_scopes",
+                    "alias_target",
+                    "constant_value",
+                    "details",
+                ];
+                declaration_keys.extend([
+                    "owner",
+                    "component_view",
+                    "referent",
+                    "role_owner",
+                    "semantic_reference",
+                ]);
+                exact(&payload, &declaration_keys)?;
                 let view = payload["view"]
                     .as_str()
                     .ok_or_else(|| bad("missing view"))?
@@ -343,7 +377,11 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         "type_details",
                         &["base_type", "requires", "fields"],
                     ),
-                    "world" => ("world", "world", &["declarations"]),
+                    "world" => (
+                        "world",
+                        "world",
+                        &["declarations", "primary_view", "lookups"],
+                    ),
                     "resource" => (
                         "resource",
                         "resource",
@@ -355,13 +393,29 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                             "target_name",
                         ],
                     ),
-                    "field" => ("field", "field", &["declared_type"]),
+                    "field" => (
+                        "field",
+                        "field",
+                        &["declared_type", "default_expressions", "policy_expressions"],
+                    ),
+                    "callable" => (
+                        "callable",
+                        "callable",
+                        &["parameters", "body", "implementation_kind"],
+                    ),
+                    "concept" => ("concept", "concept", &["condition"]),
+                    "relation" => (
+                        "relation",
+                        "relation",
+                        &["declared_row", "key_paths", "query", "forwarded_fields"],
+                    ),
                     "declaration" => ("declaration", "", &[]),
-                    _ => return Err(bad("declaration view not yet supported")),
+                    _ => return Err(bad("unknown declaration view")),
                 };
                 exact(&payload["details"], keys)?;
                 let map = payload.as_object_mut().unwrap();
                 let mut details = map.remove("details").unwrap();
+
                 if view == "resource" && !details["identity_paths"].is_null() {
                     let paths = details["identity_paths"]
                         .as_array_mut()
@@ -380,6 +434,31 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         *path = json!({"components":path.take()});
                     }
                 }
+                if view == "relation" {
+                    let paths = details["key_paths"]
+                        .as_array_mut()
+                        .ok_or_else(|| bad("relation keys must be an array"))?;
+                    if paths.is_empty() {
+                        return Err(bad("relation key paths must be nonempty"));
+                    }
+                    let mut seen = std::collections::BTreeSet::new();
+                    for path in paths {
+                        let components = path
+                            .as_array()
+                            .ok_or_else(|| bad("relation key path must be an array"))?;
+                        if components.is_empty()
+                            || components
+                                .iter()
+                                .any(|value| value.as_str().is_none_or(str::is_empty))
+                            || !seen.insert(path.to_string())
+                        {
+                            return Err(bad(
+                                "relation key paths must be unique nonempty name paths",
+                            ));
+                        }
+                        *path = json!({"components":path.take()});
+                    }
+                }
                 map.insert("view".to_owned(), json!(native));
                 if !arm.is_empty() {
                     map.insert(arm.to_owned(), details);
@@ -387,36 +466,206 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                 origin(map.get_mut("origin").unwrap(), false)?;
             }
             "sequence" => {
-                exact(&payload, &["tag", "length", "representation"])?;
-                exact(&payload["representation"], &["kind", "items"])?;
-                if payload["representation"]["kind"] != "items" {
-                    return Err(bad("only item sequences are supported"));
+                sequence_payload(&mut payload, false)?;
+            }
+            "component_view" | "component_edge" | "lookup" => {
+                component_payload(&mut payload, &tag, false)?;
+            }
+            "expression" => {
+                expression_payload(&mut payload, false)?;
+            }
+            "syntax" => {
+                exact(
+                    &payload,
+                    &["tag", "form", "kind", "text", "children", "origin"],
+                )?;
+                origin(payload.get_mut("origin").unwrap(), false)?;
+            }
+            "target_attachment" => {
+                exact(&payload, &["tag", "module", "owner_path", "origin"])?;
+                origin(payload.get_mut("origin").unwrap(), false)?;
+            }
+            "requirement" | "symbolic_input" | "generic_dependency" | "cause" => {
+                let keys: &[&str] = match tag.as_str() {
+                    "requirement" => &["tag", "role", "expression", "origin"],
+                    "symbolic_input" => &["tag", "formal", "role", "constraint", "origin"],
+                    "generic_dependency" => &[
+                        "tag",
+                        "pending",
+                        "symbolic_inputs",
+                        "dependents",
+                        "origin",
+                        "causes",
+                    ],
+                    "cause" => &["tag", "kind", "label", "origin", "causes"],
+                    _ => unreachable!(),
+                };
+                exact(&payload, keys)?;
+                origin(payload.get_mut("origin").unwrap(), false)?;
+                if tag == "symbolic_input" && payload["role"] == "type_role" {
+                    return Err(bad("symbolic type role must use the JSON spelling type"));
                 }
-                payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
+                if tag == "symbolic_input" && payload["role"] == "type" {
+                    payload["role"] = json!("type_role");
+                }
+            }
+            "call_argument" => {
+                exact(&payload, &["tag", "label", "expression"])?;
             }
             "binding" => {
                 exact(&payload, &["tag", "formal", "actual"])?;
             }
+            "pending" => pending_payload(&mut payload, false)?,
             "value" => {
-                exact(&payload, &["tag", "kind", "value"])?;
-                let kind = payload["kind"]
-                    .as_str()
-                    .ok_or_else(|| bad("missing value kind"))?;
-                let field = match kind {
-                    "integer" => "integer_value",
-                    "boolean" => "boolean_value",
-                    "text" => "text_value",
-                    _ => return Err(bad("value kind not yet supported")),
-                };
-                payload = json!({"kind":kind,field:payload["value"]});
+                if payload["kind"] == "list" {
+                    exact(&payload, &["tag", "kind", "element_type", "items"])?;
+                    let details =
+                        json!({"element_type":payload["element_type"],"items":payload["items"]});
+                    literal_payload("list_value", &details)?;
+                    payload = json!({"kind":"list_value","list_value":details});
+                } else {
+                    exact(&payload, &["tag", "kind", "value"])?;
+                    let kind = payload["kind"]
+                        .as_str()
+                        .ok_or_else(|| bad("missing value kind"))?;
+                    if kind == "list_value" {
+                        return Err(bad("list values must use the JSON spelling list"));
+                    }
+                    let field = value_arm(kind)?;
+                    literal_payload(kind, &payload["value"])?;
+                    payload = json!({"kind":kind,field:payload["value"]});
+                }
             }
-            _ => return Err(bad("node kind not yet supported")),
+            _ => return Err(bad("unknown node tag")),
         }
         payload.as_object_mut().unwrap().remove("tag");
         *node = json!({"tag":tag.clone(),tag:payload});
     }
     refs(&mut document, false);
     Ok(document)
+}
+
+fn sequence_payload(payload: &mut Value, flat: bool) -> Result<(), Error> {
+    let kind = if flat {
+        &payload["representation"]
+    } else {
+        &payload["representation"]["kind"]
+    }
+    .as_str()
+    .ok_or_else(|| bad("missing sequence representation"))?
+    .to_owned();
+    let keys: &[&str] = match kind.as_str() {
+        "items" => &["items"],
+        "slice" => &["source", "start"],
+        "concat" => &["parts"],
+        _ => return Err(bad("unknown sequence representation")),
+    };
+    if flat {
+        let mut details = payload
+            .get_mut(&kind)
+            .filter(|value| !value.is_null())
+            .ok_or_else(|| bad("missing sequence payload"))?
+            .take();
+        exact(&details, keys)?;
+        for other in ["items", "slice", "concat"] {
+            if !payload[other].is_null() {
+                return Err(bad("mismatched sequence payload"));
+            }
+        }
+        details
+            .as_object_mut()
+            .unwrap()
+            .insert("kind".into(), json!(kind));
+        *payload = json!({"length":payload["length"],"representation":details});
+    } else {
+        exact(payload, &["tag", "length", "representation"])?;
+        let mut expected = vec!["kind"];
+        expected.extend_from_slice(keys);
+        exact(&payload["representation"], &expected)?;
+        let mut details = payload["representation"].take();
+        details.as_object_mut().unwrap().remove("kind");
+        *payload = json!({"length":payload["length"],"representation":kind.clone(),kind:details});
+    }
+    Ok(())
+}
+
+fn pending_payload(payload: &mut Value, flat: bool) -> Result<(), Error> {
+    let operation = payload["operation"]
+        .as_str()
+        .ok_or_else(|| bad("missing pending operation"))?
+        .to_owned();
+    let (arm, keys): (&str, &[&str]) = match operation.as_str() {
+        "application" => ("application", &["family", "segments"]),
+        "value" | "expansion" => ("evaluation", &["syntax", "bindings"]),
+        "member" => ("member", &["receiver", "name"]),
+        "index" => ("index", &["receiver", "index"]),
+        _ => return Err(bad("unknown pending operation")),
+    };
+    origin(
+        payload
+            .get_mut("origin")
+            .ok_or_else(|| bad("missing pending origin"))?,
+        flat,
+    )?;
+    let mut details = if flat {
+        let details = payload
+            .as_object_mut()
+            .unwrap()
+            .remove(arm)
+            .filter(|value| !value.is_null())
+            .ok_or_else(|| bad("missing pending payload"))?;
+        for other in ["application", "evaluation", "member", "index"] {
+            if payload
+                .as_object_mut()
+                .unwrap()
+                .remove(other)
+                .is_some_and(|value| !value.is_null())
+            {
+                return Err(bad("mismatched pending payload"));
+            }
+        }
+        details
+    } else {
+        exact(
+            payload,
+            &["tag", "operation", "symbolic_inputs", "origin", "details"],
+        )?;
+        payload.as_object_mut().unwrap().remove("details").unwrap()
+    };
+    exact(&details, keys)?;
+    if operation == "application" {
+        for segment in details["segments"]
+            .as_array_mut()
+            .ok_or_else(|| bad("pending segments must be an array"))?
+        {
+            let selected = match segment["kind"].as_str() {
+                Some("known") => "items",
+                Some("expansion") => "expansion",
+                _ => return Err(bad("unknown pending segment kind")),
+            };
+            if flat {
+                let other = if selected == "items" {
+                    "expansion"
+                } else {
+                    "items"
+                };
+                if segment
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(other)
+                    .is_some_and(|value| !value.is_null())
+                {
+                    return Err(bad("mismatched pending segment payload"));
+                }
+            }
+            exact(segment, &["kind", selected])?;
+        }
+    }
+    payload
+        .as_object_mut()
+        .unwrap()
+        .insert(if flat { "details" } else { arm }.to_owned(), details);
+    Ok(())
 }
 
 fn diagnostic_origins(value: &mut Value, flat: bool) -> Result<(), Error> {
@@ -438,4 +687,169 @@ fn diagnostic_origins(value: &mut Value, flat: bool) -> Result<(), Error> {
         _ => {}
     }
     Ok(())
+}
+
+fn expression_payload(payload: &mut Value, flat: bool) -> Result<(), Error> {
+    let view = payload["view"]
+        .as_str()
+        .ok_or_else(|| bad("missing expression view"))?
+        .to_owned();
+    let (arm, keys): (&str, &[&str]) = match view.as_str() {
+        "structural" => ("", &[]),
+        "name" => ("name_details", &["referenced_declaration"]),
+        "call" => ("call", &["callee", "arguments"]),
+        "literal" => ("literal", &["value"]),
+        "validation_input" => ("validation_input", &["validation_owner"]),
+        "concept_application" => ("concept_application", &["concept", "arguments"]),
+        _ => return Err(bad("unsupported expression view")),
+    };
+    if flat {
+        let map = payload
+            .as_object_mut()
+            .ok_or_else(|| bad("invalid expression"))?;
+        let details = if arm.is_empty() {
+            json!({})
+        } else {
+            map.remove(arm)
+                .filter(|value| !value.is_null())
+                .ok_or_else(|| bad("missing expression details"))?
+        };
+        for other in [
+            "name_details",
+            "call",
+            "concept_application",
+            "literal",
+            "validation_input",
+        ] {
+            if map.remove(other).is_some_and(|value| !value.is_null()) {
+                return Err(bad("mismatched expression details"));
+            }
+        }
+        map.insert("details".to_owned(), details);
+    } else {
+        exact(
+            payload,
+            &[
+                "tag",
+                "view",
+                "syntax_kind",
+                "children",
+                "result_type",
+                "syntax",
+                "details",
+            ],
+        )?;
+        exact(&payload["details"], keys)?;
+        let map = payload.as_object_mut().unwrap();
+        let details = map.remove("details").unwrap();
+        if !arm.is_empty() {
+            map.insert(arm.to_owned(), details);
+        }
+    }
+    Ok(())
+}
+
+fn version(document: &Value) -> Result<(), Error> {
+    if document["version"].as_i64() != Some(2) {
+        return Err(bad("unsupported graph version; expected 2"));
+    }
+    Ok(())
+}
+
+fn component_payload(payload: &mut Value, tag: &str, flat: bool) -> Result<(), Error> {
+    let mut keys = match tag {
+        "component_view" => vec![
+            "role",
+            "component",
+            "facade",
+            "definition",
+            "bindings",
+            "members",
+            "edges",
+            "lexical_scopes",
+            "projection_of",
+            "projection_members",
+            "member_lookup_status",
+        ],
+        "component_edge" => vec![
+            "source_view",
+            "target_view",
+            "role",
+            "alias",
+            "visibility",
+            "origin",
+            "binding_formal",
+        ],
+        "lookup" => vec![
+            "root_world",
+            "context_view",
+            "mode",
+            "path",
+            "outcome",
+            "selected_source",
+            "target",
+            "continuation_view",
+            "candidates",
+            "unavailable_reason",
+        ],
+        _ => return Err(bad("unknown component metadata tag")),
+    };
+    if !flat {
+        keys.push("tag");
+    }
+    exact(payload, &keys)?;
+    if tag == "component_view" {
+        let scopes = payload["lexical_scopes"]
+            .as_array()
+            .ok_or_else(|| bad("lexical_scopes must be an array"))?;
+        for scope in scopes {
+            exact(scope, &["members", "bindings"])?;
+        }
+        let projections = payload["projection_members"]
+            .as_array()
+            .ok_or_else(|| bad("projection_members must be an array"))?;
+        for member in projections {
+            exact(member, &["name", "public_sources"])?;
+        }
+    }
+    if tag == "component_edge" {
+        origin(payload.get_mut("origin").unwrap(), flat)?;
+    }
+    Ok(())
+}
+
+fn value_arm(kind: &str) -> Result<&'static str, Error> {
+    match kind {
+        "integer" => Ok("integer_value"),
+        "boolean" => Ok("boolean_value"),
+        "text" => Ok("text_value"),
+        "list_value" => Ok("list_value"),
+        "decimal_literal" => Ok("decimal_literal"),
+        "null_literal" => Ok("null_literal"),
+        _ => Err(bad("unknown value kind")),
+    }
+}
+
+fn literal_payload(kind: &str, value: &Value) -> Result<(), Error> {
+    match kind {
+        "list_value" => {
+            exact(value, &["element_type", "items"])?;
+            exact(&value["element_type"], &["scalar_kind", "list_depth"])?;
+            let depth = value["element_type"]["list_depth"]
+                .as_str()
+                .ok_or_else(|| bad("list depth must be a canonical nonnegative decimal string"))?;
+            if depth.is_empty()
+                || !depth.bytes().all(|byte| byte.is_ascii_digit())
+                || (depth.len() > 1 && depth.starts_with('0'))
+            {
+                return Err(bad(
+                    "list depth must be a canonical nonnegative decimal string",
+                ));
+            }
+            Ok(())
+        }
+        "decimal_literal" => exact(value, &["sign", "coefficient", "exponent"]),
+        "null_literal" => exact(value, &[]),
+        _ => Ok(()),
+    }
 }

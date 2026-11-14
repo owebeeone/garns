@@ -17,6 +17,8 @@ pub(crate) struct Selection {
     pub symbol: SymbolId,
     pub environment: EnvironmentId,
     pub worlds: Vec<TermId>,
+    pub world_routes: Vec<(TermId, Vec<String>)>,
+    pub consumers: Vec<(TermId, SymbolId, EnvironmentId)>,
 }
 
 fn diagnostic(
@@ -41,6 +43,24 @@ fn diagnostic(
 /// Select only defaults named in the entry scope. Explicitly selected imported
 /// bindings participate; unused imported defaults are not roots.
 pub(crate) fn targets(session: &mut Session<'_>, entry: &str) -> Result<Vec<Target>, Diagnostic> {
+    collect_targets(session, entry, true)
+}
+
+/// The report checker owns selected-body validation. World discovery is shared
+/// with publication, but must not reject an unused nested module definition as
+/// though its body were selected. Callers must check the returned consumers.
+pub(crate) fn targets_for_analysis(
+    session: &mut Session<'_>,
+    entry: &str,
+) -> Result<Vec<Target>, Diagnostic> {
+    collect_targets(session, entry, false)
+}
+
+fn collect_targets(
+    session: &mut Session<'_>,
+    entry: &str,
+    check_body: bool,
+) -> Result<Vec<Target>, Diagnostic> {
     let scope = session
         .core
         .file_scopes()
@@ -62,7 +82,14 @@ pub(crate) fn targets(session: &mut Session<'_>, entry: &str) -> Result<Vec<Targ
         ("mainDeployment", Kind::Deployment),
     ] {
         if let Some(symbol) = session.core.names(scope).get(name) {
-            let outcome = target(session, symbol, expected);
+            let outcome = target(
+                session,
+                symbol,
+                expected,
+                check_body,
+                true,
+                session.store.empty_environment(),
+            );
             targets.push(Target {
                 name,
                 expected,
@@ -85,10 +112,39 @@ pub(crate) fn targets(session: &mut Session<'_>, entry: &str) -> Result<Vec<Targ
     Ok(targets)
 }
 
+/// Library checks select concrete consumers through the same scheduled route as
+/// conventional targets, while allowing a consumer with no configured worlds.
+pub(crate) fn target_for_check(
+    session: &mut Session<'_>,
+    authored: SymbolId,
+    expected: Kind,
+) -> Result<Selection, Diagnostic> {
+    target(
+        session,
+        authored,
+        expected,
+        false,
+        false,
+        session.store.empty_environment(),
+    )
+}
+
+pub(crate) fn target_for_check_in(
+    session: &mut Session<'_>,
+    authored: SymbolId,
+    expected: Kind,
+    environment: EnvironmentId,
+) -> Result<Selection, Diagnostic> {
+    target(session, authored, expected, false, false, environment)
+}
+
 fn target(
     session: &mut Session<'_>,
     authored: SymbolId,
     expected: Kind,
+    check_body: bool,
+    require_world: bool,
+    source_environment: EnvironmentId,
 ) -> Result<Selection, Diagnostic> {
     let view = session.core.symbol(authored);
     let at = view.origin.node().ok_or_else(|| {
@@ -108,8 +164,7 @@ fn target(
         )
     })?;
     let authored_scope = view.scope;
-    let term =
-        session.resolve_scheduled(name, authored_scope, session.store.empty_environment())?;
+    let term = session.resolve_scheduled(name, authored_scope, source_environment)?;
     let mut term = session.store.unalias(term);
     if declaration_kind(session, term) != Some(expected) {
         return Err(diagnostic(
@@ -123,13 +178,39 @@ fn target(
         session.store.term(term),
         Term::Nominal { .. } | Term::Bound { .. }
     ) {
-        term = session.apply_scheduled(
-            term,
-            name,
-            authored_scope,
-            session.store.empty_environment(),
-        )?;
+        term = session.apply_scheduled(term, name, authored_scope, source_environment)?;
     }
+    selection(session, term, authored, expected, check_body, require_world)
+}
+
+/// Check an already selected consumer without resolving its definition again or
+/// discarding captured actuals and ownership from an existing component term.
+pub(crate) fn selection_for_check(
+    session: &mut Session<'_>,
+    term: TermId,
+    authored: SymbolId,
+) -> Result<Selection, Diagnostic> {
+    let expected = declaration_kind(session, term)
+        .filter(|kind| matches!(kind, Kind::Build | Kind::Deployment))
+        .ok_or_else(|| {
+            diagnostic(
+                session,
+                authored,
+                "E_CONFIGURATION_KIND",
+                "selected consumer must be a build or deployment",
+            )
+        })?;
+    selection(session, term, authored, expected, false, false)
+}
+
+fn selection(
+    session: &mut Session<'_>,
+    term: TermId,
+    authored: SymbolId,
+    expected: Kind,
+    check_body: bool,
+    require_world: bool,
+) -> Result<Selection, Diagnostic> {
     let (symbol, environment) = context(session, term).ok_or_else(|| {
         diagnostic(
             session,
@@ -146,6 +227,46 @@ fn target(
             "conventional target has the wrong declaration kind",
         ));
     }
+    let consumers = consumer_closure(session, term, authored)?;
+    let mut worlds = Vec::new();
+    let mut world_routes = Vec::new();
+    for &(_, consumer, captured) in &consumers {
+        collect_consumer_worlds(
+            session,
+            consumer,
+            captured,
+            check_body,
+            &mut worlds,
+            &mut world_routes,
+        )?;
+    }
+    if require_world && worlds.is_empty() {
+        return Err(diagnostic(
+            session,
+            authored,
+            "E_ANALYZE_NO_WORLD",
+            "target must select at least one concrete world",
+        ));
+    }
+    Ok(Selection {
+        term,
+        symbol,
+        environment,
+        worlds,
+        world_routes,
+        consumers,
+    })
+}
+
+fn collect_consumer_worlds(
+    session: &mut Session<'_>,
+    symbol: SymbolId,
+    environment: EnvironmentId,
+    check_body: bool,
+    worlds: &mut Vec<TermId>,
+    world_routes: &mut Vec<(TermId, Vec<String>)>,
+) -> Result<(), Diagnostic> {
+    let authored = symbol;
     let selected = session.core.symbol(symbol);
     let at = selected.origin.node().ok_or_else(|| {
         diagnostic(
@@ -176,11 +297,18 @@ fn target(
         .grammar()
         .first(at, "module_body")
         .unwrap_or(at);
-    let mut worlds = Vec::new();
     let mut creations = Vec::new();
     for clause in nodes(body) {
         let grammar = session.core.grammar();
         let rule = grammar.rule(clause);
+        if !check_body
+            && !(matches!(rule, "build_property" | "deployment_property")
+                && descendant_tokens(clause)
+                    .next()
+                    .is_some_and(|token| token.text == "world"))
+        {
+            continue;
+        }
         if matches!(
             rule,
             "name"
@@ -200,9 +328,6 @@ fn target(
             None
         };
         if let Some(creation) = creation {
-            if nodes(creation).any(|part| grammar.is(part, "target_scope_clause")) {
-                return Err(unsupported_clause(session, symbol, creation));
-            }
             let name = grammar.first(creation, "name").ok_or_else(|| {
                 diagnostic(session, authored, "E_INTERNAL", "creation has no name")
             })?;
@@ -276,6 +401,45 @@ fn target(
                 "a consumer requires a created fully bound world",
             ));
         }
+        // Keep authored occurrence paths separate from canonical world identity.
+        // Naming consumers may reach one world through several aliases.
+        let reference = crate::declarations::references::spine(session.core.grammar(), path)
+            .ok()
+            .flatten()
+            .ok_or_else(|| {
+                diagnostic(
+                    session,
+                    symbol,
+                    "E_STATIC_PATH",
+                    "world property requires a plain name path",
+                )
+            })?;
+        let mut route = vec![
+            reference
+                .name
+                .ok_or_else(|| {
+                    diagnostic(
+                        session,
+                        symbol,
+                        "E_STATIC_PATH",
+                        "world property requires a named path",
+                    )
+                })?
+                .to_owned(),
+        ];
+        for step in reference.steps {
+            if let crate::declarations::references::Step::Member { name, .. } = step {
+                route.push(name.to_owned());
+            } else {
+                return Err(diagnostic(
+                    session,
+                    symbol,
+                    "E_STATIC_PATH",
+                    "world property requires a plain name path",
+                ));
+            }
+        }
+        world_routes.push((world, route));
         if !worlds.contains(&world) {
             worlds.push(world);
         }
@@ -286,20 +450,52 @@ fn target(
             return Err(unsupported_clause(session, symbol, creation));
         }
     }
-    if worlds.is_empty() {
-        return Err(diagnostic(
-            session,
-            authored,
-            "E_ANALYZE_NO_WORLD",
-            "target must select at least one concrete world",
-        ));
+    Ok(())
+}
+
+fn consumer_closure(
+    session: &mut Session<'_>,
+    root: TermId,
+    authored: SymbolId,
+) -> Result<Vec<(TermId, SymbolId, EnvironmentId)>, Diagnostic> {
+    let mut pending = vec![root];
+    let mut seen = std::collections::HashSet::new();
+    let mut consumers = Vec::new();
+    while let Some(term) = pending.pop() {
+        let term = session.store.unalias(term);
+        if !seen.insert(term) {
+            continue;
+        }
+        let (symbol, environment) = context(session, term).ok_or_else(|| {
+            diagnostic(
+                session,
+                authored,
+                "E_ANALYZE_UNBOUND",
+                "analysis requires a bound consumer base",
+            )
+        })?;
+        let view = session.core.symbol(symbol);
+        let at = view.origin.node().ok_or_else(|| {
+            diagnostic(
+                session,
+                authored,
+                "E_INTERNAL",
+                "consumer base has no syntax",
+            )
+        })?;
+        let scope = view.members().unwrap_or(view.scope);
+        session.composition_scheduled(term, at, scope)?;
+        let bases = session
+            .completed_composition_edges(term)
+            .unwrap_or(&[])
+            .iter()
+            .filter(|edge| !edge.shared)
+            .map(|edge| edge.target)
+            .collect::<Vec<_>>();
+        consumers.push((term, symbol, environment));
+        pending.extend(bases.into_iter().rev());
     }
-    Ok(Selection {
-        term,
-        symbol,
-        environment,
-        worlds,
-    })
+    Ok(consumers)
 }
 
 fn unsupported_clause(
@@ -346,13 +542,13 @@ fn declaration_kind(session: &Session<'_>, mut term: TermId) -> Option<Kind> {
 
 fn context(session: &mut Session<'_>, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
     match *session.store.term(term) {
-        Term::Component { instance, .. } => {
-            let key = session.store.instance_key(instance);
+        Term::Component { .. } => {
+            let (symbol, environment, instance) = session.component_view_context(term)?;
             Some((
-                key.declaration,
+                symbol,
                 session
                     .store
-                    .component_environment(key.environment, key.declaration, instance),
+                    .component_environment(environment, symbol, instance),
             ))
         }
         Term::Nominal { symbol, .. } => Some((symbol, session.store.empty_environment())),
@@ -475,6 +671,32 @@ mod tests {
                 } else {
                     assert_eq!(roots.err().unwrap().code, "E_ANALYZE_NO_TARGET");
                     assert_eq!(session.store.counters.instances, 0);
+                }
+            }).unwrap();
+        }
+    }
+
+    #[test]
+    fn selected_consumer_uses_native_target_scope_validation() {
+        for (metadata, expected_error) in [("Meta[Text]", None), ("Integer", Some("E_TARGET_MODULE"))] {
+            crate::stack::run(8192, || {
+                let parser = Parser::embedded().unwrap();
+                let source = format!("module Meta[type T] {{}} world App {{}} build mainBuild {{create App as app target_scope {metadata} world app}}");
+                let documents = vec![("main.garns".to_owned(), parser.parse(&source).unwrap_or_else(|_| panic!("invalid synthetic scoped creation")).0)];
+                let mut core = Core::new(&parser, &documents).unwrap();
+                core.link_all();
+                assert!(core.diagnostics().is_empty());
+                let mut session = Session::new(core, 128).unwrap();
+                let roots = targets(&mut session, "main.garns").unwrap();
+                assert_eq!(roots.len(), 1);
+                match expected_error {
+                    Some(code) => {
+                        assert_eq!(roots[0].outcome.as_ref().err().unwrap().code, code);
+                    }
+                    None => {
+                        assert!(roots[0].outcome.is_ok(), "{:?}", roots[0].outcome.as_ref().err());
+                        assert_eq!(roots[0].outcome.as_ref().unwrap().worlds.len(), 1);
+                    }
                 }
             }).unwrap();
         }

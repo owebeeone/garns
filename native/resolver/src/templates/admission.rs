@@ -12,6 +12,9 @@ use garns_syntax::Value;
 pub(super) enum CompatibilityPlan {
     Done(bool),
     Structural(TermId, TermId),
+    Nominal(TermId, TermId),
+    Role(TermId, TermId),
+    Constructor(TermId, TermId),
 }
 
 impl<'a> Session<'a> {
@@ -22,7 +25,12 @@ impl<'a> Session<'a> {
         loop {
             term = self.store.unalias(term);
             match *self.store.term(term) {
-                Term::Declared { reference, .. } => term = reference,
+                Term::Declared {
+                    reference,
+                    target,
+                    transparent,
+                } => term = if transparent { target } else { reference },
+                Term::IdentityRole { .. } => return Some(Kind::RoleConstraint),
                 Term::Application { family, .. } => term = family,
                 Term::Nominal { symbol, .. }
                 | Term::Bound { symbol, .. }
@@ -44,7 +52,10 @@ impl<'a> Session<'a> {
         }
         match self.compatibility_plan(actual, expected, at, scope)? {
             CompatibilityPlan::Done(value) => Ok(value),
-            CompatibilityPlan::Structural(_, _) => self.fail(
+            CompatibilityPlan::Structural(_, _)
+            | CompatibilityPlan::Nominal(_, _)
+            | CompatibilityPlan::Role(_, _)
+            | CompatibilityPlan::Constructor(_, _) => self.fail(
                 "E_INTERNAL",
                 "structural compatibility must be requested from the scheduler",
                 at,
@@ -60,11 +71,29 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
     ) -> Answer<CompatibilityPlan> {
+        let transparent = |mut term| {
+            loop {
+                term = self.store.unalias(term);
+                match *self.store.term(term) {
+                    Term::Declared {
+                        target,
+                        transparent: true,
+                        ..
+                    } => term = target,
+                    _ => return term,
+                }
+            }
+        };
+        let actual = transparent(actual);
+        let expected = transparent(expected);
         if self.store.equivalent(actual, expected)
             || self.store.contains_dependent(actual)
             || self.store.contains_dependent(expected)
         {
             return Ok(CompatibilityPlan::Done(true));
+        }
+        if let Term::IdentityRole { owner } = *self.store.term(self.store.unalias(expected)) {
+            return Ok(CompatibilityPlan::Role(actual, owner));
         }
         if let Term::Surface(inner) = *self.store.term(expected) {
             if !matches!(
@@ -88,11 +117,28 @@ impl<'a> Session<'a> {
             return Ok(CompatibilityPlan::Done(true));
         }
         match self.core.symbol(e).kind() {
+            Kind::ConstraintConstructor => Ok(CompatibilityPlan::Constructor(actual, expected)),
+            Kind::ResourceKind => Ok(CompatibilityPlan::Done(
+                self.core.symbol(a).kind() == Kind::Target,
+            )),
+            Kind::Target => Ok(CompatibilityPlan::Done(
+                self.store.equivalent(actual, expected),
+            )),
             Kind::Signature => Ok(CompatibilityPlan::Structural(actual, expected)),
-            Kind::Record | Kind::ValueType | Kind::Context
-                if self.core.symbol(a).kind() == self.core.symbol(e).kind() =>
+            Kind::Record | Kind::ProjectionRow | Kind::ValueType | Kind::Context
+                if self.core.symbol(a).kind() == self.core.symbol(e).kind()
+                    || matches!(
+                        (self.core.symbol(a).kind(), self.core.symbol(e).kind()),
+                        (
+                            Kind::Record | Kind::ProjectionRow,
+                            Kind::Record | Kind::ProjectionRow
+                        )
+                    ) =>
             {
                 Ok(CompatibilityPlan::Structural(actual, expected))
+            }
+            Kind::Intent if matches!(self.core.symbol(a).kind(), Kind::Intent | Kind::Type) => {
+                Ok(CompatibilityPlan::Nominal(actual, expected))
             }
             Kind::BuiltinType
             | Kind::Type
@@ -137,24 +183,29 @@ impl<'a> Session<'a> {
 
     pub(super) fn structural_requirement_complete(
         &self,
+        provided: SymbolId,
         requirement: SymbolId,
-        at: &'a Value,
-        scope: ScopeId,
-    ) -> Answer<()> {
-        if self
-            .core
-            .symbol(requirement)
-            .origin
-            .node()
-            .is_some_and(|node| descendant_tokens(node).any(|token| token.text == "requires"))
-        {
-            return self.fail(
-                "E_CONSTANT_UNSUPPORTED",
-                "member requirement needs the condition evaluator",
-                at,
-                scope,
-            );
-        }
-        Ok(())
+    ) -> bool {
+        let tokens = |symbol| {
+            self.core
+                .symbol(symbol)
+                .origin
+                .node()
+                .map(|node| {
+                    descendant_tokens(node)
+                        .map(|token| token.text.as_str())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        };
+        let required = tokens(requirement);
+        let Some(start) = required.iter().position(|token| *token == "requires") else {
+            return true;
+        };
+        let provided = tokens(provided);
+        provided
+            .iter()
+            .position(|token| *token == "requires")
+            .is_some_and(|index| provided[index..] == required[start..])
     }
 }

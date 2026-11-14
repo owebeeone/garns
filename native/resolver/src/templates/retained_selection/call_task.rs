@@ -16,6 +16,70 @@ pub(super) async fn run<'run, 'a: 'run>(
     expression: ExprId,
     index: usize,
 ) -> Output {
+    let observed = RefCell::new(None);
+    let output = run_inner(
+        context,
+        key,
+        host.clone(),
+        jobs,
+        job,
+        owner,
+        expression,
+        index,
+        &observed,
+    )
+    .await;
+    if let Some(prepared) = observed.into_inner() {
+        let event = prepared.source_frame.expect("observed actual source frame");
+        let mut session = host.borrow_mut();
+        // Selection already completed on the ordinary path. Project its actual
+        // retained bindings for publication without using new permissions.
+        if let Some((selected, environment)) = session.published_application(prepared.application) {
+            if let Ok((context, _)) = session.retained_context_use(
+                prepared.application,
+                selected,
+                environment,
+                prepared.context,
+                prepared.source,
+                prepared.scope,
+                0,
+            ) {
+                session
+                    .report_events
+                    .selected_bindings(event, context.environment);
+            }
+        }
+        if let Output::Value(value) = &output {
+            if let Some(error) = &value.failure {
+                session.report_events.finish(event, Err(error.code));
+            } else if let Some(value) = &value.value {
+                // This is the actual completed native value, not a Boolean
+                // inferred from the selected declaration or application shape.
+                let result = session
+                    .intern_constant(value.clone(), prepared.source, prepared.scope, 0)
+                    .map_err(|error| error.code);
+                session.report_events.finish(event, result);
+            } else {
+                session.report_events.finish_pending(event);
+            }
+        }
+        // CallTask's result is ValueUse, not ArgumentUse. It therefore records
+        // no result-use association that the native producer did not create.
+    }
+    output
+}
+
+async fn run_inner<'run, 'a: 'run>(
+    context: TaskContext<'run, Key, Output>,
+    key: Key,
+    host: Rc<RefCell<&'run mut Session<'a>>>,
+    jobs: Jobs<'a>,
+    job: Rc<Job<'a>>,
+    owner: EvaluationOwner,
+    expression: ExprId,
+    index: usize,
+    observed: &RefCell<Option<super::super::retained_support::PreparedSupport<'a>>>,
+) -> Output {
     let expression_plan = host.borrow().retained_expression_plans.shared(expression);
     let (call, probe) = match &expression_plan.kind {
         ExpressionKind::Concept(call) => (call.clone(), false),
@@ -117,6 +181,9 @@ pub(super) async fn run<'run, 'a: 'run>(
             Err(error) => return failure(&host.borrow(), error.diagnostic, true),
         },
     };
+    if prepared.source_frame.is_some() {
+        *observed.borrow_mut() = Some(prepared.clone());
+    }
     if let Some(member) = call.member.filter(|_| !probe) {
         return member_task::call(
             &context,

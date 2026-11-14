@@ -66,9 +66,11 @@ pub(super) async fn bind<'run, 'a: 'run>(
     )
     .await?;
     let preformed = host.borrow().source_binding_preformed(&state);
+    let prefix = host.borrow().source_binding_prefix_arguments(&state);
     super::finish(context, key, host, uc, depth, state).await?;
     let mut segments = Vec::new();
     let mut uses = host.borrow_mut().uses.pack([]);
+    let mut position = 0;
     for &node in written {
         let ptr = node as *const Value as usize;
         if let Some(&shape) = pending.get(&ptr) {
@@ -93,10 +95,37 @@ pub(super) async fn bind<'run, 'a: 'run>(
                 expanded.insert(ptr, value);
                 value
             };
-            segments.push(Segment::Known(value.terms));
-            uses = host.borrow_mut().uses.concat(uses, value.uses);
+            let mut s = host.borrow_mut();
+            let count = s.store.len(value.terms);
+            let known = prefix.len().saturating_sub(position).min(count);
+            let changed = (0..known).any(|offset| {
+                s.store.element(value.terms, offset)
+                    != Some(s.uses.get(prefix[position + offset]).term)
+            });
+            let (terms, arguments) = if changed {
+                let arguments = s
+                    .uses
+                    .pack(prefix[position..position + known].iter().copied());
+                let terms: Vec<_> = prefix[position..position + known]
+                    .iter()
+                    .map(|&id| s.uses.get(id).term)
+                    .collect();
+                let terms = s.store.pack(terms);
+                let tail = s.store.slice(value.terms, known, count);
+                let terms = s.store.concat(terms, tail);
+                let tail = s.uses.slice(value.uses, known, count);
+                let arguments = s.uses.concat(arguments, tail);
+                (terms, arguments)
+            } else {
+                (value.terms, value.uses)
+            };
+            position += count;
+            segments.push(Segment::Known(terms));
+            uses = s.uses.concat(uses, arguments);
         } else {
-            let id = if let Some(&(_, id)) = preformed.get(&ptr) {
+            let id = if let Some(&id) = prefix.get(position) {
+                id
+            } else if let Some(&(_, id)) = preformed.get(&ptr) {
                 id
             } else {
                 let child = host.borrow_mut().source_site(node, scope);
@@ -117,6 +146,7 @@ pub(super) async fn bind<'run, 'a: 'run>(
             segments.push(Segment::Known(terms));
             let one = s.uses.pack([id]);
             uses = s.uses.concat(uses, one);
+            position += 1;
         }
     }
     let mut s = host.borrow_mut();

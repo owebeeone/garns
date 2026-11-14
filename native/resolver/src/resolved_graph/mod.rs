@@ -1,17 +1,29 @@
 //! Owned, read-only views of published scheduler results.
 //!
-//! Supported roots are plain records with scalar builtin field types and
-//! non-generic aliases resolving to scalar builtin types or exact scalar values. Unsupported graph features fail explicitly. Transport records,
-//! portable hash IDs and Python wrappers are separate consumers of this API.
+//! Library roots include plain records and scalar-result aliases. Selected
+//! application worlds publish owned records, resources, checked callables and
+//! expression/syntax graphs. Unsupported features fail explicitly. Transport
+//! records, portable IDs and Python wrappers consume this immutable arena.
 
 mod build;
+mod components;
+mod expression;
 #[allow(dead_code)]
 pub(crate) mod generated;
 mod import;
+pub use expression::{Expression, Syntax};
+use expression::{ExpressionDetails, ExpressionNode, SyntaxIdentity, SyntaxNode};
 mod json_profile;
 mod json_read;
+mod literals;
+pub use literals::RuntimeLiteral;
+mod references;
 mod roots;
 mod text;
+mod text_v2;
+mod type_views;
+use type_views::Attachment;
+pub use type_views::{Requirement, TargetAttachment};
 
 /// Schema-generated portable records; these are not mutable graph views.
 pub mod records {
@@ -27,7 +39,8 @@ use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
 pub use build::{
-    resolve_application_program, resolve_documents, resolve_library_program, resolve_program,
+    resolve_application_documents, resolve_application_program,
+    resolve_documents, resolve_library_program, resolve_program,
 };
 pub use garns_values::Constant;
 pub use text::{read_records, write_records};
@@ -72,9 +85,14 @@ impl Hash for Identity {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum View {
     Base,
+    Callable {
+        parameters: Vec<usize>,
+        body: Option<usize>,
+        implementation_kind: &'static str,
+    },
     World {
         declarations: Vec<usize>,
     },
@@ -85,6 +103,28 @@ enum View {
     Type {
         fields: Vec<usize>,
     },
+    CheckedType {
+        fields: Vec<usize>,
+        base_type: usize,
+        requires: Vec<usize>,
+    },
+    Concept {
+        condition: usize,
+        constant_value: Option<usize>,
+    },
+    CheckedResource {
+        row_type: Option<usize>,
+        fields: Vec<usize>,
+        identity_paths: Option<Vec<Vec<String>>>,
+        constraints: Vec<usize>,
+        target_name: Option<Attachment>,
+    },
+    Relation {
+        declared_row: usize,
+        key_paths: Vec<Vec<String>>,
+        query: Option<usize>,
+        forwarded_fields: Vec<usize>,
+    },
     Field {
         declared_type: usize,
     },
@@ -92,6 +132,9 @@ enum View {
         target: usize,
     },
     ValueAlias {
+        value: usize,
+    },
+    Constant {
         value: usize,
     },
 }
@@ -110,6 +153,8 @@ struct Context {
     bindings: Vec<(usize, Target)>,
     definition: Option<String>,
     identity_owner: Option<usize>,
+    // Stable identity dependency, without physical declaration ownership.
+    identity_anchor: Option<usize>,
 }
 
 #[derive(Debug)]
@@ -140,12 +185,33 @@ pub struct Work {
     pub retained_transport_bytes: u64,
 }
 
+#[derive(Debug, Default)]
+pub(super) struct FieldExpressions {
+    pub defaults: Vec<usize>,
+    pub policies: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub(super) struct RequirementNode {
+    pub(super) role: &'static str,
+    pub(super) expression: usize,
+    pub(super) origin: Option<Origin>,
+}
+
 #[derive(Debug)]
 struct Data {
     identity: Arc<()>,
     nodes: Vec<Node>,
     values: Vec<Constant>,
+    constant_identities: Vec<usize>,
+    runtime_literals: Vec<RuntimeLiteral>,
+    field_expressions: std::collections::BTreeMap<usize, FieldExpressions>,
+    requirements: Vec<RequirementNode>,
+    declaration_requirements: std::collections::BTreeMap<usize, Vec<usize>>,
+    declaration_target_scopes: std::collections::BTreeMap<usize, Vec<Attachment>>,
     packs: Vec<Vec<Target>>,
+    expressions: Vec<ExpressionNode>,
+    syntax: Vec<SyntaxNode>,
     roots: Vec<Root>,
     diagnostics: Vec<GraphDiagnostic>,
     audit: RouteAudit,
@@ -153,22 +219,52 @@ struct Data {
     // Nonsemantic canonical encoding cache. Import preserves external IDs;
     // this is counted as retained transport bytes, not a second resolver.
     imported_text: Option<String>,
+    metadata: components::Metadata,
+}
+
+fn canonical_value_identities(values: &[Constant]) -> Vec<usize> {
+    let mut canonical = std::collections::HashMap::new();
+    values
+        .iter()
+        .enumerate()
+        .map(|(index, value)| *canonical.entry(value).or_insert(index))
+        .collect()
 }
 
 // Follow declared field links only; this inspects an immutable published graph
 // and never resumes name resolution. Work is bounded by the supplied path.
+fn field_members(nodes: &[Node], mut node: usize) -> Option<&[usize]> {
+    let mut seen = std::collections::BTreeSet::new();
+    loop {
+        if !seen.insert(node) {
+            return None;
+        }
+        match &nodes[node].view {
+            View::Type { fields } => return Some(fields),
+            View::CheckedType {
+                fields, base_type, ..
+            } => {
+                if !fields.is_empty() {
+                    return Some(fields);
+                }
+                node = *base_type;
+            }
+            View::Resource { row_type, .. } => node = (*row_type)?,
+            View::CheckedResource { fields, .. } => return Some(fields),
+            _ => return None,
+        }
+    }
+}
 fn field_path(nodes: &[Node], mut node: usize, parts: &[String]) -> Option<usize> {
     if parts.is_empty() {
         return None;
     }
     for (index, part) in parts.iter().enumerate() {
-        if let View::Resource { row_type, .. } = &nodes[node].view {
-            node = (*row_type)?;
-        }
-        let View::Type { fields } = &nodes[node].view else {
-            return None;
-        };
-        let field = fields.iter().copied().find(|&field| nodes[field].name == *part)?;
+        let fields = field_members(nodes, node)?;
+        let field = fields
+            .iter()
+            .copied()
+            .find(|&field| nodes[field].name == *part)?;
         node = field;
         if index + 1 < parts.len() {
             let View::Field { declared_type } = nodes[field].view else {
@@ -188,7 +284,18 @@ fn binding_context(data: &Data, mut node: usize) -> &Context {
         if !context.bindings.is_empty()
             || !matches!(
                 context.role,
-                "owned_record" | "owned_field" | "owned_resource"
+                "owned_record"
+                    | "owned_field"
+                    | "owned_resource"
+                    | "owned_callable"
+                    | "owned_type"
+                    | "owned_concept"
+                    | "owned_signature"
+                    | "owned_alias"
+                    | "enum_variant"
+                    | "checked_declaration"
+                    | "runtime_parameter"
+                    | "runtime_local"
             )
         {
             return context;
@@ -229,7 +336,15 @@ impl ResolvedGraph {
     }
 
     pub fn node_count(&self) -> usize {
-        self.data.nodes.len() + self.data.values.len() + self.data.packs.len()
+        self.data.nodes.len()
+            + self.data.values.len()
+            + self.data.packs.len()
+            + self.data.expressions.len()
+            + self.data.syntax.len()
+            + self.data.runtime_literals.len()
+            + self.data.metadata.views.len()
+            + self.data.metadata.edges.len()
+            + self.data.metadata.lookups.len()
     }
 
     pub fn state(&self) -> &'static str {
@@ -311,7 +426,14 @@ impl Declaration {
     pub fn identity(&self) -> Identity {
         Identity {
             owner: self.data.identity.clone(),
-            node: self.node,
+            node: {
+                let canonical = self.data.metadata.canonical_reference(self.node);
+                if let View::Constant { value } = self.data.nodes[canonical].view {
+                    self.data.nodes.len() + self.data.constant_identities[value]
+                } else {
+                    canonical
+                }
+            },
         }
     }
 
@@ -382,11 +504,27 @@ impl Declaration {
         })
     }
 
+    pub fn constant_value(&self) -> Option<ValueView> {
+        let value = match self.data.nodes[self.node].view {
+            View::ValueAlias { value } | View::Constant { value } => value,
+            View::Concept {
+                constant_value: Some(value),
+                ..
+            } => value,
+            _ => return None,
+        };
+        Some(ValueView {
+            data: self.data.clone(),
+            index: value,
+        })
+    }
+
     /// Type-view fields; None means this declaration does not expose a type view.
     /// Supported scalar builtin types have an empty field collection.
     pub fn fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
-        let View::Type { fields } = &self.data.nodes[self.node].view else {
-            return None;
+        let fields = match &self.data.nodes[self.node].view {
+            View::Type { fields } | View::CheckedType { fields, .. } => fields,
+            _ => return None,
         };
         Some(fields.iter().map(|&node| Declaration {
             data: self.data.clone(),
@@ -410,58 +548,36 @@ impl Declaration {
         )
     }
 
-    pub fn find(&self, parts: &[String]) -> Option<Declaration> {
-        let View::World { declarations } = &self.data.nodes[self.node].view else {
-            return None;
-        };
-        if parts.is_empty() || parts.iter().any(String::is_empty) {
-            return None;
-        }
-        let prefix = &self.path()[..self.path().len() - 1];
-        declarations
-            .iter()
-            .copied()
-            .find(|&node| {
-                let path = &self.data.nodes[node].path;
-                path.len() == prefix.len() + parts.len()
-                    && path.starts_with(prefix)
-                    && path[prefix.len()..] == *parts
-            })
-            .or_else(|| {
-                declarations.iter().copied().find_map(|node| {
-                    let path = &self.data.nodes[node].path;
-                    if !path.starts_with(prefix) || path.len() < prefix.len() {
-                        return None;
-                    }
-                    let relative = &path[prefix.len()..];
-                    if parts.len() <= relative.len() || !parts.starts_with(relative) {
-                        return None;
-                    }
-                    field_path(&self.data.nodes, node, &parts[relative.len()..])
-                })
-            })
+    /// Context-preserving lookup in the current immutable graph contract.
+    pub fn lookup_path(&self, parts: &[String]) -> Result<Option<Declaration>, LookupError> {
+        self.data
+            .metadata
+            .find(&self.data.nodes, self.node, parts)
             .map(|node| {
-                let node = if self.data.nodes[node].kind == Kind::Instance {
-                    if let View::Alias { target } = self.data.nodes[node].view {
-                        target
-                    } else {
-                        node
-                    }
-                } else {
-                    node
-                };
-                Declaration {
+                node.map(|node| Declaration {
                     data: self.data.clone(),
                     node,
-                }
+                })
             })
+            .map_err(|failure| LookupError {
+                code: failure.code,
+                message: failure.message,
+                unsupported: failure.unsupported,
+            })
+    }
+    pub fn find(&self, parts: &[String]) -> Option<Declaration> {
+        self.lookup_path(parts).ok().flatten()
     }
 
     pub fn row_type(&self) -> Option<Declaration> {
-        let View::Resource {
+        let (View::Resource {
             row_type: Some(node),
             ..
-        } = self.data.nodes[self.node].view
+        }
+        | View::CheckedResource {
+            row_type: Some(node),
+            ..
+        }) = self.data.nodes[self.node].view
         else {
             return None;
         };
@@ -472,16 +588,12 @@ impl Declaration {
     }
 
     pub fn resource_fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
-        let View::Resource { row_type, .. } = self.data.nodes[self.node].view else {
-            return None;
-        };
-        let fields: &[usize] = if let Some(row) = row_type {
-            let View::Type { fields } = &self.data.nodes[row].view else {
-                return None;
-            };
-            fields
-        } else {
-            &[]
+        let fields: &[usize] = match &self.data.nodes[self.node].view {
+            View::CheckedResource { fields, .. } => fields,
+            View::Resource { row_type, .. } => row_type
+                .and_then(|row| field_members(&self.data.nodes, row))
+                .unwrap_or(&[]),
+            _ => return None,
         };
         Some(fields.iter().map(|&node| Declaration {
             data: self.data.clone(),
@@ -490,12 +602,83 @@ impl Declaration {
     }
 
     pub fn identity_paths(&self) -> Option<&[Vec<String>]> {
-        let View::Resource { identity_paths, .. } = &self.data.nodes[self.node].view else {
-            return None;
+        let identity_paths = match &self.data.nodes[self.node].view {
+            View::Resource { identity_paths, .. }
+            | View::CheckedResource { identity_paths, .. } => identity_paths,
+            _ => return None,
         };
         identity_paths.as_deref()
     }
 
+    pub fn parameters(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
+        let View::Callable { parameters, .. } = &self.data.nodes[self.node].view else {
+            return None;
+        };
+        Some(parameters.iter().map(|&node| Declaration {
+            data: self.data.clone(),
+            node,
+        }))
+    }
+    pub fn body(&self) -> Option<Expression> {
+        let View::Callable { body, .. } = self.data.nodes[self.node].view else {
+            return None;
+        };
+        body.map(|index| Expression {
+            data: self.data.clone(),
+            index,
+        })
+    }
+    pub fn implementation_kind(&self) -> Option<&'static str> {
+        let View::Callable {
+            implementation_kind,
+            ..
+        } = self.data.nodes[self.node].view
+        else {
+            return None;
+        };
+        Some(implementation_kind)
+    }
+    fn field_facet_node(&self) -> usize {
+        if self.data.field_expressions.get(&self.node).is_some_and(|roots| !roots.defaults.is_empty() || !roots.policies.is_empty()) {
+            return self.node;
+        }
+        let canonical = self.data.metadata.canonical_reference(self.node);
+        self.data.metadata.contextual_referent(canonical).unwrap_or(canonical)
+    }
+    pub fn default_expression(&self) -> Option<Expression> {
+        self.data
+            .field_expressions
+            .get(&self.field_facet_node())
+            .and_then(|roots| (roots.defaults.len() == 1).then(|| roots.defaults[0]))
+            .map(|index| Expression {
+                data: self.data.clone(),
+                index,
+            })
+    }
+    pub fn default_expressions(&self) -> impl ExactSizeIterator<Item = Expression> + '_ {
+        self.data
+            .field_expressions
+            .get(&self.field_facet_node())
+            .map(|roots| roots.defaults.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .map(|&index| Expression {
+                data: self.data.clone(),
+                index,
+            })
+    }
+    pub fn policy_expressions(&self) -> impl ExactSizeIterator<Item = Expression> + '_ {
+        self.data
+            .field_expressions
+            .get(&self.field_facet_node())
+            .map(|roots| roots.policies.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .map(|&index| Expression {
+                data: self.data.clone(),
+                index,
+            })
+    }
     pub fn declared_type(&self) -> Option<Declaration> {
         let View::Field { declared_type } = self.data.nodes[self.node].view else {
             return None;
@@ -506,6 +689,28 @@ impl Declaration {
         })
     }
 }
+
+/// Metadata-only lookup failure; unavailable queries never become successes.
+#[derive(Debug)]
+pub struct LookupError {
+    code: &'static str,
+    message: String,
+    unsupported: bool,
+}
+impl LookupError {
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+    pub fn unsupported(&self) -> bool {
+        self.unsupported
+    }
+}
+impl std::fmt::Display for LookupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+impl std::error::Error for LookupError {}
 
 /// No partially constructed graph is returned on any failure.
 #[derive(Debug)]

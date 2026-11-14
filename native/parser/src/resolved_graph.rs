@@ -105,7 +105,11 @@ impl NativeGraphDeclaration {
 
     #[getter]
     fn kind(&self) -> &str {
-        self.inner.kind().as_str()
+        if self.inner.kind().as_str() == "parameter" && self.inner.declared_type().is_some() {
+            "local"
+        } else {
+            self.inner.kind().as_str()
+        }
     }
 
     #[getter]
@@ -139,13 +143,23 @@ impl NativeGraphDeclaration {
     }
 
     #[getter]
-    fn template_requirements<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn template_requirements<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let requirements = self
+            .inner
+            .template_requirements()
+            .map(|inner| Py::new(py, NativeGraphRequirement { inner }))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, requirements)
     }
 
     #[getter]
-    fn target_scopes<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn target_scopes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let scopes = self
+            .inner
+            .target_scopes()
+            .map(|inner| Py::new(py, NativeGraphTargetAttachment { inner }))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, scopes)
     }
 
     #[getter]
@@ -162,7 +176,7 @@ impl NativeGraphDeclaration {
     #[getter]
     fn constant_value(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
         self.inner
-            .alias_value()
+            .constant_value()
             .map(|value| constant(py, value.constant()))
             .transpose()
     }
@@ -174,13 +188,24 @@ pub struct NativeGraphType;
 #[pymethods]
 impl NativeGraphType {
     #[getter]
-    fn base_type(&self) -> Option<()> {
-        None
+    fn base_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        this.into_super()
+            .inner
+            .base_type()
+            .map(|value| declaration(py, value))
+            .transpose()
     }
 
     #[getter]
-    fn requires<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn requires<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .requires()
+            .unwrap()
+            .map(|value| expression(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
 
     fn fields<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
@@ -202,6 +227,40 @@ pub struct NativeGraphField;
 #[pymethods]
 impl NativeGraphField {
     #[getter]
+    fn default_expression(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        this.into_super()
+            .inner
+            .default_expression()
+            .map(|value| expression(py, value))
+            .transpose()
+    }
+    #[getter]
+    fn default_expressions<'py>(
+        this: PyRef<'_, Self>,
+        py: Python<'py>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .default_expressions()
+            .map(|value| expression(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+    #[getter]
+    fn policy_expressions<'py>(
+        this: PyRef<'_, Self>,
+        py: Python<'py>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .policy_expressions()
+            .map(|value| expression(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+    #[getter]
     fn declared_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let parent = this.into_super();
         let ty = parent
@@ -219,33 +278,333 @@ pub struct NativeGraphResource;
 impl NativeGraphResource {
     #[getter]
     fn row_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
-        this.into_super().inner.row_type().map(|value| declaration(py, value)).transpose()
+        this.into_super()
+            .inner
+            .row_type()
+            .map(|value| declaration(py, value))
+            .transpose()
     }
 
     fn fields<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
         let parent = this.into_super();
-        let fields = parent.inner.resource_fields().ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: resource has no field view"))?;
-        let values = fields.map(|value| declaration(py, value)).collect::<PyResult<Vec<_>>>()?;
+        let fields = parent
+            .inner
+            .resource_fields()
+            .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: resource has no field view"))?;
+        let values = fields
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
         PyTuple::new(py, values)
     }
 
     #[getter]
-    fn identity_paths<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Option<Bound<'py, PyTuple>>> {
+    fn identity_paths<'py>(
+        this: PyRef<'py, Self>,
+        py: Python<'py>,
+    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
         let parent = this.into_super();
-        parent.inner.identity_paths().map(|paths| {
-            let values = paths.iter().map(|path| PyTuple::new(py, path)).collect::<PyResult<Vec<_>>>()?;
-            PyTuple::new(py, values)
-        }).transpose()
+        parent
+            .inner
+            .identity_paths()
+            .map(|paths| {
+                let values = paths
+                    .iter()
+                    .map(|path| PyTuple::new(py, path))
+                    .collect::<PyResult<Vec<_>>>()?;
+                PyTuple::new(py, values)
+            })
+            .transpose()
     }
 
     #[getter]
-    fn target_name(&self) -> Option<String> {
-        None
+    fn target_name(this: PyRef<'_, Self>) -> Option<NativeGraphTargetAttachment> {
+        this.into_super()
+            .inner
+            .target_name()
+            .map(|inner| NativeGraphTargetAttachment { inner })
     }
 
-    fn constraints<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn constraints<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .constraints()
+            .unwrap()
+            .map(|value| syntax_view(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
+}
+
+#[pyclass(module = "_garns_native", frozen)]
+pub struct NativeGraphRequirement {
+    inner: graph::Requirement,
+}
+#[pymethods]
+impl NativeGraphRequirement {
+    #[getter]
+    fn role(&self) -> &'static str {
+        self.inner.role()
+    }
+    #[getter]
+    fn expression(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        expression(py, self.inner.expression())
+    }
+    #[getter]
+    fn origin(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        origin(py, self.inner.origin())
+    }
+}
+#[pyclass(module = "_garns_native", frozen)]
+pub struct NativeGraphTargetAttachment {
+    inner: graph::TargetAttachment,
+}
+#[pymethods]
+impl NativeGraphTargetAttachment {
+    #[getter]
+    fn module(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(py, self.inner.module())
+    }
+    #[getter]
+    fn owner_path<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, self.inner.owner_path())
+    }
+    #[getter]
+    fn origin(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        origin(py, self.inner.origin())
+    }
+}
+#[pyclass(module="_garns_native",frozen,extends=NativeGraphDeclaration)]
+pub struct NativeGraphConcept;
+#[pymethods]
+impl NativeGraphConcept {
+    #[getter]
+    fn condition(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        expression(py, this.into_super().inner.condition().unwrap())
+    }
+}
+
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
+pub struct NativeGraphCallable;
+#[pymethods]
+impl NativeGraphCallable {
+    #[getter]
+    fn parameters<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .parameters()
+            .unwrap()
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+    #[getter]
+    fn body(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        this.into_super()
+            .inner
+            .body()
+            .map(|value| expression(py, value))
+            .transpose()
+    }
+    #[getter]
+    fn implementation_kind(this: PyRef<'_, Self>) -> &'static str {
+        this.into_super().inner.implementation_kind().unwrap()
+    }
+}
+#[pyclass(module = "_garns_native", frozen, subclass)]
+pub struct NativeGraphExpression {
+    inner: graph::Expression,
+}
+#[pymethods]
+impl NativeGraphExpression {
+    #[getter]
+    fn identity(&self) -> NativeGraphIdentity {
+        NativeGraphIdentity {
+            inner: self.inner.identity(),
+        }
+    }
+    #[getter]
+    fn syntax_kind(&self) -> &str {
+        self.inner.syntax_kind()
+    }
+    #[getter]
+    fn children<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(
+            py,
+            self.inner
+                .children()
+                .map(|value| expression(py, value))
+                .collect::<PyResult<Vec<_>>>()?,
+        )
+    }
+    #[getter]
+    fn result_type(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        self.inner
+            .result_type()
+            .map(|value| declaration(py, value))
+            .transpose()
+    }
+    #[getter]
+    fn syntax(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        syntax_view(py, self.inner.syntax())
+    }
+    fn accept(&self, py: Python<'_>, visitor: Py<PyAny>) -> PyResult<Py<PyAny>> {
+        let method = match self.inner.view() {
+            "name" => "visit_name",
+            "call" => "visit_call",
+            "concept_application" => "visit_concept_application",
+            "literal" => "visit_literal",
+            "validation_input" => "visit_validation_input",
+            _ => "visit_expression",
+        };
+        Ok(visitor
+            .bind(py)
+            .call_method1(method, (expression(py, self.inner.clone())?,))?
+            .unbind())
+    }
+}
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphExpression)]
+pub struct NativeGraphNameExpression;
+#[pymethods]
+impl NativeGraphNameExpression {
+    #[getter]
+    fn referenced_declaration(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(
+            py,
+            this.into_super().inner.referenced_declaration().unwrap(),
+        )
+    }
+}
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphExpression)]
+pub struct NativeGraphCallExpression;
+#[pymethods]
+impl NativeGraphCallExpression {
+    #[getter]
+    fn callee(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(py, this.into_super().inner.callee().unwrap())
+    }
+    #[getter]
+    fn arguments<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .arguments()
+            .map(|(label, value)| Ok((label.map(str::to_owned), expression(py, value)?)))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+}
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphExpression)]
+pub struct NativeGraphConceptApplicationExpression;
+#[pymethods]
+impl NativeGraphConceptApplicationExpression {
+    #[getter]
+    fn concept(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(py, this.into_super().inner.concept().unwrap())
+    }
+    #[getter]
+    fn arguments<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .concept_arguments()
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+}
+#[pyclass(module = "_garns_native", frozen, extends = NativeGraphExpression)]
+pub struct NativeGraphLiteralExpression;
+#[pymethods]
+impl NativeGraphLiteralExpression {
+    #[getter]
+    fn value(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let parent = this.into_super();
+        if let Some(value) = parent.inner.runtime_literal() {
+            return runtime_literal_value(py, value);
+        }
+        literal_value(
+            py,
+            parent
+                .inner
+                .value()
+                .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: literal has no value edge"))?,
+        )
+    }
+}
+#[pyclass(module="_garns_native",frozen,extends=NativeGraphExpression)]
+pub struct NativeGraphValidationInputExpression;
+#[pymethods]
+impl NativeGraphValidationInputExpression {
+    #[getter]
+    fn validation_owner(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        declaration(py, this.into_super().inner.validation_owner().unwrap())
+    }
+}
+
+fn expression(py: Python<'_>, value: graph::Expression) -> PyResult<Py<PyAny>> {
+    Ok(match value.view() {
+        "validation_input" => Py::new(
+            py,
+            (
+                NativeGraphValidationInputExpression,
+                NativeGraphExpression { inner: value },
+            ),
+        )?
+        .into_any(),
+        "name" => Py::new(
+            py,
+            (
+                NativeGraphNameExpression,
+                NativeGraphExpression { inner: value },
+            ),
+        )?
+        .into_any(),
+        "call" => Py::new(
+            py,
+            (
+                NativeGraphCallExpression,
+                NativeGraphExpression { inner: value },
+            ),
+        )?
+        .into_any(),
+        "concept_application" => Py::new(
+            py,
+            (
+                NativeGraphConceptApplicationExpression,
+                NativeGraphExpression { inner: value },
+            ),
+        )?
+        .into_any(),
+        "literal" => Py::new(
+            py,
+            (
+                NativeGraphLiteralExpression,
+                NativeGraphExpression { inner: value },
+            ),
+        )?
+        .into_any(),
+        _ => Py::new(py, NativeGraphExpression { inner: value })?.into_any(),
+    })
+}
+fn syntax_view(py: Python<'_>, value: graph::Syntax) -> PyResult<Py<PyAny>> {
+    let data = PyDict::new(py);
+    if let Some(text) = value.text() {
+        data.set_item("token", value.kind())?;
+        data.set_item("text", text)?;
+    } else {
+        data.set_item("node", value.kind())?;
+        let children = value
+            .children()
+            .map(|child| syntax_view(py, child))
+            .collect::<PyResult<Vec<_>>>()?;
+        data.set_item("children", PyTuple::new(py, children)?)?;
+    }
+    if let Some(position) = value.origin() {
+        data.set_item("span", origin(py, Some(position))?)?;
+    }
+    freeze(py, data)
 }
 
 #[pyclass(module = "_garns_native", frozen, extends = NativeGraphDeclaration)]
@@ -267,14 +626,27 @@ impl NativeGraphWorld {
 
     fn resources<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
         let parent = this.into_super();
-        let members = parent.inner.declarations().ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: world has no inventory"))?;
-        let values = members.filter(|value| value.resource_fields().is_some())
-            .map(|value| declaration(py, value)).collect::<PyResult<Vec<_>>>()?;
+        let members = parent
+            .inner
+            .declarations()
+            .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: world has no inventory"))?;
+        let values = members
+            .filter(|value| value.resource_fields().is_some())
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
         PyTuple::new(py, values)
     }
 
-    fn callables<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn callables<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .declarations()
+            .unwrap()
+            .filter(|value| value.parameters().is_some())
+            .map(|value| declaration(py, value))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
 
     fn find(
@@ -290,7 +662,18 @@ impl NativeGraphWorld {
         let parent = this.into_super();
         let found = parent
             .inner
-            .find(&path_components)
+            .lookup_path(&path_components)
+            .map_err(|failure| {
+                let error = if failure.unsupported() {
+                    pyo3::exceptions::PyNotImplementedError::new_err(failure.to_string())
+                } else {
+                    PyLookupError::new_err(failure.to_string())
+                };
+                if let Err(attach) = error.value(py).setattr("code", failure.code()) {
+                    return attach;
+                }
+                error
+            })?
             .ok_or_else(|| PyLookupError::new_err("world has no declaration at this path"))?;
         declaration(py, found)
     }
@@ -348,6 +731,49 @@ fn argument(py: Python<'_>, value: graph::ArgumentView) -> PyResult<Py<PyAny>> {
         .ok_or_else(|| PyRuntimeError::new_err("E_INTERNAL: missing graph argument"))
 }
 
+// LiteralExpression.value follows the existing consumer API; alias constants
+// intentionally retain the separate typed garns.values wrapper contract.
+fn runtime_literal_value(py: Python<'_>, value: &graph::RuntimeLiteral) -> PyResult<Py<PyAny>> {
+    match value {
+        graph::RuntimeLiteral::Null => Ok(py.None()),
+        graph::RuntimeLiteral::Decimal {
+            negative,
+            coefficient,
+            exponent,
+        } => {
+            // Constructing from the exact tuple's scientific spelling avoids
+            // float/context arithmetic and CPython's integer digit limit. It
+            // retains Decimal's existing lazy InvalidOperation for huge exponents.
+            let spelling = format!(
+                "{}{coefficient}E{exponent}",
+                if *negative { "-" } else { "" }
+            );
+            Ok(py
+                .import("decimal")?
+                .getattr("Decimal")?
+                .call1((spelling,))?
+                .unbind())
+        }
+    }
+}
+
+fn literal_value(py: Python<'_>, value: &graph::Constant) -> PyResult<Py<PyAny>> {
+    match value {
+        graph::Constant::Integer(value) => Ok(py
+            .import("decimal")?
+            .getattr("Decimal")?
+            .call1((value.to_string(),))?
+            .unbind()),
+        graph::Constant::Boolean(value) => {
+            Ok((*value).into_pyobject(py)?.to_owned().into_any().unbind())
+        }
+        graph::Constant::Text(value) => Ok(value.as_str().into_pyobject(py)?.into_any().unbind()),
+        graph::Constant::List(_) => Err(PyValueError::new_err(
+            "E_GRAPH_UNSUPPORTED: list literals are not yet published",
+        )),
+    }
+}
+
 fn constant(py: Python<'_>, value: &graph::Constant) -> PyResult<Py<PyAny>> {
     let types = py.import("garns.values")?;
     match value {
@@ -379,8 +805,24 @@ fn declaration(py: Python<'_>, value: graph::Declaration) -> PyResult<Py<PyAny>>
             (NativeGraphWorld, NativeGraphDeclaration { inner: value }),
         )?
         .into_any())
+    } else if value.condition().is_some() {
+        Ok(Py::new(
+            py,
+            (NativeGraphConcept, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
+    } else if value.parameters().is_some() {
+        Ok(Py::new(
+            py,
+            (NativeGraphCallable, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
     } else if value.resource_fields().is_some() {
-        Ok(Py::new(py, (NativeGraphResource, NativeGraphDeclaration { inner: value }))?.into_any())
+        Ok(Py::new(
+            py,
+            (NativeGraphResource, NativeGraphDeclaration { inner: value }),
+        )?
+        .into_any())
     } else if value.fields().is_some() {
         Ok(Py::new(
             py,
@@ -598,6 +1040,24 @@ pub fn resolve_application_sources(
 }
 
 #[pyfunction]
+#[pyo3(signature = (documents, entry, max_depth=128))]
+pub fn resolve_application_documents(
+    py: Python<'_>,
+    documents: Vec<(String, String)>,
+    entry: String,
+    max_depth: usize,
+) -> PyResult<NativeResolvedGraph> {
+    guarded(|| {
+        let parser = source_parser()?;
+        let documents = crate::application_reports::decode_documents(py, parser, documents)?;
+        let inner = py
+            .detach(|| graph::resolve_application_documents(parser, &documents, &entry, max_depth))
+            .map_err(|error| graph_error(py, error))?;
+        Ok(NativeResolvedGraph { inner })
+    })
+}
+
+#[pyfunction]
 pub fn import_graph_json(py: Python<'_>, text: &str) -> PyResult<NativeResolvedGraph> {
     guarded(|| {
         let inner = py
@@ -616,6 +1076,16 @@ pub fn read_graph_json(py: Python<'_>, path: PathBuf) -> PyResult<NativeResolved
 }
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<NativeGraphRequirement>()?;
+    module.add_class::<NativeGraphConcept>()?;
+    module.add_class::<NativeGraphTargetAttachment>()?;
+    module.add_class::<NativeGraphValidationInputExpression>()?;
+    module.add_class::<NativeGraphCallable>()?;
+    module.add_class::<NativeGraphExpression>()?;
+    module.add_class::<NativeGraphNameExpression>()?;
+    module.add_class::<NativeGraphCallExpression>()?;
+    module.add_class::<NativeGraphConceptApplicationExpression>()?;
+    module.add_class::<NativeGraphLiteralExpression>()?;
     module.add_class::<NativeGraphIdentity>()?;
     module.add_class::<NativeGraphDeclaration>()?;
     module.add_class::<NativeGraphType>()?;
@@ -627,6 +1097,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_library_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_application_sources, module)?)?;
+    module.add_function(wrap_pyfunction!(resolve_application_documents, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
     module.add("RESOLVED_GRAPH_API_VERSION", 2)?;

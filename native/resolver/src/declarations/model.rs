@@ -311,12 +311,22 @@ impl std::fmt::Debug for Diagnostic {
 pub struct Diagnostics {
     list: Vec<Diagnostic>,
     index: Map<(&'static str, String, String, usize, usize), usize>,
+    attempted_epoch: u64,
+    related_context: Vec<Note>,
+    recorded: Vec<usize>,
 }
 
 impl Diagnostics {
-    pub fn record(&mut self, diagnostic: Diagnostic) {
+    pub fn record(&mut self, mut diagnostic: Diagnostic) {
+        self.note_cached_failure();
+        for note in &self.related_context {
+            if !diagnostic.related.contains(note) {
+                diagnostic.related.push(note.clone());
+            }
+        }
         let key = (diagnostic.code, diagnostic.message.clone(), diagnostic.file.clone(), diagnostic.line, diagnostic.column);
         if let Some(&existing) = self.index.get(&key) {
+            self.recorded.push(existing);
             let related = &mut self.list[existing].related;
             for note in diagnostic.related {
                 if !related.contains(&note) {
@@ -324,9 +334,59 @@ impl Diagnostics {
                 }
             }
         } else {
+            self.recorded.push(self.list.len());
             self.index.insert(key, self.list.len());
             self.list.push(diagnostic);
         }
+    }
+
+    pub(crate) fn related_context_checkpoint(&self) -> usize {
+        self.related_context.len()
+    }
+
+    pub(crate) fn push_related_context(&mut self, note: Note) {
+        if !self.related_context.contains(&note) {
+            self.related_context.push(note);
+        }
+    }
+
+    pub(crate) fn truncate_related_context(&mut self, checkpoint: usize) {
+        self.related_context.truncate(checkpoint);
+    }
+
+    pub(crate) fn recorded_checkpoint(&self) -> usize {
+        self.recorded.len()
+    }
+
+    pub(crate) fn recorded_since(&self, checkpoint: usize) -> Vec<usize> {
+        let mut recorded = self.recorded[checkpoint..].to_vec();
+        recorded.sort_unstable();
+        recorded.dedup();
+        recorded
+    }
+
+    /// Reuse actual recorded causes, adding only the active caller's source notes.
+    pub(crate) fn replay_failures(&mut self, recorded: &[usize]) {
+        self.note_cached_failure();
+        for &index in recorded {
+            let related = &mut self.list[index].related;
+            for note in &self.related_context {
+                if !related.contains(note) {
+                    related.push(note.clone());
+                }
+            }
+            self.recorded.push(index);
+        }
+    }
+
+    /// Every diagnostic attempt advances validation state, including deduplicated ones.
+    pub fn attempted_epoch(&self) -> u64 {
+        self.attempted_epoch
+    }
+
+    /// Propagate an already recorded failed dependency without duplicating its presentation.
+    pub fn note_cached_failure(&mut self) {
+        self.attempted_epoch = self.attempted_epoch.saturating_add(1);
     }
 
     pub fn as_slice(&self) -> &[Diagnostic] {

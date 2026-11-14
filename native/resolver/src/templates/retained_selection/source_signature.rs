@@ -27,7 +27,7 @@ pub(super) async fn signature<'run, 'a: 'run>(
     };
     let mut result = Vec::with_capacity(formals.len());
     for formal in formals {
-        let slot = slot(context, key, host, formal, site, depth + 1).await?;
+        let slot = slot_impl(context, key, host, formal, site, depth + 1, true).await?;
         let (default, prefix, role, constraint) = {
             let session = host.borrow();
             let Entity::Formal(view) = &session.core.symbol(formal).entity else {
@@ -55,31 +55,57 @@ pub(super) async fn signature<'run, 'a: 'run>(
                 ..
             } => {
                 let default = if let Some(node) = default {
+                    // Preserve canonical module-default validation (including
+                    // signature cycles). Unavailable reference defaults
+                    // defer to the binder, which owns the caller's effect mode.
+                    let module_default = if role == FormalRole::Module {
+                        let site = host.borrow_mut().source_site(node, prefix);
+                        match term(
+                            context,
+                            key,
+                            host,
+                            Source::Reference(site, false),
+                            key.environment,
+                            depth + 1,
+                        )
+                        .await
+                        {
+                            Ok(value) => Some(value),
+                            Err(error) if error.code == "E_SCHEDULER_UNSUPPORTED" => None,
+                            Err(error) => {
+                                return Err(error);
+                            }
+                        }
+                    } else {
+                        None
+                    };
                     Some(if role == FormalRole::Tagged(ParameterKind::Value) {
                         host.borrow_mut()
                             .defer_constant(node, prefix, key.environment)
-                    } else if role == FormalRole::Tagged(ParameterKind::Component) {
+                    } else if role == FormalRole::Tagged(ParameterKind::Component)
+                        || role == FormalRole::Module && module_default.is_none()
+                    {
                         // A signature records that a default exists; only the
                         // binder may demand its value in the caller's effect mode.
                         let mut s = host.borrow_mut();
-                        let reference =
+                        let Some(reference) =
                             crate::declarations::references::spine(s.core.grammar(), node)
                                 .ok()
                                 .flatten()
-                                .ok_or_else(|| {
-                                    s.diagnostic(
-                                        Failure::new(
-                                            "E_SCHEDULER_UNSUPPORTED",
-                                            "component default must be an authored reference",
-                                        ),
-                                        node,
-                                        prefix,
-                                    )
-                                })?;
+                        else {
+                            return Err(s.diagnostic(
+                                Failure::new(
+                                    "E_SCHEDULER_UNSUPPORTED",
+                                    "module or component default must be an authored reference",
+                                ),
+                                node,
+                                prefix,
+                            ));
+                        };
                         let steps = reference.steps.len() as u32;
                         let template = s.store.intern(Term::Variable {
                             symbol: formal,
-                            domain: Domain::only(Category::Component),
+                            domain,
                         });
                         let syntax = s.source_site(node, prefix);
                         s.store.intern(Term::PendingReference {
@@ -87,13 +113,15 @@ pub(super) async fn signature<'run, 'a: 'run>(
                             steps,
                             template,
                         })
+                    } else if let Some(value) = module_default {
+                        value
                     } else {
                         let site = host.borrow_mut().source_site(node, prefix);
                         term(
                             context,
                             key,
                             host,
-                            Source::Reference(site, false),
+                            Source::TypeReference(site),
                             key.environment,
                             depth + 1,
                         )
@@ -138,6 +166,18 @@ pub(super) async fn slot<'run, 'a: 'run>(
     site: u32,
     depth: usize,
 ) -> Answer<Slot> {
+    slot_impl(context, key, host, formal, site, depth, false).await
+}
+
+async fn slot_impl<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    formal: SymbolId,
+    site: u32,
+    depth: usize,
+    defer_effects: bool,
+) -> Answer<Slot> {
     let (role, constraint, scope) = {
         let session = host.borrow();
         let Entity::Formal(view) = &session.core.symbol(formal).entity else {
@@ -150,20 +190,19 @@ pub(super) async fn slot<'run, 'a: 'run>(
     }
     let constraint = if let Some(node) = constraint {
         let site = host.borrow_mut().source_site(node, scope);
-        Some(
-            term(
-                context,
-                key,
-                host,
-                Source::Reference(site, false),
-                key.environment,
-                depth + 1,
-            )
-            .await?,
-        )
-    } else {
-        None
-    };
+        let value = term(context, key, host, Source::TypeReference(site), key.environment, depth + 1).await;
+        Some(match value {
+            Ok(term) => term,
+            Err(error) if defer_effects && error.code == "E_SCHEDULER_UNSUPPORTED" => {
+                let mut s = host.borrow_mut();
+                let Some(reference) = crate::declarations::references::spine(s.core.grammar(), node).ok().flatten() else { return Err(error); };
+                let steps = reference.steps.len() as u32;
+                let template = s.store.intern(Term::Variable {symbol: formal, domain: super::super::resolve::domain(role)});
+                s.store.intern(Term::PendingReference {syntax: site, steps, template})
+            }
+            Err(error) => return Err(error),
+        })
+    } else { None };
     let family = if matches!(role, FormalRole::Family { .. }) {
         let output = request(
             context,

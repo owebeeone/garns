@@ -1,6 +1,6 @@
 //! Native Taut constraints on graph transport, not a second graph evaluator.
 
-use garns_resolver::resolved_graph::{self, records as r, RootRequest};
+use garns_resolver::resolved_graph::{self, RootRequest, records as r};
 use garns_syntax::Parser;
 
 #[test]
@@ -17,7 +17,32 @@ fn all_tagged_graph_families_publish_native_oneof_descriptors() {
         assert_eq!(descriptor.oneofs().len(), 1, "{}", descriptor.name());
         assert!(!descriptor.oneofs()[0].virtual_group());
     }
-    assert_eq!(r::NodeRecord::descriptor().oneofs()[0].members().len(), 13);
+    let node_names: Vec<_> = r::NodeRecord::descriptor().oneofs()[0]
+        .members()
+        .iter()
+        .map(|member| member.member())
+        .collect();
+    assert_eq!(
+        node_names,
+        [
+            "declaration",
+            "binding",
+            "sequence",
+            "target_attachment",
+            "expression",
+            "call_argument",
+            "syntax",
+            "requirement",
+            "value",
+            "symbolic_input",
+            "pending",
+            "generic_dependency",
+            "cause",
+            "component_view",
+            "component_edge",
+            "lookup"
+        ]
+    );
     assert!(r::GraphDocument::default().is_valid());
 }
 
@@ -95,10 +120,12 @@ fn source_graph_reports_nested_oneof_errors_and_writer_rejects_them() {
     assert!(local.is_valid());
     let nested = document.validate();
     assert!(!nested.is_valid());
-    assert!(nested
-        .issues()
-        .iter()
-        .any(|issue| issue.code() == "oneof.payload_unexpected"));
+    assert!(
+        nested
+            .issues()
+            .iter()
+            .any(|issue| issue.code() == "oneof.payload_unexpected")
+    );
     assert_eq!(
         resolved_graph::write_records(&document).unwrap_err().code(),
         "E_GRAPH_FORMAT"

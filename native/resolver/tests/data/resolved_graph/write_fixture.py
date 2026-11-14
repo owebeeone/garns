@@ -52,9 +52,9 @@ nodes = {
     ids["User"]: declaration("User", r.DeclarationView.type_view, "record", ["Data", "User"], position(2),
         type_details=r.TypeDetails(None, ref("empty"), ref("fields"))),
     ids["id"]: declaration("id", r.DeclarationView.field, "field", ["Data", "User", "id"], position(3),
-        field=r.FieldDetails(ref("Integer"))),
+        field=r.FieldDetails(ref("Integer"), None, None)),
     ids["owner_id"]: declaration("owner_id", r.DeclarationView.field, "field", ["Data", "User", "owner_id"], position(4),
-        field=r.FieldDetails(ref("Integer"))),
+        field=r.FieldDetails(ref("Integer"), None, None)),
 }
 document = r.GraphDocument("garns.resolved-graph", 1, r.ResultState.complete,
     [r.SourceRecord(source_id, "synthetic.garns")],

@@ -120,6 +120,24 @@ pub enum PackIndex {
 }
 
 impl Store {
+    /// Module parameters capture a selected component's applied definition,
+    /// including lexical captures, rather than its owned creation identity.
+    /// Component parameters and first-class family parameters retain identity.
+    pub(super) fn normalize_argument(&self, slot: &Slot, actual: TermId) -> TermId {
+        let actual = self.unalias(actual);
+        if let Slot::Fixed {
+            domain,
+            family: None,
+            ..
+        } = slot
+            && *domain == Domain::only(Category::Module)
+            && let Term::Component { definition, .. } = self.term(actual)
+        {
+            return *definition;
+        }
+        actual
+    }
+
     /// A single admission owner for fixed actuals, defaults and captured elements.
     /// Higher semantic layers add constraint evaluation through `bind_with`.
     pub fn admit(&mut self, slot: &Slot, actual: TermId) -> Result<()> {

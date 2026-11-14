@@ -78,6 +78,7 @@ impl<'a> Core<'a> {
         for name in ["Integer", "Boolean", "Float64", "ExactNumber", "Text", "Bytes", "Unit"] {
             self.builtin(name, Kind::BuiltinType);
         }
+        self.builtin("null", Kind::Null);
         for (name, arity) in [("identity", 1), ("list", 1), ("set", 1), ("object", 2), ("optional", 1), ("Patch", 1)] {
             let id = self.builtin(name, Kind::BuiltinType);
             let tag = match name {
@@ -194,6 +195,13 @@ impl<'a> Core<'a> {
         for &child in &view.members {
             self.collect(child, members, file, Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE })?;
         }
+        if view.kind == Kind::Target && context.modifiers.union(view.marks).contains(super::kinds::Modifier::Extern) {
+            if let Some(clause) = view.members.iter().copied().find(|child| g.is(child, "identity_clause")) {
+                if let Some(ty) = g.first(clause, "type_ref") {
+                    self.collect_identity_key(clause, ty, members, file);
+                }
+            }
+        }
         for (name, variant) in &view.variants {
             let id = self.symbols.push(Symbol {
                 name: name.clone(),
@@ -210,6 +218,31 @@ impl<'a> Core<'a> {
             self.deployment_imports.insert(symbol, imports);
         }
         Ok(())
+    }
+
+    /// A typed external identity exposes its source-backed implicit key field.
+    /// Explicit members retain precedence, as in ordinary resource lookup.
+    fn collect_identity_key(&mut self, clause: &'a Value, ty: &'a Value, scope: ScopeId, file: FileId) {
+        if self.names(scope).contains("key") {
+            return;
+        }
+        let symbol = self.symbols.next_id();
+        let members = self.new_scope(Some(scope), ScopeRole::Owned(symbol));
+        self.symbols.push(Symbol {
+            name: "key".to_owned(),
+            origin: Origin::Node { file, node: clause },
+            scope,
+            visibility: Visibility::Public,
+            formals: Vec::new(),
+            entity: Entity::Declaration(Declaration {
+                kind: Kind::Field,
+                members,
+                modifiers: Modifiers::NONE,
+                declared_type: Some(ty),
+                declaration_only: false,
+            }),
+        });
+        self.insert(scope, symbol, clause);
     }
 
     /// `Resolver.make_formal`: a formal of a header whose earlier formals are in `prefix`.

@@ -26,6 +26,7 @@ pub(super) struct ProjectionEnvironment {
     pub(super) parent: Option<u32>,
     pub(super) seed: u32,
     pub(super) rebase: Option<(u32, UseEnvironmentId)>,
+    pub(super) uniform: Option<(UseEnvironmentId, SiteId, EvidenceId)>,
 }
 
 pub(super) struct ProjectionSeed {
@@ -77,9 +78,39 @@ impl<'a> Session<'a> {
                 parent,
                 seed,
                 rebase: None,
+                uniform: None,
             })
             .0;
         self.uses.projected_environment(source)
+    }
+
+    /// Retain explicit/projected caller bindings first; lazily supply unseen
+    /// bindings of an already selected semantic view with its receiver evidence.
+    pub(super) fn view_argument_environment(
+        &mut self,
+        argument: UseId,
+        semantic: EnvironmentId,
+    ) -> UseId {
+        let value = self.uses.get(argument);
+        if self.uses.projection(value.environment).is_some() {
+            return argument;
+        }
+        let source = self
+            .guard_proofs
+            .projections
+            .intern(ProjectionEnvironment {
+                environment: semantic,
+                parent: None,
+                seed: 0,
+                rebase: None,
+                uniform: Some((value.environment, value.site, value.member_evidence)),
+            })
+            .0;
+        let environment = self.uses.projected_environment(source);
+        self.uses.derived(ArgumentUse {
+            environment,
+            ..value
+        })
     }
 
     pub(super) fn use_binding(
@@ -94,6 +125,17 @@ impl<'a> Session<'a> {
             return Ok(None);
         };
         let source = *self.guard_proofs.projections.get(source);
+        if let Some((base, site, evidence)) = source.uniform {
+            let argument = self.use_binding(base, symbol)?.or_else(|| {
+                let term = self.store.binding(source.environment, symbol)?;
+                Some(self.fallback_argument(term, site, evidence))
+            });
+            let argument = argument.map(|id| self.uses.decorate_argument(id, decoration));
+            if let Some(argument) = argument {
+                self.uses.cache_binding(environment, symbol, argument);
+            }
+            return Ok(argument);
+        }
         if let Some((projection, original)) = source.rebase {
             let argument = self.source_alias_binding(projection, original, symbol)?;
             let argument = argument.map(|id| self.uses.decorate_argument(id, decoration));
@@ -184,6 +226,13 @@ impl<'a> Session<'a> {
             return environment;
         }
         let result = match *self.store.term(term) {
+            Term::Component { .. } => {
+                self.component_view_context(term)
+                    .map(|(symbol, environment, instance)| {
+                        self.store
+                            .component_environment(environment, symbol, instance)
+                    })
+            }
             Term::Declared { reference, .. } => self.projected_member_environment(reference),
             Term::Surface(inner) => self.projected_member_environment(inner),
             Term::Nominal { symbol, .. } => Some(self.store.owned_environment(

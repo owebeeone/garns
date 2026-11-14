@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 import sys
 
-from .frontend import Resolver
 from .frontend.loader import load
+from .native_services import NativeServiceUnavailable, SnapshotPathError, _canonical_documents
 from .diagnostics import (
     DiagnosticArgumentParser,
     DiagnosticFormat,
@@ -15,6 +15,23 @@ from .diagnostics import (
     location,
     record,
 )
+
+
+def Resolver(documents):
+    """Construct the production resolver lazily; retain the existing patch seam."""
+    from .frontend import Resolver as resolver_type
+
+    return resolver_type(documents)
+
+
+def _check_snapshot(documents):
+    """Use the production frontend until native report parity is established."""
+    return Resolver(documents).run()
+
+
+def check_documents(documents):
+    """Check snapshots using the established canonical filesystem path identity."""
+    return _check_snapshot(_canonical_documents(documents))
 
 
 def main(argv=None):
@@ -45,7 +62,13 @@ def main(argv=None):
         )
         return 2
     try:
-        report = Resolver(documents).run()
+        report = check_documents(documents)
+    except SnapshotPathError as exc:
+        emit([record("E_CST_FORMAT", str(exc))], diagnostic_format)
+        return 2
+    except NativeServiceUnavailable as exc:
+        emit([record("E_NATIVE_UNAVAILABLE", str(exc))], diagnostic_format)
+        return 2
     except Exception as exc:
         emit([record("E_INTERNAL", f"{type(exc).__name__}: {exc}")], diagnostic_format)
         return 2

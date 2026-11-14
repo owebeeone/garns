@@ -6,7 +6,7 @@ use super::*;
 use crate::cst::{after_token, descendant_tokens, nodes, position};
 use crate::declarations::Core;
 use crate::declarations::kinds::{Kind, ParameterKind};
-use crate::declarations::model::{Diagnostic, Entity, FormalRole, ScopeId, SymbolId};
+use crate::declarations::model::{Diagnostic, Entity, FormalRole, Id, ScopeId, SymbolId};
 use crate::declarations::references::{Step, spine};
 use crate::intern::{Interner, Map, map};
 use garns_syntax::Value;
@@ -31,15 +31,33 @@ pub struct Session<'a> {
     pub core: Core<'a>,
     pub store: Store,
     pub uses: uses::Uses,
+    pub(super) condition_sources:
+        Option<std::rc::Rc<std::cell::RefCell<Vec<super::retained_selection::ConditionSource>>>>,
+    pub(super) member_selections:
+        Map<(TermId, u32, u32, EnvironmentId, bool), super::member_selections::MemberSelection>,
+    pub(super) structural_declarations: Map<u32, SymbolId>,
+    pub(super) constructed_constraints: Map<TermId, (SymbolId, EnvironmentId)>,
+    pub(super) synthetic_row_carriers: Map<(SymbolId, EnvironmentId), TermId>,
+    pub(super) synthetic_field_types: Map<(SymbolId, EnvironmentId), TermId>,
+    pub(super) creation_attachments:
+        Map<InstanceId, super::source_attachments::CreationAttachment<'a>>,
+    pub(super) report_events: super::report_events::ReportEvents,
     pub(super) substitution: uses::Substitution,
     pub(super) signatures: Map<(SymbolId, EnvironmentId), SignatureId>,
     pub(super) application_environments: Map<TermId, EnvironmentId>,
+    /// Actual binder state for symbolic applications; bool certifies known layout.
+    pub(super) pending_applications: Map<TermId, (TermId, SymbolId, EnvironmentId, bool)>,
     pub(super) syntax_nodes: Vec<(&'a Value, ScopeId)>,
     pub(super) syntax_index: Map<usize, u32>,
     lexical_environments: Map<(EnvironmentId, SymbolId), EnvironmentId>,
     pub(super) registries: Map<SymbolId, Registry>,
     pub(super) selected: Map<TermId, (SymbolId, EnvironmentId)>,
+    pub(super) creation_uses: Map<InstanceId, uses::UseId>,
     pub(super) component_definitions: Map<InstanceId, TermId>,
+    pub(super) namespace_dependencies: Map<(TermId, bool), Vec<super::NamespaceDependency>>,
+    pub(super) composition_owners: Map<(SymbolId, EnvironmentId), TermId>,
+    pub(super) composition_edges:
+        Map<(TermId, bool), Vec<super::retained_selection::source_composition::CompositionEdge>>,
     pub(super) retained_expression_plans: super::retained_expression_plan::ExpressionPlans<'a>,
     pub(super) retained_interface_proofs: Map<TermId, super::guard_proofs::RecipeId>,
     pub(super) retained_failure_proofs: Map<TermId, super::guard_proofs::RecipeId>,
@@ -89,10 +107,12 @@ pub struct Session<'a> {
     pub(super) retained_pack_certificates: std::cell::RefCell<Map<u32, std::rc::Rc<[[u32; 3]]>>>,
     pub(super) source_active: bool,
     pub(super) source_anchor: Option<TermId>,
+    pub(super) composition_header_sites: Map<u32, ()>,
     pub(super) source_sites: Map<(usize, ScopeId), u32>,
     pub(super) source_results: Map<super::retained_selection::SourceKey, Answer<TermId>>,
+    pub(super) alias_creation_paths: Map<SymbolId, bool>,
     pub(super) source_aliases: Map<
-        (SymbolId, EnvironmentId),
+        (SymbolId, EnvironmentId, bool),
         std::rc::Rc<super::retained_selection::source_alias::Record>,
     >,
     pub(super) zip_failures: super::zip_failures::ZipFailures,
@@ -104,7 +124,7 @@ pub struct Session<'a> {
     pub(super) constants: Interner<garns_values::Constant>,
 }
 
-pub(super) fn category(kind: Kind) -> Option<Category> {
+pub(crate) fn category(kind: Kind) -> Option<Category> {
     Some(match kind {
         Kind::BuiltinType
         | Kind::Primitive
@@ -115,7 +135,7 @@ pub(super) fn category(kind: Kind) -> Option<Category> {
         | Kind::Trait
         | Kind::Context
         | Kind::Signature => Category::Type,
-        Kind::Record => Category::Record,
+        Kind::Record | Kind::ProjectionRow => Category::Record,
         Kind::Intent => Category::Intent,
         Kind::Module
         | Kind::World
@@ -126,7 +146,7 @@ pub(super) fn category(kind: Kind) -> Option<Category> {
         Kind::Instance => Category::Component,
         Kind::Target | Kind::ResourceKind => Category::Target,
         Kind::Policy | Kind::Predicate => Category::Policy,
-        Kind::Value | Kind::EnumVariant => Category::Value,
+        Kind::Value | Kind::EnumVariant | Kind::Null => Category::Value,
         Kind::Field => Category::Role,
         Kind::Projection => Category::Projection,
         Kind::Order => Category::Order,
@@ -188,15 +208,28 @@ impl<'a> Session<'a> {
             core,
             store: Store::new(max_depth)?,
             uses: uses::Uses::default(),
+            condition_sources: None,
+            member_selections: map(),
+            structural_declarations: map(),
+            constructed_constraints: map(),
+            synthetic_row_carriers: map(),
+            synthetic_field_types: map(),
+            creation_attachments: map(),
+            report_events: Default::default(),
             substitution: uses::Substitution::default(),
             signatures: map(),
             application_environments: map(),
+            pending_applications: map(),
             syntax_nodes: Vec::new(),
             syntax_index: map(),
             lexical_environments: map(),
             registries: map(),
             selected: map(),
+            creation_uses: map(),
             component_definitions: map(),
+            composition_edges: map(),
+            composition_owners: map(),
+            namespace_dependencies: map(),
             retained_expression_plans: Default::default(),
             retained_interface_proofs: map(),
             retained_failure_proofs: map(),
@@ -226,9 +259,11 @@ impl<'a> Session<'a> {
             retained_pack_certificates: std::cell::RefCell::new(map()),
             source_active: false,
             source_anchor: None,
+            composition_header_sites: map(),
             source_sites: map(),
             source_results: map(),
             source_aliases: map(),
+            alias_creation_paths: map(),
             zip_failures: Default::default(),
             source_alias_projections: Vec::new(),
             source_depths: map(),
@@ -281,6 +316,142 @@ impl<'a> Session<'a> {
             .get(&primary)
             .copied()
             .unwrap_or_default()
+    }
+
+    /// Actual registered candidate declarations, without matching or selecting
+    /// them. An abstract declaration body does not imply primary-pattern bindings.
+    pub(crate) fn registered_specializations(
+        &self,
+    ) -> Option<impl Iterator<Item = (SymbolId, SymbolId)> + '_> {
+        if !self.registered || self.registration_failure.is_some() {
+            return None;
+        }
+        Some(self.registries.iter().flat_map(|(&primary, registry)| {
+            registry
+                .candidates()
+                .iter()
+                .map(move |candidate| (primary, SymbolId::from_index(candidate.id as usize)))
+        }))
+    }
+
+    /// Published selections only; this view neither resolves terms nor invents
+    /// source occurrences. Applications can be shared by multiple source sites.
+    pub(crate) fn published_applications(
+        &self,
+    ) -> impl Iterator<Item = (TermId, SymbolId, EnvironmentId)> + '_ {
+        self.selected
+            .iter()
+            .map(|(&application, &(selected, environment))| (application, selected, environment))
+    }
+
+    /// Actual source edge targets completed so far. These are shared semantic
+    /// observations; callers validate composition before claiming body closure.
+    pub(crate) fn composition_edges(
+        &self,
+    ) -> impl Iterator<Item = &super::retained_selection::source_composition::CompositionEdge> {
+        self.composition_edges.values().flatten()
+    }
+
+    /// The ordinary producer's direct edges in authored order. Read only after
+    /// successful composition validation; speculative observations are separate.
+    pub(crate) fn completed_composition_edges(
+        &self,
+        owner: TermId,
+    ) -> Option<&[super::retained_selection::source_composition::CompositionEdge]> {
+        self.composition_edges
+            .get(&(owner, true))
+            .map(Vec::as_slice)
+    }
+
+    /// A component view's selected body/bindings and its underlying creation.
+    /// An inherited view can select a base body while retaining its derived
+    /// owner's instance. This observer performs no resolution or allocation.
+    pub(crate) fn component_view_context(
+        &self,
+        component: TermId,
+    ) -> Option<(SymbolId, EnvironmentId, InstanceId)> {
+        let Term::Component {
+            instance,
+            definition,
+        } = *self.store.term(self.store.unalias(component))
+        else {
+            return None;
+        };
+        let &(symbol, environment) = self.selected.get(&self.store.unalias(definition))?;
+        Some((symbol, environment, instance))
+    }
+
+    /// True only for an actual finished, reusable, nonpending native
+    /// application record. Published identity alone is not requirement closure.
+    pub(crate) fn application_requirements_complete(&self, term: TermId) -> bool {
+        let term = self.store.unalias(term);
+        self.selected.contains_key(&term)
+            && self.retained_selections.get(&term).is_some_and(|record| {
+                record.reusable
+                    && record.execution_complete
+                    && record.failure_snapshot().is_none()
+                    && !self.retained_selection_pending(term)
+            })
+    }
+
+    pub(crate) fn component_requirements_complete(&self, component: TermId) -> bool {
+        let Term::Component { definition, .. } = *self.store.term(self.store.unalias(component))
+        else {
+            return false;
+        };
+        self.application_requirements_complete(definition)
+    }
+
+    pub(super) fn pending_body_context(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+        self.pending_applications
+            .get(&self.store.unalias(term))
+            .and_then(|&(_, symbol, environment, known)| known.then_some((symbol, environment)))
+    }
+
+    /// Use the native selected/lexical body context without introducing formal
+    /// bindings or evaluating a second resolver.
+    pub(crate) fn declaration_body_context(
+        &mut self,
+        term: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<Option<(SymbolId, EnvironmentId)>> {
+        let site = self.source_site(at, scope);
+        super::retained_selection::source_task::member_context(self, term, site)
+            .map(|context| context.map(|(symbol, environment, _)| (symbol, environment)))
+    }
+
+    pub(super) fn identity_member_target(&self, term: TermId) -> Option<TermId> {
+        let term = self.store.unalias(term);
+        let term = self
+            .pending_applications
+            .get(&term)
+            .map_or(term, |&(application, _, _, _)| application);
+        let Term::Application {
+            family, arguments, ..
+        } = *self.store.term(term)
+        else {
+            return None;
+        };
+        let Term::Family { symbol, .. } = *self.store.term(self.store.unalias(family)) else {
+            return None;
+        };
+        let view = self.core.symbol(symbol);
+        (view.kind() == Kind::BuiltinType
+            && view.name == "identity"
+            && self.store.len(arguments) == 1)
+            .then(|| self.store.element(arguments, 0))
+            .flatten()
+    }
+
+    /// The authoritative retained outcomes and candidate states, borrowed without
+    /// replaying selection. This includes pending and failed completed attempts.
+    pub(crate) fn application_decisions(
+        &self,
+    ) -> impl Iterator<Item = (TermId, &super::capture_uses::SelectionDecision)> + '_ {
+        self.selection_decisions
+            .iter()
+            .map(|(&application, decision)| (application, decision.as_ref()))
     }
 
     pub fn resolve(
@@ -368,6 +539,8 @@ impl<'a> Session<'a> {
         let term = self.store.unalias(term);
         match *self.store.term(term) {
             Term::Declared { reference, .. } => self.application_context(reference, at, scope),
+            Term::ContextualField { referent, .. } => self.application_context(referent, at, scope),
+            Term::PendingApplication { .. } => Ok(self.pending_body_context(term)),
             Term::Component {
                 instance,
                 definition,
@@ -406,7 +579,19 @@ impl<'a> Session<'a> {
                     .owned_environment(environment, symbol, Vec::new());
                 Ok(Some((symbol, env)))
             }
-            Term::Application { .. } => {
+            Term::Application { family, .. } => {
+                // Intrinsic constructors have an actual completed binder receipt,
+                // but no authored candidate body to select.
+                if let Some(&environment) = self.application_environments.get(&term)
+                    && let Term::Family { symbol, .. } =
+                        *self.store.term(self.store.unalias(family))
+                    && self.core.symbol(symbol).origin.node().is_none()
+                {
+                    return Ok(Some((symbol, environment)));
+                }
+                if let Some(&context) = self.constructed_constraints.get(&term) {
+                    return Ok(Some(context));
+                }
                 if self.retained_selection_pending(term) {
                     return Ok(None);
                 }

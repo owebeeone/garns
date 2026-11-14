@@ -5,7 +5,7 @@ use super::*;
 use crate::declarations::model::SymbolId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum CandidateState {
+pub(crate) enum CandidateState {
     PatternRejected,
     AdmissionRejected,
     ReplayRejected,
@@ -15,9 +15,9 @@ pub(super) enum CandidateState {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct CandidateDecision {
+pub(crate) struct CandidateDecision {
     pub candidate: SymbolId,
-    pub matching: MatchRecord,
+    pub(super) matching: MatchRecord,
     pub state: CandidateState,
     /// A strictly dominated candidate is retained for audit but cannot change the choice.
     pub needed_for_choice: bool,
@@ -26,7 +26,7 @@ pub(super) struct CandidateDecision {
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum SelectionOutcome {
+pub(crate) enum SelectionOutcome {
     Pending,
     Primary,
     Selected(SymbolId),
@@ -36,7 +36,7 @@ pub(super) enum SelectionOutcome {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct SelectionDecision {
+pub(crate) struct SelectionDecision {
     pub primary: SymbolId,
     pub outcome: SelectionOutcome,
     pub candidates: Vec<CandidateDecision>,

@@ -2,6 +2,7 @@
 use garns_syntax::*;
 mod prototype;
 mod resolved_graph;
+mod application_reports;
 use std::time::Instant;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -186,6 +187,7 @@ fn _garns_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(prototype::prototype_resolve, module)?)?;
     module.add_function(wrap_pyfunction!(prototype::core_dump, module)?)?;
     resolved_graph::register(module)?;
+    application_reports::register(module)?;
     module.add("API_VERSION", 2)?;
     Ok(())
 }

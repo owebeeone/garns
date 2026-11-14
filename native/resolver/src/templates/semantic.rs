@@ -13,6 +13,8 @@ enum Key {
     Sequence(u32, Option<u32>),
     Member(u32, String),
     Surface(u32),
+    ContextualField(u32, u32),
+    IdentityRole(u32),
 }
 
 #[derive(Default)]
@@ -90,6 +92,11 @@ impl Semantics {
                 Key::Member(self.roots[receiver.0 as usize], name.clone())
             }
             Term::Surface(inner) => Key::Surface(self.roots[inner.0 as usize]),
+            Term::ContextualField { referent, owner } => Key::ContextualField(
+                self.roots[referent.0 as usize],
+                self.roots[owner.0 as usize],
+            ),
+            Term::IdentityRole { owner } => Key::IdentityRole(self.roots[owner.0 as usize]),
             _ => Key::Atom(id),
         };
         self.roots.push(self.identities.intern(key).0);

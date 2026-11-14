@@ -51,6 +51,84 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
             s.retained_scalar_child(at),
         )
     };
+    if rule == "structural_type" || (rule == "object_literal" && nodes(at).next().is_none()) {
+        return super::structural::resolve(context, key, host, site, uc, depth).await;
+    }
+    if rule == "null" {
+        return Err(failure(
+            &host.borrow(),
+            site,
+            "E_CONSTANT_UNSUPPORTED",
+            "unsupported constant expression null",
+        ));
+    }
+    if matches!(rule, "prefix_optional" | "optional_generic") {
+        let operands: Vec<_> = if rule == "optional_generic" {
+            host.borrow()
+                .core
+                .grammar()
+                .first(at, "bracket_arguments")
+                .map(|arguments| nodes(arguments).collect())
+                .unwrap_or_default()
+        } else {
+            nodes(at).collect()
+        };
+        let optional = host
+            .borrow()
+            .core
+            .lookup("optional", scope)
+            .ok_or_else(|| {
+                failure(
+                    &host.borrow(),
+                    site,
+                    "E_INTERNAL",
+                    "optional builtin is unavailable",
+                )
+            })?;
+        let receiver = request(
+            context,
+            key,
+            host,
+            UseOp::Symbol(optional, site),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await?;
+        let mut arguments = Vec::with_capacity(operands.len());
+        for operand in operands {
+            let child = host.borrow_mut().source_site(operand, scope);
+            arguments.push(
+                request(
+                    context,
+                    key,
+                    host,
+                    UseOp::Form(child, None),
+                    key.environment,
+                    uc,
+                    depth + 1,
+                )
+                .await?,
+            );
+        }
+        let (terms, uses) = {
+            let mut s = host.borrow_mut();
+            let terms: Vec<_> = arguments.iter().map(|&id| s.uses.get(id).term).collect();
+            let terms = s.store.pack(terms);
+            let uses = s.uses.pack(arguments);
+            (terms, uses)
+        };
+        return request(
+            context,
+            key,
+            host,
+            UseOp::ApplyFormed(receiver, terms, uses, site),
+            key.environment,
+            uc,
+            depth + 1,
+        )
+        .await;
+    }
     if let Some(node) = child {
         let child = host.borrow_mut().source_site(node, scope);
         return request(

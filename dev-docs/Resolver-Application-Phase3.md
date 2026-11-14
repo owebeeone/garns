@@ -1,16 +1,30 @@
 # Phase three: Rust-backed application consumers
 
-Status: started; production consumers have not switched and no completion is claimed.
+Status: implementation in progress after acceptance of the consolidated single-format graph design; production consumers have not switched and no phase-three completion is claimed.
 
 ## Authority and boundary
 
-After phase-two acceptance, the operator authorized: “commit and push everything we have” and “start the final step.” The GARNS acceptance checkpoint and workspace root have now been pushed. Taut's remote main has advanced with language-backend support; its existing pinned commit remains unchanged. GWZ fetched advertised history to prove that dependency before publishing the root; no stale Taut branch was forced over newer commits. A released Taut dependency can replace the source pin in a later authorized dependency update.
+After phase-two acceptance, the operator authorized: “commit and push everything we have” and “start the final step.” That acceptance checkpoint and workspace root were pushed without forcing the old Taut branch over newer commits. The subsequent explicitly authorized release switch now uses installed `taut-proto==0.11.1`; the clean source checkout was detached through GWZ and moved outside the workspace. Normal builds continue to consume checked-in generated files.
 
 Deliverables: make Python check, analyze and resolved-graph consumers obtain declarations, semantic resolution and diagnostics from the Rust scheduler; preserve supported CLI/report/view contracts; isolate the Python resolver as a test oracle; verify real-extension end-to-end fixtures, imports, errors, pending completion, identity and growth.
 
 Editable components: GARNS Python application entry/consumer and loader adapters, native Rust application/graph publication and existing language-semantic services demonstrated necessary for those consumers, PyO3 bindings, focused synthetic tests and migration evidence. Taut implementation, parser/grammar behavior, dependency manifests and downstream application-specific schemas remain reference-only. No release, grammar redesign or Taut feature work is authorized by this phase. Language choices remain controlled by the existing contract; an ambiguous new decision goes to the operator.
 
-## Current evidence and supported route
+Explicit later exceptions are limited to the released development compiler pin/tool selection and the operator-approved existing `serde_json` `arbitrary_precision` feature, with no new crate or version. See `Resolver-Application-TautReleaseSwitch.md` and `Resolver-Application-ExactJsonNumbers-PROPOSAL.md`. These do not authorize upstream or unrelated manifest changes.
+
+## Current governing amendments and implementation gate
+
+The consolidated graph contract is accepted at root `4aa776bf8db15140e4a9045f9a79a19af6a95d92`, GARNS `e6415e8fc540c9c89b5e7652bab558d186023d0b`, after both single-format reviewers returned GO with zero open findings. See `Resolver-Application-NamespaceReferenceTransport-DRAFT.md`, its OperatorDecision and ReviewVerdict. This accepts design only. The operator explicitly authorized implementation after that gate, so implementation is proceeding without another permission request.
+
+The operator rejected second compatibility paths. There is one current graph format: remove old readers/producers/profiles and downgrade branches, reject unsupported versions, and migrate all 22 existing graph JSON snapshots while preserving their source programs, semantic outcomes, identity/sharing assertions and stable ordering. Earlier retained-v1 clauses and compatibility evidence in this historical progress document are superseded by that explicit decision, not silently retained as a second implementation.
+
+The implementation includes actual retained owner/provenance facts, canonical versus occurrence declaration references, relation/contextual-field namespaces, Surface projection and pending namespace states. Producer gaps must be repaired before publication; JSON cannot reconstruct missing semantics from report text or guessed source positions. These are GARNS internal implementation responsibilities within the accepted contract, not authority for new language syntax or parser behavior.
+
+The practical acceptance path is a synthetic schema program through loaded CST snapshots, Rust check/analyze, current-format graph JSON/import and the actual production Python entry points. `tests/test_native_schema_acceptance.py` is prepared; execution awaits a coherent rebuilt extension. It does not introduce a SQL backend. Native execution, final source review, production cutover and migration completion remain outstanding.
+
+The operator subsequently directed preserving and finishing all in-flight implementation work, then reassessing future parallelism. Do not launch reviews for separately completed pieces; consolidate the implementation review into one larger review later. The four completed design-review runs remain evidence and are not repeated. Model assignments must be reported explicitly before future reviewer dispatch. No implementation model reassignment or work cancellation follows merely from a request to explain quota use.
+
+## Initial evidence and supported route
 
 - Check calls `garns.frontend.Resolver.run`; analyze constructs the same Python resolver and checks conventional mainBuild/mainDeployment roots; the public resolved-graph adapter calls that analysis path. These are production Python semantic paths, not just serialization adapters.
 - The native graph source entry exists and runs the strict scheduler. Its current publisher explicitly admits selected plain records and supported scalar/type/application aliases; world/build roots, requirements/inheritance and other analysis views remain incomplete. Rust's declaration core recognizes those declaration kinds, which is not evidence that complete application checking already exists.

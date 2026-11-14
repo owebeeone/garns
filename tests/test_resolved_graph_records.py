@@ -38,7 +38,7 @@ class RecordBindingsTests(unittest.TestCase):
     def test_duplicate_unknown_and_missing_fields_are_rejected(self):
         text = GOLDEN.read_text(encoding="utf-8")
         with self.assertRaises(ValueError):
-            records.loads_records(text.replace('"version": 1', '"version": 1, "version": 1'))
+            records.loads_records(text.replace('"version": 2', '"version": 2, "version": 2'))
         for mode in ("unknown", "missing", "boolean-version"):
             value = json.loads(text)
             if mode == "unknown":

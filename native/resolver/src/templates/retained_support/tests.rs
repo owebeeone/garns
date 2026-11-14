@@ -83,6 +83,7 @@ fn support_failure_keeps_the_nested_permission_boundary_and_original_child_error
             primary,
             environment,
             context,
+            source_frame: None,
             formation: session.uses.closed(),
             parent_seed: 0,
             source,

@@ -13,11 +13,12 @@ NodeTag = Enum("NodeTag",
         declaration=0, binding=1, sequence=2, target_attachment=3,
         expression=4, call_argument=5, syntax=6, requirement=7,
         value=8, symbolic_input=9, pending=10, generic_dependency=11, cause=12,
+        component_view=13, component_edge=14, lookup=15,
     )
 
 DeclarationView = Enum("DeclarationView",
         declaration=0, world=1, resource=2, type_view=3,
-        field=4, callable=5, concept=6,
+        field=4, callable=5, concept=6, relation=7,
     )
 
 SequenceKind = Enum("SequenceKind",items=0, slice=1, concat=2)
@@ -27,7 +28,7 @@ ExpressionView = Enum("ExpressionView",
         literal=4, validation_input=5,
     )
 
-ValueKind = Enum("ValueKind",integer=0, boolean=1, text=2, list_value=3)
+ValueKind = Enum("ValueKind",integer=0, boolean=1, text=2, list_value=3, decimal_literal=4, null_literal=5)
 
 PendingOperation = Enum("PendingOperation",application=0, value=1, expansion=2, member=3, index=4)
 
@@ -46,10 +47,18 @@ SCHEMA = schema(
     SyntaxForm=Enum(tree=0, token=1),
     RequirementRole=Enum(family=0, local=1),
     ValueKind=ValueKind,
+    DecimalSign=Enum(positive=0, negative=1),
     ScalarValueKind=Enum(integer=0, boolean=1, text=2),
     SymbolicRole=Enum(value=0, type_role=1, module=2, family=3, pack=4),
     PendingOperation=PendingOperation,
     SegmentKind=SegmentKind,
+    ComponentViewRole=Enum(created_primary=0, owned_base=1, definition=2, surface_projection=3),
+    MemberLookupStatus=Enum(complete=0, pending=1),
+    ComponentEdgeRole=Enum(owned_base=0, shared_base=1, owned_creation=2, supplied_component=3),
+    Visibility=Enum(public=0, protected=1, private=2),
+    LookupMode=Enum(initial=0, member=1),
+    LookupOutcome=Enum(found=0, inaccessible=1, ambiguous=2, unavailable=3, absent=4),
+    LookupUnavailableReason=Enum(pending=0, unsupported=1),
 
     NodeRef=Msg(
         node_id=F(1, STR),
@@ -133,7 +142,56 @@ SCHEMA = schema(
 
     WorldDetails=Msg(
         declarations=F(1, Ref.NodeRef),
-        next_id=2,
+        primary_view=F(2, Ref.NodeRef, optional=True),
+        lookups=F(3, Ref.NodeRef, optional=True),
+        next_id=4,
+    ),
+    CapturedLexicalScope=Msg(
+        members=F(1, Ref.NodeRef),
+        bindings=F(2, Ref.NodeRef),
+        next_id=3,
+    ),
+    ProjectionMember=Msg(
+        name=F(1, STR),
+        public_sources=F(2, List(Ref.NodeRef)),
+        next_id=3,
+    ),
+    ComponentViewRecord=Msg(
+        role=F(1, Ref.ComponentViewRole),
+        component=F(2, Ref.NodeRef, optional=True),
+        facade=F(3, Ref.NodeRef),
+        definition=F(4, Ref.NodeRef),
+        bindings=F(5, Ref.NodeRef),
+        members=F(6, Ref.NodeRef),
+        edges=F(7, Ref.NodeRef),
+        lexical_scopes=F(8, List(Ref.CapturedLexicalScope)),
+        projection_of=F(9, Ref.NodeRef, optional=True),
+        projection_members=F(10, List(Ref.ProjectionMember)),
+        member_lookup_status=F(11, Ref.MemberLookupStatus),
+        next_id=12,
+    ),
+    ComponentEdgeRecord=Msg(
+        source_view=F(1, Ref.NodeRef),
+        target_view=F(2, Ref.NodeRef),
+        role=F(3, Ref.ComponentEdgeRole),
+        alias=F(4, STR, optional=True),
+        visibility=F(5, Ref.Visibility),
+        origin=F(6, Ref.OriginRecord, optional=True),
+        binding_formal=F(7, Ref.NodeRef, optional=True),
+        next_id=8,
+    ),
+    LookupRecord=Msg(
+        root_world=F(1, Ref.NodeRef),
+        context_view=F(2, Ref.NodeRef),
+        mode=F(3, Ref.LookupMode),
+        path=F(4, List(STR)),
+        outcome=F(5, Ref.LookupOutcome),
+        selected_source=F(6, Ref.NodeRef, optional=True),
+        target=F(7, Ref.NodeRef, optional=True),
+        continuation_view=F(8, Ref.NodeRef, optional=True),
+        candidates=F(9, Ref.NodeRef),
+        unavailable_reason=F(10, Ref.LookupUnavailableReason, optional=True),
+        next_id=11,
     ),
     ResourceDetails=Msg(
         row_type=F(1, Ref.NodeRef, optional=True),
@@ -143,6 +201,13 @@ SCHEMA = schema(
         target_name=F(5, Ref.NodeRef, optional=True),
         next_id=6,
     ),
+    RelationDetails=Msg(
+        declared_row=F(1, Ref.NodeRef),
+        key_paths=F(2, List(Ref.NamePath)),
+        query=F(3, Ref.NodeRef, optional=True),
+        forwarded_fields=F(4, Ref.NodeRef),
+        next_id=5,
+    ),
     TypeDetails=Msg(
         base_type=F(1, Ref.NodeRef, optional=True),
         requires=F(2, Ref.NodeRef),
@@ -151,7 +216,9 @@ SCHEMA = schema(
     ),
     FieldDetails=Msg(
         declared_type=F(1, Ref.NodeRef),
-        next_id=2,
+        default_expressions=F(2, Ref.NodeRef, optional=True),
+        policy_expressions=F(3, Ref.NodeRef, optional=True),
+        next_id=4,
     ),
     CallableDetails=Msg(
         parameters=F(1, Ref.NodeRef),
@@ -181,7 +248,13 @@ SCHEMA = schema(
         field=F(15, Ref.FieldDetails, Case(view=DeclarationView.case.field)),
         callable=F(16, Ref.CallableDetails, Case(view=DeclarationView.case.callable)),
         concept=F(17, Ref.ConceptDetails, Case(view=DeclarationView.case.concept)),
-        next_id=18,
+        owner=F(18, Ref.NodeRef, optional=True),
+        component_view=F(19, Ref.NodeRef, optional=True),
+        relation=F(20, Ref.RelationDetails, Case(view=DeclarationView.case.relation)),
+        referent=F(21, Ref.NodeRef, optional=True),
+        role_owner=F(22, Ref.NodeRef, optional=True),
+        semantic_reference=F(23, Ref.NodeRef, optional=True),
+        next_id=24,
     ),
     BindingRecord=Msg(
         formal=F(1, Ref.NodeRef),
@@ -260,13 +333,22 @@ SCHEMA = schema(
         items=F(2, Ref.NodeRef),
         next_id=3,
     ),
+    DecimalLiteralDetails=Msg(
+        sign=F(1, Ref.DecimalSign),
+        coefficient=F(2, STR),
+        exponent=F(3, STR),
+        next_id=4,
+    ),
+    NullLiteralDetails=Msg(next_id=1),
     ValueRecord=Msg(
         kind=F(1, OneOf(ValueKind, exhaustive=True)),
         integer_value=F(2, STR, Case(kind=ValueKind.case.integer)),  # Exact signed decimal.
         boolean_value=F(3, BOOL, Case(kind=ValueKind.case.boolean)),
         text_value=F(4, STR, Case(kind=ValueKind.case.text)),
         list_value=F(5, Ref.ListValueDetails, Case(kind=ValueKind.case.list_value)),
-        next_id=6,
+        decimal_literal=F(6, Ref.DecimalLiteralDetails, Case(kind=ValueKind.case.decimal_literal)),
+        null_literal=F(7, Ref.NullLiteralDetails, Case(kind=ValueKind.case.null_literal)),
+        next_id=8,
     ),
     SymbolicInputRecord=Msg(
         formal=F(1, Ref.NodeRef),
@@ -342,7 +424,10 @@ SCHEMA = schema(
         pending=F(12, Ref.PendingRecord, Case(tag=NodeTag.case.pending)),
         generic_dependency=F(13, Ref.GenericDependencyRecord, Case(tag=NodeTag.case.generic_dependency)),
         cause=F(14, Ref.CauseRecord, Case(tag=NodeTag.case.cause)),
-        next_id=15,
+        component_view=F(15, Ref.ComponentViewRecord, Case(tag=NodeTag.case.component_view)),
+        component_edge=F(16, Ref.ComponentEdgeRecord, Case(tag=NodeTag.case.component_edge)),
+        lookup=F(17, Ref.LookupRecord, Case(tag=NodeTag.case.lookup)),
+        next_id=18,
     ),
     GraphDocument=Msg(
         format=F(1, STR),

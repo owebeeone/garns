@@ -1,9 +1,9 @@
-"""Taut-generated flat records and the first graph-JSON profile.
+"""Taut-generated records and the single current graph-JSON profile.
 
 The checked-in Taut runtime is used without its compiler or Python resolver.
 These functions validate transport records; Rust links them when importing a graph.
-The admitted profile includes complete/failed library roots, declarations,
-scalar values, bindings and item sequences. Rust performs graph linking.
+These functions project typed transport records. Rust performs semantic-category
+and structural graph linking.
 """
 
 from dataclasses import fields, is_dataclass
@@ -57,71 +57,253 @@ def _diagnostic_origins(value, flat):
                 _diagnostic_origins(item, flat)
 
 
+_DECLARATION_KEYS = ("view", "kind", "name", "path", "origin", "bindings", "arguments",
+                     "template_requirements", "target_scopes", "alias_target", "constant_value",
+                     "owner", "component_view", "referent", "role_owner", "semantic_reference")
+_DECLARATIONS = {
+    "declaration": ("declaration", "", ()),
+    "world": ("world", "world", ("declarations", "primary_view", "lookups")),
+    "type": ("type_view", "type_details", ("base_type", "requires", "fields")),
+    "resource": ("resource", "resource", ("row_type", "fields", "identity_paths", "constraints", "target_name")),
+    "relation": ("relation", "relation", ("declared_row", "key_paths", "query", "forwarded_fields")),
+    "field": ("field", "field", ("declared_type", "default_expressions", "policy_expressions")),
+    "callable": ("callable", "callable", ("parameters", "body", "implementation_kind")),
+    "concept": ("concept", "concept", ("condition",)),
+}
+_EXPRESSIONS = {
+    "structural": ("", ()), "name": ("name_details", ("referenced_declaration",)),
+    "call": ("call", ("callee", "arguments")),
+    "concept_application": ("concept_application", ("concept", "arguments")),
+    "literal": ("literal", ("value",)),
+    "validation_input": ("validation_input", ("validation_owner",)),
+}
+_SIMPLE = {
+    "binding": ("formal", "actual"), "call_argument": ("label", "expression"),
+    "target_attachment": ("module", "owner_path", "origin"),
+    "syntax": ("form", "kind", "text", "children", "origin"),
+    "requirement": ("role", "expression", "origin"),
+    "symbolic_input": ("formal", "role", "constraint", "origin"),
+    "generic_dependency": ("pending", "symbolic_inputs", "dependents", "origin", "causes"),
+    "cause": ("kind", "label", "origin", "causes"),
+    "component_view": ("role", "component", "facade", "definition", "bindings", "members", "edges", "lexical_scopes",
+                       "projection_of", "projection_members", "member_lookup_status"),
+    "component_edge": ("source_view", "target_view", "role", "alias", "visibility", "origin", "binding_formal"),
+    "lookup": ("root_world", "context_view", "mode", "path", "outcome", "selected_source", "target",
+               "continuation_view", "candidates", "unavailable_reason"),
+}
+_VALUES = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value",
+           "decimal_literal": "decimal_literal", "null_literal": "null_literal", "list_value": "list_value"}
+
+
+def _version(document):
+    if type(document) is not dict or type(document.get("version")) is not int or document["version"] != 2:
+        raise ValueError("Unsupported graph version; expected 2")
+
+
+def _paths(value, flat, required=False):
+    if value is None and not required:
+        return None
+    if type(value) is not list or (required and not value):
+        raise ValueError("Expected nonempty relation keys" if required else "Expected name paths")
+    result = []
+    seen = set()
+    for path in value:
+        if flat:
+            _exact(path, ("components",))
+            path = path["components"]
+        if type(path) is not list or not path or any(type(part) is not str or not part for part in path):
+            raise ValueError("Expected nonempty name path")
+        identity = tuple(path)
+        if required and identity in seen:
+            raise ValueError("Duplicate relation key path")
+        seen.add(identity)
+        result.append(path if flat else {"components": path})
+    return result
+
+
+def _selected(payload, arm, arms):
+    details = {} if not arm else payload.pop(arm, None)
+    if details is None:
+        raise ValueError("Missing selected payload")
+    if any(payload.pop(other, None) is not None for other in arms):
+        raise ValueError("Mismatched selected payload")
+    return details
+
+
+def _simple(payload, tag, flat):
+    _exact(payload, _SIMPLE[tag])
+    if "origin" in payload:
+        payload["origin"] = _origin(payload["origin"], flat)
+    if tag == "symbolic_input":
+        if not flat and payload["role"] == "type_role":
+            raise ValueError("Symbolic type role must use the JSON spelling type")
+        before, after = ("type_role", "type") if flat else ("type", "type_role")
+        if payload["role"] == before:
+            payload["role"] = after
+    if tag == "component_view":
+        if type(payload["lexical_scopes"]) is not list or type(payload["projection_members"]) is not list:
+            raise ValueError("Expected inline namespace lists")
+        for scope in payload["lexical_scopes"]:
+            _exact(scope, ("members", "bindings"))
+        for member in payload["projection_members"]:
+            _exact(member, ("name", "public_sources"))
+    return payload
+
+
+def _literal(kind, value):
+    if kind == "list_value":
+        _exact(value, ("element_type", "items"))
+        _exact(value["element_type"], ("scalar_kind", "list_depth"))
+        depth = value["element_type"]["list_depth"]
+        if type(depth) is not str or not depth or any(char < "0" or char > "9" for char in depth) or (len(depth) > 1 and depth[0] == "0"):
+            raise ValueError("List depth must be a canonical nonnegative decimal string")
+    elif kind == "decimal_literal":
+        _exact(value, ("sign", "coefficient", "exponent"))
+    elif kind == "null_literal":
+        _exact(value, ())
+
+
+def _sequence(payload, flat):
+    if not flat:
+        _exact(payload, ("length", "representation"))
+        if type(payload["representation"]) is not dict:
+            raise ValueError("Expected sequence representation")
+    kind = payload["representation"] if flat else payload["representation"].get("kind")
+    if type(kind) is not str:
+        raise ValueError("Expected sequence representation kind")
+    keys = {"items": ("items",), "slice": ("source", "start"), "concat": ("parts",)}.get(kind)
+    if keys is None:
+        raise ValueError("Unknown sequence representation")
+    if flat:
+        details = _selected(payload, kind, ("items", "slice", "concat"))
+        _exact(details, keys)
+        return {"length": payload["length"], "representation": {"kind": kind, **details}}
+    _exact(payload, ("length", "representation"))
+    details = payload["representation"]
+    _exact(details, ("kind", *keys))
+    return {"length": payload["length"], "representation": kind,
+            kind: {key: details[key] for key in keys}}
+
+
+def _pending(payload, flat):
+    cases = {"application": ("application", ("family", "segments")),
+             "value": ("evaluation", ("syntax", "bindings")),
+             "expansion": ("evaluation", ("syntax", "bindings")),
+             "member": ("member", ("receiver", "name")),
+             "index": ("index", ("receiver", "index"))}
+    if type(payload.get("operation")) is not str or payload["operation"] not in cases:
+        raise ValueError("Unknown pending operation")
+    arm, keys = cases[payload["operation"]]
+    if flat:
+        details = _selected(payload, arm, ("application", "evaluation", "member", "index"))
+    else:
+        _exact(payload, ("operation", "symbolic_inputs", "origin", "details"))
+        details = payload.pop("details")
+    _exact(details, keys)
+    if arm == "application":
+        if type(details["segments"]) is not list:
+            raise ValueError("Pending segments must be an array")
+        for segment in details["segments"]:
+            if type(segment) is not dict or type(segment.get("kind")) is not str:
+                raise ValueError("Expected pending segment")
+            selected = {"known": "items", "expansion": "expansion"}.get(segment.get("kind"))
+            if selected is None:
+                raise ValueError("Unknown pending segment kind")
+            if flat:
+                other = "expansion" if selected == "items" else "items"
+                if segment.pop(other, None) is not None:
+                    raise ValueError("Mismatched pending segment payload")
+            _exact(segment, ("kind", selected))
+    payload["origin"] = _origin(payload["origin"], flat)
+    payload["details" if flat else arm] = details
+    return payload
+
+
 def _expand(document):
-    _exact(document, ["format", "version", "state", "sources", "roots", "nodes", "diagnostics", "generic_dependencies"])
-    if document["format"] != "garns.resolved-graph" or type(document["version"]) is not int or document["version"] != 1 or document["state"] not in ("complete", "failed"):
-        raise ValueError("Only complete or failed graph v1 is supported in this slice")
-    if document["generic_dependencies"] != []:
-        raise ValueError("Generic dependencies are not yet supported")
+    _version(document)
+    _exact(document, ("format", "version", "state", "sources", "roots", "nodes", "diagnostics", "generic_dependencies"))
+    if document["format"] != "garns.resolved-graph" or document["state"] not in ("complete", "pending", "failed"):
+        raise ValueError("Expected graph v2")
+    if any(type(document[key]) is not list for key in ("sources", "roots", "diagnostics", "generic_dependencies")) or type(document["nodes"]) is not dict:
+        raise ValueError("Invalid graph collections")
     for source in document["sources"]:
-        _exact(source, ["id", "path"])
+        _exact(source, ("id", "path"))
         source["source_id"] = source.pop("id")
     for root in document["roots"]:
+        if type(root) is not dict:
+            raise ValueError("Expected root record")
         keys = ["role", "selector", "state", "node", "diagnostics", "generic_dependencies"]
         if "source" in root:
             keys.append("source")
         _exact(root, keys)
-        if root["role"] != "library" or root["state"] not in ("complete", "failed") or root["generic_dependencies"] != []:
-            raise ValueError("Only complete or failed library roots are supported")
+        if root["role"] not in ("library", "world") or root["state"] not in ("complete", "pending", "failed"):
+            raise ValueError("Unsupported root shape")
         root["source_id"] = root.pop("source", None)
     for diagnostic in document["diagnostics"]:
-        _exact(diagnostic, ["id", "severity", "code", "message", "origin", "related", "candidates", "provenance"])
+        _exact(diagnostic, ("id", "severity", "code", "message", "origin", "related", "candidates", "provenance"))
         diagnostic["diagnostic_id"] = diagnostic.pop("id")
         _diagnostic_origins(diagnostic, False)
     for node_id, node in document["nodes"].items():
-        tag = node.get("tag")
+        if type(node) is not dict:
+            raise ValueError("Expected node record")
+        payload = dict(node)
+        tag = payload.pop("tag", None)
+        if type(tag) is not str:
+            raise ValueError("Expected node tag")
         if tag == "declaration":
-            _exact(node, ["tag", "view", "kind", "name", "path", "origin", "bindings", "arguments", "template_requirements", "target_scopes", "alias_target", "constant_value", "details"])
-            view = node["view"]
-            if view == "type":
-                _exact(node["details"], ["base_type", "requires", "fields"])
-                node["view"] = "type_view"
-                node["type_details"] = node.pop("details")
-            elif view == "declaration":
-                _exact(node.pop("details"), [])
-            elif view == "field":
-                _exact(node["details"], ["declared_type"])
-                node["field"] = node.pop("details")
-            else:
-                raise ValueError("Declaration view not yet supported")
-            node["origin"] = _origin(node["origin"], False)
-            node.pop("tag")
-            payload = node
-        elif tag == "binding":
-            _exact(node, ["tag", "formal", "actual"])
-            payload = {key: value for key, value in node.items() if key != "tag"}
+            _exact(payload, (*_DECLARATION_KEYS, "details"))
+            view = payload["view"]
+            if type(view) is not str or view not in _DECLARATIONS:
+                raise ValueError("Unsupported declaration view")
+            native, arm, keys = _DECLARATIONS[view]
+            details = payload.pop("details")
+            _exact(details, keys)
+            if view == "resource":
+                details["identity_paths"] = _paths(details["identity_paths"], False)
+            if view == "relation":
+                details["key_paths"] = _paths(details["key_paths"], False, required=True)
+            if arm:
+                payload[arm] = details
+            payload["view"] = native
+            payload["origin"] = _origin(payload["origin"], False)
+        elif tag == "expression":
+            _exact(payload, ("view", "syntax_kind", "children", "result_type", "syntax", "details"))
+            if type(payload["view"]) is not str or payload["view"] not in _EXPRESSIONS:
+                raise ValueError("Unsupported expression view")
+            arm, keys = _EXPRESSIONS[payload["view"]]
+            details = payload.pop("details")
+            _exact(details, keys)
+            if arm:
+                payload[arm] = details
         elif tag == "value":
-            _exact(node, ["tag", "kind", "value"])
-            kind = node["kind"]
-            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
-            if arm is None:
-                raise ValueError("Value kind not yet supported")
-            payload = {"kind": kind, arm: node["value"]}
+            kind = payload.get("kind")
+            if kind == "list":
+                _exact(payload, ("kind", "element_type", "items"))
+                value = {"element_type": payload["element_type"], "items": payload["items"]}
+                _literal("list_value", value)
+                payload = {"kind": "list_value", "list_value": value}
+            elif type(kind) is not str or kind not in _VALUES or kind == "list_value":
+                raise ValueError("Unsupported value kind")
+            else:
+                _exact(payload, ("kind", "value"))
+                _literal(kind, payload["value"])
+                payload = {"kind": kind, _VALUES[kind]: payload["value"]}
         elif tag == "sequence":
-            _exact(node, ["tag", "length", "representation"])
-            _exact(node["representation"], ["kind", "items"])
-            if node["representation"]["kind"] != "items":
-                raise ValueError("Only item sequences are supported")
-            payload = {"length": node["length"], "representation": "items", "items": {"items": node["representation"]["items"]}}
+            payload = _sequence(payload, False)
+        elif tag == "pending":
+            payload = _pending(payload, False)
+        elif tag in _SIMPLE:
+            payload = _simple(payload, tag, False)
         else:
-            raise ValueError("Node kind not yet supported")
+            raise ValueError("Unsupported node kind")
         document["nodes"][node_id] = {"tag": tag, tag: payload}
     return _refs(document, False)
 
 
 def _flatten(document):
+    _version(document)
     for root in document["roots"]:
-        source = root.pop("source_id", None)
+        source = root.pop("source_id")
         if source is not None:
             root["source"] = source
     for diagnostic in document["diagnostics"]:
@@ -131,38 +313,41 @@ def _flatten(document):
         source["id"] = source.pop("source_id")
     for node_id, node in document["nodes"].items():
         tag = node["tag"]
-        if any(v is not None for k, v in node.items() if k not in ("tag", tag)) or node.get(tag) is None:
+        if any(value is not None for key, value in node.items() if key not in ("tag", tag)) or node.get(tag) is None:
             raise ValueError("Missing, extra or mismatched tagged payload")
         payload = node[tag]
         if tag == "declaration":
-            view = payload["view"]
-            arm = {"type_view": "type_details", "field": "field"}.get(view)
-            if view == "declaration":
-                details = {}
-            else:
-                if arm is None or payload[arm] is None:
-                    raise ValueError("Missing or unsupported declaration details")
-                details = payload.pop(arm)
-            for other in ("world", "resource", "type_details", "field", "callable", "concept"):
-                if payload.pop(other, None) is not None:
-                    raise ValueError("Mismatched declaration details")
+            view = "type" if payload["view"] == "type_view" else payload["view"]
+            if view not in _DECLARATIONS:
+                raise ValueError("Unsupported declaration view")
+            _, arm, _ = _DECLARATIONS[view]
+            details = _selected(payload, arm, [value[1] for value in _DECLARATIONS.values() if value[1]])
+            if view == "resource":
+                details["identity_paths"] = _paths(details["identity_paths"], True)
+            if view == "relation":
+                details["key_paths"] = _paths(details["key_paths"], True, required=True)
+            payload["view"] = view
             payload["details"] = details
-            payload["view"] = "type" if view == "type_view" else view
             payload["origin"] = _origin(payload["origin"], True)
-        elif tag == "binding":
-            pass
+        elif tag == "expression":
+            arm, _ = _EXPRESSIONS[payload["view"]]
+            payload["details"] = _selected(payload, arm, [value[0] for value in _EXPRESSIONS.values() if value[0]])
         elif tag == "value":
             kind = payload["kind"]
-            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
-            if arm is None or payload[arm] is None:
-                raise ValueError("Missing or unsupported scalar value")
-            payload = {"kind": kind, "value": payload[arm]}
+            if kind not in _VALUES:
+                raise ValueError("Unsupported value kind")
+            value = _selected(payload, _VALUES[kind], _VALUES.values())
+            _literal(kind, value)
+            payload = ({"kind": "list", **value} if kind == "list_value"
+                       else {"kind": kind, "value": value})
         elif tag == "sequence":
-            if payload["representation"] != "items" or payload["slice"] is not None or payload["concat"] is not None or payload["items"] is None:
-                raise ValueError("Missing or unsupported sequence payload")
-            payload = {"length": payload["length"], "representation": {"kind": "items", "items": payload["items"]["items"]}}
+            payload = _sequence(payload, True)
+        elif tag == "pending":
+            payload = _pending(payload, True)
+        elif tag in _SIMPLE:
+            payload = _simple(payload, tag, True)
         else:
-            raise ValueError("Node kind not yet supported")
+            raise ValueError("Unsupported node kind")
         document["nodes"][node_id] = {"tag": tag, **payload}
     return _refs(document, True)
 

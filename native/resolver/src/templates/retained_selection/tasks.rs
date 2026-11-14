@@ -17,6 +17,9 @@ pub(super) fn task<'run, 'a: 'run>(
     Box::pin(async move {
         match key.operation {
             Operation::Source(_) => unreachable!("source dispatched before job lookup"),
+            Operation::DefinitionCondition => {
+                definition_condition::run(context, key, host, job).await
+            }
             Operation::Concept => completion::concept_task(context, key, host, jobs, job).await,
             Operation::Member(name, _) => {
                 member_task::run(context, key, host, jobs, job, name).await
@@ -486,6 +489,16 @@ pub(super) async fn evaluate<'run, 'a: 'run>(
         .expect("new evaluation frame has one owner")
         .root_expr = Some(expression);
     let environment = frame.environment;
+    let parent = if job.definition_observations.is_some() {
+        super::super::SourceFrameOwner::Definition {
+            symbol: job.plan.primary,
+            environment,
+        }
+    } else {
+        super::super::SourceFrameOwner::Application(key.application)
+    };
+    host.borrow_mut()
+        .record_source_frame_owner(frame.context.environment, parent);
     job.evaluations.borrow_mut().insert(owner, frame);
     let result = context
         .request(Key {

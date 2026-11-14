@@ -1,4 +1,4 @@
-//! One producer per alias declaration and immutable semantic environment.
+//! One producer per alias declaration, immutable semantic environment and effect mode.
 //! Caller permissions are projections of the completed producer, never keys
 //! for another evaluation of its body.
 use super::super::guard_projection::ProjectionCaller;
@@ -28,6 +28,61 @@ enum CachedCause {
 }
 
 impl<'a> Session<'a> {
+    /// A selected owner's plain alias chain can transport an ordinary creation
+    /// dependency. Expressions and unselected definitions keep the pure producer.
+    pub(super) fn source_alias_effects(
+        &mut self,
+        mut symbol: SymbolId,
+        environment: EnvironmentId,
+    ) -> bool {
+        if self.store.environment_instance(environment).is_none() {
+            return false;
+        }
+        let mut seen = map();
+        let result = loop {
+            if let Some(&known) = self.alias_creation_paths.get(&symbol) {
+                break known;
+            }
+            if seen.insert(symbol, ()).is_some() {
+                break false;
+            }
+            let view = self.core.symbol(symbol);
+            if view.kind() != Kind::NameAlias || !view.formals.is_empty() {
+                break false;
+            }
+            let Some(at) = view.origin.node() else {
+                break false;
+            };
+            let Ok((rhs, scope)) = self.alias_target(symbol, at, view.scope) else {
+                break false;
+            };
+            let Some(reference) = crate::declarations::references::spine(self.core.grammar(), rhs)
+                .ok()
+                .flatten()
+            else {
+                break false;
+            };
+            if !reference.steps.is_empty() {
+                break false;
+            }
+            let Some(target) = reference
+                .name
+                .and_then(|name| self.core.lookup(name, scope))
+            else {
+                break false;
+            };
+            match self.core.symbol(target).kind() {
+                Kind::Instance => break true,
+                Kind::NameAlias => symbol = target,
+                _ => break false,
+            }
+        };
+        for (symbol, _) in seen {
+            self.alias_creation_paths.insert(symbol, result);
+        }
+        result
+    }
+
     pub(in crate::templates::retained_selection) fn source_alias_key(
         &mut self,
         symbol: SymbolId,
@@ -56,7 +111,11 @@ pub(super) async fn produce<'run, 'a: 'run>(
     site: u32,
     depth: usize,
 ) -> Answer<TermId> {
-    if let Some(record) = host.borrow().source_aliases.get(&(symbol, key.environment)) {
+    if let Some(record) = host
+        .borrow()
+        .source_aliases
+        .get(&(symbol, key.environment, key.effects))
+    {
         return record
             .result
             .as_ref()
@@ -68,6 +127,13 @@ pub(super) async fn produce<'run, 'a: 'run>(
         let (at, scope) = s.syntax_nodes[site as usize];
         let (rhs, local) = s.alias_target(symbol, at, scope)?;
         let frame = s.retained_evaluation_frame(key.environment, rhs, local, None);
+        s.record_source_frame_owner(
+            frame.context.environment,
+            super::super::SourceFrameOwner::Definition {
+                symbol,
+                environment: key.environment,
+            },
+        );
         s.guard_proofs.seeds[frame.seed as usize].zip_forwarding = true;
         let child = s.source_site(rhs, local);
         s.store.counters.source_alias_bodies += 1;
@@ -77,7 +143,11 @@ pub(super) async fn produce<'run, 'a: 'run>(
         context,
         key,
         host,
-        UseOp::Reference(child),
+        if host.borrow().core.symbol(symbol).kind() == Kind::Type {
+            UseOp::TypeReference(child)
+        } else {
+            UseOp::Reference(child)
+        },
         key.environment,
         frame.context,
         depth + 1,
@@ -123,7 +193,7 @@ pub(super) async fn produce<'run, 'a: 'run>(
             }
         };
         s.source_aliases.insert(
-            (symbol, key.environment),
+            (symbol, key.environment, key.effects),
             Rc::new(Record {
                 seed: frame.seed,
                 inputs,
@@ -152,7 +222,12 @@ pub(super) async fn consume<'run, 'a: 'run>(
         })?;
     let result = term(context, key, host, source, environment, depth + 1).await;
     let mut s = host.borrow_mut();
-    let Some(record) = s.source_aliases.get(&(symbol, environment)).cloned() else {
+    let effects = key.effects && s.source_alias_effects(symbol, environment);
+    let Some(record) = s
+        .source_aliases
+        .get(&(symbol, environment, effects))
+        .cloned()
+    else {
         return Err(UseFailure {
             diagnostic: result.expect_err("unfinished alias has no result"),
             cause: FailureCause::Ordinary(s.uses.closed()),
@@ -176,8 +251,10 @@ pub(super) async fn consume<'run, 'a: 'run>(
                     s.source_alias_projections[projection as usize]
                         .as_ref()
                         .and_then(|p| p.parent_seed)
-                } else {
+                } else if source.uniform.is_none() {
                     Some(source.seed)
+                } else {
+                    None
                 }
             })
         });
@@ -456,6 +533,7 @@ impl Projection {
                 parent: None,
                 seed: self.seed,
                 rebase: Some((self.index, original)),
+                uniform: None,
             })
             .0;
         let id = s.uses.projected_environment(source);

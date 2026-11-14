@@ -111,7 +111,22 @@ pub(super) async fn prepare<'run, 'a: 'run>(
             false,
         )
         .await?;
-        return host.borrow_mut().retained_support_bound(
+        let arguments = bound.2;
+        let binding_context = bound.1;
+        let own_formals = {
+            let session = host.borrow();
+            match &bound.0 {
+                Binding::Bound { environment, .. } => session
+                    .store
+                    .bindings(*environment)
+                    .iter()
+                    .map(|(formal, _)| *formal)
+                    .collect::<Vec<_>>(),
+                _ => Vec::new(),
+            }
+        };
+        let mut session = host.borrow_mut();
+        let mut prepared = session.retained_support_bound(
             primary,
             outer,
             signature,
@@ -120,7 +135,40 @@ pub(super) async fn prepare<'run, 'a: 'run>(
             scope,
             caller.environment,
             caller.seed,
-        );
+        )?;
+        if actual_origins && !probe {
+            let Term::Application { family, .. } = *session.store.term(prepared.application) else {
+                unreachable!("completed binder returns an application");
+            };
+            let parent = session.source_frame_owner(caller.context.environment);
+            let event = session.report_events.begin(
+                site,
+                caller.environment,
+                false,
+                family,
+                caller.context.environment,
+                None,
+                parent,
+            );
+            session.report_events.formed(event, prepared.application);
+            session.report_events.completed_arguments(
+                event,
+                arguments,
+                binding_context.environment,
+            );
+            let bindings = own_formals
+                .into_iter()
+                .filter_map(|formal| {
+                    session
+                        .uses
+                        .binding(binding_context.environment, formal)
+                        .map(|argument| (formal, argument))
+                })
+                .collect();
+            session.report_events.bound(event, bindings);
+            prepared.source_frame = Some(event);
+        }
+        return Ok(prepared);
     }
     .await
     .map_err(|mut failure: UseFailure| {

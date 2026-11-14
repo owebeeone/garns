@@ -20,6 +20,71 @@ pub(super) async fn apply<'run, 'a: 'run>(
     formed: Option<(PackId, UsePackId)>,
     term_only: bool,
 ) -> UseAnswer {
+    let event = {
+        let mut s = host.borrow_mut();
+        let term = s.uses.get(receiver).term;
+        let template = matches!(
+            s.store.term(s.store.unalias(term)),
+            Term::Family { .. }
+                | Term::FamilyView { .. }
+                | Term::FamilyVariable { .. }
+                | Term::Nominal {
+                    category: Category::Module,
+                    ..
+                }
+                | Term::Bound {
+                    category: Category::Module,
+                    ..
+                }
+        );
+        let parent = s.source_frame_owner(uc.environment);
+        template.then(|| {
+            s.report_events.begin(
+                site,
+                key.environment,
+                key.effects,
+                term,
+                uc.environment,
+                Some(receiver),
+                parent,
+            )
+        })
+    };
+    let result = apply_inner(
+        context, key, host, jobs, receiver, site, uc, depth, formed, term_only, event,
+    )
+    .await;
+    if let Some(event) = event {
+        let mut s = host.borrow_mut();
+        let outcome = result
+            .as_ref()
+            .map(|&id| s.uses.get(id).term)
+            .map_err(|error| error.diagnostic.code);
+        s.report_events.finish(event, outcome);
+        s.report_events.finish_use(
+            event,
+            result
+                .as_ref()
+                .copied()
+                .map_err(|error| error.diagnostic.code),
+        );
+    }
+    result
+}
+
+async fn apply_inner<'run, 'a: 'run>(
+    context: &TaskContext<'run, Key, Output>,
+    key: Key,
+    host: &Rc<RefCell<&'run mut Session<'a>>>,
+    jobs: &Jobs<'a>,
+    receiver: UseId,
+    site: u32,
+    uc: UseContext,
+    depth: usize,
+    formed: Option<(PackId, UsePackId)>,
+    term_only: bool,
+    event: Option<usize>,
+) -> UseAnswer {
     let builtin = {
         let s = host.borrow();
         match *s.store.term(s.store.unalias(s.uses.get(receiver).term)) {
@@ -193,7 +258,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
     if matches!(binding, Binding::Pending(_)) {
         return complete(
             context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied,
-            site, depth, term_only,
+            site, depth, term_only, event,
         )
         .await;
     }
@@ -291,7 +356,7 @@ pub(super) async fn apply<'run, 'a: 'run>(
     }
     complete(
         context, key, host, jobs, receiver, family, primary, outer, binding, bc, supplied, site,
-        depth, term_only,
+        depth, term_only, event,
     )
     .await
 }
@@ -345,6 +410,7 @@ async fn complete<'run, 'a: 'run>(
     site: u32,
     depth: usize,
     term_only: bool,
+    event: Option<usize>,
 ) -> UseAnswer {
     if let Binding::Pending(ArgumentList::Pending(segments)) = &binding {
         let mut s = host.borrow_mut();
@@ -359,6 +425,9 @@ async fn complete<'run, 'a: 'run>(
             family,
             segments: segments.clone(),
         });
+        if let Some(event) = event {
+            s.report_events.formed(event, term);
+        }
         return Ok(s.uses.derived(ArgumentUse {
             term,
             evidence,
@@ -394,6 +463,24 @@ async fn complete<'run, 'a: 'run>(
             arguments,
             category,
         });
+        if let Some(event) = event {
+            s.report_events.formed(event, app);
+            s.report_events
+                .completed_arguments(event, supplied, bc.environment);
+            let session = &mut **s;
+            let bindings = session
+                .store
+                .bindings(local)
+                .iter()
+                .filter_map(|&(formal, _)| {
+                    session
+                        .uses
+                        .binding(bc.environment, formal)
+                        .map(|id| (formal, id))
+                })
+                .collect();
+            session.report_events.bound(event, bindings);
+        }
         if s.application_environments.insert(app, env).is_none() {
             s.store.counters.retained_constructor_values += 1;
         }
@@ -415,6 +502,24 @@ async fn complete<'run, 'a: 'run>(
             family,
             segments: vec![Segment::Known(arguments)],
         });
+        let known = s.registered
+            && matches!(
+                s.core.symbol(primary).kind(),
+                Kind::Module
+                    | Kind::World
+                    | Kind::Build
+                    | Kind::Deployment
+                    | Kind::Record
+                    | Kind::Signature
+                    | Kind::ValueType
+                    | Kind::Context
+                    | Kind::Enum
+            )
+            && s.registries
+                .get(&primary)
+                .is_none_or(|registry| registry.candidates().is_empty());
+        s.pending_applications
+            .insert(term, (application, primary, env, known));
         return Ok(s.uses.derived(ArgumentUse {
             term,
             environment: bc.environment,
@@ -520,6 +625,11 @@ async fn complete<'run, 'a: 'run>(
         scope,
         depth,
     )?;
+    if let Some(event) = event {
+        host.borrow_mut()
+            .report_events
+            .selected_bindings(event, bc.environment);
+    }
     let member = host.borrow_mut().uses.join(rv.member_evidence, choice);
     if kind == Kind::Concept {
         if !term_only {
@@ -1027,31 +1137,26 @@ async fn drive<'run, 'a: 'run>(
                     .is_some_and(|view| view.name.is_some())
             };
             let value = if named_reference {
-                term(
-                    context,
-                    key,
-                    host,
-                    Source::Reference(node_site, false),
-                    env,
-                    depth + 1,
-                )
-                .await
-                .map(|term| {
-                    let mut s = host.borrow_mut();
-                    let site = s.use_site(node, scope);
-                    let closed = s.uses.closed();
-                    s.fallback_argument(term, site, closed)
-                })
-                .map_err(|diagnostic| UseFailure {
-                    diagnostic,
-                    cause: FailureCause::Ordinary(host.borrow().uses.closed()),
-                })
+                term(context, key, host, Source::Reference(node_site, false), env, depth + 1).await
+                    .map_err(|diagnostic| UseFailure { diagnostic, cause: FailureCause::Ordinary(host.borrow().uses.closed()) })
+                    .and_then(|term| {
+                        let mut s = host.borrow_mut();
+                        if matches!(&slot, Slot::Fixed { domain, .. } if *domain == Domain::only(Category::Value)) {
+                            let actual = s.store.unalias(term);
+                            if matches!(s.store.term(actual), Term::Bound { symbol, .. } | Term::Nominal { symbol, .. } if s.core.symbol(*symbol).kind() == Kind::Value) {
+                                return Err(failure(&s, node_site, "E_CONSTANT_RUNTIME", "runtime value is not a compile-time constant"));
+                            }
+                        }
+                        let site = s.use_site(node, scope);
+                        let closed = s.uses.closed();
+                        Ok(s.fallback_argument(term, site, closed))
+                    })
             } else {
                 request(
                     context,
                     key,
                     host,
-                    UseOp::Form(node_site, expected),
+                    if matches!(&slot, Slot::Fixed {domain, ..} if *domain != Domain::only(Category::Value)) { UseOp::TypeReference(node_site) } else { UseOp::Form(node_site, expected) },
                     env,
                     context_use,
                     depth + 1,

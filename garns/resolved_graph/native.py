@@ -22,7 +22,8 @@ def _bindings():
         raise NativeGraphUnavailable("Build/install the native extension to use Rust graph views") from error
     required = ("NativeResolvedGraph", "NativeGraphDeclaration", "NativeGraphType",
                 "NativeGraphField", "NativeGraphRoot", "NativeGraphIdentity",
-                "resolve_graph_sources", "import_graph_json", "read_graph_json")
+                "resolve_graph_sources", "resolve_application_sources", "resolve_application_documents",
+                "import_graph_json", "read_graph_json")
     if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 2 or any(
             not hasattr(module, name) for name in required):
         raise NativeGraphUnavailable("The native graph bindings are incompatible; rebuild the extension")
@@ -36,6 +37,10 @@ def _bindings():
         api.World.register(module.NativeGraphWorld)
     if hasattr(module, "NativeGraphResource"):
         api.Resource.register(module.NativeGraphResource)
+    for name in ("Callable", "Concept", "Requirement", "TargetAttachment", "Expression", "NameExpression", "CallExpression", "ConceptApplicationExpression", "LiteralExpression", "ValidationInputExpression"):
+        native = getattr(module, "NativeGraph" + name, None)
+        if native is not None:
+            getattr(api, name).register(native)
     return module
 
 
@@ -114,6 +119,25 @@ def resolve_application_sources(documents, entry, *, max_depth=128):
     if not callable(resolve):
         raise NativeGraphUnavailable("Native application-world publication is unavailable; rebuild the extension")
     return resolve(files, _path(entry), max_depth)
+
+
+def resolve_application_documents(documents, entry, *, max_depth=128):
+    """Publish the current graph format from supplied immutable CST snapshots.
+
+    Paths are logical here. Production filesystem normalization belongs at the
+    public from_documents boundary; this entry never opens or parses sources.
+    """
+    from garns.native_services import _request
+
+    pairs, paths = _request(documents, max_depth)
+    entry = _path(entry)
+    if entry not in paths:
+        raise ValueError("Entry must identify a supplied document")
+    module = _bindings()
+    resolve = getattr(module, "resolve_application_documents", None)
+    if not callable(resolve):
+        raise NativeGraphUnavailable("Native CST graph publication is unavailable; rebuild the extension")
+    return resolve(pairs, entry, max_depth)
 
 
 def from_graph_json(text):
