@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Types { public intent Small:Integer requires $ <= 10 }\n        module Uses[value N:Types.Small] {}\n        module Choose[value N:Integer] { public alias R = Integer }\n        specialize[value N:Integer] module Choose[N]\n            requires supports(Uses[N]) { public alias R = Text }\n        module Test { public alias A = Choose[5].R; public alias I = Integer }"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_admission.rs",
+    "name": "fixed_scalar_type_cannot_soften_an_intent_mismatch",
+    "session": 0
+  },
+  "rule": "D-22",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 40,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "I",
+        "column": 70,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 40,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "I",
+        "column": 70,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

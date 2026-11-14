@@ -1,0 +1,42 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Present {public type Key = Integer; public alias N = (1)} module Missing {}\nmodule Types {public type Wrapped[type T, module Ignore] = list[T]} module Selected[type Item] {} specialize[type X] module Selected[list[X]] {public alias Item = X} module Need[module Item] requires supports(Item.Item.Key) {}\nmodule Choose[module M] {} specialize[module M] module Choose[M] requires supports(Need[Selected[Types.Wrapped[Integer, M]]]) {}\nmodule Test {public alias A = Choose[Present]}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/probe_sources.rs",
+    "name": "nested_support_guards_cannot_borrow_an_unused_outer_argument",
+    "session": 19
+  },
+  "rule": "D-9",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_TEMPLATE_REQUIREMENT line 3"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

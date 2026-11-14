@@ -1,0 +1,330 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "concept C[value N:Integer] = supports(M[N])\nmodule M[value N:Integer] {}\nspecialize module M[0] requires evaluate(C[1]) {}\nspecialize[value K:Integer] module M[K] requires evaluate(C[K]) {}\nmodule Test {public alias Zero=M[0]; public alias ConceptZero=C[0]; public alias One=M[1]; public alias ConceptOne=C[1]; public alias Good=Integer}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_retained_concept_resources.rs",
+    "name": "distinct_cycle_components_do_not_collide_at_the_same_source_location",
+    "session": 0
+  },
+  "rule": "plan §2.8 cycles",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "Zero",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "ConceptZero",
+        "column": 63,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_ALIAS_CYCLE line 1 column 40"
+        }
+      },
+      "query": {
+        "alias": "One",
+        "column": 86,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "ConceptOne",
+        "column": 116,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "Zero",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "ConceptZero",
+        "column": 63,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_ALIAS_CYCLE line 1 column 40"
+        }
+      },
+      "query": {
+        "alias": "One",
+        "column": 86,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE line 4 column 60"
+        }
+      },
+      "query": {
+        "alias": "ConceptOne",
+        "column": 116,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 140,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

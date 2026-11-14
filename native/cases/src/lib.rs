@@ -1,13 +1,14 @@
 //! Neutral conformance cases (redesign plan §3.2-§3.3): the case model, observations,
 //! their JSON form and the replay protocol (`json`), comparison (`compare`), execution
-//! orders and order classes (`order`), and the term rendering grammar (`render`,
-//! specified in `RENDERING.md`). Depends on std and `serde_json` only, so the frozen
+//! orders and order classes (`order`), the term rendering grammar (`render`,
+//! specified in `RENDERING.md`) and its summary view (`summary`). Depends on std and `serde_json` only, so the frozen
 //! oracle's replay binary and the main workspace's runner share one implementation.
 
 pub mod compare;
 pub mod json;
 pub mod order;
 pub mod render;
+pub mod summary;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Case {
@@ -107,6 +108,9 @@ pub struct Observed {
 pub enum Rendered {
     Term(String),
     Error(DiagnosticView),
+    /// An authoritative expectation in the stated form of `RENDERING.md`: only what its
+    /// rule states. Engines never produce it; `compare` matches it against an observation.
+    Stated(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

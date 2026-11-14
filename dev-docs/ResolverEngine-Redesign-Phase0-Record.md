@@ -293,3 +293,150 @@ The replay binary is the debug build that `cargo test` in `native/oracle` produc
 - **For step 1.5: tests with no case.** The 86 tests that are not captured have the §3.4 dispositions given in `coverage.md`. For the Store-level tests (`templates.rs`, `environments.rs`, `substitution.rs`), "kernel where the subject is carried, otherwise dropped" is not yet decided per test. The same holds for the declaration-level `packs.rs` and `name_lookup.rs`, and for the parser-only `variadic_coverage_reconciliation.rs:142`. The same goes for the 3 in-source tests in unassigned files.
 - **For the Phase 0 exit (the fixed sample).** Classification and the runner both go through `Replay` and `garns_cases::order`, so they classify identically by construction. The exit's fixed-sample check is not run here.
 - **Commit shas.** This section does not name its own commit shas.
+
+## Step 0.4: authoritative cases and the ledger
+
+No change to `native/oracle`, `native/Cargo.toml` or `native/Cargo.lock`. The oracle's replay binary was rebuilt from unchanged oracle sources, because its path dependency `garns_cases` changed.
+
+### What was built
+
+`garns_cases`:
+- `Rendered::Stated(String)`, JSON `{"stated": text}`: an authoritative expectation that states only what its rule states. Engines never produce it.
+- `compare::stated(text, observed)`, used by `compare` for a stated position. The forms are `ok` (any term), `dependent` (a dependent term), `error CODE`, optionally followed by `line N` and then `column N`, or the summary of a term. A stated position takes no part in the `dependent` or identity comparison.
+- `src/summary.rs`, `summary(rendering) -> Option<String>`: it parses the `RENDERING.md` grammar and prints the text view of the hand-written rows and probes (`b836420:tests/template_goldens.rs` `result`, as `evidence/handwritten_rows.rs` uses it). Aliases are stripped at every level, packs are flattened in application arguments, and constants print as values. Specified in a new section of `RENDERING.md`.
+
+`garns_conformance`:
+- `src/authoring.rs`, `build(spec, root) -> Vec<(name, Case)>`: authoritative cases from an authoring spec. An entry has a rule id, a citation and one of three sources:
+  - `program` with `queries` (an alias of `module Test` and its stated outcome). The `QueryRef` is the first token after `alias NAME =`, as `support::reference` queries it;
+  - `fixture`: a `.garns` and `.expected` pair;
+  - `from`: a captured session range. Documents, session and script are copied, and `expect` gives each alias's stated outcome, or one outcome per occurrence.
+- `src/bin/author_cases.rs`: writes every spec's cases, pretty-printed, to `cases/authoritative/<group>/`.
+- `src/ledger.rs`, the ledger of §3.5:
+  - `Entry`, with `Class` (`OracleWrong`, `IntendedChange`, `RepresentationOnly`, `Defect`) and `State` (`Open`, `Proposed`, `Closed`);
+  - `parse`;
+  - `decided(rule)`: D-9 to D-29, DR-1 to DR-13, `owner ruling YYYY-MM-DD`, `contract line N` or `contract T-…`;
+  - `check(entries, cases)`, which enforces each class's evidence: an oracle-wrong entry needs a decided rule and an authoritative case under the same rule; an intended change needs the owner decision; a representation-only entry needs one of the three listed normalisations; `closed_by` is set exactly when the entry is closed;
+  - `blocking(entries, counts)`, the gate condition.
+- `check_parallel(cases, engine)` in `src/lib.rs`, a parallel `check_case`. `tests/driver.rs` now uses it, with the same behaviour.
+- `tests/authoritative.rs`:
+  - the committed cases equal what the specs build;
+  - every case is authoritative with a rule;
+  - the ledger checks, and no finding cites a decided rule;
+  - the ledger checker's own rules;
+  - with `GARNS_ORACLE_REPLAY` set, the run against the oracle. It prints the row and probe counts and asserts that the failing cases are exactly the ledger's oracle-wrong cases plus the findings.
+
+Data (not Rust):
+- `native/conformance/authoring/{rows,probes,derivations,cycles_limits}.json`: the specs, each entry with its rule id and citation.
+- `native/conformance/cases/authoritative/`: 165 case files.
+- `native/conformance/ledger.json`: 19 entries and 1 finding.
+
+| Group | Cases | Source | Rule ids |
+|---|---|---|---|
+| `rows` | 10, one per row file; 140 query positions | `tests/data/templates/*.{garns,expected}` at `c9255ad` (the oracle's copy), every row in file order | per file: R4, R7, R10, R14 (3 files), R19 (2), R20 (2) |
+| `probes` | 30, one per `check` call of the 26 tests | `evidence/gap_probable_defects.rs`, programs expanded from its preludes | W1 and W2 (`bm4_`, `aa_`): DR-13; W3 (`f5_`): DR-7 |
+| `derivations` | 102 | Plan §2.7: the 20 D-9 rows, the trailing program, E1–E5, the other pinned cases (taken from their captured sessions), the constructed `Outer[V, V].Broken[1]`, and the three revision-3 programs. Also the §2.6 worked example. | D-9, D-17, D-22, D-25, DR-12, contract line 7, C2, R12 |
+| `cycles_limits` | 23 | Plan §2.8 derivations of the pinned cycle and limit tests (cited as counterexamples by review rounds 1–4), and the constructed `Shallow, Deeper` script of review round 2 P3-15 | `plan §2.8 cycles`, `plan §2.8 limits` |
+
+### Choices the plan left open
+
+- **Stated expectations instead of full renderings.** The rows and probes state a short text view or an error code. A full rendering also pins symbol positions, kinds and environments, and the oracle cannot supply it where it is wrong. The stated form keeps each authoritative expectation to what its source states.
+  - It is an addition to §3.3's `Rendered`. The oracle compiles unchanged, because it never matches `Rendered` exhaustively.
+  - Its comparison lives in `compare.rs`, the lint's exempt file.
+- **Specs plus a generator.** An authoritative case is written once, readably, with its citation, in a spec. The case files are generated and committed, and a test keeps the two equal. The `fixture` and `from` sources read the oracle's test data and captured cases. If those inputs are removed at Phase 6, the committed case files stand alone, and that test's spec half must then be dropped.
+- **Pinned programs come from captured sessions.** For §2.7's and §2.8's pinned tests, the documents and scripts are those of the captured sessions, and only the expectations are restated. So the query sites and script orders are the tests' own.
+- **The two graph-entry probes.** The case model has no graph-level observation. Each is filed as the session query of its root request, with the expected answer:
+  - `bm4_…graph_entry`: control `Text` and subject `Integer`;
+  - `aa_…graph_entry`: `direct` and `through` both `Integer`.
+  - Their graph-level assertion (state complete, no diagnostics) stays in the probe source and is checked at step 5.4, as §3.4 and step 5.4 provide.
+  - Both still fail at `c9255ad` as session queries (W1 `E_INTERNAL`; W2 `E_INTERNAL` in reverse order and alone), so the 10/26 count is unchanged.
+- **Probe counting.** A probe test passes when every case of its `check` calls passes. Two tests have several calls: `bm4_control_…` has 3 and `f5_control_inline_…` has 2.
+- **Rule ids before the rule index.** Step 1.5 builds the rule index. Until then:
+  - each row file carries the design rule for its subject;
+  - each probe carries the DR row the plan names for it (§4 Phase 0 exit: DR-7 and DR-13);
+  - each derivation carries its D-number, DR row, contract sentence or design rule;
+  - the §2.8 cases carry `plan §2.8 cycles` or `plan §2.8 limits`. These are not decided rules, so a disagreement there is a finding.
+- **Review counterexamples covered.** Covered here: every program in the plan and its eight reviews that states an expected outcome. The pinned tests they cite are covered by the §2.7 and §2.8 rows.
+  - Not filed: the in-source `zip_failures/tests.rs:335-348` (a unit test, not a program), and the effects tests `scheduler_components.rs:130-141` and `:227-256`. Their `E_SCHEDULER_UNSUPPORTED` code is DR-9's subject in step 1.4, so no rule states it yet. They remain captured cases.
+  - Also not filed: the code-base review's deferred-review programs R1–R3 and D-29. They are cited in `Findings.md`, not in the plan or its reviews.
+- **Scope of the §2.7 rows from parameterised tests.**
+  - `pending_pack_…` has 36 sessions: 24 hard (`E_MEMBER` line 6) and 12 soft (`Text`).
+  - `transparent_aliases_do_not_soften_…` has 24 sessions, all `E_PACK_LENGTH_MISMATCH`.
+  - `failed_zip_index_…` is filed for receiver `1` only (2 sessions), the variant §2.7 states.
+
+### Results against the oracle
+
+The oracle is the rebuilt replay binary at `native/oracle/target/debug/garns_oracle_replay`.
+- 165 cases: 162 `Independent` and 3 order-dependent. 145 pass and 20 fail.
+- **Rows: 140 of 140 pass**, in all three orders, cold and warm.
+- **Probes: 10 of 26 pass.** The 16 failures are the 6 `bm4_`, 4 `f5_` and 6 `aa_` tests of `test-capture-inventory.md` §7, with the outcomes of the review log: W1 `E_INTERNAL` "binder operand was not scheduled"; W3 `Text`; W2 `E_INTERNAL` "structural compatibility must be requested from the scheduler", in every order or only in reverse and alone.
+- **Derivations:** every pinned row passes. The three revision-3 programs fail as §2.7 predicted by reading: `Closed[Good].Result`, `Holder[Missing].Result` and the mandatory-operand variant's `Probe` each give `Text`. The constructed `Outer[V, V].Broken[1]` gives hard `E_PACK_LENGTH_MISMATCH`, as expected.
+- **Cycles and limits:** every pinned row passes. The constructed script fails; see the finding below.
+
+**Ledger** (`native/conformance/ledger.json`): 19 `oracle_wrong` entries, all `proposed` and filed by the implementer. Reviewers close them at the gate.
+
+| Entries | Cases | Rule |
+|---|---|---|
+| OW-01 to OW-06 | the 6 failing `bm4_` cases (W1) | DR-13 |
+| OW-07 to OW-10 | the 4 failing `f5_` cases (W3) | DR-7 |
+| OW-11 to OW-16 | the 6 failing `aa_` cases (W2) | DR-13 |
+| OW-17 | `derivations/closed_member_probe` | D-25 |
+| OW-18 | `derivations/inherited_binding_at_candidate_probe` | DR-12 |
+| OW-19 | `derivations/mandatory_boolean_operand` | contract line 7 |
+
+**Finding: an authoritative case where the oracle disagrees and no decided rule supports the expectation.** It is recorded under `findings` in the ledger file; it is not an entry.
+- `cycles_limits/completed_outcome_is_free`. The plan's §2.8 constructed script runs `Shallow`, then `Deeper = Loop[112, true]`, at `max_depth` 64. The plan says `Loop[49]` sits at depth 63 and is answered free from the completed `Loop[48]`, so `Deeper` succeeds. Review round 2 said the same of `c9255ad`, by reading.
+- The oracle gives `E_ALIAS_LIMIT` at 3:24.
+- Measured with the replay: after `Shallow`, `Loop[107, true]` succeeds and `Loop[108, true]` fails. Alone, `Loop[100, true]` already fails.
+- So completed outcomes are free at `c9255ad`, but the root query costs about four levels more than the plan's arithmetic allows.
+- No decided rule fixes the root's charges: §2.8's cost table is design, and DR-3 covers only limit visibility.
+- Step 1.2b or step 4.18 must decide whether the new engine reproduces `c9255ad`'s charges or the plan's derivation. The case is kept as the plan states it.
+
+### Lines
+
+Physical lines of `.rs` files, net of lines removed.
+
+| Crate | Sources | Tests | Step 0.4 | Crate total | Crate target (§2.2) |
+|---|---|---|---|---|---|
+| `garns_cases` | +206 (`summary.rs` 169; `compare.rs` +31; `json.rs` +2; `lib.rs` +4) | +25 | +231 | 1,213 | 800 |
+| `garns_conformance` | +339 (`authoring.rs` 138; `ledger.rs` 143; `author_cases.rs` 36; `lib.rs` +22) | +105 (`authoritative.rs` 114; `driver.rs` −9) | +444 | 889 | 2,000 |
+| Step 0.4 | +545 | +130 | +675 | | step figure 300 |
+
+- The step is 375 lines (125%) over its figure.
+- `garns_cases` is now 413 lines (52%) over its crate target. That is within the stop rule (100% over).
+- The largest parts:
+  - the summary-view parser (169), which the plan did not foresee, because it assumed full renderings for authoritative cases;
+  - the ledger checker (143);
+  - the spec reader (138).
+- Case data, reported separately:
+  - 165 case files, 539,326 bytes;
+  - four spec files, 56,911 bytes;
+  - `ledger.json`, 12,610 bytes.
+- `RENDERING.md` gained 24 lines of documentation.
+
+### Commands and results
+
+From `garns/native`:
+
+| Command | Result |
+|---|---|
+| `cargo build --offline -p garns_conformance --bins --tests` | built, no warnings |
+| `./target/debug/author_cases $PWD conformance/authoring conformance/cases/authoritative` | rows 10, probes 30, derivations 102, cycles_limits 23 cases |
+| `cd oracle && cargo build --offline --locked --bin garns_oracle_replay` (and `--tests`) | built; `git status native/oracle` clean |
+| `cargo test --offline -p garns_cases -p garns_conformance` | 18 passed, 0 failed (cases 8 + rendering 2; authoritative 3 + driver 5); the two oracle checks skip without their variables |
+| `GARNS_ORACLE_REPLAY=$PWD/oracle/target/debug/garns_oracle_replay cargo test --offline -p garns_conformance --test authoritative -- --nocapture` | "165 cases, 20 failed; rows 140/140 pass; probes 10/26 pass"; 3 passed (the failing set equals the 19 entries plus the 1 finding) |
+| `GARNS_ORACLE_REPLAY=… GARNS_CASE_DIR=$PWD/conformance/cases/captured cargo test --offline -p garns_conformance --test driver oracle_cases_reproduce -- --nocapture` | "986 cases (970 independent, 16 order-dependent), 0 failed": the captured corpus is unaffected by the `garns_cases` change |
+
+`GARNS_CASE_DIR` pointed at `cases/authoritative` makes `oracle_cases_reproduce` report the 20 explained failures. That test expects agreement, so `authoritative_cases_against_the_oracle` is the check for this directory.
+
+### Deviations and open issues
+
+- **Deviation, case model.** `Rendered::Stated` and its comparison are additions to §3.3, as described above. Captured cases and the replay protocol are otherwise unchanged.
+- **For the Phase 0 exit:**
+  - the 19 proposed entries must be closed by a reviewer, under DR-7, DR-13, DR-12, D-25 and contract line 7;
+  - the finding on the §2.8 constructed limit script needs a ruling, or a corrected derivation, before the exit counts "every case";
+  - DR-12 and DR-13 are accepted (owner ruling 2026-11-15), as the exit requires.
+- **For step 1.5:** each row file has one rule id. The 140 rows may need per-row ids once the rule index exists. The §2.8 cases cite `plan §2.8 …` until the rule index gives those rules ids.
+- **For step 5.4:** the graph-level halves of the two graph-entry probes are checked there.
+- **For step 0.5:** the new sources were written to the §3.10 rules. A manual grep found no banned word, no pointer key and no `unreachable!`. The only `.code` comparisons are in `compare.rs`.
+- **For Phase 6:** when `native/oracle` and the captured cases are removed, the spec half of `authoritative_cases_match_their_specs_and_the_ledger_checks` loses its inputs (`fixture`, `from`). The committed case files remain the authority.
+- **Commit shas.** This section does not name its own commit shas.

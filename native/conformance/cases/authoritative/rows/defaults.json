@@ -1,0 +1,78 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[type A, type B] {}\nmodule Names { public alias I = Integer }\n\nmodule Container[type X, type Y = X] {\n    public alias Item = Pair[X, Y]\n}\n\nmodule Supplied[type X, type Y = Text] {\n    public alias Result = Pair[X, Y]\n}\n\nmodule Takes[module M[type A, type B = Integer]] {\n    public alias Result = M[Boolean].Result\n}\n\nmodule Outer[module F[type A, type B = Integer]] {\n    public alias Result = Takes[F].Result\n}\n\nmodule Test {\n    public alias dependent_default = Container[Names.I].Item\n    public alias formal_default = Takes[Supplied].Result\n    public alias forwarded_contract = Outer[Supplied].Result\n}\n"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/data/templates/defaults.expected",
+    "name": "defaults",
+    "session": 0
+  },
+  "rule": "R4",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Pair[Integer, Integer]"
+        }
+      },
+      "query": {
+        "alias": "dependent_default",
+        "column": 38,
+        "file": "/p/main.garns",
+        "line": 21
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Pair[Boolean, Integer]"
+        }
+      },
+      "query": {
+        "alias": "formal_default",
+        "column": 35,
+        "file": "/p/main.garns",
+        "line": 22
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Pair[Boolean, Integer]"
+        }
+      },
+      "query": {
+        "alias": "forwarded_contract",
+        "column": 39,
+        "file": "/p/main.garns",
+        "line": 23
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

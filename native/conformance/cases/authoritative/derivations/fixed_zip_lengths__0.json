@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Triple[value A:Integer,value B:Integer,value C:Integer] {}\nmodule Bag[...Items] {}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken[...Cs]=Bag[Triple[As, Bs, Cs]...]\n}}\nmodule Pick[...Xs] {public alias Result=Text}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Xs...].Inner[1].Broken[1,2]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[1].Result; public alias Good=Text}\n"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/scheduler_review_regressions.rs",
+    "name": "alias_zip_witness_must_survive_different_caller_input_ownership",
+    "session": 0
+  },
+  "rule": "C2",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 63,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 63,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

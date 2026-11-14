@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[value A:Integer, value B:Integer] {}\nmodule F[...Xs] { public alias R = Pair[Xs..., 7] }\nmodule Test { public alias val = F[3].R; public alias Good = Integer }"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "bm4_value_formals_after_an_expansion",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Pair[3, 7]"
+        }
+      },
+      "query": {
+        "alias": "val",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 3
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 62,
+        "file": "/p/main.garns",
+        "line": 3
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

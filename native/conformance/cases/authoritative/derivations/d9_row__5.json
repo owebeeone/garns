@@ -1,0 +1,42 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Present {public type Key = Integer; public alias N = (1)} module Missing {}\nmodule Need[module X, value N:Integer] requires supports(X.Key) and evaluate(N > 0) {}\nmodule Choose[module M] {} specialize[module M] module Choose[M] requires supports(Need[M, -1]) {}\nmodule Test {public alias A = Choose[Present]}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/probe_sources.rs",
+    "name": "nested_support_guards_cannot_borrow_an_unused_outer_argument",
+    "session": 5
+  },
+  "rule": "D-9",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_TEMPLATE_REQUIREMENT line 3"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

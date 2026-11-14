@@ -101,3 +101,27 @@ unit tests in `tests/rendering.rs`.
   innermost declaration around it, resolved in that declaration's members scope when
   the position follows the declaration's first `{` token, and in its declaring scope
   otherwise.
+
+## Stated expectations (step 0.4)
+
+An authoritative case may state only what its rule states. Its expected result is then
+`Rendered::Stated(text)` (JSON `{"stated": text}`), which no engine produces; `compare`
+matches it against the observation, and leaves `dependent` and identity unchecked.
+
+| Stated text | Holds when the observation is |
+|---|---|
+| `ok` | any term |
+| `dependent` | a term with `dependent` true |
+| `error CODE` | an error with that code; `line N` and then `column N` may follow, and must then equal the diagnostic's |
+| anything else | a term whose summary view equals the text |
+
+The **summary view** (`summary::summary`) is the text view of the hand-written rows and
+probes (`b836420:tests/template_goldens.rs`, `result`), computed from a rendering:
+- `Alias` is its `target`, `Declared` its `reference`, `FamilyView` its `family`, at
+  every level;
+- `Nominal`, `Bound` and `Family` are the last segment of the symbol's `path`;
+- `Application` is the family's view, then `[`, the arguments' views joined by `, `, then
+  `]`, where an argument that is a `Pack` contributes each of its elements;
+- `Constant` is its value: text as its JSON literal, integers and booleans as written,
+  and a list as `[`, the elements joined by `, `, `]`;
+- any other variant is `<unrenderable Tag>`, which no stated text uses.

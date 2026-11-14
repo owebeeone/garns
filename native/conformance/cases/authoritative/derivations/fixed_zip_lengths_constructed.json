@@ -1,0 +1,56 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[value A:Integer,value B:Integer] {}\nmodule Bag[...Items] {}\nmodule Outer[...As] {public alias Broken[...Cs]=Bag[Pair[As, Cs]...]}\nmodule Pick[value V:Integer] {public alias Result=Text}\nspecialize[value V:Integer] module Pick[V] requires supports(Outer[V, V].Broken[1]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[1].Result; public alias Good=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": "authored",
+  "rule": "C2",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 63,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

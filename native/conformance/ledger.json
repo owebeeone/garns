@@ -1,0 +1,240 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "id": "OW-01",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_one_element_expansion_then_written_argument_binds_two_fixed_formals__0.json",
+      "rule": "DR-13",
+      "evidence": "W1. position 0 `one`: expected `Pair[Text, Integer]`, the oracle gives error E_INTERNAL at 2:48 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-02",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_empty_expansion_then_two_written_arguments_binds_two_fixed_formals__0.json",
+      "rule": "DR-13",
+      "evidence": "W1. position 0 `zero`: expected `Pair[Integer, Text]`, the oracle gives error E_INTERNAL at 2:48 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-03",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_written_expansion_written_binds_three_fixed_formals__0.json",
+      "rule": "DR-13",
+      "evidence": "W1. position 0 `mid`: expected `Triple[Boolean, Text, Integer]`, the oracle gives error E_INTERNAL at 2:59 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-04",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_value_formals_after_an_expansion__0.json",
+      "rule": "DR-13",
+      "evidence": "W1. position 0 `val`: expected `Pair[3, 7]`, the oracle gives error E_INTERNAL at 2:48 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-05",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_fixed_formal_then_pack_receiver_after_an_empty_expansion__0.json",
+      "rule": "DR-13",
+      "evidence": "W1. position 0 `ftp`: expected `Lead[Integer, Text]`, the oracle gives error E_INTERNAL at 2:48 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-06",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/bm4_through_the_production_graph_entry__1.json",
+      "rule": "DR-13",
+      "evidence": "W1, graph-entry subject. position 0 `one`: expected `Integer`, the oracle gives error E_INTERNAL at 2:48 (\"binder operand was not scheduled\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-07",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/f5_alias_template_dependent_failure_first_must_not_hide_the_fixed_failure__0.json",
+      "rule": "DR-7",
+      "evidence": "W3. position 0 `A`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-08",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/f5_member_alias_only_as_supplied_dependent_failure_first__0.json",
+      "rule": "DR-7",
+      "evidence": "W3. position 0 `A`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-09",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/f5_member_alias_only_bs_supplied_dependent_failure_first__0.json",
+      "rule": "DR-7",
+      "evidence": "W3. position 0 `A`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-10",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/f5_two_callers_of_one_alias_each_keep_their_own_fixed_failure__0.json",
+      "rule": "DR-7",
+      "evidence": "W3. position 0 `A`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-11",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_alias_argument_to_a_surface_constrained_formal__0.json",
+      "rule": "DR-13",
+      "evidence": "W2. position 0 `through`: expected `Integer`, the oracle gives error E_INTERNAL at 13:32 (\"structural compatibility must be requested from the scheduler\") (every order, cold); position 1 `bad_through`: expected `error E_CONSTRAINT`, the oracle gives error E_INTERNAL at 14:36 (\"structural compatibility must be requested from the scheduler\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-12",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_alias_argument_answer_does_not_depend_on_query_order__0.json",
+      "rule": "DR-13",
+      "evidence": "W2. position 1 `through`: expected `Integer`, the oracle gives error E_INTERNAL at 14:32 (\"structural compatibility must be requested from the scheduler\") (reverse and one session per query orders, cold); position 3 `bad_through`: expected `error E_CONSTRAINT`, the oracle gives error E_INTERNAL at 16:36 (\"structural compatibility must be requested from the scheduler\") (reverse and one session per query orders, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-13",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_alias_template_argument_to_a_surface_constrained_formal__0.json",
+      "rule": "DR-13",
+      "evidence": "W2. position 0 `tmpl`: expected `Integer`, the oracle gives error E_INTERNAL at 13:29 (\"structural compatibility must be requested from the scheduler\") (every order, cold); position 1 `tmpl_bad`: expected `error E_CONSTRAINT`, the oracle gives error E_INTERNAL at 14:33 (\"structural compatibility must be requested from the scheduler\") (every order, cold); position 2 `applied`: expected `Integer`, the oracle gives error E_INTERNAL at 15:32 (\"structural compatibility must be requested from the scheduler\") (every order, cold); position 3 `applied_bad`: expected `error E_CONSTRAINT`, the oracle gives error E_INTERNAL at 16:36 (\"structural compatibility must be requested from the scheduler\") (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-14",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_alias_argument_to_a_signature_constrained_formal_matches_the_direct_answer__0.json",
+      "rule": "DR-13",
+      "evidence": "W2. position 1 `through`: expected `error E_CONSTRAINT`, the oracle gives error E_INTERNAL at 7:32 (\"structural compatibility must be requested from the scheduler\") (reverse and one session per query orders, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-15",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_alias_argument_to_a_record_constrained_formal_matches_the_direct_answer__0.json",
+      "rule": "DR-13",
+      "evidence": "W2. position 1 `through`: expected `Integer`, the oracle gives error E_INTERNAL at 6:32 (\"structural compatibility must be requested from the scheduler\") (reverse and one session per query orders, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-16",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/probes/aa_through_the_production_graph_entry__0.json",
+      "rule": "DR-13",
+      "evidence": "W2, graph-entry subject. position 1 `through`: expected `Integer`, the oracle gives error E_INTERNAL at 14:32 (\"structural compatibility must be requested from the scheduler\") (reverse and one session per query orders, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-17",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/derivations/closed_member_probe.json",
+      "rule": "D-25",
+      "evidence": "plan \u00a72.7 revision-3 program 1. position 0 `closed`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-18",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/derivations/inherited_binding_at_candidate_probe.json",
+      "rule": "DR-12",
+      "evidence": "plan \u00a72.7 revision-3 program 2. position 0 `A`: expected `error E_TEMPLATE_REQUIREMENT`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    },
+    {
+      "id": "OW-19",
+      "class": "oracle_wrong",
+      "state": "proposed",
+      "case": "authoritative/derivations/mandatory_boolean_operand.json",
+      "rule": "contract line 7",
+      "evidence": "plan \u00a72.7 revision-3 program 3. position 0 `Probe`: expected `error E_MEMBER`, the oracle gives `Text` (every order, cold). Found by authoritative_cases_against_the_oracle.",
+      "filed_by": "implementer, Phase 0 step 0.4",
+      "closed_by": null,
+      "decision": null,
+      "normalisation": null
+    }
+  ],
+  "findings": [
+    {
+      "case": "authoritative/cycles_limits/completed_outcome_is_free.json",
+      "rule": "plan \u00a72.8 limits",
+      "summary": "The plan's constructed script (Shallow, then Deeper = Loop[112, true], max_depth 64) expects Deeper to succeed because Loop[49] sits at depth 63. The oracle gives E_ALIAS_LIMIT at 3:24. After Shallow, Loop[107, true] succeeds and Loop[108, true] fails; alone, Loop[100, true] already fails. So the oracle does answer completed Loop[48] for free, but its root query charges about four more levels than the plan's arithmetic. No decided rule fixes the root's charges (DR-3 covers limit visibility only), so this is a finding, not a ledger entry: step 1.2b or 4.18 must decide whether the cost table of \u00a72.8 is held to c9255ad's charges or to the plan's derivation."
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias tmpl = Need[Names.Id[Good]].R\n    public alias tmpl_bad = Need[Names.Id[Wrong]].R\n    public alias applied = Need[Names.H[Integer]].R\n    public alias applied_bad = Need[Names.H[Text]].R\n}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "aa_alias_template_argument_to_a_surface_constrained_formal",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "tmpl",
+        "column": 25,
+        "file": "/p/main.garns",
+        "line": 13
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "tmpl_bad",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 14
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "applied",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 15
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "applied_bad",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 16
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

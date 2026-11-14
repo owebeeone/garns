@@ -4,7 +4,7 @@
 use garns_cases::order::{ORDERS, Order, classify};
 use garns_cases::*;
 use garns_conformance::oracle::Replay;
-use garns_conformance::{Engine, Failure, check_case, fake::Fake, load_dir};
+use garns_conformance::{Engine, Failure, check_case, check_parallel, fake::Fake, load_dir};
 
 fn query(alias: &str) -> Step {
     let query = QueryRef { file: "/p/main.garns".to_owned(), line: 1, column: 1, alias: Some(alias.to_owned()) };
@@ -91,17 +91,8 @@ fn oracle_cases_reproduce() {
         return;
     };
     let cases = load_dir(std::path::Path::new(&dir)).unwrap();
-    let jobs = std::thread::available_parallelism().map_or(4, |n| n.get());
-    let failed: Vec<_> = std::thread::scope(|scope| {
-        let chunks = cases.chunks(cases.len().div_ceil(jobs).max(1));
-        let workers: Vec<_> = chunks
-            .map(|chunk| {
-                let mut oracle = Replay { binary: oracle.binary.clone() };
-                scope.spawn(move || chunk.iter().map(|(p, c)| (p, check_case(&mut oracle, c))).collect::<Vec<_>>())
-            })
-            .collect();
-        workers.into_iter().flat_map(|w| w.join().unwrap()).filter(|(_, f)| !f.is_empty()).collect()
-    });
+    let checked = check_parallel(&cases, || Replay { binary: oracle.binary.clone() });
+    let failed: Vec<_> = cases.iter().zip(checked).filter(|(_, f)| !f.is_empty()).map(|((p, _), f)| (p, f)).collect();
     let count = |class| cases.iter().filter(|(_, c)| c.order == class).count();
     let (independent, dependent) = (count(OrderClass::Independent), count(OrderClass::OracleOrderDependent));
     println!("{} cases ({independent} independent, {dependent} order-dependent), {} failed", cases.len(), failed.len());

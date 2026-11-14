@@ -1,0 +1,38 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Good {public alias Key=Integer} module Missing {} module Read[module M] {public alias Result=M.Key} module Hard[module M] {public alias Result=Missing.Key} module Empty[module M] {} module Pick[module M] {public alias Result=Text} specialize[module M] module Pick[M] requires supports(Read[M].Result) {public alias Result=Integer} module Broken[module M] {public alias Result=Text} specialize[module M] module Broken[M] requires supports(Hard[M].Result) {public alias Result=Integer} module Absent[module M] {public alias Result=Text} specialize[module M] module Absent[M] requires supports(Empty[M].Result) {public alias Result=Integer}\nmodule Closed[module M] {public alias Result=Text}\nspecialize[module M] module Closed[M] requires supports(Read[Missing].Result) {public alias Result=Integer}\nmodule Test {public alias closed=Closed[Good].Result}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": "authored",
+  "rule": "D-25",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_MEMBER"
+        }
+      },
+      "query": {
+        "alias": "closed",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

@@ -1,0 +1,42 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[type A, type B] {}\nmodule F[...Xs] { public alias R = Pair[Xs...] }\nmodule Test { public alias ctl = F[Text, Integer].R }"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole",
+    "session": 2
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Pair[Text, Integer]"
+        }
+      },
+      "query": {
+        "alias": "ctl",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 3
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

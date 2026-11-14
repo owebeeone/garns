@@ -1,0 +1,259 @@
+{
+  "group": "derivations",
+  "about": "Plan \u00a72.7: the D-9 rows, the other pinned cases and the revision-3 authoritative programs, plus the \u00a72.6 worked example. Pinned programs are taken from their captured sessions; expectations are the plan's.",
+  "cases": [
+    {
+      "name": "d9_row",
+      "rule": "D-9",
+      "cite": "plan \u00a72.7, the 20 D-9 programs (session n is row n+1); probe_sources.rs:216-308",
+      "from": "conformance/cases/captured/probe_sources/nested_support_guards_cannot_borrow_an_unused_outer_argument",
+      "sessions": [
+        0,
+        19
+      ],
+      "expect": {
+        "A": "error E_TEMPLATE_REQUIREMENT line 3"
+      }
+    },
+    {
+      "name": "d9_trailing_program",
+      "rule": "D-9",
+      "cite": "plan \u00a72.7 other pinned cases, probe_sources.rs:312-323: A = D, B hard, C = D",
+      "from": "conformance/cases/captured/probe_sources/nested_support_guards_cannot_borrow_an_unused_outer_argument",
+      "sessions": [
+        20,
+        20
+      ],
+      "expect": {
+        "A": "Integer",
+        "B": "error E_TEMPLATE_REQUIREMENT",
+        "C": "Integer",
+        "D": "Integer"
+      }
+    },
+    {
+      "name": "e1_to_e4",
+      "rule": "D-9",
+      "cite": "plan \u00a72.7, probe_sources.rs:331-334 E1-E4: hard",
+      "from": "conformance/cases/captured/probe_sources/evaluated_primary_guards_keep_closed_false_conditions_hard",
+      "sessions": [
+        0,
+        3
+      ],
+      "expect": {
+        "A": "error E_TEMPLATE_REQUIREMENT"
+      }
+    },
+    {
+      "name": "e5",
+      "rule": "contract line 7",
+      "cite": "plan \u00a72.7, probe_sources.rs:351-359 E5: soft, so A = B",
+      "from": "conformance/cases/captured/probe_sources/evaluated_primary_guards_keep_closed_false_conditions_hard",
+      "sessions": [
+        4,
+        4
+      ],
+      "expect": {
+        "A": "Integer",
+        "B": "Integer"
+      }
+    },
+    {
+      "name": "value_slot_constraint",
+      "rule": "D-22",
+      "cite": "plan \u00a72.7, g6au_admission.rs:113-127: hard E_CONSTRAINT; review round 1 consistency (a)",
+      "from": "conformance/cases/captured/g6au_admission/fixed_scalar_type_cannot_soften_an_intent_mismatch",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "A": "error E_CONSTRAINT",
+        "I": "Integer"
+      }
+    },
+    {
+      "name": "structural_constraint_owned",
+      "rule": "D-9",
+      "cite": "g6au_admission.rs:63-87, argument M: soft",
+      "from": "conformance/cases/captured/g6au_admission/structural_constraint_evidence_tracks_members_not_unused_arguments",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "A": "Integer",
+        "I": "Integer"
+      }
+    },
+    {
+      "name": "structural_constraint_closed",
+      "rule": "D-9",
+      "cite": "plan \u00a72.7, g6au_admission.rs:63-87, argument Holder[M]: hard E_CONSTRAINT; review round 1 consistency (b)",
+      "from": "conformance/cases/captured/g6au_admission/structural_constraint_evidence_tracks_members_not_unused_arguments",
+      "sessions": [
+        1,
+        1
+      ],
+      "expect": {
+        "A": "error E_CONSTRAINT",
+        "I": "Integer"
+      }
+    },
+    {
+      "name": "concept_result_type",
+      "rule": "R12",
+      "cite": "plan \u00a72.7, g6au_retained_concept_permissions.rs:143-169: hard E_CONSTANT_OPERAND_TYPE, line 3",
+      "from": "conformance/cases/captured/g6au_retained_concept_permissions/concept_results_do_not_lend_input_type_permission_to_arithmetic",
+      "sessions": [
+        0,
+        3
+      ],
+      "expect": {
+        "Yes": "error E_CONSTANT_OPERAND_TYPE line 3",
+        "No": "error E_CONSTANT_OPERAND_TYPE line 3"
+      }
+    },
+    {
+      "name": "pending_pack_hard_sibling",
+      "rule": "D-17",
+      "cite": "plan \u00a72.7, scheduler_review_regressions.rs:206-257: E_MEMBER at Empty.Missing in all six argument orders, outer Holder and Holder[1]",
+      "from": "conformance/cases/captured/scheduler_review_regressions/pending_pack_does_not_hide_a_hard_sibling_after_soft_formation_failure",
+      "sessions": [
+        0,
+        23
+      ],
+      "expect": {
+        "A": "error E_MEMBER line 6",
+        "Good": "Text"
+      }
+    },
+    {
+      "name": "pending_pack_soft_sibling",
+      "rule": "D-17",
+      "cite": "plan \u00a72.7, scheduler_review_regressions.rs:206-257: Items.AlsoMissing... alone is soft",
+      "from": "conformance/cases/captured/scheduler_review_regressions/pending_pack_does_not_hide_a_hard_sibling_after_soft_formation_failure",
+      "sessions": [
+        24,
+        35
+      ],
+      "expect": {
+        "A": "Text",
+        "Good": "Text"
+      }
+    },
+    {
+      "name": "receiver_type_failure",
+      "rule": "contract line 7",
+      "cite": "plan \u00a72.7, scheduler_review_regressions.rs:449-488, receiver 1",
+      "from": "conformance/cases/captured/scheduler_review_regressions/failed_zip_index_retains_independent_receiver_type_failure",
+      "sessions": [
+        0,
+        1
+      ],
+      "expect": {
+        "A": "error E_CONSTANT_OPERAND_TYPE",
+        "Good": "Text"
+      }
+    },
+    {
+      "name": "fixed_zip_lengths",
+      "rule": "C2",
+      "cite": "plan \u00a72.7, scheduler_review_regressions.rs:330-351: zip entries (1, As), (1, Bs), (2, Cs)",
+      "from": "conformance/cases/captured/scheduler_review_regressions/alias_zip_witness_must_survive_different_caller_input_ownership",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "A": "error E_PACK_LENGTH_MISMATCH",
+        "Good": "Text"
+      }
+    },
+    {
+      "name": "ambient_zip_participants",
+      "rule": "DR-12",
+      "cite": "plan \u00a72.7, scheduler_review_regressions.rs:259-302: ambient zip participants are not owned",
+      "from": "conformance/cases/captured/scheduler_review_regressions/transparent_aliases_do_not_soften_independent_zip_failures",
+      "sessions": [
+        0,
+        23
+      ],
+      "expect": {
+        "A": "error E_PACK_LENGTH_MISMATCH",
+        "B": "error E_PACK_LENGTH_MISMATCH",
+        "C": "error E_PACK_LENGTH_MISMATCH",
+        "Good": "Text"
+      }
+    },
+    {
+      "name": "enclosing_binding_worked_example",
+      "rule": "D-25",
+      "cite": "plan \u00a72.6 worked example, scheduler_aliases.rs:144-182; review round 2 consistency P2-7, round 4 derivation",
+      "from": "conformance/cases/captured/scheduler_aliases/enclosing_bindings_respect_each_candidates_rejection_permission",
+      "sessions": [
+        0,
+        1
+      ],
+      "expect": {
+        "Direct": "error E_CONSTANT_RUNTIME",
+        "Probe": "Text",
+        "Good": "Integer",
+        "I": "Integer",
+        "T": "Text"
+      }
+    },
+    {
+      "name": "fixed_zip_lengths_constructed",
+      "rule": "C2",
+      "cite": "plan \u00a72.7 'Constructed: supports(Outer[V, V].Broken[1])', both lengths fixed, hard; review round 1 consistency (e), completed with the declarations of scheduler_review_regressions.rs:305-317",
+      "program": "module Pair[value A:Integer,value B:Integer] {}\nmodule Bag[...Items] {}\nmodule Outer[...As] {public alias Broken[...Cs]=Bag[Pair[As, Cs]...]}\nmodule Pick[value V:Integer] {public alias Result=Text}\nspecialize[value V:Integer] module Pick[V] requires supports(Outer[V, V].Broken[1]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[1].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_PACK_LENGTH_MISMATCH"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "closed_member_probe",
+      "rule": "D-25",
+      "cite": "plan \u00a72.7 revision-3 authoritative program 1: scheduler_variadics.rs:624 plus Closed; review round 2 consistency P2-7(a); round 4 derivation. c9255ad by reading: Text",
+      "program": "module Good {public alias Key=Integer} module Missing {} module Read[module M] {public alias Result=M.Key} module Hard[module M] {public alias Result=Missing.Key} module Empty[module M] {} module Pick[module M] {public alias Result=Text} specialize[module M] module Pick[M] requires supports(Read[M].Result) {public alias Result=Integer} module Broken[module M] {public alias Result=Text} specialize[module M] module Broken[M] requires supports(Hard[M].Result) {public alias Result=Integer} module Absent[module M] {public alias Result=Text} specialize[module M] module Absent[M] requires supports(Empty[M].Result) {public alias Result=Integer}\nmodule Closed[module M] {public alias Result=Text}\nspecialize[module M] module Closed[M] requires supports(Read[Missing].Result) {public alias Result=Integer}\nmodule Test {public alias closed=Closed[Good].Result}",
+      "queries": [
+        [
+          "closed",
+          "error E_MEMBER"
+        ]
+      ]
+    },
+    {
+      "name": "inherited_binding_at_candidate_probe",
+      "rule": "DR-12",
+      "cite": "plan \u00a72.7 revision-3 authoritative program 2; review round 2 consistency P2-7(b), code corrected in round 3; round 4 derivation. c9255ad by reading: Text",
+      "program": "module Missing {}\nmodule Holder[module Y] {\n  public module Need[module Z] requires supports(Y.Key) {}\n  public module Select[module X] {public alias Result=Text}\n  specialize[module X] module Select[X] requires supports(Need[X]) {public alias Result=Integer}\n  public alias Result=Select[Missing].Result\n}\nmodule Test {public alias A=Holder[Missing].Result}",
+      "queries": [
+        [
+          "A",
+          "error E_TEMPLATE_REQUIREMENT"
+        ]
+      ]
+    },
+    {
+      "name": "mandatory_boolean_operand",
+      "rule": "contract line 7",
+      "cite": "plan \u00a72.5 mandatory operands and \u00a72.7 revision-3 authoritative program 3: scheduler_aliases.rs:144-182 with Pick's guard evaluate(M.Key==\"key\" and Empty.Key==1); review round 2 consistency P3-11. c9255ad by reading: Text",
+      "program": "module Empty {}\n        module TypeKey {public alias Key=Integer}\n        module ValueKey {public alias Key=\"key\"}\n        module Outer[module M] {\n            public module Pick[value N:Integer] {public alias Result=0}\n            specialize[value N:Integer] module Pick[N] requires evaluate(M.Key==\"key\" and Empty.Key==1) {public alias Result=1}\n            public alias Result=Pick[1].Result\n        }\n        module Use[module M] {public alias Result=Text}\n        specialize[module M] module Use[M] requires supports(Outer[M].Result) {public alias Result=Integer}\n        module Test {public alias Direct=Outer[TypeKey].Result;public alias Probe=Use[TypeKey].Result;\n            public alias Good=Use[ValueKey].Result;public alias I=Integer;public alias T=Text}",
+      "queries": [
+        [
+          "Probe",
+          "error E_MEMBER"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Missing {} module Present {} module Need[module X] requires supports(X.Key) {} module Forward[module M] {public alias Result = Integer} specialize[module M] module Forward[M] requires supports(Need[M]) {public alias Result = Text} module Literal[module M] {} specialize[module M] module Literal[M] requires supports(Need[Missing]) {} module Test {public alias A = Forward[Missing].Result; public alias B = Literal[Present]; public alias C = Forward[Missing].Result; public alias D = Integer}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/probe_sources.rs",
+    "name": "nested_support_guards_cannot_borrow_an_unused_outer_argument",
+    "session": 20
+  },
+  "rule": "D-9",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 372,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "D",
+        "column": 491,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_TEMPLATE_REQUIREMENT"
+        }
+      },
+      "query": {
+        "alias": "B",
+        "column": 414,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "C",
+        "column": 449,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "D",
+        "column": 491,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

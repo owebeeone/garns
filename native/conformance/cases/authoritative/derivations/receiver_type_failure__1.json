@@ -1,0 +1,132 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[value A:Integer,value B:Integer] {} module Bag[...Items] {}\nmodule Outer[...As] {public alias Broken[...Cs]=Bag[Pair[As,Cs]...]}\nmodule Carrier[value R] {public alias Bad[...Cs]=R[Outer[1].Broken[Cs...]]}\nmodule Pick[...Xs] {public alias Result=Text}\nspecialize[...Xs] module Pick[Xs...] requires supports(Carrier[1].Bad[Xs...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[2,3].Result;public alias Good=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/scheduler_review_regressions.rs",
+    "name": "failed_zip_index_retains_independent_receiver_type_failure",
+    "session": 1
+  },
+  "rule": "contract line 7",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 64,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 64,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTANT_OPERAND_TYPE"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 64,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 64,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTANT_OPERAND_TYPE"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

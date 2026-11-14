@@ -1,6 +1,8 @@
-//! Comparison of two runs of one script (plan §3.3). The only place that compares
+//! Comparison of two runs of one script (plan §3.3), and of a stated expectation with an
+//! observation (`RENDERING.md`, "Stated expectations"). The only place that compares
 //! diagnostic fields; messages are recorded but not compared (DR-8).
 
+use crate::summary::summary;
 use crate::{DiagnosticView, Observed, Rendered};
 use std::collections::HashMap;
 
@@ -37,12 +39,41 @@ pub fn same_result(a: &Rendered, b: &Rendered) -> bool {
     }
 }
 
+/// Whether `observed` meets a stated expectation: `ok` (any term), `dependent` (a
+/// dependent term), `error CODE`, optionally followed by `line N` and `column N`, or the
+/// summary of the term. `dependent` and identity are compared only when stated.
+pub fn stated(text: &str, observed: &Observed) -> bool {
+    match &observed.result {
+        Rendered::Term(term) => {
+            text == "ok" || (text == "dependent" && observed.dependent) || summary(term).as_deref() == Some(text)
+        }
+        Rendered::Error(d) => {
+            let words: Vec<&str> = text.split(' ').collect();
+            if words.len() < 2 || words[0] != "error" || words[1] != d.code {
+                return false;
+            }
+            words[2..].chunks(2).all(|pair| match pair {
+                ["line", n] => n.parse() == Ok(d.line),
+                ["column", n] => n.parse() == Ok(d.column),
+                _ => false,
+            })
+        }
+        Rendered::Stated(_) => false,
+    }
+}
+
 pub fn compare(expected: &[Observed], observed: &[Observed], mode: Mode) -> Vec<Mismatch> {
     if expected.len() != observed.len() {
         return vec![Mismatch::Length { expected: expected.len(), observed: observed.len() }];
     }
     let mut out = Vec::new();
     for (i, (e, o)) in expected.iter().zip(observed).enumerate() {
+        if let Rendered::Stated(text) = &e.result {
+            if !stated(text, o) {
+                out.push(Mismatch::Result(i));
+            }
+            continue;
+        }
         if !same_result(&e.result, &o.result) {
             out.push(Mismatch::Result(i));
         }

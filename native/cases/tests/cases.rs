@@ -129,3 +129,28 @@ fn replay_returns_observations_in_script_order() {
     assert_eq!((texts(&run.cold), texts(&run.warm), sessions), (positions.clone(), positions, 1));
     assert_eq!(run.warm[0].class, 11, "the warm pass reruns the session's six steps");
 }
+
+#[test]
+fn stated_expectations_match_the_summary_view_and_diagnostic_fields() {
+    let sym = |path: &str| format!("Sym(path=\"{path}\",kind=module,at=builtin)");
+    let nominal = |path: &str| format!("Nominal(symbol={},category=type)", sym(path));
+    let family = format!("Family(symbol={},environment=Env(bindings={{}}),signature=Signature(formals=[]))", sym("Lib.Pair"));
+    let pack = format!("Pack(elements=[{},Constant(value=[\"a\\\"b\",-3],type={})])", nominal("Text"), nominal("Integer"));
+    let application = format!("Application(family={family},arguments=[{},{pack}],category=module,selected=none)", nominal("Integer"));
+    let aliased = format!("Alias(reference={},target={application})", nominal("Names.I"));
+    assert_eq!(summary::summary(&aliased).as_deref(), Some("Pair[Integer, Text, [\"a\\\"b\", -3]]"));
+    assert_eq!(summary::summary("Nominal(symbol=Sym(path=\"A\""), None);
+    let stated = |text: &str| Observed { result: Rendered::Stated(text.to_owned()), class: 0, equivalent_to: Vec::new(), dependent: false };
+    let mut dependent = term(&aliased, 4, &[]);
+    dependent.dependent = true;
+    let observed = [dependent, error("E_X", "m", &[])];
+    let hold = |a: &str, b: &str| compare(&[stated(a), stated(b)], &observed, Mode::Full);
+    for (a, b) in [("Pair[Integer, Text, [\"a\\\"b\", -3]]", "error E_X"), ("ok", "error E_X line 2"), ("dependent", "error E_X line 2 column 7")] {
+        assert!(hold(a, b).is_empty(), "{a} / {b}");
+    }
+    for (a, b) in [("Pair", "error E_Y"), ("error E_X", "error E_X line 3"), ("Integer", "error E_X column")] {
+        assert_eq!(hold(a, b), vec![Mismatch::Result(0), Mismatch::Result(1)], "{a} / {b}");
+    }
+    let original = case(vec![query("A", stated("ok"))]);
+    assert_eq!(parse_case(&case_to_json(&original).to_string()).unwrap(), original);
+}

@@ -1,0 +1,38 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Empty {}\n        module TypeKey {public alias Key=Integer}\n        module ValueKey {public alias Key=\"key\"}\n        module Outer[module M] {\n            public module Pick[value N:Integer] {public alias Result=0}\n            specialize[value N:Integer] module Pick[N] requires evaluate(M.Key==\"key\" and Empty.Key==1) {public alias Result=1}\n            public alias Result=Pick[1].Result\n        }\n        module Use[module M] {public alias Result=Text}\n        specialize[module M] module Use[M] requires supports(Outer[M].Result) {public alias Result=Integer}\n        module Test {public alias Direct=Outer[TypeKey].Result;public alias Probe=Use[TypeKey].Result;\n            public alias Good=Use[ValueKey].Result;public alias I=Integer;public alias T=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": "authored",
+  "rule": "contract line 7",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_MEMBER"
+        }
+      },
+      "query": {
+        "alias": "Probe",
+        "column": 83,
+        "file": "/p/main.garns",
+        "line": 11
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

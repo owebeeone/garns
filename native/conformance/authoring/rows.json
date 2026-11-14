@@ -1,0 +1,116 @@
+{
+  "group": "rows",
+  "about": "The 140 hand-written rows (plan \u00a73.6): one case per row file, one query per row, every public alias of Test in declaration order.",
+  "cases": [
+    {
+      "name": "expansions",
+      "rule": "R10",
+      "cite": "tests/data/templates/expansions.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/expansions",
+      "provenance": {
+        "file": "tests/data/templates/expansions.expected",
+        "name": "expansions",
+        "session": 0
+      }
+    },
+    {
+      "name": "defaults",
+      "rule": "R4",
+      "cite": "tests/data/templates/defaults.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/defaults",
+      "provenance": {
+        "file": "tests/data/templates/defaults.expected",
+        "name": "defaults",
+        "session": 0
+      }
+    },
+    {
+      "name": "peeling",
+      "rule": "R19",
+      "cite": "tests/data/templates/peeling.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/peeling",
+      "provenance": {
+        "file": "tests/data/templates/peeling.expected",
+        "name": "peeling",
+        "session": 0
+      }
+    },
+    {
+      "name": "family_patterns",
+      "rule": "R19",
+      "cite": "tests/data/templates/family_patterns.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/family_patterns",
+      "provenance": {
+        "file": "tests/data/templates/family_patterns.expected",
+        "name": "family_patterns",
+        "session": 0
+      }
+    },
+    {
+      "name": "alias_patterns",
+      "rule": "R20",
+      "cite": "tests/data/templates/alias_patterns.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/alias_patterns",
+      "provenance": {
+        "file": "tests/data/templates/alias_patterns.expected",
+        "name": "alias_patterns",
+        "session": 0
+      }
+    },
+    {
+      "name": "alias_probes",
+      "rule": "R20",
+      "cite": "tests/data/templates/alias_probes.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/alias_probes",
+      "provenance": {
+        "file": "tests/data/templates/alias_probes.expected",
+        "name": "alias_probes",
+        "session": 0
+      }
+    },
+    {
+      "name": "argument_probes",
+      "rule": "R14",
+      "cite": "tests/data/templates/argument_probes.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/argument_probes",
+      "provenance": {
+        "file": "tests/data/templates/argument_probes.expected",
+        "name": "argument_probes",
+        "session": 0
+      }
+    },
+    {
+      "name": "index_probes",
+      "rule": "R7",
+      "cite": "tests/data/templates/index_probes.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/index_probes",
+      "provenance": {
+        "file": "tests/data/templates/index_probes.expected",
+        "name": "index_probes",
+        "session": 0
+      }
+    },
+    {
+      "name": "family_probes",
+      "rule": "R14",
+      "cite": "tests/data/templates/family_probes.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/family_probes",
+      "provenance": {
+        "file": "tests/data/templates/family_probes.expected",
+        "name": "family_probes",
+        "session": 0
+      }
+    },
+    {
+      "name": "nested_probes",
+      "rule": "R14",
+      "cite": "tests/data/templates/nested_probes.expected at c9255ad, read as dev-docs/codebase-review-2026-11-14/evidence/handwritten_rows.rs reads it; rule id per file (step 1.5 may refine it per row)",
+      "fixture": "oracle/tests/data/templates/nested_probes",
+      "provenance": {
+        "file": "tests/data/templates/nested_probes.expected",
+        "name": "nested_probes",
+        "session": 0
+      }
+    }
+  ]
+}

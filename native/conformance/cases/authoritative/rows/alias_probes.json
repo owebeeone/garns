@@ -1,0 +1,204 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Provider {\n    public alias enabled = (1)\n    public type Key = Integer\n}\nmodule Missing {}\nmodule IndexedProvider { public alias enabled = [10, 20][1] }\n\nmodule Has[module M] { public alias Result = Integer }\nspecialize[module M] module Has[M] requires supports(M.enabled) {\n    public alias Result = Text\n}\n\nmodule Mismatch[module M] { public alias Result = Integer }\nspecialize[module M] module Mismatch[M] requires supports(M.enabled + \"x\") {\n    public alias Result = Text\n}\n\nmodule Forward[module M] { public alias Result = Integer }\nspecialize[module M] module Forward[M] requires supports(Key) {\n    public alias Key = M.Key\n    public alias Result = Text\n}\n\nmodule Add[module M] { public alias Result = Integer }\nspecialize[module M] module Add[M] requires supports(Computed) {\n    public alias Computed = M.enabled + 1\n    public alias Result = Text\n}\n\nmodule InvalidValue[module M] { public alias Result = Integer }\nspecialize[module M] module InvalidValue[M] requires supports(Computed) {\n    public alias Computed = M.enabled + \"x\"\n    public alias Result = Text\n}\n\nmodule Test {\n    public alias present = Has[Provider].Result\n    public alias absent = Has[Missing].Result\n    public alias mismatch = Mismatch[Provider].Result\n    public alias forwarded_present = Forward[Provider].Result\n    public alias forwarded_absent = Forward[Missing].Result\n    public alias computed = Add[Provider].Result\n    public alias computed_value = Add[Provider].Computed\n    public alias computed_mismatch = InvalidValue[Provider].Result\n    public alias indexed_alias = Has[IndexedProvider].Result\n    public alias indexed_value = IndexedProvider.enabled\n}\n"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/data/templates/alias_probes.expected",
+    "name": "alias_probes",
+    "session": 0
+  },
+  "rule": "R20",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "present",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 37
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "absent",
+        "column": 27,
+        "file": "/p/main.garns",
+        "line": 38
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "mismatch",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 39
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "forwarded_present",
+        "column": 38,
+        "file": "/p/main.garns",
+        "line": 40
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "forwarded_absent",
+        "column": 37,
+        "file": "/p/main.garns",
+        "line": 41
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "computed",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 42
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "2"
+        }
+      },
+      "query": {
+        "alias": "computed_value",
+        "column": 35,
+        "file": "/p/main.garns",
+        "line": 43
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "computed_mismatch",
+        "column": 38,
+        "file": "/p/main.garns",
+        "line": 44
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "indexed_alias",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 45
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "20"
+        }
+      },
+      "query": {
+        "alias": "indexed_value",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 46
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

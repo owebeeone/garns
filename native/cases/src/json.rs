@@ -10,9 +10,9 @@
 //! `{"case": case, "order": "recorded" | "reverse" | "one_session_per_query"}`, runs it
 //! with `order::replay`, then writes one response to stdout,
 //! `{"cold": [observed], "warm": [observed]}` or `{"error": text}`, and exits 0.
-//! Observed: `{"result": {"term": text} | {"error": {"code", "file", "line", "column",
-//! "related": [{"file", "line", "column"}], "message"}}, "class", "equivalent_to",
-//! "dependent"}`. Step: `{"step": "query" | "apply", "query": {"file", "line", "column",
+//! Observed: `{"result": {"term": text} | {"stated": text} | {"error": {"code", "file",
+//! "line", "column", "related": [{"file", "line", "column"}], "message"}}, "class",
+//! "equivalent_to", "dependent"}`. Step: `{"step": "query" | "apply", "query": {"file", "line", "column",
 //! "alias"}, "environment", "expected", "receiver" (apply only)}` or
 //! `{"step": "set_param", "max_depth" | "verify_deferred_composition"}`.
 
@@ -91,6 +91,7 @@ fn site(file: &str, line: u32, column: u32) -> Value {
 pub fn observed_to_json(o: &Observed) -> Value {
     let result = match &o.result {
         Rendered::Term(term) => json!({"term": term}),
+        Rendered::Stated(stated) => json!({"stated": stated}),
         Rendered::Error(d) => {
             let related: Vec<Value> = d.related.iter().map(|(f, l, c)| site(f, *l, *c)).collect();
             let mut error = site(&d.file, d.line, d.column);
@@ -110,6 +111,7 @@ fn related(v: &Value) -> Result<(String, u32, u32)> {
 pub fn observed_from_json(v: &Value) -> Result<Observed> {
     let result = field(v, "result")?;
     let result = match result.get("error") {
+        None if result.get("stated").is_some() => Rendered::Stated(string(result, "stated")?),
         None => Rendered::Term(string(result, "term")?),
         Some(e) => Rendered::Error(DiagnosticView {
             code: string(e, "code")?,

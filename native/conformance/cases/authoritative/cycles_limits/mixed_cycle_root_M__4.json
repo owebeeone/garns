@@ -1,0 +1,132 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "concept C[value N:Integer] = supports(M[N])\nconcept P[value N:Integer] = evaluate(C[N])\nconcept Q[value N:Integer] = evaluate(C[N])\nmodule M[value N:Integer] {}\nspecialize[value K:Integer] module M[K] requires evaluate(Q[K]) {}\nspecialize[value K:Integer] module M[K] requires evaluate(P[K]) {}\nmodule Test {public alias Bad=M[1]; public alias Again=M[1]; public alias Good=Integer}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_retained_concept_resources.rs",
+    "name": "mixed_cycles_preserve_the_entry_specific_code_and_origin",
+    "session": 4
+  },
+  "rule": "plan §2.8 cycles",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_ALIAS_CYCLE line 1 column 40"
+        }
+      },
+      "query": {
+        "alias": "Bad",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 80,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_ALIAS_CYCLE line 1 column 40"
+        }
+      },
+      "query": {
+        "alias": "Again",
+        "column": 56,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 80,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_ALIAS_CYCLE line 1 column 40"
+        }
+      },
+      "query": {
+        "alias": "Bad",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 80,
+        "file": "/p/main.garns",
+        "line": 7
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

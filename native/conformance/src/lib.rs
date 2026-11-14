@@ -1,8 +1,11 @@
 //! The conformance runner (plan §3.2, §3.5): the engine adapter, the order-mode
-//! driver, the case-file loader and the oracle adapter (`oracle`). `fake` is an
+//! driver, the case-file loader, the oracle adapter (`oracle`), authoritative-case
+//! authoring (`authoring`) and the differential ledger (`ledger`). `fake` is an
 //! in-process engine for testing the runner itself.
 
+pub mod authoring;
 pub mod fake;
+pub mod ledger;
 pub mod oracle;
 
 use garns_cases::compare::Mismatch;
@@ -50,6 +53,25 @@ pub fn check_case(engine: &mut dyn Engine, case: &Case) -> Vec<Failure> {
         }
     }
     failures
+}
+
+/// `check_case` over `cases` on one thread per core, each with its own engine from
+/// `engine`; the failures in case order.
+pub fn check_parallel<C, E: Engine + Send>(cases: &[(C, Case)], engine: impl Fn() -> E + Sync) -> Vec<Vec<Failure>>
+where
+    C: Sync,
+{
+    let jobs = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = cases
+            .chunks(cases.len().div_ceil(jobs).max(1))
+            .map(|chunk| {
+                let mut engine = engine();
+                scope.spawn(move || chunk.iter().map(|(_, c)| check_case(&mut engine, c)).collect::<Vec<_>>())
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    })
 }
 
 /// Every `.json` case file under `dir`, recursively, sorted by path.

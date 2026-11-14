@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias fwd = Fwd[Names.G].R\n    public alias fwd_pack = FwdP[Names.G].R\n    public alias fwd_bad = Fwd[Names.W].R\n    public alias fwd_pack_bad = FwdP[Names.W].R\n}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "aa_control_alias_forwarded_through_a_formal_or_a_pack",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "fwd",
+        "column": 24,
+        "file": "/p/main.garns",
+        "line": 13
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "fwd_pack",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 14
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "fwd_bad",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 15
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "fwd_pack_bad",
+        "column": 33,
+        "file": "/p/main.garns",
+        "line": 16
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

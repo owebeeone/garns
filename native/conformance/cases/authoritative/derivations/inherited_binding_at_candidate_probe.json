@@ -1,0 +1,38 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Missing {}\nmodule Holder[module Y] {\n  public module Need[module Z] requires supports(Y.Key) {}\n  public module Select[module X] {public alias Result=Text}\n  specialize[module X] module Select[X] requires supports(Need[X]) {public alias Result=Integer}\n  public alias Result=Select[Missing].Result\n}\nmodule Test {public alias A=Holder[Missing].Result}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": "authored",
+  "rule": "DR-12",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_TEMPLATE_REQUIREMENT"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}
