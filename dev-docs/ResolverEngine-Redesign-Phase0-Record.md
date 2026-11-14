@@ -684,3 +684,66 @@ From `garns/native`. `<scratch>` is the session scratchpad, which holds step 0.3
 - **For the Phase 0 exit:** the generated cases are checked against the oracle for outcomes only. The bound itself is unmeasured until the engine adapter exists, as the plan says.
 - **Size drift:** step 0.7 is 158% over its figure, and `garns_conformance` is 26% over its crate target. The stop rule is not triggered; this is reported for the Phase 0 exit size report.
 - **Commit shas.** This section does not name its own commit shas.
+
+## Phase 0 exit preparation (lane owner)
+
+**The step 0.4 finding is resolved under the plan's §0 default.**
+- The constructed limit script of §2.8 was: `Shallow`, then `Deeper = Loop[112, true]`, at `max_depth` 64. The oracle gives `E_ALIAS_LIMIT` for it.
+- The plan's figure assumed one level per `Loop` step from the root. The oracle charges the root about four more levels. No decided rule fixes the root's charge, because DR-3 covers only limit visibility.
+- So the case keeps the plan's purpose and takes its numbers from `c9255ad`, as §0 directs where the rules are silent:
+  - After `Shallow`, `Edge = Loop[108, true]` exceeds the limit, and `Deeper = Loop[107, true]` succeeds.
+  - A cold `Deep = Loop[96, true]` fails (the `contextual_depth` cases), so the success can only be the free answer from the completed `Loop[48]`.
+- The rule-index gap "root depth charge" is carried to steps 1.5 and 4.18.
+- The ledger's `findings` list is now empty. The plan text is unchanged.
+
+**Fixed-sample classification check.** `driver.rs::a_fixed_sample_keeps_its_recorded_class`.
+- The sample is every tenth captured case in path order, plus all 16 order-dependent cases: 113 cases.
+- Each is replayed in three orders through the runner's adapter to the replay binary and classified again with `garns_cases::order::classify`.
+- Result: 0 cases differ from the class recorded at step 0.3.
+
+**Open item P3-21 (Safety-4), decided.** `garns_cases` is not frozen with the oracle, because Phase 3 may need to extend the case model. Instead, any change to `garns_cases` after this exit must, in the same commit:
+1. rebuild the replay binary (`cd native/oracle && cargo build --offline --locked --bin garns_oracle_replay`);
+2. rerun `oracle_cases_reproduce`, `a_fixed_sample_keeps_its_recorded_class`, `authoritative_cases_against_the_oracle` and `generated_cases_have_their_outcomes_against_the_oracle`;
+3. record one ledger line.
+
+**Oracle permitted edits, frozen from this exit.** Changed files relative to `c9255ad` `native/resolver`:
+
+| Edit | Files |
+|---|---|
+| 1 | `Cargo.toml`, `Cargo.lock`, `.gitignore` |
+| 2 | `src/templates/capture.rs`, `capture/render.rs`, `capture/replay.rs`, and `src/templates/mod.rs` (`pub mod capture;`) |
+| 3 | `src/templates/retained_selection/source_task.rs` (the hooks in `resolve_scheduled` and `apply_scheduled`), `src/resolved_graph/build.rs` |
+| 4 | `src/templates/model.rs` (`constraint_tokens`) |
+| 5 | `tests/support/mod.rs`, `tests/template_sources.rs`, `tests/g6au_retained_concept_resources.rs` |
+| 6 | `src/bin/garns_oracle_replay.rs`, and the `garns_cases` path dependency |
+
+**Exit checks.** All run from `native/`, with `GARNS_ORACLE_REPLAY=$PWD/oracle/target/debug/garns_oracle_replay` and `GARNS_CASE_DIR=$PWD/conformance/cases/captured`.
+
+| Criterion | Result |
+|---|---|
+| Oracle suite with capture on and off (steps 0.2b and 0.3) | 563 passed, 1 ignored, both ways. 0 incomplete sessions. `git status native/oracle` clean, so the goldens are unchanged. |
+| Runner against the oracle | 986 of 986 captured cases reproduce: 970 `Independent` in three orders, cold and warm; 16 `OracleOrderDependent` in recorded order |
+| Rows | 140 of 140 pass |
+| Probes | 10 of 26 pass. 16 have oracle-wrong entries OW-01..16, under DR-13 and DR-7 |
+| Other authoritative cases | 165 in all. 19 fail, and these are exactly the 19 ledger entries OW-01..19, state `proposed`. A reviewer closes them at this gate. |
+| Coverage table | No unexplained zero (`ResolverEngine-Redesign-Phase0/coverage.md`) |
+| Replay versus runner sample | 113 cases, identical |
+| Generators | 204 generated cases have their expected outcomes against the oracle |
+| Main workspace | `garns_resolver`, `garns_values` and `garns_syntax`: 576 passed, 1 ignored. Untouched. |
+| Structure lint | Clean |
+
+**Size report** (`cargo run -p garns_conformance --bin size_report -- $PWD`). These figures are reported only; no crate exceeds the 100%-over stop rule.
+
+| Crate | Lines | Target | Over target |
+|---|---|---|---|
+| `garns_cases` | 1,213 | 800 | +51% |
+| `garns_conformance` | 2,555 | 2,000 | +27% |
+
+| Step | Lines | Figure | Over figure |
+|---|---|---|---|
+| 0.2 | 1,263 | 450 | +180% |
+| 0.2b | 1,000 | 300 | +233% |
+| 0.3 | 168 | 150 | +12% |
+| 0.4 | 694 | 300 | +131% |
+| 0.5 | 480 | 350 | +37% |
+| 0.7 | 1,163 | 450 | +158% |

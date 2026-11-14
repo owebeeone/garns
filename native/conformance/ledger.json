@@ -230,11 +230,5 @@
       "normalisation": null
     }
   ],
-  "findings": [
-    {
-      "case": "authoritative/cycles_limits/completed_outcome_is_free.json",
-      "rule": "plan \u00a72.8 limits",
-      "summary": "The plan's constructed script (Shallow, then Deeper = Loop[112, true], max_depth 64) expects Deeper to succeed because Loop[49] sits at depth 63. The oracle gives E_ALIAS_LIMIT at 3:24. After Shallow, Loop[107, true] succeeds and Loop[108, true] fails; alone, Loop[100, true] already fails. So the oracle does answer completed Loop[48] for free, but its root query charges about four more levels than the plan's arithmetic. No decided rule fixes the root's charges (DR-3 covers limit visibility only), so this is a finding, not a ledger entry: step 1.2b or 4.18 must decide whether the cost table of \u00a72.8 is held to c9255ad's charges or to the plan's derivation."
-    }
-  ]
+  "findings": []
 }

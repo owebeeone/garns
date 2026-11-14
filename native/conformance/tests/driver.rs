@@ -101,3 +101,30 @@ fn oracle_cases_reproduce() {
     }
     assert!(failed.is_empty(), "{} failing cases", failed.len());
 }
+
+/// Phase 0 exit (plan §4): the replay binary and the runner classify a fixed sample of
+/// cases identically. The sample is every tenth captured case in path order plus every
+/// order-dependent one; each is replayed in the three orders through the runner's
+/// adapter, classified again, and must keep the class step 0.3 recorded.
+#[test]
+fn a_fixed_sample_keeps_its_recorded_class() {
+    let (Some(oracle), Some(dir)) = (Replay::oracle(), std::env::var_os("GARNS_CASE_DIR")) else {
+        println!("skipped: set GARNS_ORACLE_REPLAY and GARNS_CASE_DIR to classify the sample against the oracle");
+        return;
+    };
+    let cases = load_dir(std::path::Path::new(&dir)).unwrap();
+    let sample: Vec<_> = cases
+        .into_iter()
+        .enumerate()
+        .filter(|(i, (_, c))| i % 10 == 0 || c.order == OrderClass::OracleOrderDependent)
+        .map(|(_, case)| case)
+        .collect();
+    let classes = garns_conformance::parallel(&sample, || Replay { binary: oracle.binary.clone() }, |engine, case| {
+        let runs: Vec<_> = ORDERS.iter().map(|&order| engine.run(case, order).unwrap()).collect();
+        let runs: [_; 3] = runs.try_into().unwrap();
+        classify(&case.expected(), &runs)
+    });
+    let differ: Vec<_> = sample.iter().zip(&classes).filter(|((_, c), class)| c.order != **class).map(|((p, _), _)| p).collect();
+    println!("sample of {} cases, {} classified differently", sample.len(), differ.len());
+    assert!(differ.is_empty(), "classified differently: {differ:?}");
+}
