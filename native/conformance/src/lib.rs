@@ -1,10 +1,12 @@
 //! The conformance runner (plan §3.2, §3.5): the engine adapter, the order-mode
 //! driver, the case-file loader, the oracle adapter (`oracle`), authoritative-case
-//! authoring (`authoring`) and the differential ledger (`ledger`), the size report (`size`). `fake` is an
+//! authoring (`authoring`), the differential ledger (`ledger`), the growth generators and
+//! bound (`growth`) and the size report (`size`). `fake` is an
 //! in-process engine for testing the runner itself.
 
 pub mod authoring;
 pub mod fake;
+pub mod growth;
 pub mod ledger;
 pub mod oracle;
 pub mod size;
@@ -62,13 +64,23 @@ pub fn check_parallel<C, E: Engine + Send>(cases: &[(C, Case)], engine: impl Fn(
 where
     C: Sync,
 {
+    parallel(cases, engine, |engine, case| check_case(engine, case))
+}
+
+/// `f` over `cases` on one thread per core, each with its own engine from `engine`;
+/// the results in case order.
+pub fn parallel<C, E: Send, T: Send>(cases: &[(C, Case)], engine: impl Fn() -> E + Sync, f: impl Fn(&mut E, &Case) -> T + Sync) -> Vec<T>
+where
+    C: Sync,
+{
     let jobs = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let f = &f;
     std::thread::scope(|scope| {
         let workers: Vec<_> = cases
             .chunks(cases.len().div_ceil(jobs).max(1))
             .map(|chunk| {
                 let mut engine = engine();
-                scope.spawn(move || chunk.iter().map(|(_, c)| check_case(&mut engine, c)).collect::<Vec<_>>())
+                scope.spawn(move || chunk.iter().map(|(_, c)| f(&mut engine, c)).collect::<Vec<_>>())
             })
             .collect();
         workers.into_iter().flat_map(|w| w.join().unwrap()).collect()

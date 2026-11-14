@@ -36,7 +36,7 @@ fn stated(text: &str) -> Observed {
 
 /// The site `support::reference` queries: the first token after `alias NAME =` in
 /// `module Test`, 1-based, in a program without comments.
-fn site(program: &str, alias: &str) -> Result<QueryRef> {
+pub(crate) fn site(program: &str, alias: &str) -> Result<QueryRef> {
     let mut from = program.find("module Test").ok_or("no `module Test`")?;
     loop {
         from += program[from..].find("alias ").ok_or_else(|| format!("no alias `{alias}` in `Test`"))? + 6;

@@ -526,7 +526,7 @@ No Rust code. Two files under `garns/dev-docs/ResolverEngine-Redesign-Phase0/`:
 
 ### Choices the plan left open
 
-- **Measure an export, not the oracle.** `native/oracle` has the capture edits of steps 0.2b and 0.3 (90 engine files, 32,619 lines), so the baseline is taken from `git archive c9255ad native/resolver`. Four rows differ between the two trees (engine size, S8 lines, S10 function bodies, S13 `retained` path lines, S14 share); the export agrees with the plan on all of them.
+- **Measure an export, not the oracle.** `native/oracle` has the capture edits of steps 0.2b and 0.3 (90 engine files, 32,619 lines), so the baseline is taken from `git archive c9255ad native/resolver`. Five rows differ between the two trees (engine size, S8 lines, S10 function bodies, S13 `retained` path lines, S14 share); the export agrees with the plan on all of them.
 - **S10 query layer** is defined as functions whose signature names `TaskContext`, whole engine. That reproduces 63 functions and 7,873 lines; restricting to the `retained_selection` tree gives 62.
 - **Counts of 1.3 and 1.4** were added (they are cheap and the plan's gates mention them), though the step named S1 to S14 only.
 
@@ -559,4 +559,128 @@ No cargo build or test was run: the step changes no crate.
 
 - No deviation from the plan. The plan is not edited.
 - The script's file lists and type names are those of `c9255ad`. When the new engine exists, a later phase must adapt the file sets, or compare through the structure lint and size report instead; the sheet states which figures have a lint rule.
+- **Commit shas.** This section does not name its own commit shas.
+
+## Step 0.7: growth generators
+
+No change to `native/oracle`, `native/cases`, `native/Cargo.toml` or `native/Cargo.lock`. The replay binary was rebuilt from unchanged oracle sources (a no-op build). This section also corrects step 0.6's "four rows" to five.
+
+### What was built
+
+`garns_conformance`:
+- `src/growth.rs`, the framework.
+  - `Program` (document text and `(alias, stated outcome)` queries) and `Generator` (`name`, small size `n`, `max_depth`, and a builder from size to `Program`). `generators()` returns all 102 in data-file order.
+  - `Generator::case(source, large)` builds the case at `n` or `4n`: one document `/p/main.garns`, one `Query` step per query with its site from `authoring::site` (now `pub(crate)`), stated expectations, and provenance from the data file (source test file, test name and captured session).
+  - `parse_sources` reads the data file. `outcome(engine, case)` gives a generated case's mismatches in recorded order, cold.
+  - The bound: `Metrics` (`BTreeMap` of `<group>.<field>` to count), the `Metered` trait (`measure(case)` runs the script once in one session and returns the observations and the session's metrics), `limit(metric)`, `excess(small, large)` and `check(engine, [case at n, case at 4n])`. `check` applies the bound only when both sizes give their stated outcomes; otherwise it reports the wrong outcomes.
+- `src/growth/{scheduler,g6au,members,sources}.rs`: the ported generators, each citing its source function and line.
+- `src/lib.rs`: `parallel(cases, engine, f)`, a parallel map over cases with one engine per thread. `check_parallel` now calls it, with the same behaviour.
+- `tests/growth.rs`, five tests:
+  - `every_growth_test_has_generators_or_a_drop`: the registry and the data file agree in order; every test of `growth-tests.txt` has generators or one drop; no session is used twice; every case builds.
+  - `the_bound_and_its_exceptions`: limits and `excess` on hand-made metrics, at and just over each limit, including a metric that is zero at `n`.
+  - `the_check_applies_the_bound_after_both_outcomes`: a synthetic `Metered` engine. Linear metrics pass, and so do pack node visits at 7x and ordered pairs at `n(n-1)/2`. The quadratic negative control (`n²`) fails with exactly that metric. A wrong outcome at both sizes fails without the bound being applied.
+  - `generators_reproduce_their_captured_sessions` (needs `GARNS_GROWTH_CAPTURE`): each generated case equals its captured session in documents, session parameters and query sites, and its stated outcomes hold for the captured observations.
+  - `generated_cases_have_their_outcomes_against_the_oracle` (needs `GARNS_ORACLE_REPLAY`): every case at both sizes, through the replay, in recorded order, cold.
+
+Data (not Rust): `native/conformance/cases/growth-generators.txt`, 112 lines. It has one line per generator (name, source test file, test name, captured sessions at `n` and `4n`) and six drop lines with reasons.
+
+| Source test file | Tests | Generators | Slice generators (Phase 3) |
+|---|---|---|---|
+| `scheduler_growth.rs` | 7 (2 dropped) | 13: `work` (4 shapes), `mixed_cycle`, `causal_work` (6 shapes), `causal_failure`, `family_forwarding` | `scheduler/work:peel`, `scheduler/work:forward`, `scheduler/causal_work:x14_projected` |
+| `g6au_nested_supports_growth.rs` | 5 | 8 | `nested/chain:*` (all four variants) |
+| `g6au_*` concept, requirement, supports, selection, packs | 10 | 23 | |
+| argument and formal-member values, member values, pack expressions, structural paths, written constructors | 17 | 17 | |
+| `selection_records.rs` | 1 | 1 | `selection_records/rejection_work` |
+| `reproductions.rs`, `environments.rs` | 5 (1 dropped) | 21 | |
+| `probe_sources.rs` | 8 | 15 | |
+| `template_sources.rs` | 6 (2 dropped) | 4 | |
+| `resolved_graph.rs` | 1 (dropped) | 0 | |
+| Total | 60 (6 dropped) | 102, giving 204 cases | |
+
+**Dropped, with reasons** (all six are in the data file):
+
+| Test | Reason |
+|---|---|
+| `scheduler_growth.rs` `fixed_parameters_do_not_force_eager_tail_reporting`, `exact_proof_reporting_growth_gate` | The metric is the delta across `report_retained_proofs()`, which is not a query and is not in `Db::metrics()` (the plan's example) |
+| `environments.rs` `f2_programs_keep_name_lookup_and_time_linear` | Declaration-scope name lookups (a `garns_decl` counter, `Core::counters`) and wall-clock time; neither is in `Db::metrics()`, and the plan asserts no clock |
+| `template_sources.rs` `discovering_many_nested_specializations_has_linear_work_counts` | `specialization_nodes`, a `garns_decl` counter |
+| `template_sources.rs` `many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain` | Declaration-scope name lookups, a `garns_decl` counter |
+| `resolved_graph.rs` `field_publication_grows_with_the_input_without_copying_type_nodes` | Graph publication work (`ResolvedGraph::work`), audit sums and JSON length at the graph entry. None is in `Db::metrics()`, and the case model has no graph-level observation. |
+
+### Choices the plan left open
+
+- **Which generators are kept.** A generator is dropped only when what it measures is not session query work that `Db::metrics()` can report: a non-query operation, the graph layer, `garns_decl` counters or the clock.
+  - Generators that read old-engine `Counters` fields (`validity_nodes`, `frames`, `selection_*` and so on) are kept. §3.7 says the bound applies to every metric of `Db::metrics()`, which replaces those fields, so the source test's own metric list is not carried.
+- **Sizes.** `n` is the source test's small size, and every source pair is `n` and `4n` (64 and 256, 256 and 1,024, 128 and 512, and 4 and 16 for nested arithmetic).
+  - A test that ran several size pairs or shapes has one generator per pair or shape, so each generator maps to exactly two captured sessions.
+  - `exact_proof_reporting_growth_gate`'s printed-only middle size is dropped along with that test.
+- **Stated outcomes are the source test's assertions**, in the stated forms of `RENDERING.md`:
+  - an asserted code is `error CODE`, without line or column, which vary with the size;
+  - equality with an expected alias is that alias's summary (`Integer`, `Text`, `true`, a number, `"none"`);
+  - an asserted constant is its value;
+  - `contains_dependent` is `dependent`;
+  - a query the test only unwraps is `ok`.
+  - Every stated outcome was checked against the captured observation and the replay.
+- **Recorded order, cold, only.** The metrics a generator defines depend on its script: two passes, reversed names, warm repeats. So its cases are checked in recorded order, cold. They are not order-classified.
+  - They are `OrderClass::Unclassified` and `CaseStatus::Captured`, with the provenance of the captured session they reproduce. They live in memory and are not written as case files.
+- **Names come from a data file.** Many source file and test names contain words the §3.10 lint bans in sources, so the generator registry in Rust uses short names (`structural_paths/fanout:reject`), and `growth-generators.txt` maps them. This follows step 0.3's `growth-tests.txt`.
+- **The metrics interface.** `Metered` is the trait the step 3.1 runner adapter implements over `Db::metrics()`. Metric names are `<group>.<field>`.
+  - Exactly `pack.node_visits` gets 8x.
+  - Exactly `work.ordering_pairs` gets the square of the linear bound, `(4.5)² = 20.25` (`81/4`). It is quadratic by definition, and `4n(4n-1)/(n(n-1))` stays within 20.25 for every `n ≥ 4`.
+  - Every other metric gets 4.5x. Comparisons use integers (`b·den > max(a,1)·num`).
+- **Fidelity check against the capture.** Step 0.3's staging capture holds every growth session the source tests created, so the generators are checked literally against it: text, depth, sites and outcomes. Two deliberate mutations were run and reverted: a whitespace change plus a wrong outcome in `work`, and a wrong code in `cyclic_fanout`. Each made exactly the mutated generators fail.
+
+### Lines
+
+Physical lines of `.rs` files.
+
+| Part | Lines |
+|---|---|
+| `src/growth.rs` (framework and bound) | 194 |
+| `src/growth/scheduler.rs` | 111 |
+| `src/growth/g6au.rs` | 253 |
+| `src/growth/members.rs` | 226 |
+| `src/growth/sources.rs` | 205 |
+| `tests/growth.rs` | 159 |
+| `src/lib.rs` (`parallel`, module line) and `src/authoring.rs` (visibility) | +15, −3 |
+| Step 0.7 | 1,163 added (1,160 net), against the step figure of 450 |
+
+- The step is 713 lines (158%) over its figure.
+- Most of the size is the program text of 102 generators across 54 tests (795 lines in the four generator files), which the plan's figure did not anticipate. The framework, the bound and its tests come to about 370 lines.
+- `garns_conformance` is now 2,528 lines against its 2,000 target (+26%), inside the stop rule. `garns_cases` is unchanged at 1,213.
+- Case data: `growth-generators.txt`, 112 lines and 13,959 bytes. No case files are written.
+
+### Commands and results
+
+From `garns/native`. `<scratch>` is the session scratchpad, which holds step 0.3's staging capture `<scratch>/capture-0.3` (not committed).
+
+| Command | Result |
+|---|---|
+| `cargo build --offline -p garns_conformance --bins --tests` | built, no warnings |
+| `cd oracle && cargo build --offline --locked --bin garns_oracle_replay` | up to date; `git status native/oracle` clean |
+| `cargo test --offline -p garns_cases -p garns_conformance` | 31 passed, 0 failed (cases 8 + rendering 2; authoritative 3, driver 5, growth 5, structure_lint 8); the three external-input checks skip without their variables |
+| `cargo test --offline -p garns_conformance --test structure_lint -- --nocapture` | 8 passed; "structure lint: 27 files" |
+| `GARNS_GROWTH_CAPTURE=<scratch>/capture-0.3 cargo test --offline -p garns_conformance --test growth generators_reproduce_their_captured_sessions` | 1 passed: all 204 cases equal their captured sessions, and every stated outcome holds for the captured observation |
+| `GARNS_ORACLE_REPLAY=$PWD/oracle/target/debug/garns_oracle_replay cargo test --offline -p garns_conformance --test growth generated_cases_have_their_outcomes_against_the_oracle -- --nocapture` | "204 generated cases against the oracle, 0 failed"; 1 passed, 39.5 s on 12 cores |
+| the same variable, `--test authoritative -- --nocapture` | "165 cases, 20 failed; rows 140/140 pass; probes 10/26 pass"; 3 passed, as at step 0.4 (after the `check_parallel` refactor) |
+| the same variable with `GARNS_CASE_DIR=$PWD/conformance/cases/captured`, `--test driver oracle_cases_reproduce -- --nocapture` | "986 cases (970 independent, 16 order-dependent), 0 failed"; 1 passed, as at step 0.3 |
+| `./target/debug/size_report $PWD` | `conformance` 2,528 against 2,000 (+26%); `cases` 1,213 against 800 (+51%) |
+
+`native/Cargo.toml` is unchanged, so the older crates were not rebuilt. To recreate the staging capture for the fidelity check, run step 0.3's capture command (`cd native/oracle && GARNS_CAPTURE_DIR=<dir> cargo test --offline --locked --no-fail-fast`) and point `GARNS_GROWTH_CAPTURE` at `<dir>`.
+
+### Deviations and open issues
+
+- **No deviation from scope.** The case model, the oracle and the replay protocol are unchanged.
+- **For step 3.1 (the runner adapter):**
+  - implement `growth::Metered` over `Db::metrics()`, with metric names `<group>.<field>`;
+  - the two exceptions match the exact names `pack.node_visits` and `work.ordering_pairs`. If the engine reports several pack works (the old engine had value, semantic and causal), the names or `growth::limit` must be aligned.
+  - The growth report for the Phase 3 gate is `growth::check` over the slice generators.
+- **Stated forms cannot carry two assertions:**
+  - `nested/ambient:success` asserts a concrete (non-dependent) result. Its stated outcome is the summary `F0[1]`, and no stated form says "not dependent".
+  - `probe_sources/shared_constructor` asserts `A == B`. `A`'s raw rendering exceeds the 1 MiB limit (`Oversize`), so `A` is stated `ok` and the identity is not stated.
+- **Source-test checks that are not growth bounds are not carried.** Examples: exact per-size counts (`supports == count`), "each metric nonzero" (`selection_records.rs`), warm repeats doing no work, exact formulas (`template_sources.rs` registration, `b == 4a`) and wall-clock limits. The plan's bound replaces the per-test bounds.
+  - The source's 6.0x allowance for `composition_map_entries` and `composition_map_hits` (`scheduler_growth.rs` `family_forwarding`) is also not carried; the plan lists no such exception.
+  - Step 1.2c or step 5.3a should decide whether any of these become explicit work assertions.
+- **For the Phase 0 exit:** the generated cases are checked against the oracle for outcomes only. The bound itself is unmeasured until the engine adapter exists, as the plan says.
+- **Size drift:** step 0.7 is 158% over its figure, and `garns_conformance` is 26% over its crate target. The stop rule is not triggered; this is reported for the Phase 0 exit size report.
 - **Commit shas.** This section does not name its own commit shas.
