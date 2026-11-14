@@ -440,3 +440,77 @@ From `garns/native`:
 - **For step 0.5:** the new sources were written to the §3.10 rules. A manual grep found no banned word, no pointer key and no `unreachable!`. The only `.code` comparisons are in `compare.rs`.
 - **For Phase 6:** when `native/oracle` and the captured cases are removed, the spec half of `authoritative_cases_match_their_specs_and_the_ledger_checks` loses its inputs (`fixture`, `from`). The committed case files remain the authority.
 - **Commit shas.** This section does not name its own commit shas.
+
+## Step 0.5: structure lint and size report
+
+### What was built
+
+- `native/conformance/tests/structure_lint.rs` (382 lines), the §3.10 lint as an integration test, standard library only.
+  - `lint_file(crate, path-in-crate, text)` returns violations. Raw-text rules run first (banned words, `E_` literals compared with `==`, `!=` or `matches!`, `.contains("UNSUPPORTED")`). Then `blank` replaces comments, strings, raw strings and character literals with spaces, keeping offsets and newlines, and the remaining rules run: `.code`/`.message` compared with `==` or `!=`, `unreachable!(`, pointer keys (`as *const ... as usize` in one statement), shared mutable state in `garns_engine` outside `db.rs`, `use super::*` in `garns_engine`, file size, function size.
+  - Exemptions are as the plan lists them: `cases/src/compare.rs` for the two comparison rules; kernel `packs.rs` (6 `unreachable!`, 1,030 lines) and `recipe_sets.rs` (1 `unreachable!`); engine `execution/tests.rs` (740 lines, and `fixture` at 126 lines).
+  - Scope: every `.rs` file under `native/{kernel,engine,cases,conformance}`, skipping `target`. Absent crates are skipped. Case data (JSON) is not scanned.
+  - Tests: `the_tree_passes_the_structure_lint` (21 files now) and one negative test per rule group on synthetic snippets (banned words in comments, names and paths; literal and field comparisons; `unreachable!` counts; pointer keys, shared state, glob imports; file and function sizes at and over each limit, with their exemptions; the blanker on raw strings, lifetimes and nested comments).
+- `native/conformance/src/size.rs` (86) and `src/bin/size_report.rs` (10): the §3.9 report. `size_report <native dir>` prints lines per crate against the §2.2 targets, and lines added to `.rs` files per step against the §4 figures. Step lines are read from `git log --numstat` for commits whose subject begins `Phase 0 step <id>`, so the report re-runs unchanged at later phases. `the_size_report_prints` runs it as a test.
+
+### Choices the plan left open
+
+- **Vocabulary built from parts.** The banned words, the `E_` prefix and the message-search needle are concatenated at run time, so the lint's own source passes its own raw-text rules. The plan leaves the self-application open.
+- **`v2` matches as a whole token** (neighbours not alphanumeric), because a substring match would hit hex and version text. The three longer words match as substrings and case-insensitively. The lint covers the path and the text.
+- **`unreachable!` scope** is `garns_engine` and `garns_kernel` as the plan says. `garns_cases` and `garns_conformance` are not linted for it, though none uses it.
+- **Function length** counts from the `fn` line to the matching closing brace of the blanked text. Nested functions and closures are counted inside their outer function as well as on their own. Trait declarations without a body are skipped.
+- **Comparison rules** also flag a `matches!` on the same line as an `E_` literal, and a `.code` or `.message` operand on either side of `==` or `!=`. Match arms on `E_` strings are allowed.
+- **Step lines from git** rather than a hand-kept table, so the report cannot drift from the commits. Step 0.5's own row reads "not committed" until the commit exists.
+
+### Lines
+
+| Part | Lines |
+|---|---|
+| `tests/structure_lint.rs` | 382 |
+| `src/size.rs` | 86 |
+| `src/bin/size_report.rs` | 10 |
+| `src/lib.rs` | 2 (module line and doc) |
+| Step 0.5 | about 480 against 350, about 37% over |
+
+The record gains this section. No case data was added.
+
+### Current size report (before the 0.5 commit, from `size_report`)
+
+| Crate | Lines | Target | Over |
+|---|---|---|---|
+| `garns_decl` | absent | 3,224 | |
+| `garns_kernel` | absent | 7,000 | |
+| `garns_engine` | absent | 12,000 | |
+| `garns_cases` | 1,213 | 800 | +51% |
+| `garns_conformance` | 1,368 | 2,000 | -31% |
+
+| Step | Lines added | Figure | Over |
+|---|---|---|---|
+| 0.2 | 1,263 | 450 | +180% |
+| 0.2b | 1,000 | 300 | +233% |
+| 0.3 | 168 | 150 | +12% |
+| 0.4 | 694 | 300 | +131% |
+| 0.5 | about 480 | 350 | about +37% |
+| 0.7 | not started | 450 | |
+
+`garns_cases` is 51% over its crate target. The stop rule (100% over) is not triggered. The 0.2b figure counts every `.rs` line the commit added: the oracle edits plus the capture-side conformance code (`classify_captured`, `oracle.rs` and friends); the plan's 300 covered the oracle side only.
+
+### Commands and results
+
+From `garns/native`:
+
+| Command | Result |
+|---|---|
+| `cargo build --offline -p garns_conformance --bins --tests` | built, no warnings |
+| `cargo test --offline -p garns_conformance --test structure_lint -- --nocapture` | 8 passed, 0 failed; "structure lint: 21 files" |
+| `cargo test --offline -p garns_cases -p garns_conformance` | all pass (cases 8 + rendering 2; authoritative 3, driver 5, structure_lint 8) |
+| `./target/debug/size_report $PWD` | the report above |
+
+`native/Cargo.toml` was not changed, so the older crates were not rebuilt in this step.
+
+### Deviations and open issues
+
+- No deviation from §3.10. The size figure for the step is over (about 37%), reported as §3.9 requires.
+- The lint is text-based: a function inside a macro body, or a `fn` token in unusual syntax, is measured by the same brace rule, with no syntax tree. Cases that need `syn` are out of scope by plan.
+- The kernel and engine exemptions name files that do not exist yet. They apply by path suffix inside the crate (`src/packs.rs`, `src/recipe_sets.rs`, `src/execution/tests.rs`), so step 2.2 and later must place those files at exactly those crate-relative paths or update the lint.
+- The per-step report depends on commit subjects beginning `Phase 0 step <id>`. Later phases should keep that form, or extend `STEPS` in `size.rs`.
+- **Commit shas.** This section does not name its own commit shas.

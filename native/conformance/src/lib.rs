@@ -1,12 +1,13 @@
 //! The conformance runner (plan §3.2, §3.5): the engine adapter, the order-mode
 //! driver, the case-file loader, the oracle adapter (`oracle`), authoritative-case
-//! authoring (`authoring`) and the differential ledger (`ledger`). `fake` is an
+//! authoring (`authoring`) and the differential ledger (`ledger`), the size report (`size`). `fake` is an
 //! in-process engine for testing the runner itself.
 
 pub mod authoring;
 pub mod fake;
 pub mod ledger;
 pub mod oracle;
+pub mod size;
 
 use garns_cases::compare::Mismatch;
 use garns_cases::order::{ORDERS, Order, Run, check};
