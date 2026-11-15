@@ -842,3 +842,12 @@ The 19 failing authoritative cases are exactly OW-01..OW-19, now closed.
 - **Generator fidelity** (`generators_reproduce_their_captured_sessions`) still needs a capture directory and skips without `GARNS_GROWTH_CAPTURE`; it passed in the run above.
 - **Carried from the reviews, unchanged:** the raw alias-wrapped result versus a possible "representation only" normalisation (Code §3, by step 1.5); pack metrics beyond `node_visits` at the Phase 3 gate (Code §3); the graph-level halves of the two graph-entry probes (step 5.4); the new engine's adapter must resolve `Context` environments itself before the 10 application sessions can be checked outside recorded order.
 - **Commit shas.** This section does not name its own commit shas.
+
+## Phase 0 exit: accepted (lane owner)
+
+Phase 0 is accepted at garns `85ef9c9`, root `7f83a99`. Both exit reviewers gave GO in round 2. The status, ledger and carried items are in `ResolverEngine-Redesign-DesignAndPlan-Verdict.md`, section "Phase 0 exit: accepted".
+
+Known lint limits, added from Code-2 P3-1. The lint does not treat any of these as code comparisons:
+- `match` on a `.code` or `.message` scrutinee with `E_` arms;
+- `["E_…"].contains(&x.code…)`;
+- `PartialEq::eq(&x.code, …)`.
