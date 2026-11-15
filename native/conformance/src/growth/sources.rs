@@ -73,7 +73,9 @@ fn deep(per_group: usize, depth: usize, probe: bool, lookups: bool) -> Program {
 }
 
 /// `A` is `B` (`Integer`); its own rendering exceeds the size limit, so only success
-/// is stated for it.
+/// is stated for it. That loses the source test's outcome, not only its identity: `ok`
+/// also accepts `Text`, the wrong selection. The outcome is kept by the authoritative
+/// case `derivations/shared_constructor_small` (the same program at n = 4).
 fn shared_constructor(n: usize) -> Program {
     let mut source = "module Missing {} module Wrap[module X] {} alias A0[module X] = X\n".to_owned();
     source.push_str(&seq(1..n + 1, |i| format!("alias A{i}[module X] = Wrap[A{}[X]]\n", i - 1), ""));

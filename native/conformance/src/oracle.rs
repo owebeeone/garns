@@ -10,6 +10,23 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 pub const ORACLE_REPLAY: &str = "GARNS_ORACLE_REPLAY";
+/// Set to `1`, every check that needs the oracle fails instead of skipping.
+pub const REQUIRE_ORACLE: &str = "GARNS_REQUIRE_ORACLE";
+
+/// The values of `vars`, for a check that needs the oracle. When one is unset the check
+/// is skipped with a printed notice, or fails under `GARNS_REQUIRE_ORACLE=1`.
+pub fn oracle_inputs<const N: usize>(check: &str, vars: [&str; N]) -> Option<[std::ffi::OsString; N]> {
+    let values = vars.map(std::env::var_os);
+    let missing: Vec<&str> = vars.iter().zip(&values).filter(|(_, v)| v.is_none()).map(|(n, _)| *n).collect();
+    if missing.is_empty() {
+        return Some(values.map(Option::unwrap_or_default));
+    }
+    let required = std::env::var_os(REQUIRE_ORACLE).is_some_and(|v| v == "1");
+    let verb = if missing.len() > 1 { "are" } else { "is" };
+    assert!(!required, "{check}: {REQUIRE_ORACLE}=1, but {} {verb} not set", missing.join(" and "));
+    println!("skipped {check}: set {} to run it", missing.join(" and "));
+    None
+}
 
 /// An engine served by a replay process, one process per request.
 pub struct Replay {

@@ -1,0 +1,56 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Missing {} module Wrap[module X] {} alias A0[module X] = X\nalias A1[module X] = Wrap[A0[X]]\nalias A2[module X] = Wrap[A1[X]]\nalias A3[module X] = Wrap[A2[X]]\nalias A4[module X] = Wrap[A3[X]]\nmodule Selected[...Xs] {} specialize[module X] module Selected[A4[X],A4[X],A4[X],A4[X]] {public alias Key = X.Key} module Choose[...Xs] {public alias Result = Integer} specialize[...Xs] module Choose[Xs...] requires supports(Selected[Xs...].Key) {public alias Result = Text} module Test {public alias A = Choose[A4[Missing],A4[Missing],A4[Missing],A4[Missing]].Result; public alias B = Integer}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": "authored",
+  "rule": "contract line 7",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 306,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "B",
+        "column": 387,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 32768,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

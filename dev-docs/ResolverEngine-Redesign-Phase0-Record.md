@@ -241,7 +241,7 @@ No change to `native/oracle`: none of permitted edits 2 to 6 was needed. `native
   - `git status native/oracle` is clean after the run, so `tests/data` and the goldens are unchanged. `GARNS_UPDATE_GRAPH_GOLDENS` was never set.
 - Classification: 986 cases, 970 `Independent` and 16 `OracleOrderDependent`; 287 sessions excluded; 0 errors.
 - Runner against the oracle: 986 of 986 reproduce. Every `Independent` case reproduces in all three orders, cold and warm, and every `OracleOrderDependent` case in recorded order. No case fails, and no case file holds an `E_REPLAY_` code.
-- The 16 order-dependent cases. No order-dependent case is a capture or replay fault:
+- The 16 order-dependent cases. ~~No order-dependent case is a capture or replay fault.~~ Corrected in remediation 1 (Safety P3-3): the 10 `application_graph.rs` sessions are order-dependent only because the replay cannot place their environments outside recorded order (`E_REPLAY_ENVIRONMENT`), a harness limit and not oracle order dependence; see "Phase 0 exit remediation, round 1":
 
 | Cases | Disagreeing orders | Cause |
 |---|---|---|
@@ -747,3 +747,98 @@ From `garns/native`. `<scratch>` is the session scratchpad, which holds step 0.3
 | 0.4 | 694 | 300 | +131% |
 | 0.5 | 480 | 350 | +37% |
 | 0.7 | 1,163 | 450 | +158% |
+
+## Phase 0 exit remediation, round 1
+
+Work list: `ResolverEngine-Redesign-Phase0-RemPlan.md`, against `ResolverEngine-Redesign-Phase0-ReviewCode.md` (NO-GO, 1 P2, 2 P3) and `ResolverEngine-Redesign-Phase0-ReviewSafety.md` (GO, 5 P3). One patch by one implementer, before the oracle's permitted edits freeze. The plan is unchanged.
+
+**Scope.** Changed: `native/oracle/src/templates/capture/render.rs` (permitted edit 2, the renderer), `native/cases/**`, `native/conformance/**`, this record, and two new sections of `ResolverEngine-Redesign-DesignAndPlan-Verdict.md`. Reference-only and unchanged: `native/resolver`, `native/syntax`, `native/parser`, `native/values`, every other oracle file, the plan, the reviews, the evidence fact sheets and `coverage.md`. No new external crate; `native/Cargo.toml` and both lock files are unchanged.
+
+### Dispositions
+
+| Finding | What was done | Closure evidence |
+|---|---|---|
+| Code P2-1 | Option (a). The renderer renders a term's environment (`Bound`, `Family`, `FamilyView`, the three sited pending forms, `Instance.environment`) in the `Context` form: owner, instance, the layer's own bindings, parent, layer by layer. `E` and `EnvRef` are now one form. `RENDERING.md` row `E` and the `EnvRef` paragraph say so; the reference renderings use it. Recaptured, reclassified, `cases/captured` and `cases/authoritative` regenerated. | `cases/tests/corpus.rs` `equal_renderings_have_one_identity` over `cases/captured`: at cc14917's corpus it fails with 5 collisions, all in `application_graph/selected_application_matches_fixed_graph_json__0` (positions 9/13, 9/14, 10/13, 10/14, the reviewer's case, and 11/15); after, "986 captured cases, 0 rendering collisions". `cases/tests/rendering.rs` `environments_render_their_owner_and_instance`: three `Bound` terms differing only in owner or only in instance, written from the grammar, all different. |
+| Code P3-1 | The comparison rules use one test, `compared`, on blanked text: an operand beside `==`/`!=` (after `.as_str()`, `.as_ref()`, `.as_deref()`, `.to_string()`, `.to_owned()`, `.clone()`), the receiver of `.eq(`/`.ne(`, or anywhere inside the delimited arguments of `assert_eq!`, `assert_ne!`, `debug_assert_eq!`, `debug_assert_ne!`, `matches!` (any delimiter, any spacing, any number of lines) or of `.eq(`/`.ne(`. A code literal bound by `const`, `static` or `let` is also caught where that name is compared. `unreachable!` is counted with any spacing and `(`, `{` or `[`. `.addr()`, `.expose_provenance()` and `as *mut … as usize` are pointer keys. `Atomic*` types are shared mutable state in `garns_engine`. The `compare.rs` exemption holds. | `comparisons_through_macros_methods_names_and_spans_fire` (every form of the review's table, and more, fires for both the literal and the `.code`/`.message` rules, and none fires in `cases/src/compare.rs`; a named code that is only emitted does not fire) and `unreachable_spacing_pointer_addresses_and_atomics_fire`. The tree passes: "structure lint: 30 files". |
+| Code P3-2, Safety P3-4 (vacuous checks) | `garns_conformance::oracle::oracle_inputs` gates every oracle check: a missing variable skips with a notice, or fails under `GARNS_REQUIRE_ORACLE=1`. `oracle_cases_reproduce` and `a_fixed_sample_keeps_its_recorded_class` fail on an empty load and assert (986, 970, 16) when `GARNS_CASE_DIR` is the committed corpus. `authoritative_cases_against_the_oracle` asserts 166 cases and `generated_cases_have_their_outcomes_against_the_oracle` 204. Every command below sets `GARNS_REQUIRE_ORACLE=1`. | With `GARNS_REQUIRE_ORACLE=1` and no variables, the four oracle checks fail ("…: GARNS_REQUIRE_ORACLE=1, but GARNS_ORACLE_REPLAY and GARNS_CASE_DIR are not set"). With `GARNS_CASE_DIR` an empty directory, both driver checks fail ("no cases under …"). |
+| Safety P3-4 (prose freezes) | **Freeze tripwire:** `ledger.json` gains `freeze` records `{subject, hash, change}`; `ledger::tree_hash` is FNV-1a 64 over every file of the tree except `target/` and `.DS_Store`, in path order (path, a zero byte, length, bytes). `tests/tripwires.rs` `frozen_trees_match_their_ledger_records` requires the latest record of `native/oracle` and of `native/cases/src` to equal the tree. **Probes tripwire:** `the_probe_spec_matches_the_probe_file` reads every `#[test]` of `gap_probable_defects.rs` and the last `&[...]` argument of each `check(...)` call; every test has spec cases and each test's set of query arrays equals its spec cases' queries; the two graph-entry probes, which have no `check(...)`, are named. **Rule check:** `ledger::decided` takes `contract line N` only for 1 ≤ N ≤ the contract file's 322 lines (`include_str!` of `RustResolver-CausalContract.md`), `contract T-…` only for a row of its table, DR-1..DR-13, D-9..D-29, and an owner ruling only on a calendar date. | Each tripwire fired on a one-byte temporary edit, then was reverted (tree hashes rechecked): `render.rs` comment `:` → `;` gave `fnv1a64:c73b9105b3b82caf` against the recorded `d341efa514146e22`; `order.rs` comment `warm` → `Warm` gave `0f302c915df287b4` against `5157a14aa4561914`; `probes.json` `Pair[Text, Integer]` → `Integet` failed on that test's arrays; `ledger.json` OW-01 `DR-13` → `DR-19` failed "an oracle-wrong entry needs a decided rule". `the_ledger_requires_the_evidence_of_each_class` now also rejects `contract line 323`, `9999` and `0`, `contract T-L999`, `DR-0`, `owner ruling 2026-13-01`. |
+| Safety P3-3 (and Code §3 residual) | `OrderClass::OracleOrderDependent { agreeing: Passes }`: the (order, pass) pairs that agreed at classification (`order::Passes`, `order::agreement`; `classify` returns `Independent` exactly when all six agree). JSON `"agreeing": ["recorded:cold", …]`, required for an order-dependent case and required to hold `recorded:cold`. `check_case` checks every agreeing pair, and always recorded cold. Classification moved into `garns_conformance::classify::classify_case` (the binary calls it): it fails when recorded cold does not reproduce, lists every replay fault (`compare::replay_fault`), and fails on a fault that no line of `cases/replay-dispositions.txt` (`<file> <test> <session> <code> <reason>`) names with its code; the binary also fails on a disposition that matches no fault. The 10 application-graph sessions are its 10 lines, code `E_REPLAY_ENVIRONMENT`. | After regeneration the 10 application cases carry `recorded:warm` (6 also `reverse:warm`) and are checked on it; `structured_edge…` sessions 0 and 1 carry `recorded:warm`, `contextual_depth…` session 1 `recorded:warm, reverse:warm`, `signature_sites…` 6 and 7 `one_session_per_query` cold and warm; `contextual_depth…` session 0 stays recorded cold only. `driver.rs` `a_replay_fault_needs_a_disposition`: a fake engine that answers `E_REPLAY_SITE` in reverse is refused with no disposition and with one for another code, accepted with its own. The binary itself, on one application session: empty dispositions file, exit 1 ("replay fault E_REPLAY_ENVIRONMENT has no disposition"); the full file, exit 1 (9 dispositions match no fault); that case's line only, exit 0. |
+| Safety P3-1 | Authored case `derivations/shared_constructor_small`: the `probe_sources/shared_constructor` program at n = 4, `max_depth` 32768, `A` and `B` stated `Integer`, rule `contract line 7`. The generator's doc comment, and this record, now call the generator's `ok` a lost outcome: `ok` also accepts `Text`, the wrong selection. | `authoritative.rs` `the_small_shared_constructor_case_rejects_the_candidate`: an observation of `Text` for `A` is a `Result(0)` mismatch, `Integer` none. Against the oracle the case passes (it is not among the 19 failing cases). |
+| Safety P3-2 | Recorded. The Verdict has a new section "Erratum, 2026-11-15: plan §2.8, root depth charge", naming steps 1.3, 1.5 and 4.18, and a row in "Open items added at the Phase 0 exit". `cycles_limits.json` entry `completed_outcome_is_free` carries `"basis": "oracle (§0 default)"` (spec only, not written to the case). | `the_limit_case_is_marked_oracle_based`; the status line reads "166 cases (165 independent evidence, 1 oracle-based under §0), …". |
+| Safety P3-5 | Recorded as an owner item: does `Db::metrics()` expose the declaration work that queries cause? It names `environments.rs` `f2_programs_keep_name_lookup_and_time_linear`, `template_sources.rs` `many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain` and `template_sources.rs` `discovering_many_nested_specializations_has_linear_work_counts`; due at step 1.3 or step 3.1. | This paragraph, and the Verdict section "Open items added at the Phase 0 exit". |
+| Ledger OW-01..OW-19 | `state: closed`, `closed_by: "ResolverEngine-Redesign-Phase0-ReviewSafety.md §0.3"` on all 19. | The status line's "ledger gate: 0 open or proposed" (`ledger::blocking` over every entry); `ledger::check` reports no problem. |
+
+### Correction to step 0.3
+
+Corrected in remediation 1 (Safety P3-3): step 0.3's sentence "No order-dependent case is a capture or replay fault" is wrong for the 10 application-graph sessions. They are order-dependent only because the replay cannot place their environments outside recorded order (`E_REPLAY_ENVIRONMENT`), which is a harness limit, not oracle order dependence. The same holds for step 0.3's choice "No order-dependent case is a fault". They are now listed with that reason in `cases/replay-dispositions.txt`, and are checked on every pass that agrees, recorded warm included. `coverage.md` still says order-dependent cases are checked "in recorded order, cold"; this section supersedes that sentence (the remediation's scope did not include `coverage.md`).
+
+### Choices the dispositions left open
+
+- **`E` is the `Context` form.** Adding `owner=`/`instance=` to the flattened form would still have lost which layer binds what. With the `Context` form, every field the store interns an environment by (`instance`, `parent`, `owner`, bindings sorted and unique) is rendered, so the rendering is injective on environments whenever it is on symbols, instances and terms. The kept corpus grew from 4,665,868 to about 7.2 MB. No kept case renders `Oversize`; 12 excluded growth sessions do.
+- **The agreeing set is per (order, pass), not per position**, as the RemPlan states. About 30 of the 75 application positions agree in reverse cold but are not checked there, because reverse cold as a whole does not agree.
+- **Authored order-dependent entries name their passes.** `authoring` requires `agreeing` with `order: "oracle_order_dependent"`. `completed_outcome_is_free` states `["recorded:cold"]`: measured with all six pairs, it disagrees in recorded warm (position 1), reverse and one session per query. The two `from` cases copy their captured set.
+- **Fault codes are matched in `compare.rs`** (`compare::undisposed`), the one file the lint exempts, so classification compares no code outside it.
+- **The hash is FNV-1a 64**, standard library only. It is a tripwire against unrecorded change, not a defence against a deliberate collision. A Python re-implementation gave the same two values.
+- **`GARNS_REQUIRE_ORACLE` covers the four oracle checks.** `generators_reproduce_their_captured_sessions` needs a capture directory, not the oracle, and still skips without `GARNS_GROWTH_CAPTURE`; the verification below sets it.
+- **The P3-5 owner item is a new Verdict section** ("Open items added at the Phase 0 exit", which continues the open-items table), because this patch adds sections to the Verdict and rewrites none.
+- **Known lint limits, recorded:** a code reaching a comparison through a function argument or a field of another name, or a comparison method other than `eq`/`ne` (for example `starts_with`), is not caught. The lint is still text-based.
+
+### The P3-21 protocol, run for this change
+
+`native/cases/src` changed (order classes, JSON `agreeing`, `replay_fault`, `undisposed`). In this patch: the replay binary was rebuilt; `oracle_cases_reproduce`, `a_fixed_sample_keeps_its_recorded_class`, `authoritative_cases_against_the_oracle` and `generated_cases_have_their_outcomes_against_the_oracle` were rerun with `GARNS_REQUIRE_ORACLE=1`; the ledger's `freeze` records name the change and the new hashes, `native/oracle` `fnv1a64:d341efa514146e22` and `native/cases/src` `fnv1a64:5157a14aa4561914`. From this record the oracle's permitted edits are frozen, and the freeze tripwire enforces it.
+
+### Lines
+
+Physical lines of `.rs` files changed, from `git diff --numstat` (added, removed):
+
+| Crate | Sources | Tests | Net | Crate total (size report) | Target |
+|---|---|---|---|---|---|
+| `garns_cases` | +118, −20 | +142, −14 | +226 | 1,439 | 800 (+79%) |
+| `garns_conformance` | +234, −67 | +473, −71 | +569 | 3,124 | 2,000 (+56%) |
+| oracle (`capture/render.rs`, permitted edit 2) | +8, −23 | 0 | −15 | frozen, no target | — |
+| Remediation 1 | +360, −110 | +615, −85 | +780 | | no §4 figure |
+
+- Both crates stay inside the §3.9 stop rule (100% over). `garns_cases` grew by the order-class model and its JSON (about 100 source lines) and by the corpus and rendering tests; `garns_conformance` mostly by tests: the lint's negative cases (+142 net), the tripwires (130) and the driver's classification tests.
+- Case data, reported separately: `cases/captured` 986 files, about 7.2 MB (536 files changed, renderings and `agreeing` only; 450 byte-identical); `cases/authoritative` 166 files (3 changed, `agreeing` only; 1 new); `cases/replay-dispositions.txt`, 10 lines; `ledger.json` (19 closures, 2 freeze records); spec edits in `cycles_limits.json` (`basis`, `agreeing`) and `derivations.json` (the new case).
+
+### Commands and results
+
+From `garns/native` unless stated. `R=$PWD/oracle/target/debug/garns_oracle_replay`; `<scratch>` is the session scratchpad (not committed).
+
+| Command | Result |
+|---|---|
+| `cd oracle && cargo build --offline --locked --bin garns_oracle_replay` | built after the renderer edit, and rebuilt after the `garns_cases` change |
+| `cd oracle && GARNS_CAPTURE_DIR=<scratch>/rem1/capture cargo test --offline --locked --no-fail-fast` | 563 passed, 0 failed, 1 ignored; 1,273 files, 0 incomplete, no `.tmp` left, 0 `garns capture:` lines; `git status native/oracle` shows `render.rs` only, so goldens and `tests/data` are unchanged |
+| `GARNS_ORACLE_REPLAY=$R ./target/debug/classify_captured <scratch>/rem1/capture <scratch>/rem1/classified conformance/cases/growth-tests.txt conformance/cases/replay-dispositions.txt` | "independent 970, order-dependent 16, excluded 287, errors 0"; 155 `replay-fault` lines, all `E_REPLAY_ENVIRONMENT` in the 10 disposed application sessions (reverse cold 45, reverse warm 20, one session per query 45 cold and 45 warm); the same 986 paths as before. Copied to `conformance/cases/captured` |
+| `./target/debug/author_cases $PWD conformance/authoring <scratch>/rem1/authored`, then a JSON diff against the committed cases | before the new case: 162 identical, 3 differ in `agreeing` only; expectations unchanged. Then regenerated in place with the new case: 166 |
+| Verification, oracle suite: `cd oracle && GARNS_CAPTURE_DIR=<scratch>/rem1/capture2 cargo test --offline --locked --no-fail-fast`, then without the variable | capture on: 563 passed, 0 failed, 1 ignored; 1,273 files, 0 incomplete, 0 fault lines, every file byte-identical to the first capture. Capture off: 563 passed, 0 failed, 1 ignored |
+| Verification, full conformance: `GARNS_REQUIRE_ORACLE=1 GARNS_ORACLE_REPLAY=$R GARNS_CASE_DIR=$PWD/conformance/cases/captured GARNS_GROWTH_CAPTURE=<scratch>/rem1/capture2 cargo test --offline -p garns_cases -p garns_conformance -- --nocapture` | exit 0, no check skipped; every test binary `ok` (cases 9, corpus 1, rendering 3; authoritative 5, driver 7, growth 5, structure_lint 10, tripwires 2) |
+| Verification, main workspace: `cargo test --offline -p garns_resolver -p garns_values -p garns_syntax` | 576 passed, 0 failed, 1 ignored |
+| Verification, size: `cargo run --offline -q -p garns_conformance --bin size_report -- $PWD` | `cases 1439 800 +79%`; `conformance 3124 2000 +56%`; step rows unchanged |
+
+Summary lines of the full conformance run, quoted:
+- `986 captured cases, 0 rendering collisions`
+- `166 cases (165 independent evidence, 1 oracle-based under §0), 19 failed; rows 140/140 pass; probes 10/26 pass; ledger gate: 0 open or proposed`
+- `sample of 113 cases, 0 classified differently`
+- `986 cases (970 independent, 16 order-dependent), 0 failed`
+- `102 generators, 204 cases, 6 tests dropped`
+- `204 generated cases against the oracle, 0 failed`
+- `structure lint: 30 files`
+- `probe spec: 26 tests, 24 with check arrays`
+- `native/oracle: fnv1a64:d341efa514146e22`
+- `native/cases/src: fnv1a64:5157a14aa4561914`
+
+The 19 failing authoritative cases are exactly OW-01..OW-19, now closed.
+
+**Exit commands from now on.** Every oracle check is run with `GARNS_REQUIRE_ORACLE=1` and, for the driver, `GARNS_CASE_DIR=$PWD/conformance/cases/captured`; the full conformance command above is the exit command.
+
+### Open issues
+
+- **For the re-verdict:** the same two reviewers, with their context intact (RemPlan "Process").
+- **`coverage.md`** still describes order-dependent checking as "recorded order, cold". It was outside this remediation's scope; the correction above supersedes it.
+- **Lint text limits** remain as listed under "Choices".
+- **`owner ruling` dates** are checked as calendar dates only; a future date such as 2099-01-01 still passes, because no register of rulings exists to check against.
+- **The probes tripwire compares queries and outcomes, not program text**, because the probe file builds programs with `format!`, constants and a helper (`f5`). The programs were checked mechanically by the Safety review (§0.3); an edit to a program in `probes.json` is not caught by a test.
+- **Generator fidelity** (`generators_reproduce_their_captured_sessions`) still needs a capture directory and skips without `GARNS_GROWTH_CAPTURE`; it passed in the run above.
+- **Carried from the reviews, unchanged:** the raw alias-wrapped result versus a possible "representation only" normalisation (Code §3, by step 1.5); pack metrics beyond `node_visits` at the Phase 3 gate (Code §3); the graph-level halves of the two graph-entry probes (step 5.4); the new engine's adapter must resolve `Context` environments itself before the 10 application sessions can be checked outside recorded order.
+- **Commit shas.** This section does not name its own commit shas.

@@ -1,4 +1,9 @@
 {
+  "agreeing": [
+    "recorded:cold",
+    "recorded:warm",
+    "reverse:warm"
+  ],
   "complete": true,
   "documents": [
     {

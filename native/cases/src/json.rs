@@ -3,6 +3,7 @@
 //! Case file: one case per `.json` file, `{"format": 1, "documents": [{"path", "text"}],
 //! "session": {"max_depth", "verify_deferred_composition"}, "script": [step],
 //! "order": "unclassified" | "independent" | "oracle_order_dependent",
+//! "agreeing" (order-dependent only): ["<order>:cold" | "<order>:warm", ...],
 //! "provenance": "authored" | {"file", "name", "session"}, "rule": null | text,
 //! "status": "captured" | "authoritative" | "reviewed", "complete": bool}`.
 //!
@@ -16,7 +17,7 @@
 //! "alias"}, "environment", "expected", "receiver" (apply only)}` or
 //! `{"step": "set_param", "max_depth" | "verify_deferred_composition"}`.
 
-use crate::order::{Order, Run};
+use crate::order::{Order, Passes, Run};
 use crate::*;
 use serde_json::{Value, json};
 
@@ -24,11 +25,6 @@ pub type Result<T> = std::result::Result<T, String>;
 
 pub const FORMAT: u64 = 1;
 
-const ORDER_CLASSES: [(&str, OrderClass); 3] = [
-    ("unclassified", OrderClass::Unclassified),
-    ("independent", OrderClass::Independent),
-    ("oracle_order_dependent", OrderClass::OracleOrderDependent),
-];
 const STATUSES: [(&str, CaseStatus); 3] = [
     ("captured", CaseStatus::Captured),
     ("authoritative", CaseStatus::Authoritative),
@@ -176,23 +172,61 @@ fn step_from_json(v: &Value, position: usize) -> Result<Step> {
     }
 }
 
+fn order_name(class: &OrderClass) -> &'static str {
+    match class {
+        OrderClass::Unclassified => "unclassified",
+        OrderClass::Independent => "independent",
+        OrderClass::OracleOrderDependent { .. } => "oracle_order_dependent",
+    }
+}
+
+/// `["recorded:cold", ...]`, in `order::ORDERS` order, cold before warm.
+pub fn passes_to_json(passes: Passes) -> Value {
+    let pass = |(order, warm): (Order, bool)| format!("{}:{}", name(&ORDERS, &order), if warm { "warm" } else { "cold" });
+    json!(passes.pairs().map(pass).collect::<Vec<_>>())
+}
+
+/// The inverse of `passes_to_json`. Recorded order, cold, must be among the passes.
+pub fn passes_from_json(v: &Value) -> Result<Passes> {
+    let mut passes = Passes::default();
+    for item in v.as_array().ok_or("`agreeing` is not a list")? {
+        let text = item.as_str().ok_or("`agreeing`: not text")?;
+        let (order, pass) = text.split_once(':').ok_or_else(|| format!("`agreeing`: bad `{text}`"))?;
+        let order = ORDERS.iter().find(|(n, _)| *n == order).map(|(_, o)| *o).ok_or_else(|| format!("`agreeing`: bad `{text}`"))?;
+        let warm = match pass {
+            "cold" => false,
+            "warm" => true,
+            _ => return Err(format!("`agreeing`: bad `{text}`")),
+        };
+        passes = passes.with(order, warm);
+    }
+    if !passes.contains(Order::Recorded, false) {
+        return Err("`agreeing` must hold recorded:cold".to_owned());
+    }
+    Ok(passes)
+}
+
 pub fn case_to_json(case: &Case) -> Value {
     let documents: Vec<Value> = case.documents.iter().map(|(p, t)| json!({"path": p, "text": t})).collect();
     let provenance = match &case.provenance {
         Provenance::Test { file, name, session } => json!({"file": file, "name": name, "session": session}),
         Provenance::Authored => json!("authored"),
     };
-    json!({
+    let mut out = json!({
         "format": FORMAT,
         "documents": documents,
         "session": {"max_depth": case.session.max_depth, "verify_deferred_composition": case.session.verify_deferred_composition},
         "script": case.script.iter().map(step_to_json).collect::<Vec<_>>(),
-        "order": name(&ORDER_CLASSES, &case.order),
+        "order": order_name(&case.order),
         "provenance": provenance,
         "rule": case.rule.as_ref().map(|r| &r.0),
         "status": name(&STATUSES, &case.status),
         "complete": case.complete,
-    })
+    });
+    if let OrderClass::OracleOrderDependent { agreeing } = case.order {
+        out["agreeing"] = passes_to_json(agreeing);
+    }
+    out
 }
 
 pub fn case_from_json(v: &Value) -> Result<Case> {
@@ -212,7 +246,12 @@ pub fn case_from_json(v: &Value) -> Result<Case> {
     if rule.is_none() && status != CaseStatus::Captured {
         return Err("an authoritative or reviewed case needs a rule id".to_owned());
     }
-    let order = pick(&ORDER_CLASSES, v, "order")?;
+    let order = match string(v, "order")?.as_str() {
+        "unclassified" => OrderClass::Unclassified,
+        "independent" => OrderClass::Independent,
+        "oracle_order_dependent" => OrderClass::OracleOrderDependent { agreeing: passes_from_json(field(v, "agreeing")?)? },
+        other => return Err(format!("`order`: unknown `{other}`")),
+    };
     Ok(Case { documents, session, script, order, provenance, rule, status, complete: flag(v, "complete")? })
 }
 

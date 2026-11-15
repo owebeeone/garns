@@ -37,9 +37,18 @@ fn pack_formal() -> Doc {
     sym("Box.Ts", "parameter", Some((1, 15)))
 }
 
+/// One environment layer (`E`): owner, instance, the layer's own bindings, parent.
+fn layer(owner: Doc, instance: Doc, bindings: Vec<Doc>, parent: Doc) -> Doc {
+    node("Context", vec![("owner", owner), ("instance", instance), ("bindings", Doc::Set(bindings)), ("parent", parent)])
+}
+
+fn empty_env() -> Doc {
+    layer(Doc::opt(None), Doc::opt(None), vec![], Doc::opt(None))
+}
+
 fn env() -> Doc {
     let bind = node("Bind", vec![("formal", formal()), ("value", int())]);
-    node("Env", vec![("bindings", Doc::Set(vec![bind.clone(), bind]))])
+    layer(Doc::opt(None), Doc::opt(None), vec![bind.clone(), bind], Doc::opt(None))
 }
 
 fn signature() -> Doc {
@@ -54,8 +63,7 @@ fn signature() -> Doc {
 }
 
 fn family() -> Doc {
-    let empty = node("Env", vec![("bindings", Doc::Set(vec![]))]);
-    node("Family", vec![("symbol", box_sym()), ("environment", empty), ("signature", signature())])
+    node("Family", vec![("symbol", box_sym()), ("environment", empty_env()), ("signature", signature())])
 }
 
 fn bound() -> Doc {
@@ -130,29 +138,29 @@ fn variants() -> Vec<Doc> {
 }
 
 const EXPECTED: [&str; 23] = [
-    r#"Component(instance=Instance(declaration=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}),creation=[Sym(path="main.east",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1))],surface=false,role_owner=none),definition=Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}),category=module))"#,
+    r#"Component(instance=Instance(declaration=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none),creation=[Sym(path="main.east",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1))],surface=false,role_owner=none),definition=Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none),category=module))"#,
     r#"Alias(reference=Nominal(symbol=Sym(path="Named",kind=name_alias,at=Pos(file="/p/main.garns",line=3,column=7)),category=type),target=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))"#,
     r#"Declared(reference=Nominal(symbol=Sym(path="Named",kind=name_alias,at=Pos(file="/p/main.garns",line=3,column=7)),category=type),target=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type),transparent=true)"#,
     r#"Surface(term=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))"#,
     r#"PackBuiltin(builtin=length)"#,
     r#"Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)"#,
-    r#"Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}),category=module)"#,
+    r#"Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none),category=module)"#,
     r#"Constant(value=[12345678901234567890,-2],type=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))"#,
     r#"Variable(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type,value})"#,
     r#"FamilyVariable(symbol=Sym(path="Box.F",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=20)),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type,value},constraint=Spelling(tokens=["Shape","["]),default=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type),family=none),PackFormal(symbol=Sym(path="Box.Ts",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=15)))]))"#,
-    r#"Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={}),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)]))"#,
-    r#"FamilyView(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={}),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)]),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}))"#,
-    r#"Application(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={}),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),arguments=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)],category=module,selected=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=2,column=8)))"#,
+    r#"Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)]))"#,
+    r#"FamilyView(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)]),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none))"#,
+    r#"Application(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),arguments=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)],category=module,selected=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=2,column=8)))"#,
     r#"Member(receiver=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type),name="a\"b\n")"#,
     r#"Pack(elements=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type),Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)])"#,
     r#"Sequence(fixed=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)],tail=DependentPack(formal=Sym(path="Box.Ts",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=15))))"#,
     r#"DependentPack(formal=Sym(path="Box.Ts",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=15)))"#,
-    r#"PendingApplication(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Env(bindings={}),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),segments=[Known(elements=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)]),Pending(term=DependentPack(formal=Sym(path="Box.Ts",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=15))))])"#,
+    r#"PendingApplication(family=Family(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),signature=Signature(formals=[Fixed(symbol=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),domain={type},constraint=none,default=none,family=none)])),segments=[Known(elements=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)]),Pending(term=DependentPack(formal=Sym(path="Box.Ts",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=15))))])"#,
     r#"PendingReference(at=Pos(file="/p/main.garns",line=4,column=3),steps=2,template=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))"#,
-    r#"PendingExpansion(at=Pos(file="/p/main.garns",line=4,column=3),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}))"#,
-    r#"PendingValue(at=Pos(file="/p/main.garns",line=4,column=3),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}))"#,
+    r#"PendingExpansion(at=Pos(file="/p/main.garns",line=4,column=3),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none))"#,
+    r#"PendingValue(at=Pos(file="/p/main.garns",line=4,column=3),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none))"#,
     r#"PendingIndex(receiver=Pack(elements=[Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)]),index=Constant(value=0,type=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type)))"#,
-    r#"PendingPackIndex(at=Pos(file="/p/main.garns",line=4,column=3),environment=Env(bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))}))"#,
+    r#"PendingPackIndex(at=Pos(file="/p/main.garns",line=4,column=3),environment=Context(owner=none,instance=none,bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=none))"#,
 ];
 
 #[test]
@@ -162,6 +170,36 @@ fn every_variant_has_its_reference_rendering() {
     for (n, (doc, expected)) in docs.iter().zip(EXPECTED).enumerate() {
         assert_eq!(doc.render(), expected, "variant {}", n + 1);
     }
+}
+
+/// Code P2-1: two `Bound` terms whose environments differ only in owner, or only in
+/// instance, render differently.
+#[test]
+fn environments_render_their_owner_and_instance() {
+    let bind = || vec![node("Bind", vec![("formal", formal()), ("value", int())])];
+    let instance = |site: &str| {
+        node("Instance", vec![
+            ("declaration", box_sym()),
+            ("environment", empty_env()),
+            ("creation", Doc::List(vec![sym(site, "instance", Some((5, 1)))])),
+            ("surface", Doc::atom(false)),
+            ("role_owner", Doc::opt(None)),
+        ])
+    };
+    let bound = |owner: &str, instance: Doc| {
+        let environment = layer(sym(owner, "instance", Some((5, 1))), instance, bind(), empty_env());
+        node("Bound", vec![("symbol", box_sym()), ("environment", environment), ("category", Doc::atom("module"))]).render()
+    };
+    let left = bound("App.left", instance("App.left"));
+    let right = bound("App.right", instance("App.left"));
+    let other = bound("App.left", instance("App.right"));
+    let expected = [
+        r#"Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=Sym(path="App.left",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1)),instance=Instance(declaration=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),creation=[Sym(path="App.left",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1))],surface=false,role_owner=none),bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=Context(owner=none,instance=none,bindings={},parent=none)),category=module)"#,
+        r#"Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=Sym(path="App.right",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1)),instance=Instance(declaration=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),creation=[Sym(path="App.left",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1))],surface=false,role_owner=none),bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=Context(owner=none,instance=none,bindings={},parent=none)),category=module)"#,
+        r#"Bound(symbol=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=Sym(path="App.left",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1)),instance=Instance(declaration=Sym(path="Box",kind=module,at=Pos(file="/p/main.garns",line=1,column=8)),environment=Context(owner=none,instance=none,bindings={},parent=none),creation=[Sym(path="App.right",kind=instance,at=Pos(file="/p/main.garns",line=5,column=1))],surface=false,role_owner=none),bindings={Bind(formal=Sym(path="Box.T",kind=parameter,at=Pos(file="/p/main.garns",line=1,column=12)),value=Nominal(symbol=Sym(path="Integer",kind=builtin_type,at=builtin),category=type))},parent=Context(owner=none,instance=none,bindings={},parent=none)),category=module)"#,
+    ];
+    assert_eq!([left.as_str(), right.as_str(), other.as_str()], expected);
+    assert!(left != right && left != other && right != other, "owner and instance are part of the rendering");
 }
 
 #[test]

@@ -1,10 +1,17 @@
-//! The order-mode driver, the loader and the subprocess adapter, over the fake engine.
-//! The oracle check at the end needs `GARNS_ORACLE_REPLAY` (see the Phase 0 record).
+//! The order-mode driver, the loader, the subprocess adapter and classification, over
+//! the fake engine. The oracle checks at the end need `GARNS_ORACLE_REPLAY` and
+//! `GARNS_CASE_DIR` (see the Phase 0 record), and fail without them under
+//! `GARNS_REQUIRE_ORACLE=1`.
 
-use garns_cases::order::{ORDERS, Order, classify};
+use garns_cases::order::{ORDERS, Order, Passes, Run, classify};
 use garns_cases::*;
-use garns_conformance::oracle::Replay;
+use garns_conformance::classify::{classify_case, dispositions};
+use garns_conformance::oracle::{Replay, oracle_inputs};
 use garns_conformance::{Engine, Failure, check_case, check_parallel, fake::Fake, load_dir};
+use std::path::{Path, PathBuf};
+
+/// The committed captured corpus: cases, `Independent`, `OracleOrderDependent`.
+const COMMITTED: (usize, usize, usize) = (986, 970, 16);
 
 fn query(alias: &str) -> Step {
     let query = QueryRef { file: "/p/main.garns".to_owned(), line: 1, column: 1, alias: Some(alias.to_owned()) };
@@ -20,7 +27,7 @@ fn captured(engine: &mut dyn Engine, aliases: &[&str]) -> Case {
         session: SessionParams { max_depth: 64, verify_deferred_composition: false },
         script: aliases.iter().map(|a| query(a)).collect(),
         order: OrderClass::Unclassified,
-        provenance: Provenance::Authored,
+        provenance: Provenance::Test { file: "tests/fake.rs".to_owned(), name: aliases.join("_"), session: 0 },
         rule: Some(RuleId("R1".to_owned())),
         status: CaseStatus::Authoritative,
         complete: true,
@@ -36,11 +43,54 @@ fn captured(engine: &mut dyn Engine, aliases: &[&str]) -> Case {
     case
 }
 
+fn passes(pairs: &[(Order, bool)]) -> Passes {
+    pairs.iter().fold(Passes::default(), |p, &(order, warm)| p.with(order, warm))
+}
+
 #[test]
-fn order_classes_follow_all_three_orders() {
+fn order_classes_keep_the_agreeing_passes() {
+    use Order::*;
     assert_eq!(captured(&mut Fake, &["A", "B", "A"]).order, OrderClass::Independent);
-    assert_eq!(captured(&mut Fake, &["Shallow", "Deep"]).order, OrderClass::OracleOrderDependent);
-    assert_eq!(captured(&mut Fake, &["Deep", "Shallow"]).order, OrderClass::OracleOrderDependent, "warm differs");
+    let shallow_first = passes(&[(Recorded, false), (Recorded, true), (Reverse, true)]);
+    assert_eq!(captured(&mut Fake, &["Shallow", "Deep"]).order, OrderClass::OracleOrderDependent { agreeing: shallow_first });
+    let deep_first = passes(&[(Recorded, false), (OneSessionPerQuery, false), (OneSessionPerQuery, true)]);
+    assert_eq!(captured(&mut Fake, &["Deep", "Shallow"]).order, OrderClass::OracleOrderDependent { agreeing: deep_first }, "warm differs");
+}
+
+/// The fake engine, except that a reverse run cannot place `Deep`: the replay answers
+/// a replay fault there, as the oracle's replay does for a step it cannot locate.
+struct Faulty;
+
+impl Engine for Faulty {
+    fn run(&mut self, case: &Case, order: Order) -> Result<Run, String> {
+        let mut run = Fake.run(case, order)?;
+        let deep = case.script.iter().position(|s| matches!(s, Step::Query { query, .. } if query.alias.as_deref() == Some("Deep")));
+        if let (Order::Reverse, Some(at)) = (order, deep) {
+            let fault = DiagnosticView { code: ["E", "_REPLAY_SITE"].concat(), file: String::new(), line: 1, column: 1, related: Vec::new(), message: String::new() };
+            for pass in [&mut run.cold, &mut run.warm] {
+                pass[at] = Observed { result: Rendered::Error(fault.clone()), class: 0, equivalent_to: Vec::new(), dependent: false };
+            }
+        }
+        Ok(run)
+    }
+}
+
+/// Safety P3-3: a replay fault stops classification unless a disposition names the
+/// case and the fault's code, with a reason.
+#[test]
+fn a_replay_fault_needs_a_disposition() {
+    let case = captured(&mut Fake, &["Shallow", "Deep"]);
+    let none = dispositions("").unwrap();
+    let error = classify_case(&mut Faulty, &case, &none).unwrap_err();
+    assert!(error.contains("no disposition"), "{error}");
+    let other = dispositions(&format!("tests/fake.rs Shallow_Deep 0 {} the replay cannot place it\n", ["E", "_REPLAY_ENVIRONMENT"].concat())).unwrap();
+    assert!(classify_case(&mut Faulty, &case, &other).is_err(), "a disposition for another code");
+    let listed = dispositions(&format!("# reason required\ntests/fake.rs Shallow_Deep 0 {} the replay cannot place it\n", ["E", "_REPLAY_SITE"].concat())).unwrap();
+    let (class, faults) = classify_case(&mut Faulty, &case, &listed).unwrap();
+    assert_eq!(faults.len(), 2, "reverse cold and warm");
+    assert_eq!(class, OrderClass::OracleOrderDependent { agreeing: passes(&[(Order::Recorded, false), (Order::Recorded, true)]) });
+    assert!(dispositions("tests/fake.rs Shallow_Deep 0 CODE\n").is_err(), "a disposition without a reason");
+    assert_eq!(classify_case(&mut Fake, &case, &none).unwrap().0, case.order, "no fault, no disposition needed");
 }
 
 #[test]
@@ -52,6 +102,9 @@ fn the_driver_checks_each_class_in_its_orders() {
     forced.order = OrderClass::Independent;
     let failures = check_case(&mut Fake, &forced);
     assert!(matches!(failures.as_slice(), [Failure::Mismatch { order: Order::Reverse, .. }, Failure::Mismatch { order: Order::OneSessionPerQuery, .. }]));
+    forced.order = OrderClass::OracleOrderDependent { agreeing: passes(&[(Order::Recorded, false), (Order::Reverse, false)]) };
+    let failures = check_case(&mut Fake, &forced);
+    assert!(matches!(failures.as_slice(), [Failure::Mismatch { order: Order::Reverse, .. }]), "an agreeing pass is checked");
     let mut unknown = captured(&mut Fake, &["A"]);
     unknown.order = OrderClass::Unclassified;
     assert_eq!(check_case(&mut Fake, &unknown), vec![Failure::Unclassified]);
@@ -84,17 +137,33 @@ fn the_subprocess_adapter_speaks_the_replay_protocol() {
     }
 }
 
+/// The cases under `GARNS_CASE_DIR`: never none, and the committed counts when it is
+/// the committed corpus.
+fn corpus(dir: &std::ffi::OsStr) -> Vec<(PathBuf, Case)> {
+    let cases = load_dir(Path::new(dir)).unwrap();
+    assert!(!cases.is_empty(), "no cases under {}", Path::new(dir).display());
+    let committed = Path::new(env!("CARGO_MANIFEST_DIR")).join("cases/captured");
+    if std::fs::canonicalize(dir).ok() == std::fs::canonicalize(&committed).ok() {
+        assert_eq!(counts(&cases), COMMITTED, "the committed corpus (cases, independent, order-dependent)");
+    }
+    cases
+}
+
+fn counts(cases: &[(PathBuf, Case)]) -> (usize, usize, usize) {
+    let independent = cases.iter().filter(|(_, c)| c.order == OrderClass::Independent).count();
+    let dependent = cases.iter().filter(|(_, c)| matches!(c.order, OrderClass::OracleOrderDependent { .. })).count();
+    (cases.len(), independent, dependent)
+}
+
 #[test]
 fn oracle_cases_reproduce() {
-    let (Some(oracle), Some(dir)) = (Replay::oracle(), std::env::var_os("GARNS_CASE_DIR")) else {
-        println!("skipped: set GARNS_ORACLE_REPLAY and GARNS_CASE_DIR to run the cases against the oracle");
+    let Some([oracle, dir]) = oracle_inputs("oracle_cases_reproduce", ["GARNS_ORACLE_REPLAY", "GARNS_CASE_DIR"]) else {
         return;
     };
-    let cases = load_dir(std::path::Path::new(&dir)).unwrap();
-    let checked = check_parallel(&cases, || Replay { binary: oracle.binary.clone() });
+    let cases = corpus(&dir);
+    let checked = check_parallel(&cases, || Replay { binary: oracle.clone().into() });
     let failed: Vec<_> = cases.iter().zip(checked).filter(|(_, f)| !f.is_empty()).map(|((p, _), f)| (p, f)).collect();
-    let count = |class| cases.iter().filter(|(_, c)| c.order == class).count();
-    let (independent, dependent) = (count(OrderClass::Independent), count(OrderClass::OracleOrderDependent));
+    let (_, independent, dependent) = counts(&cases);
     println!("{} cases ({independent} independent, {dependent} order-dependent), {} failed", cases.len(), failed.len());
     for (path, failures) in &failed {
         println!("FAILED {}: {failures:?}", path.display());
@@ -105,21 +174,20 @@ fn oracle_cases_reproduce() {
 /// Phase 0 exit (plan §4): the replay binary and the runner classify a fixed sample of
 /// cases identically. The sample is every tenth captured case in path order plus every
 /// order-dependent one; each is replayed in the three orders through the runner's
-/// adapter, classified again, and must keep the class step 0.3 recorded.
+/// adapter, classified again, and must keep the class, and the agreeing passes, that
+/// classification recorded.
 #[test]
 fn a_fixed_sample_keeps_its_recorded_class() {
-    let (Some(oracle), Some(dir)) = (Replay::oracle(), std::env::var_os("GARNS_CASE_DIR")) else {
-        println!("skipped: set GARNS_ORACLE_REPLAY and GARNS_CASE_DIR to classify the sample against the oracle");
+    let Some([oracle, dir]) = oracle_inputs("a_fixed_sample_keeps_its_recorded_class", ["GARNS_ORACLE_REPLAY", "GARNS_CASE_DIR"]) else {
         return;
     };
-    let cases = load_dir(std::path::Path::new(&dir)).unwrap();
-    let sample: Vec<_> = cases
+    let sample: Vec<_> = corpus(&dir)
         .into_iter()
         .enumerate()
-        .filter(|(i, (_, c))| i % 10 == 0 || c.order == OrderClass::OracleOrderDependent)
+        .filter(|(i, (_, c))| i % 10 == 0 || matches!(c.order, OrderClass::OracleOrderDependent { .. }))
         .map(|(_, case)| case)
         .collect();
-    let classes = garns_conformance::parallel(&sample, || Replay { binary: oracle.binary.clone() }, |engine, case| {
+    let classes = garns_conformance::parallel(&sample, || Replay { binary: oracle.clone().into() }, |engine, case| {
         let runs: Vec<_> = ORDERS.iter().map(|&order| engine.run(case, order).unwrap()).collect();
         let runs: [_; 3] = runs.try_into().unwrap();
         classify(&case.expected(), &runs)

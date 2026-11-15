@@ -114,6 +114,108 @@ fn is_word_at(text: &str, at: usize, len: usize) -> bool {
     (at == 0 || !is_ident(b[at - 1])) && b.get(at + len).is_none_or(|&c| !is_ident(c))
 }
 
+/// The macros whose arguments are compared.
+const COMPARING_MACROS: [&str; 5] = ["assert_eq!", "assert_ne!", "debug_assert_eq!", "debug_assert_ne!", "matches!"];
+/// Calls skipped between an operand and its comparison.
+const CONVERSIONS: [&str; 6] = [".as_str()", ".as_ref()", ".as_deref()", ".to_string()", ".to_owned()", ".clone()"];
+
+/// The opening delimiter after optional whitespace at `from`, and its matching close.
+fn delimited(code: &str, from: usize) -> Option<(usize, usize)> {
+    let b = code.as_bytes();
+    let open = from + code[from..].len() - code[from..].trim_start().len();
+    let close = match b.get(open)? {
+        b'(' => b')',
+        b'[' => b']',
+        b'{' => b'}',
+        _ => return None,
+    };
+    let mut depth = 0;
+    for (j, &c) in b.iter().enumerate().skip(open) {
+        if c == b[open] {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some((open, j));
+            }
+        }
+    }
+    None
+}
+
+/// The argument spans of comparing macros and of `.eq(`/`.ne(` calls, in blanked code.
+fn comparison_spans(code: &str) -> Vec<(usize, usize)> {
+    let b = code.as_bytes();
+    let mut spans = Vec::new();
+    for name in COMPARING_MACROS {
+        for at in occurrences(code, name).filter(|&at| at == 0 || !is_ident(b[at - 1])) {
+            spans.extend(delimited(code, at + name.len()));
+        }
+    }
+    for name in [".eq(", ".ne("] {
+        spans.extend(occurrences(code, name).filter_map(|at| delimited(code, at + name.len() - 1)));
+    }
+    spans
+}
+
+/// The start of the expression that ends at `at` (identifiers, paths, fields, calls).
+fn expression_start(code: &str, at: usize) -> usize {
+    let b = code.as_bytes();
+    let mut j = at;
+    while j > 0 && (is_ident(b[j - 1]) || b" .&*()[]:".contains(&b[j - 1])) {
+        j -= 1;
+    }
+    j
+}
+
+/// True when the operand at `at..end` of blanked `code` is compared: beside `==` or
+/// `!=` (after conversions such as `.as_str()`), the receiver of `.eq(`/`.ne(`, or
+/// inside the arguments of a comparing macro or of `.eq(`/`.ne(`.
+fn compared(code: &str, at: usize, end: usize, spans: &[(usize, usize)]) -> bool {
+    let mut after = code[end..].trim_start();
+    while let Some(conversion) = CONVERSIONS.iter().find(|c| after.starts_with(*c)) {
+        after = after[conversion.len()..].trim_start();
+    }
+    let before = code[..expression_start(code, at)].trim_end();
+    ["==", "!=", ".eq(", ".ne("].iter().any(|op| after.starts_with(op))
+        || before.ends_with("==")
+        || before.ends_with("!=")
+        || spans.iter().any(|&(open, close)| open < at && end <= close)
+}
+
+/// The name a literal at `at` is bound to by `const`, `static` or `let`, if any.
+fn bound_name(code: &str, at: usize) -> Option<&str> {
+    let before = code[..at].trim_end().strip_suffix('=')?;
+    if before.ends_with(['=', '!', '<', '>']) {
+        return None;
+    }
+    let statement = &before[before.rfind([';', '{', '}']).map_or(0, |p| p + 1)..];
+    let mut words = statement.split(|c: char| !(c.is_alphanumeric() || c == '_')).filter(|w| !w.is_empty());
+    words.find(|w| ["const", "static", "let"].contains(w))?;
+    words.find(|w| *w != "mut")
+}
+
+/// Code literals compared directly, or through a name they are bound to.
+fn literal_rule(text: &str, out: &mut Vec<Violation>) {
+    let code = blank(text);
+    let spans = comparison_spans(&code);
+    let prefix = ["\"", "E", "_"].concat();
+    for at in occurrences(text, &prefix) {
+        let end = text[at + 1..].find('"').map_or(text.len(), |p| at + 2 + p);
+        if compared(&code, at, end, &spans) {
+            out.push(Violation { rule: "code literal comparison", line: line_of(text, at) });
+        }
+        let Some(name) = bound_name(&code, at) else {
+            continue;
+        };
+        let uses = occurrences(&code, name).filter(|&u| is_word_at(&code, u, name.len()) && u + name.len() < at);
+        let after = occurrences(&code, name).filter(|&u| is_word_at(&code, u, name.len()) && u > end);
+        for u in uses.chain(after).filter(|&u| compared(&code, u, u + name.len(), &spans)) {
+            out.push(Violation { rule: "code literal comparison", line: line_of(text, u) });
+        }
+    }
+}
+
 /// Raw-text rules: banned words and code or message comparison by string literal.
 fn raw_rules(rel: &str, text: &str, exempt_compare: bool, out: &mut Vec<Violation>) {
     let lower = format!("{rel}\n{text}").to_lowercase();
@@ -132,46 +234,21 @@ fn raw_rules(rel: &str, text: &str, exempt_compare: bool, out: &mut Vec<Violatio
     if exempt_compare {
         return;
     }
-    let prefix = ["\"", "E", "_"].concat();
-    for at in occurrences(text, &prefix) {
-        let literal_end = text[at + 1..].find('"').map_or(text.len(), |p| at + 2 + p);
-        let before = text[..at].trim_end();
-        let after = text[literal_end..].trim_start();
-        let line_start = text[..at].rfind('\n').map_or(0, |p| p + 1);
-        let in_matches = text[line_start..at].contains("matches!");
-        let compared = ["==", "!="].iter().any(|op| before.ends_with(op) || after.starts_with(op));
-        if compared || in_matches {
-            out.push(Violation { rule: "code literal comparison", line: line_of(text, at) });
-        }
-    }
+    literal_rule(text, out);
     let unsupported = [".contains(\"", "UNSUP", "PORTED\")"].concat();
     for at in occurrences(text, &unsupported) {
         out.push(Violation { rule: "message search", line: line_of(text, at) });
     }
 }
 
-/// True when the operand ending at `end` (or starting at `start`) is compared.
-fn compared_field(code: &str, at: usize, len: usize) -> bool {
-    let after = code[at + len..].trim_start();
-    if after.starts_with("==") || after.starts_with("!=") {
-        return true;
-    }
-    let b = code.as_bytes();
-    let mut j = at;
-    while j > 0 && (is_ident(b[j - 1]) || b" .&*()[]".contains(&b[j - 1])) {
-        j -= 1;
-    }
-    let before = code[..j].trim_end();
-    before.ends_with("==") || before.ends_with("!=")
-}
-
 /// Rules that run on text with comments and strings blanked.
 fn code_rules(krate: &str, rel: &str, text: &str, exempt_compare: bool, out: &mut Vec<Violation>) {
     let code = blank(text);
+    let spans = comparison_spans(&code);
     let mut push = |rule: &'static str, at: usize| out.push(Violation { rule, line: line_of(&code, at) });
     for field in [".code", ".message"] {
         for at in occurrences(&code, field).filter(|&at| code.as_bytes().get(at + field.len()).is_none_or(|&c| !is_ident(c))) {
-            if !exempt_compare && compared_field(&code, at, field.len()) {
+            if !exempt_compare && compared(&code, at, at + field.len(), &spans) {
                 push("code comparison", at);
             }
         }
@@ -181,22 +258,30 @@ fn code_rules(krate: &str, rel: &str, text: &str, exempt_compare: bool, out: &mu
         ("kernel", "src/recipe_sets.rs") => 1,
         _ => 0,
     };
-    let unreachable: Vec<usize> = occurrences(&code, "unreachable!(").collect();
+    let unreachable: Vec<usize> = occurrences(&code, "unreachable!")
+        .filter(|&at| (at == 0 || !is_ident(code.as_bytes()[at - 1])) && delimited(&code, at + "unreachable!".len()).is_some())
+        .collect();
     if (krate == "engine" || krate == "kernel") && unreachable.len() > allowed {
         push("unreachable", unreachable[allowed]);
     }
-    for at in occurrences(&code, "as *const") {
+    for at in occurrences(&code, "as *const").chain(occurrences(&code, "as *mut")) {
         let statement = code[at..].split(';').next().unwrap_or("");
         if statement.contains("as usize") {
             push("pointer key", at);
         }
     }
+    for at in occurrences(&code, ".addr()").chain(occurrences(&code, ".expose_provenance()")) {
+        push("pointer key", at);
+    }
     if krate == "engine" {
-        for word in ["RefCell", "Cell", "Mutex", "static mut", "thread_local!"] {
-            for at in occurrences(&code, word).filter(|&at| is_word_at(&code, at, word.len())) {
-                if rel != "src/db.rs" {
-                    push("shared mutable state", at);
-                }
+        let c = code.as_str();
+        let atomics = occurrences(c, "Atomic")
+            .filter(|&at| (at == 0 || !is_ident(c.as_bytes()[at - 1])) && c.as_bytes().get(at + 6).is_some_and(u8::is_ascii_uppercase));
+        let words = ["RefCell", "Cell", "Mutex", "static mut", "thread_local!"].into_iter();
+        let words = words.flat_map(|word| occurrences(c, word).filter(move |&at| is_word_at(c, at, word.len())));
+        for at in words.chain(atomics) {
+            if rel != "src/db.rs" {
+                push("shared mutable state", at);
             }
         }
         for at in occurrences(&code, "use super::*") {
@@ -323,6 +408,63 @@ fn code_and_message_comparisons_fire_unless_exempt() {
     assert!(rules("cases", "src/compare.rs", &literal).is_empty());
     assert!(rules("cases", "src/compare.rs", "let f = a.code == b.code;\n").is_empty());
     assert!(rules("cases", "src/other.rs", "let f = a.code == b.code;\n").contains(&"code comparison"));
+}
+
+/// The evading forms of the Phase 0 exit review (Code P3-1), each of which now fires.
+#[test]
+fn comparisons_through_macros_methods_names_and_spans_fire() {
+    let code = e_code("X");
+    let literal = [
+        format!("assert_eq!(d.text, \"{code}\");\n"),
+        format!("assert_ne!(\"{code}\", d.text);\n"),
+        format!("debug_assert_eq!(d.text, \"{code}\");\n"),
+        format!("debug_assert_ne! (d.text, \"{code}\");\n"),
+        format!("let f = d.text.eq(\"{code}\");\n"),
+        format!("let f = \"{code}\".ne(&d.text);\n"),
+        format!("let f = \"{code}\".to_owned() == t;\n"),
+        format!("let f = matches!(\n    d.text.as_str(),\n    \"{code}\"\n);\n"),
+        format!("const C: &str = \"{code}\";\nfn f(t: &str) -> bool {{ t == C }}\n"),
+        format!("fn f(t: &str) -> bool {{ C.eq(t) }}\npub const C: &str = \"{code}\";\n"),
+        format!("let c = \"{code}\";\nassert_eq!(t, c);\n"),
+    ];
+    for text in &literal {
+        assert!(rules("engine", "src/a.rs", text).contains(&"code literal comparison"), "{text}");
+        assert!(rules("cases", "src/compare.rs", text).is_empty(), "{text}");
+    }
+    let named = format!("const C: &str = \"{code}\";\nlet d = Diagnostic::new(C);\n");
+    assert!(rules("engine", "src/a.rs", &named).is_empty(), "a named code that is only emitted");
+    for field in ["code", "message"] {
+        let fields = [
+            format!("assert_eq!(d.{field}, x);\n"),
+            format!("assert_ne!(x, d.{field});\n"),
+            format!("debug_assert_eq!(d.{field}.as_str(), x);\n"),
+            format!("debug_assert_ne!(x, d.{field});\n"),
+            format!("let f = d.{field}.eq(x);\n"),
+            format!("let f = d.{field}.as_str().ne(x);\n"),
+            format!("let f = x.eq(&d.{field});\n"),
+            format!("let f = d.{field}.as_str() == x;\n"),
+            format!("let f = matches!(\n    d.{field}.as_str(),\n    x\n);\n"),
+        ];
+        for text in &fields {
+            assert!(rules("engine", "src/a.rs", text).contains(&"code comparison"), "{text}");
+            assert!(rules("cases", "src/compare.rs", text).is_empty(), "{text}");
+        }
+        assert!(rules("engine", "src/a.rs", &format!("let n = d.{field}.len();\nlet s = d.{field}.clone();\n")).is_empty());
+    }
+}
+
+#[test]
+fn unreachable_spacing_pointer_addresses_and_atomics_fire() {
+    for site in ["fn a() { unreachable! (\"x\") }\n", "fn a() { unreachable!{} }\n", "fn a() { unreachable![] }\n"] {
+        assert!(rules("engine", "src/a.rs", site).contains(&"unreachable"), "{site}");
+        assert!(rules("kernel", "src/recipe_sets.rs", site).is_empty(), "{site}");
+    }
+    for key in ["let k = std::ptr::from_ref(p).addr();\n", "let k = p.expose_provenance();\n", "let k = p as *mut T as usize;\n"] {
+        assert!(rules("cases", "src/a.rs", key).contains(&"pointer key"), "{key}");
+    }
+    assert!(rules("engine", "src/a.rs", "static N: AtomicUsize = AtomicUsize::new(0);\n").contains(&"shared mutable state"));
+    assert!(rules("engine", "src/db.rs", "static N: AtomicUsize = AtomicUsize::new(0);\n").is_empty());
+    assert!(rules("engine", "src/a.rs", "let atomic = Atomicity::new();\nlet a = NonAtomicX;\n").is_empty());
 }
 
 #[test]

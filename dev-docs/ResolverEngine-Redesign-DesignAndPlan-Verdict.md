@@ -81,3 +81,25 @@ The document was not edited after acceptance. Its header still reads "DRAFT", be
 
 **Still open**
 - DR-2 and DR-8 re-confirmation, due at step 1.1.
+
+## Erratum, 2026-11-15: plan §2.8, root depth charge (Phase 0 exit)
+
+Source: `ResolverEngine-Redesign-Phase0-ReviewSafety.md` P3-2, disposed of by `ResolverEngine-Redesign-Phase0-RemPlan.md` (Record). The plan text (revision 4, sha256 `cc294515…`) stays unchanged as the accepted object; this note stands against it.
+
+- **What is wrong.** §2.8 "Limits" (plan lines 511-530): the `cost(requester, requested)` table, read as one level per `Loop` step from the root, and the constructed derivation "`Shallow`, then `Deeper = Loop[112, true]` … succeeds". At `c9255ad` the root costs about four levels more: after `Shallow` (at `max_depth` 64), `Loop[107, true]` succeeds and `Loop[108, true]` fails; cold, `Loop[59, true]` succeeds and `Loop[60, true]` fails. The plan's arithmetic was a reading of `c9255ad` (review round 2, "by reading"), and the reading was wrong.
+- **What now holds.** No D-, DR- or contract rule fixes the root's charge, so plan §0 applies (the old behaviour where the rules are silent). The authoritative case `cycles_limits/completed_outcome_is_free` keeps the derivation's purpose (completed outcomes are free) with `c9255ad`'s numbers: after `Shallow`, `Edge = Loop[108, true]` fails and `Deeper = Loop[107, true]` succeeds. Its spec entry carries `basis: "oracle (§0 default)"`, and the status report counts it apart from independent evidence.
+- **Rule-index gap "root depth charge".** It is open and must be decided consciously, not discovered:
+  - step 1.3, where the query catalogue fixes `cost`; its catalogue entry for `cost` must cite the case;
+  - step 1.5, the rule index, which lists the gap;
+  - step 4.18, limits and depth cost, which implements it.
+
+  An engine that implements the §2.8 table as written gives `Loop[108, true]` success and fails `Edge`; that is this erratum's subject, not an engine defect, until the gap is decided.
+
+## Open items added at the Phase 0 exit (non-blocking)
+
+These continue the table "Open items carried into the work".
+
+| Item | Source | Where it is resolved |
+|---|---|---|
+| Owner item: does `Db::metrics()` expose the declaration work that queries cause? Three growth tests were dropped because their metric is a declaration counter, though the work is caused by the engine's request pattern: `environments.rs` `f2_programs_keep_name_lookup_and_time_linear`, `template_sources.rs` `many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain`, and `template_sources.rs` `discovering_many_nested_specializations_has_linear_work_counts`. Steps 5.2 and 5.3a do not restore them, so without a ruling no gate bounds this work. | `ResolverEngine-Redesign-Phase0-ReviewSafety.md` P3-5 | Step 1.3 or step 3.1 |
+| The rule-index gap "root depth charge" (the erratum above) | `ResolverEngine-Redesign-Phase0-ReviewSafety.md` P3-2 | Steps 1.3, 1.5 and 4.18 |

@@ -2,7 +2,7 @@
 
 use garns_cases::compare::{Mismatch, Mode, compare};
 use garns_cases::json::*;
-use garns_cases::order::{Order, Run, replay, schedule};
+use garns_cases::order::{Order, Passes, Run, replay, schedule};
 use garns_cases::*;
 
 fn term(text: &str, class: u32, equivalent_to: &[u32]) -> Observed {
@@ -54,10 +54,30 @@ fn cases_round_trip_through_json() {
     let mut reviewed = case(mixed_script());
     (reviewed.order, reviewed.status, reviewed.rule) = (OrderClass::Independent, CaseStatus::Reviewed, Some(RuleId("R7".to_owned())));
     let mut authored = case(vec![query("A", term("A", 0, &[]))]);
-    (authored.provenance, authored.complete, authored.order) = (Provenance::Authored, false, OrderClass::OracleOrderDependent);
+    let agreeing = Passes::default().with(Order::Recorded, false).with(Order::Recorded, true).with(Order::Reverse, true);
+    (authored.provenance, authored.complete, authored.order) = (Provenance::Authored, false, OrderClass::OracleOrderDependent { agreeing });
     for original in [reviewed, authored] {
         let text = case_to_json(&original).to_string();
         assert_eq!(parse_case(&text).unwrap(), original);
+    }
+    assert_eq!(passes_to_json(agreeing), serde_json::json!(["recorded:cold", "recorded:warm", "reverse:warm"]));
+}
+
+/// The agreeing passes of an order-dependent case: present, well formed, and holding
+/// recorded order, cold.
+#[test]
+fn order_dependent_cases_keep_their_agreeing_passes() {
+    let mut dependent = case(Vec::new());
+    dependent.order = OrderClass::OracleOrderDependent { agreeing: Passes::default().with(Order::Recorded, false) };
+    let good = case_to_json(&dependent);
+    assert_eq!(case_from_json(&good).unwrap(), dependent);
+    let mut missing = good.clone();
+    missing.as_object_mut().unwrap().remove("agreeing");
+    assert!(case_from_json(&missing).is_err());
+    for bad in [serde_json::json!(["reverse:cold"]), serde_json::json!(["recorded:hot"]), serde_json::json!(["sideways:cold"])] {
+        let mut wrong = good.clone();
+        wrong["agreeing"] = bad;
+        assert!(case_from_json(&wrong).is_err());
     }
 }
 

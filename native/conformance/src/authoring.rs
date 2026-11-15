@@ -13,7 +13,11 @@
 //!   session, named `<name>__<n>`.
 //!
 //! Optional: `provenance` (as in a case file; `from` keeps the captured one), `max_depth`
-//! and `order` (default `independent`; `from` keeps the captured class).
+//! and `order` (default `independent`; `from` keeps the captured class). An
+//! `oracle_order_dependent` entry names the passes it is checked on in `agreeing`, as a
+//! case file does. `basis: "oracle (§0 default)"` marks an entry whose expectation is
+//! taken from the oracle under the plan's §0 default rather than from an independent
+//! source; it is read by the status report (`basis`), not written to the case.
 //! Stated outcomes are the forms of `RENDERING.md`, "Stated expectations".
 
 use garns_cases::{Case, CaseStatus, Observed, OrderClass, Provenance, QueryRef, Rendered, RuleId, SessionParams, Step, json};
@@ -66,7 +70,10 @@ fn authored(entry: &Value, program: String, queries: Vec<(String, String)>) -> R
     let max_depth = entry.get("max_depth").map_or(Some(4096), Value::as_u64).ok_or("`max_depth` is not a count")?;
     let order = match entry.get("order").and_then(Value::as_str) {
         None | Some("independent") => OrderClass::Independent,
-        Some("oracle_order_dependent") => OrderClass::OracleOrderDependent,
+        Some("oracle_order_dependent") => {
+            let agreeing = entry.get("agreeing").ok_or("an order-dependent entry needs `agreeing`")?;
+            OrderClass::OracleOrderDependent { agreeing: json::passes_from_json(agreeing)? }
+        }
         Some(other) => return Err(format!("unknown order `{other}`")),
     };
     Ok(Case {

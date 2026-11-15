@@ -21,7 +21,7 @@ mod sources;
 use crate::Engine;
 use crate::authoring::site;
 use garns_cases::compare::{Mismatch, Mode, compare};
-use garns_cases::order::{Order, check as check_run};
+use garns_cases::order::{Order, Passes, check as check_run};
 use garns_cases::{Case, CaseStatus, Observed, OrderClass, Provenance, Rendered, SessionParams, Step};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -138,7 +138,8 @@ impl Generator {
 /// A generated case's mismatches in recorded order, cold: the order its metrics are
 /// defined by.
 pub fn outcome(engine: &mut dyn Engine, case: &Case) -> Result<Vec<Mismatch>, String> {
-    Ok(check_run(&case.expected(), Order::Recorded, &engine.run(case, Order::Recorded)?, false))
+    let cold = Passes::default().with(Order::Recorded, false);
+    Ok(check_run(&case.expected(), Order::Recorded, &engine.run(case, Order::Recorded)?, cold))
 }
 
 pub type Metrics = BTreeMap<String, u64>;

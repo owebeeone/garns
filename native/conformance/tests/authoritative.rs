@@ -1,15 +1,18 @@
 //! The authoritative cases (plan §3.6) and the ledger (§3.5). The oracle run needs
-//! `GARNS_ORACLE_REPLAY` (see the Phase 0 record).
+//! `GARNS_ORACLE_REPLAY` (see the Phase 0 record), and fails without it under
+//! `GARNS_REQUIRE_ORACLE=1`.
 
-use garns_cases::compare::Mismatch;
-use garns_cases::{Case, CaseStatus, Provenance};
+use garns_cases::compare::{Mismatch, Mode, compare};
+use garns_cases::{Case, CaseStatus, Observed, Provenance, Rendered};
 use garns_conformance::ledger::{self, Class};
-use garns_conformance::oracle::Replay;
+use garns_conformance::oracle::{Replay, oracle_inputs};
 use garns_conformance::{Failure, authoring, check_parallel, load_dir};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 const HERE: &str = env!("CARGO_MANIFEST_DIR");
+/// The committed authoritative cases.
+const AUTHORITATIVE: usize = 166;
 
 /// Every authoritative case, keyed by its path relative to `cases/`.
 fn cases() -> Vec<(String, Case)> {
@@ -45,6 +48,31 @@ fn authoritative_cases_match_their_specs_and_the_ledger_checks() {
     assert!(findings.iter().all(|f| !ledger::decided(&rule(f))), "a finding cites no decided rule");
 }
 
+/// The cases of spec entries marked `basis: "oracle (§0 default)"`: their expectations
+/// come from the oracle, so status reports count them apart from independent evidence
+/// (Safety P3-2).
+fn oracle_based() -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for spec in ["rows", "probes", "derivations", "cycles_limits"] {
+        let spec: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(Path::new(HERE).join(format!("authoring/{spec}.json"))).unwrap()).unwrap();
+        let group = spec["group"].as_str().unwrap();
+        for entry in spec["cases"].as_array().unwrap().iter().filter(|e| e.get("basis").is_some()) {
+            assert_eq!(entry["basis"].as_str(), Some("oracle (§0 default)"), "the one basis marker");
+            let name = entry["name"].as_str().unwrap();
+            let matching = cases().into_iter().map(|(p, _)| p).filter(|p| {
+                p.strip_prefix(&format!("authoritative/{group}/{name}")).is_some_and(|rest| rest == ".json" || rest.starts_with("__"))
+            });
+            out.extend(matching);
+        }
+    }
+    out
+}
+
+#[test]
+fn the_limit_case_is_marked_oracle_based() {
+    assert_eq!(oracle_based(), BTreeSet::from(["authoritative/cycles_limits/completed_outcome_is_free.json".to_owned()]));
+}
+
 fn failing_positions(failures: &[Failure]) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
     for failure in failures {
@@ -61,12 +89,12 @@ fn failing_positions(failures: &[Failure]) -> BTreeSet<usize> {
 
 #[test]
 fn authoritative_cases_against_the_oracle() {
-    let Some(oracle) = Replay::oracle() else {
-        println!("skipped: set GARNS_ORACLE_REPLAY to run the authoritative cases against the oracle");
+    let Some([oracle]) = oracle_inputs("authoritative_cases_against_the_oracle", ["GARNS_ORACLE_REPLAY"]) else {
         return;
     };
     let cases = cases();
-    let checked = check_parallel(&cases, || Replay { binary: oracle.binary.clone() });
+    assert_eq!(cases.len(), AUTHORITATIVE, "the committed authoritative cases");
+    let checked = check_parallel(&cases, || Replay { binary: oracle.clone().into() });
     let (mut rows, mut probes) = ((0, 0), BTreeMap::new());
     let mut failed = BTreeSet::new();
     for ((path, case), failures) in cases.iter().zip(&checked) {
@@ -83,8 +111,19 @@ fn authoritative_cases_against_the_oracle() {
         }
     }
     let passed = probes.values().filter(|&&p| p).count();
-    println!("{} cases, {} failed; rows {}/{} pass; probes {passed}/{} pass", cases.len(), failed.len(), rows.0, rows.1, probes.len());
+    let based = oracle_based();
+    let independent = cases.len() - cases.iter().filter(|(p, _)| based.contains(p)).count();
     let (entries, findings) = ledger_file();
+    let gate = ledger::blocking(&entries, |_| true).len();
+    println!(
+        "{} cases ({independent} independent evidence, {} oracle-based under §0), {} failed; rows {}/{} pass; probes {passed}/{} pass; ledger gate: {gate} open or proposed",
+        cases.len(),
+        cases.len() - independent,
+        failed.len(),
+        rows.0,
+        rows.1,
+        probes.len()
+    );
     let mut explained: BTreeSet<String> = findings.into_iter().collect();
     explained.extend(entries.iter().filter(|e| e.class == Class::OracleWrong).map(|e| e.case.clone()));
     assert_eq!(failed, explained, "every failing case has an oracle-wrong entry or a finding, and nothing else does");
@@ -92,8 +131,10 @@ fn authoritative_cases_against_the_oracle() {
 
 #[test]
 fn the_ledger_requires_the_evidence_of_each_class() {
-    for (rule, decided) in [("D-25", true), ("D-30", false), ("DR-13", true), ("DR-14", false), ("contract line 7", true),
-        ("contract T-L105", true), ("owner ruling 2026-11-15", true), ("R20", false), ("plan §2.8 limits", false)] {
+    for (rule, decided) in [("D-25", true), ("D-30", false), ("DR-13", true), ("DR-14", false), ("DR-0", false), ("contract line 7", true),
+        ("contract line 322", true), ("contract line 323", false), ("contract line 9999", false), ("contract line 0", false),
+        ("contract T-L105", true), ("contract T-L999", false), ("owner ruling 2026-11-15", true), ("owner ruling 2026-13-01", false),
+        ("owner ruling 2026-1x-01", false), ("R20", false), ("plan §2.8 limits", false)] {
         assert_eq!(ledger::decided(rule), decided, "{rule}");
     }
     let cases = cases();
@@ -111,4 +152,20 @@ fn the_ledger_requires_the_evidence_of_each_class() {
     let blocking = ledger::parse(&entry("defect", "open", "", "")).unwrap();
     assert_eq!(ledger::blocking(&blocking, |c| c == path).len(), 1);
     assert!(ledger::blocking(&blocking, |_| false).is_empty());
+}
+
+/// Safety P3-1: the small shared-constructor case keeps the source test's outcome. `A`
+/// is `Integer` (the candidate is rejected softly); a run that selects the candidate,
+/// `Text`, fails it.
+#[test]
+fn the_small_shared_constructor_case_rejects_the_candidate() {
+    let cases = cases();
+    let (_, case) = cases.iter().find(|(p, _)| p == "authoritative/derivations/shared_constructor_small.json").unwrap();
+    let builtin = |name: &str| {
+        let term = format!(r#"Nominal(symbol=Sym(path="{name}",kind=builtin_type,at=builtin),category=type)"#);
+        Observed { result: Rendered::Term(term), class: 0, equivalent_to: Vec::new(), dependent: false }
+    };
+    let expected = case.expected();
+    assert_eq!(compare(&expected, &[builtin("Integer"), builtin("Integer")], Mode::Full), Vec::new());
+    assert_eq!(compare(&expected, &[builtin("Text"), builtin("Integer")], Mode::Full), vec![Mismatch::Result(0)]);
 }

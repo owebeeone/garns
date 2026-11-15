@@ -39,6 +39,22 @@ pub fn same_result(a: &Rendered, b: &Rendered) -> bool {
     }
 }
 
+/// The code of a replay fault (`E_REPLAY_SITE`, `E_REPLAY_ENVIRONMENT`,
+/// `E_REPLAY_RECEIVER`): the replay could not run the step, so the observation says
+/// nothing about the engine.
+pub fn replay_fault(observed: &Observed) -> Option<&str> {
+    match &observed.result {
+        Rendered::Error(d) if d.code.starts_with("E_REPLAY_") => Some(&d.code),
+        _ => None,
+    }
+}
+
+/// The first of `codes` that is not `disposed`: a replay fault with no disposition.
+/// Here because this is the one file that compares codes.
+pub fn undisposed<'a>(codes: impl IntoIterator<Item = &'a str>, disposed: Option<&str>) -> Option<&'a str> {
+    codes.into_iter().find(|&code| Some(code) != disposed)
+}
+
 /// Whether `observed` meets a stated expectation: `ok` (any term), `dependent` (a
 /// dependent term), `error CODE`, optionally followed by `line N` and `column N`, or the
 /// summary of the term. `dependent` and identity are compared only when stated.

@@ -1,11 +1,13 @@
 //! The growth generators and the growth bound (plan §3.7). Two checks need outside
 //! inputs and skip without them (see the Phase 0 record): `GARNS_GROWTH_CAPTURE`, a
 //! directory of captured sessions (step 0.3's staging capture), and
-//! `GARNS_ORACLE_REPLAY`, the oracle's replay binary.
+//! `GARNS_ORACLE_REPLAY`, the oracle's replay binary. The oracle check fails instead
+//! under `GARNS_REQUIRE_ORACLE=1`.
 
 use garns_cases::*;
 use garns_conformance::growth::{Generator, Metered, Metrics, Source, check, excess, generators, limit, outcome, parse_sources};
-use garns_conformance::{oracle::Replay, parallel};
+use garns_conformance::oracle::{Replay, oracle_inputs};
+use garns_conformance::parallel;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -145,14 +147,17 @@ fn generators_reproduce_their_captured_sessions() {
     assert!(failures.is_empty(), "{} differ: {failures:?}", failures.len());
 }
 
+/// The generated cases: 102 generators at two sizes.
+const GENERATED: usize = 204;
+
 #[test]
 fn generated_cases_have_their_outcomes_against_the_oracle() {
-    let Some(_) = Replay::oracle() else {
-        println!("skipped: GARNS_ORACLE_REPLAY is not set");
+    let Some([oracle]) = oracle_inputs("generated_cases_have_their_outcomes_against_the_oracle", ["GARNS_ORACLE_REPLAY"]) else {
         return;
     };
     let cases = all_cases();
-    let results = parallel(&cases, || Replay::oracle().unwrap(), |engine, case| outcome(engine, case));
+    assert_eq!(cases.len(), GENERATED, "the committed generators");
+    let results = parallel(&cases, || Replay { binary: oracle.clone().into() }, |engine, case| outcome(engine, case));
     let failed: Vec<_> = cases.iter().zip(&results).filter(|(_, r)| !matches!(r, Ok(m) if m.is_empty())).map(|((n, _), r)| format!("{n}: {r:?}")).collect();
     println!("{} generated cases against the oracle, {} failed", cases.len(), failed.len());
     assert!(failed.is_empty(), "{failed:#?}");

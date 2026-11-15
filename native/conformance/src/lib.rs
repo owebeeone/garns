@@ -1,10 +1,12 @@
 //! The conformance runner (plan §3.2, §3.5): the engine adapter, the order-mode
-//! driver, the case-file loader, the oracle adapter (`oracle`), authoritative-case
-//! authoring (`authoring`), the differential ledger (`ledger`), the growth generators and
-//! bound (`growth`) and the size report (`size`). `fake` is an
-//! in-process engine for testing the runner itself.
+//! driver, the case-file loader, the oracle adapter (`oracle`), the classification of
+//! captured sessions (`classify`), authoritative-case authoring (`authoring`), the
+//! differential ledger and freeze records (`ledger`), the growth generators and bound
+//! (`growth`) and the size report (`size`). `fake` is an in-process engine for testing
+//! the runner itself.
 
 pub mod authoring;
+pub mod classify;
 pub mod fake;
 pub mod growth;
 pub mod ledger;
@@ -12,7 +14,7 @@ pub mod oracle;
 pub mod size;
 
 use garns_cases::compare::Mismatch;
-use garns_cases::order::{ORDERS, Order, Run, check};
+use garns_cases::order::{ORDERS, Order, Passes, Run, check};
 use garns_cases::{Case, OrderClass, json};
 use std::path::{Path, PathBuf};
 
@@ -31,24 +33,25 @@ pub enum Failure {
     Mismatch { order: Order, mismatches: Vec<Mismatch> },
 }
 
-/// Checks an `Independent` case in all three orders, cold and warm, and an
-/// `OracleOrderDependent` case in recorded order, cold, against its recorded outcome.
+/// Checks a case against its recorded outcome: an `Independent` case in all three
+/// orders, cold and warm; an `OracleOrderDependent` case on every (order, pass) pair
+/// that agreed when it was classified, and always in recorded order, cold.
 pub fn check_case(engine: &mut dyn Engine, case: &Case) -> Vec<Failure> {
     if !case.complete {
         return vec![Failure::Incomplete];
     }
-    let (orders, warm): (&[Order], bool) = match case.order {
-        OrderClass::Independent => (&ORDERS, true),
-        OrderClass::OracleOrderDependent => (&[Order::Recorded], false),
+    let passes = match case.order {
+        OrderClass::Independent => Passes::ALL,
+        OrderClass::OracleOrderDependent { agreeing } => agreeing.with(Order::Recorded, false),
         OrderClass::Unclassified => return vec![Failure::Unclassified],
     };
     let expected = case.expected();
     let mut failures = Vec::new();
-    for &order in orders {
+    for order in ORDERS.into_iter().filter(|&order| passes.contains(order, false) || passes.contains(order, true)) {
         match engine.run(case, order) {
             Err(error) => failures.push(Failure::Engine { order, error }),
             Ok(run) => {
-                let mismatches = check(&expected, order, &run, warm);
+                let mismatches = check(&expected, order, &run, passes);
                 if !mismatches.is_empty() {
                     failures.push(Failure::Mismatch { order, mismatches });
                 }

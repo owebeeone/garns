@@ -12,7 +12,6 @@ use crate::templates::{
 use garns_cases::render::{Doc, LIMIT};
 use garns_values::Constant;
 use std::cell::Cell;
-use std::collections::HashSet;
 
 /// The specialization selected for an application term when its query returned.
 pub type Selected<'s> = &'s dyn Fn(TermId) -> Option<SymbolId>;
@@ -136,7 +135,7 @@ impl Renderer<'_, '_> {
             }
             Term::Bound { symbol, environment, category } => self.tag("Bound", vec![
                 ("symbol", self.symbol(*symbol)),
-                ("environment", self.environment(*environment)),
+                ("environment", self.context(*environment)),
                 ("category", self.category(*category)),
             ]),
             Term::Constant { value, ty } => {
@@ -150,14 +149,14 @@ impl Renderer<'_, '_> {
                 .tag("FamilyVariable", vec![("symbol", self.symbol(*symbol)), ("signature", self.signature(*signature))]),
             Term::Family { symbol, environment, signature } => self.tag("Family", vec![
                 ("symbol", self.symbol(*symbol)),
-                ("environment", self.environment(*environment)),
+                ("environment", self.context(*environment)),
                 ("signature", self.signature(*signature)),
             ]),
             Term::FamilyView { family, formal, signature, environment } => self.tag("FamilyView", vec![
                 ("family", self.term(*family)),
                 ("formal", self.symbol(*formal)),
                 ("signature", self.signature(*signature)),
-                ("environment", self.environment(*environment)),
+                ("environment", self.context(*environment)),
             ]),
             Term::Application { family, arguments, category } => {
                 let selected = (self.selected)(id).map_or_else(|| self.atom("none"), |symbol| self.symbol(symbol));
@@ -198,7 +197,7 @@ impl Renderer<'_, '_> {
     }
 
     fn sited(&self, tag: &'static str, syntax: u32, environment: EnvironmentId) -> Out {
-        self.tag(tag, vec![("at", self.syntax(syntax)), ("environment", self.environment(environment))])
+        self.tag(tag, vec![("at", self.syntax(syntax)), ("environment", self.context(environment))])
     }
 
     fn symbol(&self, id: SymbolId) -> Out {
@@ -233,23 +232,9 @@ impl Renderer<'_, '_> {
         self.position(&super::scope_path(&self.session.core, scope), line, column)
     }
 
-    /// Bindings flattened over the parent chain; the nearest binding of a formal wins.
-    fn environment(&self, environment: EnvironmentId) -> Out {
-        let store = &self.session.store;
-        let mut seen = HashSet::new();
-        let mut bindings = Vec::new();
-        let mut layer = Some(environment);
-        while let Some(current) = layer {
-            for &(formal, value) in store.bindings(current) {
-                if seen.insert(formal) {
-                    bindings.push(self.node("Bind", vec![("formal", self.symbol(formal)), ("value", self.term(value))])?);
-                }
-            }
-            layer = store.parent_environment(current);
-        }
-        self.node("Env", vec![("bindings", Ok(Doc::Set(bindings)))])
-    }
-
+    /// An environment, in a term or as a step's `EnvRef`: owner, instance, the layer's
+    /// own bindings and the parent, layer by layer, so that two environments the store
+    /// keeps apart render apart.
     fn context(&self, environment: EnvironmentId) -> Out {
         let store = &self.session.store;
         let owner = store.environment_owner(environment).map_or_else(|| self.atom("none"), |owner| self.symbol(owner));
@@ -274,7 +259,7 @@ impl Renderer<'_, '_> {
         let role_owner = key.role_owner.map_or_else(|| self.atom("none"), |owner| self.instance(owner));
         self.node("Instance", vec![
             ("declaration", self.symbol(key.declaration)),
-            ("environment", self.environment(key.environment)),
+            ("environment", self.context(key.environment)),
             ("creation", self.list(creation.into_iter().map(|site| self.symbol(site)))),
             ("surface", self.atom(key.surface)),
             ("role_owner", role_owner),

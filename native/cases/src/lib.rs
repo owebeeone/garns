@@ -68,11 +68,13 @@ impl Step {
 }
 
 /// `Unclassified` is a captured case before the replay computes its class (step 0.3).
+/// An `OracleOrderDependent` case keeps the (order, pass) pairs that agreed with its
+/// recorded outcome when it was classified; recorded order, cold, is always one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OrderClass {
     Unclassified,
     Independent,
-    OracleOrderDependent,
+    OracleOrderDependent { agreeing: order::Passes },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -38,7 +38,7 @@ A rendering longer than 1,048,576 bytes (`render::LIMIT`) is replaced in full by
 | `S` symbol | `Sym(path=text,kind=word,at=O)`. `path` is the owner-walk path, names joined by `.` (as `resolved_graph/build.rs:816-827`); `kind` is `Symbol::kind()` spelled. |
 | `O` origin | `builtin`, or `P` of the declaring node |
 | `P` position | `Pos(file=text,line=integer,column=integer)`, the file path as registered, 1-based line and column |
-| `E` environment | `Env(bindings={Bind(formal=S,value=T),...})`. Bindings are flattened over the parent chain; when a formal is bound more than once the nearest binding wins. Empty: `Env(bindings={})`. |
+| `E` environment | `Context(owner=S,instance=I,bindings={Bind(formal=S,value=T),...},parent=E)`, one layer of the environment chain: its owner, its instance, its own bindings only, and its parent layer, with `none` for an absent owner, instance or parent. The session's empty environment is `Context(owner=none,instance=none,bindings={},parent=none)`. Every field the store interns an environment by is rendered, so two environments the store keeps apart render apart (Phase 0 exit remediation 1, Code P2-1; the flattened form `Env(bindings={...})` of steps 0.2 to 0.7 dropped owner and instance). |
 | `C` category | `type`, `intent`, `target`, `policy`, `component`, `value`, `record`, `role`, `projection`, `order`, `fields`, `assignments`, `module`, `family`, `concept` |
 | `D` domain | a set of `C`, every category the domain accepts |
 | `G` signature | `Signature(formals=[F,...])` |
@@ -90,11 +90,8 @@ unit tests in `tests/rendering.rs`.
   equivalents and `dependent` false.
 - **Selection.** `selected` in an `Application` is the selection the session held when
   the step's query returned.
-- **`EnvRef`.** Empty for the session's empty environment. Otherwise the `Context` form,
-  which keeps every layer of the chain, because the flattened `E` form does not tell
-  component and owned environments apart:
-  `Context(owner=S,instance=I,bindings={Bind(formal=S,value=T),...},parent=R)`, with
-  `none` for an absent owner, instance or parent, and only the layer's own bindings.
+- **`EnvRef`.** Empty for the session's empty environment. Otherwise the environment
+  in the form `E`, the same form a term's environment takes.
 - **`QueryRef`.** With an alias name, the site is the first tree after the `=` of that
   alias declaration (file and position as given), resolved in the alias's own scope.
   Without one, the site is the outermost tree that starts at the position, below the

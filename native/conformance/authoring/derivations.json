@@ -254,6 +254,23 @@
           "error E_MEMBER"
         ]
       ]
+    },
+    {
+      "name": "shared_constructor_small",
+      "rule": "contract line 7",
+      "cite": "probe_sources.rs:5-28 at c9255ad (shared_constructor_capture_patterns_do_not_rescan_a_deep_alias_for_each_argument, which asserts A == B with B = Integer), at n = 4. The candidate's X.Key failure depends on Choose's own pack, so the candidate is rejected softly and the fallback Integer is selected. The growth generator probe_sources/shared_constructor states only `ok` for A, because A renders over the size limit at n = 256 and 1024; this case keeps the outcome executable (Phase 0 exit remediation 1, Safety P3-1).",
+      "max_depth": 32768,
+      "program": "module Missing {} module Wrap[module X] {} alias A0[module X] = X\nalias A1[module X] = Wrap[A0[X]]\nalias A2[module X] = Wrap[A1[X]]\nalias A3[module X] = Wrap[A2[X]]\nalias A4[module X] = Wrap[A3[X]]\nmodule Selected[...Xs] {} specialize[module X] module Selected[A4[X],A4[X],A4[X],A4[X]] {public alias Key = X.Key} module Choose[...Xs] {public alias Result = Integer} specialize[...Xs] module Choose[Xs...] requires supports(Selected[Xs...].Key) {public alias Result = Text} module Test {public alias A = Choose[A4[Missing],A4[Missing],A4[Missing],A4[Missing]].Result; public alias B = Integer}",
+      "queries": [
+        [
+          "A",
+          "Integer"
+        ],
+        [
+          "B",
+          "Integer"
+        ]
+      ]
     }
   ]
 }
