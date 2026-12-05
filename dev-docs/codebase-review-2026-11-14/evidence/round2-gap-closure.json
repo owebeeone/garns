@@ -1,0 +1,1195 @@
+{
+ "execute": [
+  {
+   "key": "python-suite",
+   "done": "All work was done in SCRATCH = /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/gap-python (S below; C = S/c9255ad). Nothing was written in LANE, ROOT or the workspace; the only git commands were archive, show, log, diff, cat-file, status and rev-parse. No network: uv and cargo ran with --offline.\n\n1. Export: `git -C LANE archive c9255ad | tar -x -C S/c9255ad`. A second pristine export (S/c9255ad-pristine) was diffed afterwards with `diff -rq`: the test runs changed no tracked file (only __pycache__).\n2. Environments (CPython 3.12.12, uv 0.10.2):\n   - S/venv312-larkonly: `uv pip install --offline -r C/requirements.txt` (lark==1.3.1 only, which is what the README tells you to install).\n   - S/venv312-nonative: `uv pip install --offline -r C/requirements-module-model.txt` (lark 1.3.1, yidl-dataclass 0.1.0.dev0, yidl 0.1.0, astichi 1.1.3).\n   - S/venv312: the same plus the built native wheel.\n   - S/venv314 (CPython 3.14.3): the same as venv312.\n   - S/venv311: creation succeeded but the install is unsatisfiable (yidl-dataclass needs Python >=3.12,<3.15).\n3. Suite route, from README.md, dev-docs/TestSuiteGroups.md and tools/run_tests.py (unittest, not pytest): `cd C && python tools/run_tests.py unit -v`, `... sqlite -v`, `... corpus -v`. postgresql and mongodb were not run; the runner exits 2 without GARNS_TEST_POSTGRES_DSN / GARNS_TEST_MONGO_URI. Also ran `python -m unittest discover -s native/parser/tests -v`.\n4. Native extension, following native/parser/README.md: `CARGO_TARGET_DIR=S/target-native maturin build --release --locked --offline --jobs 6 --manifest-path native/parser/Cargo.toml --interpreter S/venv312/bin/python --out S/dist` (maturin 1.16.0 from the uv cache in S/venv-maturin, cargo 1.96.0). It built in 30 s wall and produced garns_native_parser-0.1.0-cp310-abi3-macosx_11_0_arm64.whl. Reran unit, sqlite, corpus and native/parser/tests with it, and reran unit once more with `PYTHONPATH=C GIT_DIR=LANE/.git` (GIT_DIR is used only by one `git show`).\n5. Corpus check: S/scripts/corpus_check.py runs `python -m garns check <app> --json --cache-dir <scratch> --require-complete` (the command the corpus test uses) for each of the 13 manifest applications plus the 3 canonical entrypoints, once on Python/Lark and once with the native parser.\n\nExtras:\n- Ran the one \"environmental\" Rust test: `cd C/native && CARGO_TARGET_DIR=S/target-native cargo test --offline --locked -p garns_resolver --test resolved_graph python_generated_records_write_a_fixture_that_rust_loads`, with GARNS_PYTHON set to the venv, unset, and set to /usr/bin/python3.\n- Scanned older revisions (exports under S/bisect) with the tenantmind check to date its failure.\n\nLogs, all in S: unit-larkonly-nonative.log, unit-nonative.log, unit-native.log, unit-native-pythonpath-gitdir.log, unit-native-py314.log, sqlite-nonative.log, corpus-nonative.log, corpus-native.log, corpus-check-nonative.log/.json, corpus-check-native.log/.json, nativeparser-tests-native.log, nativeparser-tests-nonative.log, maturin-build.log, rust-python-fixture-test.log.",
+   "results": "All counts are at c9255ad and are test methods unless stated. The unit group (tests/) lists 1036 methods in 97 files.\n\n**Unit group, no native extension**\n\n| Environment | Ran | OK | Skipped | Failing methods | Exit |\n|---|---|---|---|---|---|\n| A. lark only (README install), 3.12 | 821 | 384 | 4 | 434 (unittest reports failures=50, errors=763 incl. subtests) | 1 |\n| B. lark + yidl-dataclass, 3.12 | 1032 | 978 | 10 | 44, plus 1 setUpClass error hiding 4 (errors=67 incl. subtests) | 1 |\n\n- **A:** 18 test modules fail to import. Root cause is `ModuleNotFoundError: No module named 'yidl_dataclass'` (697 occurrences); garns/frontend imports it unconditionally in 7 modules. `python -m garns check examples/public-applications/kobo --require-complete` exits 2 with `E_INTERNAL: ModuleNotFoundError: No module named 'yidl_dataclass'`.\n- **B, classification of the 45 failures:**\n  - Needs native extension: 44 methods (test_native_application_graph 19, test_resolved_graph_native 11, test_native_library_entry 6, test_square_brackets 7, test_square_bracket_migration 1). They error with NativeGraphUnavailable / NativeUnavailable instead of skipping.\n  - Needs git history: 1 (test_lalr_source_migration setUpClass runs `git show 0692ecf\u2026:garns/grammar.lark`; the export has no .git).\n  - Needs database: 0. Genuine language failures: 0.\n  - The 10 skips are all \"optional native wheel not installed\" (test_static_path_admission 6, test_native_parser 3, test_pack_syntax 1).\n\n**Unit group, with the native wheel**\n\n| Invocation | Ran | OK | Skipped | Errors |\n|---|---|---|---|---|\n| C. documented command, 3.12 | 1032 | 1030 | 0 | 3 |\n| D. plus PYTHONPATH=C and GIT_DIR=LANE/.git, 3.12 | 1036 | 1036 | 0 | 0 (87 s) |\n| D on CPython 3.14.3, same abi3 wheel | 1036 | 1036 | 0 | 0 (86 s) |\n\n- **C, the 3 errors:**\n  - test_lalr_source_migration setUpClass: git history, as above.\n  - test_native_application_graph.test_fixed_application_golden_and_cross_process_stability and test_resolved_graph_native.test_graph_dump_is_stable_across_processes_and_working_directories: each spawns a child Python in a temp cwd that does `from garns.resolved_graph import \u2026` and dies with `ModuleNotFoundError: No module named 'garns'`. The package is not installable (no pyproject at the root) and the runner does not export PYTHONPATH. This is a harness defect under the documented command, not a language defect.\n\n**Other groups**\n- sqlite (db_tests/sqlite): 24 ran, 24 OK, with and without native (0.10 s).\n- postgresql (15 listed) and mongodb (13 listed): not run; the runner exits 2 by design without the env vars.\n- native/parser/tests: with native 7/7 OK (9.2 s); without native 7 ran, 3 OK, 4 skipped.\n- corpus (corpus_tests): 6 ran, 3 OK, 3 failed (failures=5 counting subtests). Identical with and without native (196 s / 169 s).\n\n**Corpus failures (all genuine, none environmental)**\n1. tenantmind is rejected: `examples/public-applications/tenantmind/persistence.garns:208:41: error E_CONSTANT_RUNTIME: argument is not a compile-time value`.\n   - The line is `public create TenantMindPersistence[canonicalDatabaseName] as Tenant` inside `module TenantMindRouting { requires value canonicalDatabaseName: Text \u2026 }`.\n   - It fails three subtests: compiler check, default analysis targets, comprehensive accounting.\n   - coverage.json records check_exit_status 0 / passed / complete for tenantmind, so the manifest is wrong.\n   - Not a lane regression: the same diagnostic appears at ROOT e6f7502, at 45a74c1 (Oct 30) and back to 9bc3341 (Oct 29 19:13). Earlier revisions give E_PARSE_TIMEOUT or E_SYNTAX here, so the origin is undetermined.\n2. Three stale evidence_artifacts sha256 entries in coverage.json (3 of 69): tacticalrmm/mesh_provider_inventory.py, tacticalrmm/select_inventory.py and osf/tools/render_schema.py.\n   - The committed blobs hash to the \"actual\" values, so this is not an export artefact.\n   - The files were last changed in 1961199 (Oct 28) and 45a74c1 (Oct 30) without the manifest being updated.\n   - The first mismatch aborts each subtest before the accounting audit runs; the 201 .garns artifact hashes all match (syntax admission test passes).\n\n**Step 5: production `python -m garns check --require-complete`**\n- 13 application directories (matches the manifest): 12 accepted (exit 0, passed, complete, 0 diagnostics, 0 dependent obligations), 1 rejected (tenantmind, exit 1, 1 diagnostic).\n- 3 canonical entrypoints (plane/complete.garns, documenso/persisted-audit.garns, t2/persistence.garns): 3 accepted.\n- Total 15 accepted / 1 rejected of 16, identical on Python/Lark and on the native parser.\n- Wall time for all 16 with a cold cache: 102 s (Lark), 83 s (native); openedx alone (107 files) 42 s / 34 s.\n\n**The \"environmental\" Rust test**\n- `python_generated_records_write_a_fixture_that_rust_loads` passes at c9255ad from a full export, with GARNS_PYTHON set to the 3.12 venv and with the default python3 (asdf 3.11.16).\n- The lead's failure (test-c9255ad.log line 719) was \"can't open file \u2026/snap-c9255ad/\u2026/garns/resolved_graph/records.py\": that snapshot lacked the garns/ directory.\n- It fails only with /usr/bin/python3 3.9.6 (`ImportError: cannot import name 'UnionType'`).\n\n**Documentation that is wrong as executed**\n- README says \"Requires Python 3.11 or later\" and `pip install -r requirements.txt`. The supported `check` route needs yidl-dataclass, which is declared only in the \"optional\" requirements-module-model.txt, and yidl-dataclass cannot be installed on 3.11.\n- TestSuiteGroups.md cites 376 unit cases; the group now has 1036.",
+   "conclusion": "The Python suite at c9255ad is runnable offline and essentially green: with lark, yidl-dataclass and the native wheel built from the same commit, the unit group passes 1036/1036 on CPython 3.12 and 3.14, and sqlite passes 24/24. There are no genuine language-level failures in tests/.\n\nGenuine defects found:\n- **Corpus is red.** `python -m garns check` rejects tenantmind (E_CONSTANT_RUNTIME at persistence.garns:208:41), so 12 of 13 applications are accepted, not 13 as coverage.json and the documents claim. This predates the lane (present at ROOT e6f7502 and back to at least Oct 29).\n- **Stale manifest.** Three evidence hashes in coverage.json no longer match the committed files (2 tacticalrmm, 1 osf). Together with tenantmind, the corpus group fails 3 of 6 tests.\n- **Dependency and version claims are false.** The production check route hard-depends on yidl-dataclass, which is absent from requirements.txt and uninstallable on Python 3.11. Following the README install gives E_INTERNAL from `check` and 434 failing unit methods.\n- **The documented test command is not self-sufficient.** With the wheel installed it still errors on 3 items: 2 cross-process tests need PYTHONPATH because garns is not an installable package, and 1 class needs git history.\n- **The \"optional\" extension is not optional for the default group.** Without it, 44 unit methods error instead of skipping, and 10 more skip.\n\nThe first round's \"environmental\" Rust failure is an artefact of a snapshot that omitted garns/; the test passes from a full export with Python 3.10 or later. All of this is for the committed head only; the uncommitted working tree's Python state was not executed.",
+   "confidence": "high",
+   "caveats": [
+    "Only committed c9255ad was executed. The LANE uncommitted working tree (the primary review target, where the first round predicts v1 goldens versus v2 loaders will break the golden-reading Python tests) was not run; that was outside this brief and remains open.",
+    "postgresql (15 cases) and mongodb (13 cases) were not run, as instructed; they need live servers and drivers (psycopg and pymongo were not installed).",
+    "The 1036/1036 result needs two environment aids beyond the documented command: PYTHONPATH set to the repo root, and GIT_DIR pointing at the lane's .git so one read-only `git show` works in the export. In a real checkout the git aid is unnecessary, but PYTHONPATH (or an installed package) still is.",
+    "The date of the tenantmind failure is bounded, not pinned: it reproduces back to 9bc3341 (Oct 29), but earlier revisions fail in this environment with E_PARSE_TIMEOUT or E_SYNTAX, so whether it ever passed is undetermined. Those older runs used partial exports (garns/ plus the tenantmind directory only).",
+    "The no-native unit run overlapped for about 30 s with the maturin build; no timeout-type failure appeared, and the later native runs were not under load.",
+    "The native wheel is a macOS arm64 release build from the scratch copy; no other platform was tested.",
+    "For the Rust side only the single Python-dependent test was run, not the whole Rust suite.",
+    "FACTS.md's general rule says not to run cargo or pytest; this gap brief explicitly directed scratch-only builds and runs, and everything stayed in scratch."
+   ],
+   "numbers": {
+    "unit_listed_methods": 1036,
+    "unit_larkonly_nonative": {
+     "ran": 821,
+     "ok": 384,
+     "skipped": 4,
+     "failing_methods": 434,
+     "import_failed_modules": 18,
+     "unittest_failures": 50,
+     "unittest_errors": 763
+    },
+    "unit_yidl_nonative": {
+     "ran": 1032,
+     "ok": 978,
+     "skipped": 10,
+     "failing": 45,
+     "needs_native": 44,
+     "needs_git_history": 1,
+     "hidden_by_setUpClass": 4,
+     "needs_database": 0,
+     "genuine": 0,
+     "unittest_errors": 67,
+     "seconds": 104.6
+    },
+    "unit_native_documented_command": {
+     "ran": 1032,
+     "ok": 1030,
+     "skipped": 0,
+     "errors": 3,
+     "needs_pythonpath": 2,
+     "needs_git_history": 1
+    },
+    "unit_native_pythonpath_gitdir_py312": {
+     "ran": 1036,
+     "ok": 1036,
+     "skipped": 0,
+     "failed": 0,
+     "seconds": 87.2
+    },
+    "unit_native_pythonpath_gitdir_py314": {
+     "ran": 1036,
+     "ok": 1036,
+     "skipped": 0,
+     "failed": 0,
+     "seconds": 86
+    },
+    "sqlite": {
+     "ran": 24,
+     "ok": 24
+    },
+    "postgresql_listed_not_run": 15,
+    "mongodb_listed_not_run": 13,
+    "native_parser_tests_native": {
+     "ran": 7,
+     "ok": 7
+    },
+    "native_parser_tests_nonative": {
+     "ran": 7,
+     "ok": 3,
+     "skipped": 4
+    },
+    "corpus_group": {
+     "ran": 6,
+     "ok": 3,
+     "failed_tests": 3,
+     "failed_subtests": 5,
+     "seconds_nonative": 196.2,
+     "seconds_native": 169.1
+    },
+    "corpus_check_applications": {
+     "total": 13,
+     "accepted": 12,
+     "rejected": 1,
+     "rejected_ids": [
+      "tenantmind"
+     ]
+    },
+    "corpus_check_canonical_entrypoints": {
+     "total": 3,
+     "accepted": 3
+    },
+    "corpus_check_all_targets": {
+     "total": 16,
+     "accepted": 15,
+     "rejected": 1
+    },
+    "corpus_garns_files": 201,
+    "evidence_artifacts": {
+     "total": 69,
+     "stale_hashes": 3
+    },
+    "native_build_wall_seconds": 30,
+    "rust_python_fixture_test": {
+     "venv_py312": "pass",
+     "default_python3_3_11_16": "pass",
+     "usr_bin_python3_3_9_6": "fail"
+    }
+   }
+  },
+  {
+   "key": "handwritten-oracle",
+   "done": "TASK A. Restored the b836420 text runner as a new test target `handwritten_rows.rs` in both snapshots. The old runner compiled against the current API unchanged (support::program, support::resolve, Session/Term/TermId, Constant still exist), so the `value`/`result` rendering is copied verbatim. Changes to the runner: per-row comparison instead of one whole-file assert; a non-panicking arm for unrenderable terms; two extra query orders (reverse order in one session, and one fresh session per query) beside the original declaration order. What is compared: for every public alias in module Test, the line `name = <rendered closed result>` or `name = error <diagnostic code>` against the matching line of the .expected file (exact string equality).\nOracle provenance checked: the 10 .expected files and the 10 .garns sources have identical blob sets at b836420, e6f7502, 079e9a1 and c9255ad (expected-set hash 9e9ee8d628dc, source-set hash d500aa2acc79); last commit touching *.expected is c46fa30 (2026-11-01).\nCommand, from <snapshot>/native, one snapshot at a time:\n  cargo test --offline --locked -p garns_resolver --test handwritten_rows --no-fail-fast -- --nocapture --test-threads=1\nIndependent cross-check: extracted the runner's printed rows from the log and ran `diff` against each .expected file (identical).\n\nTASK B. Extracted BM-4 (binding-matching), F5 (uses-packs-proofs plus skeptic notes) and the alias-admission hazard (binding-matching skeptic_missed[5]; critic gap 1) from result.json. Explored shapes with a print-only harness (`gap_explore.rs`, GAP_EXPLORE=<cases file>), then wrote `gap_probable_defects.rs` (26 tests) in the c9255ad snapshot and copied it to 079e9a1. Each test asserts the outcome the documented rule requires, in declared order, reversed order and each query alone, cold and warm; tests named *_control_* are neighbouring shapes expected to pass. Two tests go through the production entry `resolve_program`.\n  cargo test --offline --locked -p garns_resolver --test gap_probable_defects --no-fail-fast -- --nocapture --test-threads=1\n\nExtra, outside the two named snapshots: `git archive e6f7502 native` into my scratch (gap-oracle/snap-e6f7502, own target/) and ran both targets there (graph-entry tests stripped: 24 tests) to see which defects predate the lane.\n\nFiles (all kept):\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/snap-c9255ad/native/resolver/tests/handwritten_rows.rs\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/snap-c9255ad/native/resolver/tests/gap_probable_defects.rs\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/snap-c9255ad/native/resolver/tests/gap_explore.rs\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/snap-079e9a1/native/resolver/tests/handwritten_rows.rs\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/snap-079e9a1/native/resolver/tests/gap_probable_defects.rs\n/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/gap-oracle/NOTES.txt (rerun commands; logs rows-*.log, defects-*.log, explore-*.log and *.cases are beside it)",
+   "results": "TASK A: hand-written rows\n- 079e9a1: 140/140 pass in declaration order (the old runner's mode), 140/140 in reverse order, 140/140 with one fresh session per query. 0 failing rows.\n- c9255ad: 140/140, 140/140, 140/140. 0 failing rows.\n- e6f7502 (main, extra): 140/140 in all three modes.\n- Per file (all modes, both snapshots): expansions 5/5, defaults 3/3, peeling 2/2, family_patterns 10/10, alias_patterns 7/7, alias_probes 10/10, argument_probes 28/28, index_probes 10/10, family_probes 6/6, nested_probes 59/59.\n- Limit of this oracle: only 2 of the 140 rows expect an error (both E_NO_SPECIALIZATION in family_patterns); the view prints names and constants only, not identity, diagnostics position or soft/hard cause.\n\nTASK B: gap_probable_defects (26 tests): 079e9a1 10 passed / 16 failed; c9255ad 10 passed / 16 failed (the same 16). All 10 passes are the controls plus aa_closed_alias_argument_inside_a_probe. At e6f7502 (24 tests): 20 passed / 4 failed (only the 4 F5 tests).\n\n1) BM-4: CONFIRMED, real wrong answer, same in both query orders and alone, cold and warm. 6 of 7 BM-4 tests fail (the control passes).\n- `module Pair[type A, type B] {}  module F[...Xs] { public alias R = Pair[Xs..., Integer] }`, `F[Text].R`: expected Pair[Text, Integer]; actual error E_INTERNAL \"binder operand was not scheduled\".\n- `Pair[Xs..., Integer, Text]` with `F[]`: expected Pair[Integer, Text]; actual E_INTERNAL.\n- `Triple[Boolean, Xs..., Integer]` with `F[Text]`: expected Triple[Boolean, Text, Integer]; actual E_INTERNAL.\n- value formals `Pair[Xs..., 7]` with `F[3]`: expected Pair[3, 7]; actual E_INTERNAL.\n- `module Lead[type A, ...Rest]`, `Lead[Xs..., Integer, Text]` with `F[]`: expected Lead[Integer, Text]; actual E_INTERNAL.\n- Production entry resolve_program: control `Pair[Integer, Xs...].Second` gives state=complete, no diagnostics; `Pair[Xs..., Integer].Second` gives state=failed, diagnostics [\"E_INTERNAL\"].\n- Controls that work: `Tuple[Xs..., Integer]` (pack slot), `Pair[Integer, Xs...]`, `Pair[Xs...]`.\n- Rule: VariadicTemplates-ImplementationPlan-DRAFT.md D3 item 4 (expansions and written arguments in one list concatenate in order), D2 (fixed formals bind first, positionally), section 5.2 (concatenation is an acceptance case); VariadicTemplates-DRAFT.md \"Forwarding and expansion\" (an empty expansion inserts zero arguments inside an otherwise nonempty list).\n- Regression: all BM-4 tests pass at e6f7502.\n\n2) F5: CONFIRMED, real wrong answer (silent fallback instead of a hard error), same in both query orders and alone. 4 of 10 F5 tests fail; the 6 controls pass. Present at 079e9a1, c9255ad and e6f7502.\nPrelude: `module Empty {} module Bag[...Items] {} module Pick[...Xs] {public alias Result=Text}`; alias inside `Outer[...As] { Inner[...Bs] { ... } }`; `specialize[...Xs] module Pick[Xs...] requires supports(<probe>) {public alias Result=Integer}`; query `A = Pick[Empty].Result`.\n- alias `Broken[...Cs]=Bag[Cs.Missing..., Bs.AlsoMissing...]`, probe `Outer[Empty].Inner[Empty].Broken[Xs...]`: expected error E_MEMBER (Bs is the closed `Empty`, independent of the candidate); actual A = Text.\n- alias `Broken=Bag[As.Missing..., Bs.AlsoMissing...]`, probe `Outer[Xs...].Inner[Empty].Broken` (the reviewer's shape): expected E_MEMBER; actual Text.\n- alias `Broken=Bag[Bs.AlsoMissing..., As.Missing...]`, probe `Outer[Empty].Inner[Xs...].Broken`: expected E_MEMBER; actual Text.\n- two callers of one alias (one supplies As, the other Bs): the caller whose own input is the first failure gets Text (expected E_MEMBER); the other gets E_MEMBER; both query orders.\n- Controls: swapping the two arguments so the fixed failure is first gives E_MEMBER; the fixed failure alone through the alias gives E_MEMBER; two dependent failures give Text; the same pair written inline (no alias) gives E_MEMBER in both argument orders. So the answer flips with the argument order inside the alias body.\n- Rule: RustResolver-CausalContract.md line 7 (only an actual-argument-dependent failure may reject a candidate; mandatory independent-sibling validation still applies after a dependent failure); VariadicTemplates-DRAFT.md 329-331 (\"A dependent mismatch must not hide an independent invalid later element\"); RustResolver-DecisionRequests.md adopted D-24 (mandatory sibling validation) and D-25 (member aliases are transparent to evidence; concrete failures remain hard).\n\n3) Alias-admission hazard: CONFIRMED, real wrong answer and query-order dependent. 6 of 9 tests fail. Present at 079e9a1 and c9255ad; all pass at e6f7502.\nProgram: `module Required { public type T = Integer }  module Good { public type T = Integer }  module Wrong { public type T = Text }  module Names { public alias G = Good; public alias W = Wrong; public alias Id[module M] = M; public alias H[type V] = Holder[V] }  module Need[module M:Required.Surface] { public alias R = Integer }`.\n- `Need[Names.G].R` asked alone or first: expected Integer; actual error E_INTERNAL \"structural compatibility must be requested from the scheduler\". `Need[Names.W].R`: expected E_CONSTRAINT; actual E_INTERNAL.\n- Order dependence: if the direct spelling `Need[Good].R` is asked first in the same session, the alias spelling then answers Integer (the direct query primes the compatibility cache). In the reverse order the alias query answers E_INTERNAL cold and Integer on the warm repeat after the direct query has run, so the same query changes its answer within one session.\n- Alias templates `Need[Names.Id[Good]].R`, `Need[Names.H[Integer]].R` (and the two bad variants): E_INTERNAL in every order (expected Integer / E_CONSTRAINT).\n- Signature constraint (`module M:Sigs.S`, alias to an empty module): direct E_CONSTRAINT; alias E_INTERNAL when asked first. Record constraint (`type T:Shapes.P`, alias to Shapes.Q): direct Integer; alias E_INTERNAL when asked first.\n- Production entry resolve_program: root `Need[Good].R` gives state=complete; root `Need[Names.G].R` gives state=failed, diagnostics [\"E_INTERNAL\"].\n- Works: alias forwarded through a module formal or a pack (`Fwd[Names.G]`, `FwdP[Names.G]`), and a closed alias argument inside a requires-probe.\n- Rule: RustResolver-CausalContract.md T-L105 (line 136: transparent aliases preserve type/value/module/family categories) and RustResolver-CausalContract-Cells.md line 377 (an alias maps to its target's root; alias-equivalent elements are equal); E_INTERNAL is documented only for thread-start failure and caught panics (RustResolver-ImplementationPlan-DRAFT.md 187, 224).",
+   "conclusion": "The 140 hand-written rows still pass in full at 079e9a1 and c9255ad (and at e6f7502), in three query orders, so the graph-snapshot migration did not hide a regression in those fixtures. But all three \"probable\" defects are real when executed, at both lane snapshots: BM-4 and the alias-admission key each turn an ordinary program into E_INTERNAL (also through the production graph entry), and F5 silently selects the fallback where the rules require a hard E_MEMBER. BM-4 and alias-admission are regressions introduced in the lane after e6f7502 (they pass on main); F5 predates the lane. \"Variadic mostly works\" holds for the pinned fixtures only: a written argument after an expansion bound to a fixed formal, and an alias passed directly to a structurally constrained formal, are basic shapes that fail and that no fixture or test covers.",
+   "confidence": "high",
+   "caveats": [
+    "All runs drive the resolver through tests/support (Session::resolve on public aliases of module Test), as the old runner did; only BM-4 and alias-admission were also checked through resolve_program. The Python frontend was not run (no usable environment).",
+    "The .expected view is coarse: names and constants only, 2 error rows of 140. 140/140 does not show that identity, diagnostics or soft/hard classification are right.",
+    "F5's 'expected E_MEMBER' rests on reading D-24/D-25 and the causal contract together with the implementation's own controls (same failure is hard when written first, alone, or inline). The first-round skeptic noted that the design documents scoped ordinary failures out of the zip repair, so the owner may want to confirm the rule; the argument-order flip is a defect either way.",
+    "The signature and record alias cases assert only that the alias spelling must match the direct spelling; I did not verify that the direct answers (E_CONSTRAINT for an empty module against a signature, Integer for record Q against record P) are themselves correct.",
+    "Not run against the uncommitted LANE working tree (out of scope and it does not build as a whole).",
+    "The e6f7502 comparison is an addition beyond the two named snapshots, built from a git archive in my scratch directory (gap-oracle/snap-e6f7502, about 2 GB of target/).",
+    "gap_probable_defects.rs now adds 16 failing tests to any whole-suite cargo test run inside the two snapshots; gap_explore.rs is a no-op unless GAP_EXPLORE is set."
+   ],
+   "numbers": {
+    "rows_total": 140,
+    "rows_pass_079e9a1": {
+     "declared": 140,
+     "reversed": 140,
+     "isolated": 140
+    },
+    "rows_pass_c9255ad": {
+     "declared": 140,
+     "reversed": 140,
+     "isolated": 140
+    },
+    "rows_pass_e6f7502": {
+     "declared": 140,
+     "reversed": 140,
+     "isolated": 140
+    },
+    "rows_failing": 0,
+    "error_rows_in_oracle": 2,
+    "defect_tests_total": 26,
+    "defect_tests_079e9a1": {
+     "passed": 10,
+     "failed": 16
+    },
+    "defect_tests_c9255ad": {
+     "passed": 10,
+     "failed": 16
+    },
+    "defect_tests_e6f7502_without_graph_entry": {
+     "total": 24,
+     "passed": 20,
+     "failed": 4
+    },
+    "bm4": {
+     "tests": 7,
+     "failed_at_lane_snapshots": 6,
+     "failed_at_e6f7502": 0,
+     "confirmed": true
+    },
+    "f5": {
+     "tests": 10,
+     "failed_at_lane_snapshots": 4,
+     "failed_at_e6f7502": 4,
+     "confirmed": true
+    },
+    "alias_admission": {
+     "tests": 9,
+     "failed_at_lane_snapshots": 6,
+     "failed_at_e6f7502": 0,
+     "confirmed": true,
+     "query_order_dependent": true
+    }
+   }
+  },
+  {
+   "key": "rust-on-corpus",
+   "done": "All work was done under SCRATCH = /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/gap-corpus; nothing was written to LANE, ROOT or the workspace, and no network was used.\n\n1. Copy: `cp -R LANE/{garns,tools,examples,corpus_tests} SCRATCH/tree/` plus requirements*.txt. 201 .garns files, 71,619 lines, 13 applications.\n\n2. Environment: `uv venv --offline --python 3.12 SCRATCH/venv` (CPython 3.12.12; the extension is `abi3-py310` per native/parser/Cargo.toml, so any CPython >= 3.10 fits). `uv pip install --offline lark==1.3.1` and `uv pip install --offline \"yidl-dataclass @ git+...@0f2fce6d...\"` both resolved from the uv cache (lark 1.3.1, yidl-dataclass 0.1.0.dev0, yidl 0.1.0, astichi 1.1.3).\n\n3. Extension: the package imports it as `_garns_native` (garns/native_services.py:79, native_parser.py:44, resolved_graph/native.py:20).\n- The 3 Nov dylib was copied to SCRATCH/ext-nov3/_garns_native.abi3.so (sha256 084db39b...) and imports. It exports check_documents, analyze_documents, resolve_application_sources, resolve_application_sources_v2, resolve_application_documents_v2, resolve_library_sources, resolve_graph_sources, core_dump, prototype_resolve, import_graph_json, read_graph_json, NativeParser; API_VERSION=2, NATIVE_REPORT_API_VERSION=1, RESOLVED_GRAPH_API_VERSION=2.\n- That dylib is stale: 139 .rs files under native/ are newer than it (dylib 3 Nov 12:37, sources up to 14:39), and the working-tree garns/resolved_graph/native.py rejects it (\"native graph bindings are incompatible\") because it lacks `resolve_application_documents`.\n- So I also built from a scratch copy of the working tree's native/ with its own target dir: `CARGO_TARGET_DIR=SCRATCH/native-target PYO3_PYTHON=SCRATCH/venv/bin/python RUSTFLAGS=\"-C link-arg=-undefined -C link-arg=dynamic_lookup\" cargo build --offline --locked -p garns-native-parser` (debug, 25 s, exit 0, 47 resolver warnings) and the same with `--release` (29 s, exit 0). Installed as SCRATCH/ext-wt-debug and SCRATCH/ext-wt-release. These exports match the working-tree Python wrappers (no _v2 names; `resolve_application_documents` present).\n\n4. Runs: SCRATCH/scripts/worker.py runs one route on one application in its own process (900 s alarm), driven by SCRATCH/scripts/drive.sh.\n- Python production route, no extension on the path, GARNS_PARSER_ENGINE=python: `garns.validator.check_documents` on the application directory (what `python -m garns check DIR` calls) and `garns.analyzer.analyze` on DIR/main.garns (what `python -m garns analyze` calls), both loaded with the production `frontend.loader.load`.\n- Native route, for each of the three extension builds: `garns.native_services.check_documents`, `garns.native_services.analyze_documents`, `_garns_native.resolve_application_sources(files, entry, 128)`, `resolve_library_sources`, and `resolve_application_sources_v2` on the 3 Nov build only.\n- Timings were re-measured serially with warm parse caches and imports excluded (labels py-timed and wt-release-timed); all 52 re-run reports were identical to the first run.\n\n5. Analysis scripts: SCRATCH/scripts/tabulate.py, analyse.py, constructs.py. Construct counts were taken both by grep and from the 201 cached parse trees.\n\nExtra check: `git -C LANE archive e6f7502|c9255ad garns examples/public-applications/tenantmind | tar -x` into scratch and `python -m garns check` there, to date one Python failure.",
+   "results": "All native numbers below are from the fresh build of the working tree unless stated. Release and debug builds gave byte-identical reports on 13/13 applications for both check and analyze.\n\n**A. Python production route (working tree, pure Python, Lark parser)**\n- check: 12 of 13 applications accepted (passed and complete, 0 diagnostics, 0 dependent obligations).\n- tenantmind is rejected: 1 diagnostic, `E_CONSTANT_RUNTIME persistence.garns:208:41 \"argument is not a compile-time value\"` (`public create TenantMindPersistence[canonicalDatabaseName] as Tenant`).\n- The same tenantmind failure reproduces with `python -m garns check` at e6f7502 and at c9255ad (exit 1 each), although coverage.json pins tenantmind as passed/complete. The corpus's own acceptance test is therefore red for 1 of 13 in all three states.\n- analyze (main.garns): 12 of 13 complete with coverage_status=checked and 0 diagnostics; tenantmind is blocked_by_incomplete_analysis with the same single diagnostic.\n- Declarations per application match coverage.json (e.g. openedx 14,627, kobo 5,845).\n\n**B. Native checker (`native_services.check_documents` / `analyze_documents`)**\n- It returns a well-formed garns.frontend.v1 report on 13 of 13 applications: no crash, no panic, no timeout, no wrapper (NativeReportError) failure, every process exit 0.\n- It accepts 0 of 13. Every report has passed=false and complete=false; analyze gives coverage_status=blocked_by_incomplete_analysis and 0 reference groups, inventory entries and edges on all 13.\n\n| Application | check diagnostics | analyze diagnostics | First check diagnostic |\n|---|---|---|---|\n| b2b-outreach | 639 | 81 | E_CONSTANT_UNSUPPORTED assemblies.garns:25:47 \"constraint requires semantic admission\" |\n| cape | 580 | 45 | E_NATIVE_REPORT_UNSUPPORTED analysis.garns:6:12 \"native checking for this schema type carrier is not implemented\" |\n| documenso | 116 | 117 | E_CONSTRAINT persisted-audit.garns:46:26 \"argument does not satisfy its constraint\" |\n| kobo | 179 | 4 | E_UNSUPPORTED_REFERENCE_CONTEXT billing.garns:20:49 \"runtime reference semantics not implemented for object_literal\" |\n| kuberiva-oms | 173 | 173 | E_SCHEDULER_UNSUPPORTED carriers.garns:22:29 \"causal scalar form type_expr is not migrated\" |\n| oms-adapter-jira | 9 | 9 | E_SCHEDULER_UNSUPPORTED mappings.garns:6:24 (type_expr) |\n| openedx | 786 | 441 | E_NATIVE_REPORT_UNSUPPORTED catalogue.garns:57:1 \"native report does not yet check shared declaration contracts\" |\n| osf | 621 | 521 | E_CONSTANT_UNSUPPORTED application.garns:27:58 |\n| plane | 440 | 6 | E_CONSTANT_UNSUPPORTED complete.garns:8:41 |\n| t2 | 18 | 18 | E_NAME persistence.garns:23:23 \"unresolved identifier id\" |\n| tacticalrmm | 1,383 | 159 | E_SCHEDULER_UNSUPPORTED documents.garns:4:25 (type_expr) |\n| tenantmind | 19 | 1 | E_NATIVE_REPORT_UNSUPPORTED persistence.garns:30:5 \"required context needs an authored signature contract\" |\n| veo312 | 12 | 12 | E_SCHEDULER_UNSUPPORTED persistence.garns:5:18 (type_expr) |\n\nCorpus totals for check: 4,975 diagnostics in 127 of 201 files. By code:\n- E_NATIVE_REPORT_UNSUPPORTED 3,149 (13 apps)\n- E_UNSUPPORTED_REFERENCE_CONTEXT 803 (10 apps)\n- E_SCHEDULER_UNSUPPORTED 594 (12 apps)\n- E_INFERENCE 264 (9 apps)\n- E_COLLECTION_CONTRACT 49, E_SCHEMA_TYPE 33, E_CONSTANT_UNSUPPORTED 32, E_ARGUMENT_KIND 27, E_COLLECTION_QUERY 8, E_NAME 7, E_MEMBER 6, E_COLLECTION_DATA 1, E_CONSTRAINT 1, E_CONSTANT_RUNTIME 1\n\nCorpus totals for analyze: 1,587 diagnostics in 87 files (E_NATIVE_REPORT_UNSUPPORTED 684, E_SCHEDULER_UNSUPPORTED 434, E_UNSUPPORTED_REFERENCE_CONTEXT 207, E_INFERENCE 129, E_COLLECTION_CONTRACT 49, E_SCHEMA_TYPE 24, E_CONSTANT_UNSUPPORTED 23, E_ARGUMENT_KIND 22, E_NAME 6, E_COLLECTION_QUERY 5, others 1 each).\n\nSplit by message wording (check): 4,634 are \"not implemented / not migrated / not yet checked\" messages and 341 are plain errors on programs Python accepts. The plain errors occur in 12 of 13 applications and 36 files.\n\nTop messages (check), with the ordinary source that triggers each:\n- 2,670 \"native report does not yet check this field type contract\", e.g. `metadata: object[Text, JsonDocument] default {}`\n- 451 \"runtime reference semantics not implemented for object_literal\" (`default {}`)\n- 420 \"causal scalar form type_expr is not migrated\", e.g. `value Json = null | Boolean | ExactNumber | Text`\n- 330 \"...not implemented for set_literal\", e.g. `value in {1, 2, 3}`\n- 264 E_INFERENCE \"empty list needs an expected element contract\", e.g. `smykm_notes: list[Text] default []`\n- 218 \"does not yet check shared declaration contracts\" (`public shared inherit ...`)\n- 173 \"causal scalar form external_resource_type is not migrated\"\n- 135 \"runtime signature type contract is not supported\"\n- 65 \"does not yet check task declaration contracts\" (`requires task ...`)\n- 49 \"field refinements beyond optional are not lowered\"\n- 43 \"does not check record clause change_handler\"\n- 33 E_SCHEMA_TYPE \"schema field declaration requires a type\" (`identity candidate_id: X { deletion cascade }`)\n- 32 \"constraint requires semantic admission\" (`create M[Component] as X`)\n- 27 E_ARGUMENT_KIND, 22 exists_expr, 9 operation effects/timing/query\n- 7 E_NAME unresolved identifier (e.g. `from Task as task`)\n\n**C. Native graph publication**\n- `resolve_application_sources`: 0 of 13 applications publish a graph; all 13 raise ValueError on the first unsupported form. 10 raise E_SCHEDULER_UNSUPPORTED (type_expr not migrated); plane raises E_NATIVE_REPORT_UNSUPPORTED (required context); t2 raises E_NAME (unresolved identifier id); tenantmind raises E_CONSTANT_RUNTIME.\n- `resolve_library_sources`: 0 of 13. 11 raise E_GRAPH_UNSUPPORTED \"this graph slice supports plain record roots\"; 2 raise E_GRAPH_UNSUPPORTED \"root owners must be plain, non-generic modules\".\n\n**D. Stale 3 Nov dylib, for reference**\n- Same picture: check and analyze return reports on 13/13 and accept 0/13 (per-application check diagnostics 12 to 1,383; e.g. openedx 819 against 786 with the fresh build).\n- resolve_application_sources 0/13, resolve_application_sources_v2 0/13, resolve_library_sources 0/13.\n\n**E. Agreement between routes**\n- There is no application on which both routes accept, so \"agree where both complete\" has an empty domain. The only matching verdict is tenantmind, which both reject.\n- tenantmind: both routes report E_CONSTANT_RUNTIME at persistence.garns:208:41 (different message text). Native analyze emits exactly that one diagnostic; native check adds 18 more.\n- On the 12 applications Python accepts, native check adds 4,956 diagnostics and analyze adds 1,586 (the rest of the totals above are tenantmind's).\n- Field-level agreement of check reports (out of 13): files 13; declarations 11 (documenso 2,542 against 2,541; kuberiva-oms 1,903 against 1,897); selection_trace equal 12; candidate_rejections equal 12; external_bindings equal 3; relation_checks equal 9; read_dependencies equal 1; template_applications equal 0; diagnostics equal 0; whole report equal 0.\n- The native report also carries nine keys Python does not (native_route_audit, native_resolution_events, native_application_records, native_naming_inputs, native_selection_decisions, native_source_application_events, report_capabilities, source_event_capabilities, and analysis_targets in check mode).\n- documenso, the one specialization in the corpus: Python's selection_trace has 2 entries, native has 1.\n\n**F. Parser**\n- The Rust parser and the Lark parser produce identical CST documents for 201 of 201 files (compared ignoring the file header).\n\n**G. Timing** (semantic step only, warm parse cache, imports excluded, serial; native = release build)\n\n| | Python | Native release | Native debug (first, non-serial run) |\n|---|---|---|---|\n| check, sum over 13 | 36.2 s | 7.8 s | 45.4 s |\n| analyze, sum over 13 | 34.2 s | 3.0 s | \u2014 |\n| openedx check | 13.4 s | 3.3 s | 18.7 s |\n| openedx analyze | 14.9 s | 0.86 s | \u2014 |\n| smallest (tenantmind check) | 0.82 s | 0.036 s | \u2014 |\n\n- Python has a floor of about 0.8 s per application even at 150 declarations.\n- Cold parsing of openedx's 107 files through the production loader (one subprocess per file) took 30.2 s with Lark and 19.8 s with the native parser.\n\n**H. Constructs the corpus uses** (occurrences / files / applications; parse-tree counts, with grep where it differs)\n- Template headers `X[...]`: 46 / 35 / 7 (grep also 46 in 35 files). 43 are on modules, 1 each on value, record and specialize. Parameters: 53 in total, mostly `component X: T` and `module S: T`, plus two `[type Native, type Stored]` field-contract modules, one `[value DatabaseName: Text]`, AuditProjection's four type parameters and one `value Presence[type T]`.\n- Packs (`...`, `...[`): 0.\n- concept: 0.\n- specialize: 1 (documenso/persisted-audit.garns:14).\n- Template guards (`requires expr`, `requires all`): 0.\n- supports(...): 0. evaluate(...): 0.\n- `requires` keyword: grep 3,386 = 1,063 host requirements (`requires pure function/context/value/task`, 108 files, 13 apps) + 2,319 intent constraints + 3 alias constraints (the remaining 1 was not attributed).\n- inherits: 2 (tacticalrmm/fleet.garns:3, cape/analysis.garns:4).\n- shared inherit: 218, all in openedx/catalogue.garns.\n- create: 937 declarations / 115 / 13 (grep 2,475, which also counts effect and lifecycle uses of the word).\n- record: 3,510 / 123 / 13.\n- resource: 1,499 declarations / 89 / 13 (grep 1,678).\n- query: 568 / 34 / 13 (grep 587).\n- operation: 10 / 3 / 3 (grep 14).\n- Bracket applications `X[...]`: 12,693 / 178 / 13.\n- Also present: intent 2,631; relationship 877; alias (type) 299; value 115; import 469; module 364; world 33; build 13; deployment 22; effects_block 86.\n\nRaw evidence: per-run summaries and full reports are in /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/review/gap-corpus/out/{py,py-timed,wt-release,wt-release-timed,wt-debug,nov3}/ as APP.ROUTE.summary.json and APP.ROUTE.report.json; build logs are out/build-debug.log and out/build-release.log in the same directory.",
+   "conclusion": "The Rust route does not get through a single real application: the native checker returns a report on all 13 but accepts none, and native graph publication fails on all 13.\n\n- **Checker:** 4,975 diagnostics across the corpus on check, of which about 93% (4,634) say outright that a form is not implemented or not migrated. The forms it stops on are everyday ones: union value types, `object[...]` field types, `default {}` and `default []`, set-membership literals, `requires task`, `shared inherit`.\n- **False rejections:** it also emits 341 plain errors (E_INFERENCE, E_SCHEMA_TYPE, E_ARGUMENT_KIND, E_NAME, E_MEMBER and others) in 12 applications that the Python frontend accepts.\n- **Graph:** `resolve_application_sources` raises on the first unsupported form in every application, 10 of 13 on the same union-type message; `resolve_library_sources` also fails 13 of 13.\n- **Agreement:** Python accepts 12 of 13, so the routes agree only on rejecting tenantmind (same code and position). Whole reports are equal on 0 of 13; only file counts (13/13) and declaration counts (11/13) line up.\n- **What does work:** the Rust parser matches Lark on 201 of 201 files, the native services are stable (no crash or panic), and the native route is roughly 5 to 11 times faster in release, though it is doing less work.\n- **Corpus relevance:** the corpus has no packs, no concepts, no supports/evaluate, no template guards, one specialization and 46 simple template headers. It cannot validate the variadic work at all; it measures the ordinary declaration language, which is exactly where the Rust checker is incomplete.\n\nFor the scope decision: on real programs the Rust resolver is a parser plus a partial checker, not a near-complete replacement.\n\nSeparately, the Python reference rejects tenantmind at e6f7502, c9255ad and the working tree, contradicting the corpus manifest.",
+   "confidence": "high",
+   "caveats": [
+    "The 3 Nov dylib named in the brief is stale: 139 Rust source files are newer than it and the working-tree Python graph wrapper rejects it. Headline numbers therefore come from a fresh offline build of a scratch copy of the working tree's native/ (debug and release give identical reports); the 3 Nov dylib's results are reported separately and give the same picture.",
+    "The fresh build used plain `cargo build` with macOS `-undefined dynamic_lookup` link flags rather than maturin; the module loads and the working-tree Python wrappers accept it.",
+    "The split into 4,634 'unsupported' and 341 'plain error' diagnostics is by message wording (regex on phrases such as 'not implemented', 'not migrated', 'not yet checked'). By code alone the split is 4,578 against 397. Some plain errors may be knock-on effects of an unsupported form rather than independent defects; I did not trace root causes individually.",
+    "Timings are single runs on a shared machine. The native route is not doing equivalent work, since it abandons unsupported forms and produces no reference coverage, so the speed ratio is indicative only.",
+    "The debug-build timing column is from the first run, which was not serial and included import time; it is not directly comparable with the serial release and Python figures.",
+    "The Python route was run with CPython 3.12.12, lark 1.3.1 and yidl-dataclass from the uv cache, parser engine forced to Lark. The tenantmind failure reproduces at e6f7502 and c9255ad in this environment; I did not investigate whether a different environment, such as the Windows machine the manifest may have been pinned on, behaves differently.",
+    "The grep per-application tallies were unreliable, so per-application counts come from the parse trees. The grep occurrence counts for create, resource, query and operation exceed the declaration counts because the words are also used in other positions.",
+    "I did not run the Rust or Python unit suites, the 1,458-program parity set, or resolve_graph_sources with hand-picked roots. Only whole-application entry points were exercised, at max_depth 128.",
+    "Scratch now holds about 2.9 GB (1.0 GB cargo target, 1.3 GB reports, 0.4 GB parse caches). Nothing was deleted."
+   ],
+   "numbers": {
+    "applications": 13,
+    "garns_files": 201,
+    "garns_lines": 71619,
+    "python_check_accepted": 12,
+    "python_check_rejected": 1,
+    "python_analyze_complete": 12,
+    "python_tenantmind_fails_at_revisions": [
+     "e6f7502",
+     "c9255ad",
+     "working tree"
+    ],
+    "native_check_report_returned": 13,
+    "native_check_accepted": 0,
+    "native_analyze_report_returned": 13,
+    "native_analyze_accepted": 0,
+    "native_check_diagnostics_total": 4975,
+    "native_check_files_with_diagnostics": 127,
+    "native_check_unsupported_worded": 4634,
+    "native_check_plain_errors": 341,
+    "native_check_apps_with_plain_errors": 12,
+    "native_check_files_with_plain_errors": 36,
+    "native_check_codes": {
+     "E_NATIVE_REPORT_UNSUPPORTED": 3149,
+     "E_UNSUPPORTED_REFERENCE_CONTEXT": 803,
+     "E_SCHEDULER_UNSUPPORTED": 594,
+     "E_INFERENCE": 264,
+     "E_COLLECTION_CONTRACT": 49,
+     "E_SCHEMA_TYPE": 33,
+     "E_CONSTANT_UNSUPPORTED": 32,
+     "E_ARGUMENT_KIND": 27,
+     "E_COLLECTION_QUERY": 8,
+     "E_NAME": 7,
+     "E_MEMBER": 6,
+     "E_COLLECTION_DATA": 1,
+     "E_CONSTRAINT": 1,
+     "E_CONSTANT_RUNTIME": 1
+    },
+    "native_check_diagnostics_per_app": {
+     "b2b-outreach": 639,
+     "cape": 580,
+     "documenso": 116,
+     "kobo": 179,
+     "kuberiva-oms": 173,
+     "oms-adapter-jira": 9,
+     "openedx": 786,
+     "osf": 621,
+     "plane": 440,
+     "t2": 18,
+     "tacticalrmm": 1383,
+     "tenantmind": 19,
+     "veo312": 12
+    },
+    "native_analyze_diagnostics_total": 1587,
+    "native_analyze_files_with_diagnostics": 87,
+    "native_analyze_codes": {
+     "E_NATIVE_REPORT_UNSUPPORTED": 684,
+     "E_SCHEDULER_UNSUPPORTED": 434,
+     "E_UNSUPPORTED_REFERENCE_CONTEXT": 207,
+     "E_INFERENCE": 129,
+     "E_COLLECTION_CONTRACT": 49,
+     "E_SCHEMA_TYPE": 24,
+     "E_CONSTANT_UNSUPPORTED": 23,
+     "E_ARGUMENT_KIND": 22,
+     "E_NAME": 6,
+     "E_COLLECTION_QUERY": 5,
+     "E_COLLECTION_DATA": 1,
+     "E_CONSTRAINT": 1,
+     "E_MEMBER": 1,
+     "E_CONSTANT_RUNTIME": 1
+    },
+    "native_analyze_diagnostics_per_app": {
+     "b2b-outreach": 81,
+     "cape": 45,
+     "documenso": 117,
+     "kobo": 4,
+     "kuberiva-oms": 173,
+     "oms-adapter-jira": 9,
+     "openedx": 441,
+     "osf": 521,
+     "plane": 6,
+     "t2": 18,
+     "tacticalrmm": 159,
+     "tenantmind": 1,
+     "veo312": 12
+    },
+    "native_graph_application_sources_published": 0,
+    "native_graph_first_errors": {
+     "E_SCHEDULER_UNSUPPORTED type_expr": 10,
+     "E_NATIVE_REPORT_UNSUPPORTED required context": 1,
+     "E_NAME": 1,
+     "E_CONSTANT_RUNTIME": 1
+    },
+    "native_library_sources_published": 0,
+    "native_library_first_errors": {
+     "E_GRAPH_UNSUPPORTED plain record roots": 11,
+     "E_GRAPH_UNSUPPORTED non-generic modules": 2
+    },
+    "nov3_dylib": {
+     "check_accepted": 0,
+     "analyze_accepted": 0,
+     "graph_sources_published": 0,
+     "graph_sources_v2_published": 0,
+     "library_published": 0,
+     "source_files_newer_than_dylib": 139
+    },
+    "agreement_check_of_13": {
+     "files": 13,
+     "declarations": 11,
+     "passed_verdict": 1,
+     "selection_trace_equal": 12,
+     "candidate_rejections_equal": 12,
+     "relation_checks_equal": 9,
+     "external_bindings_equal": 3,
+     "read_dependencies_equal": 1,
+     "template_applications_equal": 0,
+     "diagnostics_equal": 0,
+     "whole_report_equal": 0
+    },
+    "debug_vs_release_identical_reports": "26 of 26",
+    "parser_cst_identical_lark_vs_rust": "201 of 201",
+    "timing_seconds_sum": {
+     "python_check": 36.158,
+     "native_release_check": 7.825,
+     "python_analyze": 34.164,
+     "native_release_analyze": 3.001,
+     "native_debug_check_first_run": 45.4
+    },
+    "timing_openedx_seconds": {
+     "python_check": 13.422,
+     "native_release_check": 3.278,
+     "python_analyze": 14.862,
+     "native_release_analyze": 0.862,
+     "native_debug_check": 18.666,
+     "cold_parse_lark": 30.239,
+     "cold_parse_native": 19.768
+    },
+    "build_seconds": {
+     "debug": 25.4,
+     "release": 29.2
+    },
+    "constructs_parse_tree": {
+     "template_parameters_headers": 46,
+     "template_header_files": 35,
+     "template_header_apps": 7,
+     "template_parameter": 53,
+     "pack_parameter": 0,
+     "pack_expansion": 0,
+     "pack_index": 0,
+     "concept_decl": 0,
+     "specialization_decl": 1,
+     "template_requires_clause": 0,
+     "template_requires_all_clause": 0,
+     "supports_expr": 0,
+     "evaluate_expr": 0,
+     "inherits": 2,
+     "shared_inherit": 218,
+     "create_decl": 937,
+     "record_decl": 3510,
+     "resource_decl": 1499,
+     "query_decl": 568,
+     "operation_decl": 10,
+     "host_requirement": 1063,
+     "intent_requires": 2319,
+     "alias_requires": 3,
+     "bracket_arguments": 12693,
+     "intent_decl": 2631,
+     "relationship_decl": 877,
+     "alias_decl": 299,
+     "value_decl": 115,
+     "module_decl": 364,
+     "import_decl": 469,
+     "world_decl": 33,
+     "build_decl": 13,
+     "deployment_decl": 22
+    },
+    "constructs_grep_occurrences": {
+     "template_header": 46,
+     "ellipsis": 0,
+     "concept": 0,
+     "specialize": 1,
+     "requires": 3386,
+     "requires_host": 1063,
+     "supports": 0,
+     "evaluate": 0,
+     "inherits": 2,
+     "shared_inherit": 218,
+     "create": 2475,
+     "record": 3510,
+     "resource": 1678,
+     "query": 587,
+     "operation": 14
+    }
+   }
+  }
+ ],
+ "read": [
+  {
+   "key": "consumer-contract",
+   "answer": {
+    "key": "consumer-contract",
+    "done": "Read-only inspection; nothing built, run or written. Read FACTS.md and pulled the critic gaps plus the graph, checker, python-rest-tools, design-records and divergence findings out of result.json with python3 snippets.\n\nRead in the workspace root (/Volumes/projects/limbo/garns-wz):\n- README.md, AGENTS_GWZ.md, docs/README.md, docs/NativeExecutionDecision.md, docs/ParserStartingBrief.md\n- docs/LoweredLibraryInterfaces.md: section 1, C0, C1, C2, C8, C10\n- docs/LoweredLibraryArchitecture.md: sections 1, 2, 4\n- docs/MigrationArchitecture.md: sections 1, 2\n- docs/language/specification: README, plus a grep of all model packets for packs and concepts\n- garns/dev-docs/architecture/proposals/taut-shared-references: README.md, Specification.md (all 296 lines), authority.gyld.py\n- garns/dev-docs/architecture/probes/taut-shared-graph: findings.gyld.py, parity.gyld.py\n- garns/dev-docs/architecture/current/capture: purpose, products, decisions, requirements/application*\n- garns/dev-docs/architecture/draft-architecture-one: proposal.gyld.py and five boundary/analysis records\n- garns/dev-docs/architecture/current/reviews/Phase3-KeepDiscard-Assessment.md (first 40 lines)\n- scratch/configuration-design: README.md, Cross-Case-Findings.md, probe_gitlab.py, probe_components.py, probe_labels.py; grep extracts only of the GitLab and Compiler Explorer analyses\n\nRead in LANE (/Volumes/projects/limbo/garns-wz-resolver-unification/garns):\n- examples/public-applications/FINDINGS.md and SEMANTIC_LIMITS.md\n- garns/__main__.py, analyzer.py, validator.py; headers of backends, migrations, renamers and the PostgreSQL probe\n- dev-docs: ResolvedGraphAPI.md, ResolvedGraphText-DRAFT.md (sections 1, 10, 13), RustResolver-DecisionRequests.md:366-385, RustResolver-ImplementationPlan-DRAFT.md (sections 1, R6, 8), Resolver-Application-Phase3.md, Resolver-Application-ArchitectureReview.md (F11), heads of VariadicTemplates-DRAFT, Concepts-DRAFT, Elaboration-DRAFT, RustResolver-CausalContract, BackendPluginInterface, BackendSchemaIRSlice, examples/target-metadata/README.md\n\nKey commands:\n- Corpus census: `grep -rE --include='*.garns' -c <pattern> examples/public-applications` for `\\.\\.\\.`, concept, supports(, evaluate(, requires all, specialize, alias, create, query and others\n- Importers: `grep -rn --include='*.py' -E 'resolved_graph|native_services|_garns_native' garns tools tests`\n- Pending/generic dependencies: `grep -n -E 'generic_dependenc|symbolic_input|\"pending\"' resolved_graph/{import,json_profile,text,text_v2}.rs`\n- Dead producer and CBOR: `grep -rn publish_application_occurrences resolver/src`; `grep -rn -E 'to_cbor|from_cbor' resolver/src parser/src | grep -v generated/`\n- Citation check: `grep -l -E 'LoweredLibrary|ConcreteSemanticBundle|NativeExecutionDecision|MigrationArchitecture' dev-docs/Resolv* dev-docs/RustResolver* dev-docs/Variadic* dev-docs/Concepts*`\n- Sizes with `find ... | xargs cat | wc -l`; dates with `stat -f`",
+    "results": "## 1. Consumers and what each needs\n\n### Consumers that exist today\n\nAll run on the Python frontend; none is wired to the Rust resolver.\n\n| Consumer | Evidence | Contract it needs |\n|---|---|---|\n| `python -m garns check` | LANE garns/validator.py:27-29 (\"Use the production frontend until native report parity is established\"), :85-124 | In-process report dict: `diagnostics[{code,message,file,line,column,related}]`, `complete`, `files`, `dependent_obligations[{parameter,member,reason,file,line}]`. Unresolved results are allowed: exit 0 unless `--require-complete`, then exit 3. No graph. |\n| `python -m garns analyze` | LANE garns/analyzer.py:11-15, :43-82 | Same report plus `analysis_targets`, `reference_groups`, `coverage_complete`, `renamer_proposals`. Incomplete gives exit 3. No graph. |\n| Renamer proposals | analyzer.py:44-48; garns/renamers/native.py:5-6 | Naming facts from the analyze report. Explicitly refuses variadic pack actuals (E_RENAMER_UNSUPPORTED). |\n| Corpus check (13 applications, 201 files, 71,619 lines) | examples/public-applications/FINDINGS.md:31-33 | `check --require-complete` per application, i.e. complete results only. |\n| PostgreSQL DDL/expression probe (self-described \"disposable\") | garns/backends/postgresql/probe/ddl.py:1-5, expressions.py:3 | In-process Python view objects from `from_documents`: world.resources, fields, identity, constraints, callable parameters/body, expression visitor with resolved references. Concrete worlds only. No serialized graph. |\n| Migrations | garns/migrations/README.md:3-4 (\"not a GARNS lowerer or a general schema IR\") | Hand-built `Snapshot`; consumes no resolver output. |\n| Backend plugins | garns/backends/README.md:3-5 | Capability admission only; \"do not yet ... load a logical schema IR\". |\n| Configuration-design generator probes (3 Nov, gitignored scratch) | scratch/configuration-design/probe_gitlab.py:39-51, probe_components.py:27-34 | The only out-of-tree consumer study. Uses `graph.state`, `graph.diagnostics`, `roots()[i].selector`, `declaration.constant_value.value`, `alias_target.arguments`, `world.find(path).bindings` mapping formal to actual identity, `.identity`. It asserts `graph.state == \"complete\"`. JSON export/import was exercised only as a round-trip assertion; the generator never needed it. |\n\nWhat that generator probe found blocking was coverage, not transport: \"Native created-component access/publication, inherited member lookup, whole-list ...\" (GitLab-Configuration-Analysis.md:124-126), plus object/null constants and host-value roots.\n\n### Planned consumers (workspace docs, proposed v0 drafts of 26 Oct, not ratified)\n\n| Consumer | Evidence | Contract |\n|---|---|---|\n| C1 logical planner, model loader, optional SDK generator, migration snapshot producer | docs/LoweredLibraryInterfaces.md:94, :105, :110 | Input is `ConcreteSemanticBundleV0` {format, source_digest, semantic_digest, world, instances, declarations, types, expressions, operations, laws, authority, provider_bindings, continuity, provenance}, produced by \"semantic frontend/lowerer\". \"Preconditions prohibit unresolved symbols, dependent lookup or missing law/authority closure\"; no \"re-parsing expression source in a target generator\". |\n| Architecture-level statement | docs/LoweredLibraryArchitecture.md:53, :128, :130 | Frontend owns a \"fully instantiated executable model\". \"Generic analysis may retain obligations, but an executable model must resolve them or refuse admission.\" \"The fresh parser does not supply a general lowering IR.\" |\n| Migration planner (C8) | docs/MigrationArchitecture.md:15, :20 | \"Logical semantic snapshot\": stable declaration/selected-instance identities, fully instantiated types/expressions/laws, canonical encoding and versioned digest. Source paths and intern IDs are not identity. |\n| Backend lowering | LANE dev-docs/BackendPluginInterface.md:20-24; BackendSchemaIRSlice.md:19-23 | \"fully instantiated model\"; \"All references must resolve and all type/domain parameters must be concrete.\" |\n| Native execution | docs/NativeExecutionDecision.md:5 | \"generate Rust from checked GARNS semantics\". |\n\nWhat follows from these:\n- Every planned downstream consumer takes a concrete, world-selected, lowered bundle and refuses pending or dependent results.\n- A serialized, digested artifact is needed at the lowerer's output (C1 bundle, migration snapshot). That is a different schema from the resolved graph.\n- The graph notes themselves say there is \"no separate resolved IR model or mandatory JSON round trip for live access\" (ResolvedGraphAPI.md:9-11) and that the JSON is an \"observation\" for a \"graph-first acceptance boundary\", i.e. test goldens (ResolvedGraphText-DRAFT.md:10-16).\n- None of the lane's Resolver*, RustResolver*, Variadic* or Concepts* design documents cites the workspace contracts (grep: 0 files).\n\n## 2. Required / built / surplus\n\n| Item | Required by a consumer? | Built in the lane | Surplus |\n|---|---|---|---|\n| v1 graph JSON | No. Provenance is an owner request for a text observation and goldens (ResolvedGraphText-DRAFT.md:10-16, section 13). | Committed at c9255ad with 22 JSON goldens; deleted in the working tree under the one-format ruling. | As a product, yes. A deterministic dump for goldens is legitimate test tooling. |\n| v2 graph | No consumer. Required by owner rulings only (one format; phase-3 deliverable, Phase3.md:17-21). | Uncommitted. resolved_graph is 12,780 hand-written non-test lines plus 6,218 generated. Graph tests are red and the in-lane review's F1-F14 are open. | The import/validation side: an imported graph has no reader. |\n| Taut records | No consumer. Owner selection on 2 Nov (ResolvedGraphText-DRAFT.md:510) and again 3 Nov. | Rust generated 6,218 lines; Python records.py 447 plus a vendored runtime. Production uses only serde derives and `validate()`; no `to_cbor`/`from_cbor` call outside generated/. | All of it as built. It is flat ID records behind a hand-written JSON bridge, which is not the 3 Nov direction either. |\n| Component views | Partly. The generator probe needs created-component identity, bindings and member lookup; the PostgreSQL probe needs world.resources and fields. | components/** is 1,962 non-test lines (views, edges, domains, projections, validation) plus 1,539 test lines. | The stored edge/domain/projection tables and their validators. An in-process `find` plus bindings suffices. |\n| Lookup rows | No. They exist only so an imported graph can answer `find` without a resolver, and nothing imports graphs. | Yes: components/lookup.rs plus lookup_validation.rs (361 lines) and application_v2.rs:1057-1191. Outcomes are derived by matching diagnostic code strings. | Yes. |\n| Occurrence declarations | The need is per-use argument origins (the API's `.arguments` and `.bindings`). The clone encoding is not required; the capture lists it as open (`UseEncoding`) and the keep/discard assessment says not to complete it. | The producer is dead: `publish_application_occurrences` (build/occurrences.rs:16) has no caller. The consumer side, references*, is 618 lines. | Yes as built. |\n| Native checker (application_report) | The function is required: check, analyze, renamers and the corpus are the only real products. This implementation serves none of them. | 13,343 lines, untracked. Emits `garns.frontend.v1` but is reachable only through native_services and tests. 43 `.unsupported(` sites. Never run on the corpus. | It is a parallel second implementation, including Python-repr emulation, until cutover. |\n| Pending roots and generic dependencies (D-32a) | No. C1 and both backend drafts refuse unresolved input; the CLI needs only the flat `dependent_obligations` list and the complete/passed split. Required by owner decision D-32(a) on 1 Nov, taken on an agent recommendation (DecisionRequests.md:370-375). | Not built. text.rs:550 always writes `\"generic_dependencies\":[]`; text.rs:534 gives roots only complete or failed; import.rs:1082 rejects pending roots. | The unused schema records and json_profile branches. The in-lane review's F11 already says \"narrow or publish\". |\n\n## 3. Provenance of the template-metaprogramming scope\n\nAll four features trace to dated operator (owner) decisions recorded in agent-written design drafts. None traces to an application need or to the workspace runtime contracts.\n\n- **Variadic packs.** \"The operator selected heterogeneous packs\" (VariadicTemplates-DRAFT.md:46, 30 Oct, \"exploratory specification draft\"). \"Full variadic from the first commit\" (RustResolver-ImplementationPlan-DRAFT.md section 1 item 2, plan approved 31 Oct). The stated motivation is the elaboration/configuration workstream, which that draft says is not \"a prerequisite for completing ordinary lowering\" (Elaboration-DRAFT.md:12-15).\n- **Concepts.** \"The operator selected `concept` ... and `requires`\"; concepts \"have full template support\" (Concepts-DRAFT.md:12, :36, 29 Oct).\n- **supports / evaluate.** \"Operator decision, 29 October 2026: use explicit `supports(operand)` and `evaluate(expression)`\" (Concepts-DRAFT.md:30).\n- **Per-caller causal rejection.** P0-1 rule 1; the 186-row causal contract \"ACCEPTED at Checkpoint 1, 1 November 2026\" by operator decision; the decision-record schema is the \"Operator's proposal, 1 November 2026\" (RustResolver-CausalContract.md:3, :7, :248).\n- **Not in the workspace-level specification.** docs/language/specification (owner-accepted iteration, last commit 27 Oct) has 0 mentions of packs in its model packets and covers only families and full/partial specialization. The runtime contracts never mention packs or concepts.\n\nUses that exercise them:\n\n- **Real corpus (201 files, 71,619 lines):** 0 lines with `...`, 0 `concept`, 0 `supports(`, 0 `evaluate(`, 0 `requires all`, 0 `alias`; 1 `specialize` (documenso/persisted-audit.garns:14); 7 distinct templated headers, all with plain module/component/type/value formals. The corpus leans on `create` (2,475 lines in 142 files), `requires context/pure/task` (3,386 lines in 114 files) and `query` (587 lines in 39 files).\n- **What the corpus asked for:** physical indexes, referential actions and ordinary call-site type checking (FINDINGS.md:3-20; SEMANTIC_LIMITS.md \"Confirmed amendment candidates\"). None is a template feature.\n- **Synthetic integration cases:** dev-docs/examples/target-metadata/TargetOptions.garns and TargetMembers.garns (\"examples are synthetic\", \"not an implemented database backend contract\"). No backend consumes them.\n- **Configuration probes (synthetic, scratch):** `evaluate(` in 12 files, `supports(` in 5, `concept` in 2, a pack in 1 (labels.garns). Conclusion: \"Existing supports/evaluate requirements handled the tested compatibility and cross-setting constraints\" (Cross-Case-Findings.md:56). The only clear language gap found was typed structured values (:43), not more template machinery.\n\nSo guards (supports/evaluate on requirements) have one exploratory consumer study behind them. Packs have a single one-line probe. Per-caller causal rejection has no consumer evidence beyond diagnostics quality.\n\n## 4. What the owner selected after the lane stopped, and what it implies\n\nThe last lane source change was 3 Nov 14:39. Later the same day, all uncommitted in ROOT and recorded as agent-attributed conversation summaries rather than transcripts:\n\n- **20:06, Draft Architecture One.** \"Owner requires Python as access to the Rust library, not a Python evaluator or reference oracle\"; `standalone_rust_cli = 'not required and removed'`; approval none (proposal.gyld.py).\n- **20:29-20:42, Taut probe.** 7-node synthetic graph; 13 + 13 tests passed. It recommends \"generated records as candidate canonical resolved payload plus indexes and thin handles; avoid a parallel semantic graph merely for serialization\". Gaps it found: generated Rust has CBOR but no JSON; every PyO3 getter is handwritten; raw Python records are mutable.\n- **21:15, Taut shared-reference proposal.** \"Use Taut records as the canonical resolved-graph payload. Put reusable shared-reference serialization in Taut, rather than bespoke GARNS graph plumbing.\" Authorized: drafting a specification only. Scope: CBOR tags 28/29 plus a JSON envelope across nine languages, behind four gates, gate four being \"Only then select the feature for the new resolved-graph architecture\". \"No encoder, decoder ... is implemented or proven here.\"\n- **18:56, keep/discard assessment.** Recommends against completing occurrence cloning and against merging the lane as one accepted implementation.\n\nImplications:\n- The selection makes the lane's graph plumbing obsolete by direction: json_profile.rs (855 lines), import.rs (1,393), import_v2.rs (715), the validators, lookup rows and occurrence clones.\n- The resolved payload becomes a typed record graph that is the in-memory product, with Python as thin handles on it.\n- The serialization part depends on upstream Taut work that is unapproved and unbuilt, so it cannot sit on the resolver's critical path.\n- Nothing in the selection requires pending or generic records, lookup tables or a second format.\n\n## Minimum resolver product that serves real consumers\n\n1. One in-process, typed, immutable result per demanded root (world/build or library root). Each root carries an outcome of complete, failed (positioned, coded diagnostics) or incomplete (a flat obligation list: parameter, member, reason, position).\n2. For complete roots: declarations with selected identity and bindings; created components with shared identity; resources, fields, types, identities and constraints; callables and requirements as typed expression trees with resolved references; a `find(path)` member lookup answered in process.\n3. The `garns.frontend.v1` check/analyze report and renamer inputs derived from that same result, with passed versus complete kept distinct.\n4. Thin read-only Python handles over the Rust-owned result.\n5. A deterministic text dump for goldens only.\n\nNot needed by any consumer today: graph import, lookup rows, occurrence clones, pending/generic-dependency records, CBOR, a v1/v2 pair. Portable serialization belongs later, at the lowerer's concrete bundle and semantic-snapshot boundary, or in Taut if that selection is confirmed.",
+    "conclusion": "No consumer, existing or planned, needs the serialized resolved graph the lane built. The scope that produced most of the bulk rests on owner decisions and agent recommendations, not on a consumer contract.\n\n- **Existing products** (check, analyze, renamer proposals, corpus check, the disposable PostgreSQL probe, the scratch configuration generators) need an in-process result plus a report. The only pending information they use is the flat `dependent_obligations` list and the complete/passed split.\n- **Planned consumers** (C1 planner and loader, migration snapshot, backend lowering, native code generation) take a concrete, fully instantiated, lowered bundle and explicitly refuse unresolved or dependent input. Their serialized artifact is the lowerer's output, a different schema.\n- **Surplus as built:** graph import and validation, lookup rows, occurrence clones, the Taut/CBOR plumbing, the pending/generic-dependency schema records. D-32(a) pending roots and generic dependencies were never implemented.\n- **Native checker:** the function is required, because check/analyze are the only real products. The lane's 13,343-line version is an unwired parallel implementation that has never run on the corpus.\n- **Template scope:** variadic packs, concepts, supports/evaluate and per-caller causal rejection are owner-selected (29 Oct to 1 Nov) in exploratory drafts. The 71,619-line real corpus uses none of them. Guards have one exploratory consumer study; packs have a one-line probe. The corpus asked for indexes, referential actions and ordinary call-site type checking instead.\n- **Owner's 3 Nov selections:** Taut records as the canonical payload, shared references implemented in Taut, Python as access only, no standalone Rust CLI. These point at a typed in-memory record graph with thin handles and make the lane's bespoke transport obsolete. The Taut serialization is unapproved upstream work and cannot be on the critical path.\n\n**Minimum product:** a typed in-process result per root (complete / failed / incomplete with obligations), declarations, components, resources and typed expressions for complete roots, the v1 report derived from it, thin Python handles, and a golden-only dump.\n\n**Decisions for the owner:** whether D-32(a) and the one-format transport ruling still stand given that no consumer needs them, and whether the 3 Nov Taut selection is confirmed.",
+    "confidence": "medium",
+    "caveats": [
+     "Owner statements are taken from agent-written documents that describe themselves as attributed conversation summaries, not transcripts (Taut authority.gyld.py, Draft Architecture One proposal.gyld.py, the lane dev-docs 'operator decision' lines). None was confirmed with the owner.",
+     "The workspace runtime documents (LoweredLibraryInterfaces, LoweredLibraryArchitecture, MigrationArchitecture) are 26 Oct drafts marked 'proposed contract package v0' and 'not ... ratified'. They are the only statement of the planned consumer contract, but they are not approved requirements.",
+     "'Required by a consumer' is my judgement from the code and documents read. D-32(a), the one-format ruling and the Taut selection are real owner decisions, so calling those items surplus means no consumer needs them, not that they were unauthorised.",
+     "Not read: /Volumes/projects/limbo/garns-old-wz (the previous generation, the only place resolver output was consumed end to end); the 5 Nov 'resolved-graph architecture review' session; most of the 474 lane dev-docs; the full GitLab and Compiler Explorer analyses (grep extracts only); the generated Draft Architecture One document; LiveQueryDependencyArchitecture.md, NativeModuleContract.md and docs/runtime in detail.",
+     "The corpus census is a regex count over .garns files. It can miss unusual spellings; the `value X:` pattern (38 lines) probably includes record fields named value and was not used in the conclusions.",
+     "Nothing was executed. Statements that the native checker and graph are not wired to production rest on reading validator.py, analyzer.py and import greps, consistent with first-round findings ARC-1, F1 and DIV-1.",
+     "The v1 graph size at c9255ad (2,405 hand-written lines per the first round) was not re-measured; I confirmed only that 9 non-generated resolved_graph files exist at c9255ad and that 22 JSON goldens exist under native/resolver/tests.",
+     "The first round reported graph-model-transport as 8,331 hand-written lines; my 12,780 figure covers all of resolved_graph (including build/ and components/) excluding generated and test files. The two are not directly comparable."
+    ],
+    "numbers": {
+     "corpus_files": 201,
+     "corpus_lines": 71619,
+     "corpus_pack_lines": 0,
+     "corpus_concept_lines": 0,
+     "corpus_supports_lines": 0,
+     "corpus_evaluate_lines": 0,
+     "corpus_requires_all_lines": 0,
+     "corpus_alias_lines": 0,
+     "corpus_specialize_lines": 1,
+     "corpus_distinct_templated_headers": 7,
+     "corpus_create_lines": 2475,
+     "corpus_create_files": 142,
+     "corpus_requires_lines": 3386,
+     "corpus_requires_files": 114,
+     "corpus_query_lines": 587,
+     "corpus_query_files": 39,
+     "config_probe_files_with_evaluate": 12,
+     "config_probe_files_with_supports": 5,
+     "config_probe_files_with_concept": 2,
+     "config_probe_files_with_pack": 1,
+     "resolved_graph_handwritten_nontest_lines": 12780,
+     "resolved_graph_generated_rust_lines": 6218,
+     "components_nontest_lines": 1962,
+     "components_test_lines": 1539,
+     "references_nontest_lines": 618,
+     "lookup_rows_lines": 361,
+     "application_report_lines": 13343,
+     "application_report_unsupported_sites_first_round": 43,
+     "json_profile_lines": 855,
+     "import_rs_lines": 1393,
+     "import_v2_lines": 715,
+     "python_records_py_lines": 447,
+     "graph_json_goldens": 22,
+     "cbor_calls_outside_generated": 0,
+     "callers_of_publish_application_occurrences": 0,
+     "lane_resolver_design_docs_citing_workspace_contracts": 0,
+     "workspace_spec_model_pack_mentions": 0,
+     "taut_probe_nodes": 7,
+     "taut_probe_tests_passed": 26,
+     "taut_proposal_languages": 9,
+     "taut_proposal_gates": 4,
+     "last_lane_source_change": "2026-11-03 14:39",
+     "taut_selection_recorded": "2026-11-03 21:15"
+    }
+   },
+   "check": null
+  },
+  {
+   "key": "previous-restart",
+   "answer": {
+    "key": "previous-restart",
+    "done": "Read-only forensics; nothing built or run, nothing written in any project tree.\n\nSources read:\n- FACTS.md, and result.json via python3 (digest units growth-forensics and design-records, the three strategies, the critic).\n- /Volumes/projects/limbo/garns-old-wz: ARCHITECTURE.md, README.md, AGENTS.md, gwz.conf, and the members garns-old, garns-old-dw, giddy, garns-old-rust.\n- /Volumes/projects/limbo/garnets-wz.\n- /Volumes/projects/limbo/garns-wz: README.md, docs/README.md, docs/ParserStartingBrief.md, docs/NativeExecutionDecision.md, root log.\n- LANE: PARSER_PROMOTION.md, FRONTEND_PROMOTION.md, FRONTEND_REVISION.md, all 180 commits.\n- The memory files under /Users/owebeeone/.claude/projects/-Volumes-projects-limbo-garns-wz/memory/.\n- /Volumes/projects/limbo/datascad (not in the brief): directory sizes, READMEs and AGENTS.md of garns, garns-v2 to garns-v8, garns-v9-1 to garns-v9-6. I added it because the old workspace's first commit says \"from ratified v9-5\" and the earlier generations are there.\n\nKey commands:\n- `git -C <repo> grep -I -c '' <rev> -- .` piped to awk, for lines per directory at 34f2f14, a4ade29, f5634ca, 715b54e, 592fdb8 and 857fca0 (garns-old), and at the last lane commit of each day.\n- `git log --reverse --shortstat --format='@%h %ad %s'` on garns-old (43 commits), the old root (66) and LANE (180).\n- `git diff --shortstat 34f2f14 857fca0 -- <13 compiler files> grammar`, `git diff --stat a4ade29 857fca0 -- src`, and `git log -- src`.\n- `git show 857fca0:docs/COMPILER_PIPELINE.md`, `docs/LIMITATIONS.md`, `docs/README.md`, `docs/GARNS_DIRECTION.md`, `gate-report.json`.\n- `git status --short` on garns-old; `stat -f %Sm` on the promoted sources and the uncommitted lane files.\n- `find | wc -l` per datascad generation and per ROOT dev-docs/architecture subdirectory.\n- A per-commit loop over `git show --stat` to count docs-only lane commits.",
+    "results": "**1. Timeline of generations**\n\ngarnets-wz is unrelated: an empty gwz workspace (no commits, `members: []`) holding gwz go-to-market drafts.\n\n| Generation | Dates (2026) | What it was | Size | Why it ended | Carried forward |\n|---|---|---|---|---|---|\n| A. datascad/garns (v1) | 19 Jul to 1 Sep | Python-embedded DSL with M1 to M5 gates (DESIGN.md, SCORECARD.md) | 16,854 py, 466 rs, 2,114 md lines | Frozen (garns-v3/README.md: \"v1 and v2 stay frozen\") | Ideas only |\n| B. garns-v2 | 1 to 2 Sep | \"Rows-and-columns store compiler\" (README.md) | 8,924 py | Frozen after one day | Ideas only |\n| C. garns-v3 to v8 | 2 to 3 Sep | Six design experiments; each README says no engine | 233 to 2,171 py each | Each replaced by the next | Surface ideas |\n| D. garns-v9-1 to v9-5 | 3 to 4 Sep | Five multi-builder iterations (AGENTS.md of each) | 443 files growing to 6,307 | Converged | Build B2, selected by two peer-blind reviews (\"fold B2\", build/B2/REPAIR.md) |\n| E. v9-6, in datascad then garns-old-wz | 3 to 26 Oct | B2 promoted as W0; backend contracts; then language redesign | 961,497 text lines at garns-old 857fca0 | Fresh workspace, 26 Oct | See below |\n| F. garns-wz and the lane | 26 Oct to 3 Nov | Python frontend, then Rust resolver | About 111k code lines at c9255ad, plus about 42k uncommitted | Gyld design reset, 3 Nov | Under review |\n\nDetail on D: the three v9-5 builds were B1 3,830, B2 8,008 and B3 5,374 source lines. B2's source files are dated 4 Sep 12:52 to 15:36, under three hours.\n\nDetail on E, at 857fca0:\n- dev-docs 801,028 lines (83%); src/garns 13,887 (8,008 compiler plus 5,879 contracts); tests 8,041.\n- garns-old-dw (design workbench): 41 commits, 31,815 lines. giddy: 1,067 Rust lines.\n- garns-old-rust: 1 commit, 222 lines, never grown.\n\nWhy the 26 October restart happened (two recorded reasons, no decision record found):\n- **Publication boundary.** Private application material had entered a repository whose origin was public. The old tree's untracked docs/PRIVATE_FIXTURES.md (26 Oct 12:48) says \"Removing current files does not remove Git history\". The new README says \"Only independently reviewed, shareable material belongs here\" and \"no old compiler, application fixtures, generated outputs or historical Git objects are imported\". The old tree held 248,925 lines under dev-docs/everbility-garns-v2 and 304,800 under dev-docs/application-studies.\n- **The language had been replaced.** The pivot of 11 October (memory garns-language-redesign-pivot.md; dev-docs/LanguageChangeRegister.md) broke the frozen v9-5 grammar. By 26 October a new 672-line grammar existed under tools/experimental, against the old 353-line one.\n\nWhat crossed into F (PARSER_PROMOTION.md, FRONTEND_PROMOTION.md, docs/NativeExecutionDecision.md):\n- About 6,700 lines of Python: parser and grammar in 136bfc4 (1,176 insertions), frontend in 9380ec8 (5,507 insertions).\n- That code was written between 01:10 and 07:43 the same morning and promoted at 13:19 and 14:39.\n- Three promoted files (collections.py, collection_types.py, collection_queries.py; 1,029 lines) were never committed in the old tree.\n- Ten design documents (1,972 lines) and the native-execution decision.\n- Not carried: the compiler, the runtime, the contracts, the 168-mutant corpus and the history.\n\n**2. Recurring pattern**\n\nRestarts and pivots:\n- 15 generation directories exist before any new one.\n- Running code has been set aside three times: v1 (1 Sep), v2 (2 Sep), and the v9-5/v9-6 compiler (26 Oct). The restart now weighed would be the fourth.\n- Major direction changes inside E (23 days), six:\n  - 4 Oct: relocation, and Rust made first tier.\n  - 11 Oct: backend to language redesign. This came 8 days after GARNS_DIRECTION.md said \"The next job is not to expand the grammar\".\n  - 14 to 15 Oct: v2 specimen, then the Vision reassessment reopening Candidate B.\n  - 16 to 25 Oct: nine days on the design workbench and Giddy.\n  - 25 Oct: the \"GARNS C\" proposal.\n  - 26 Oct: parser, frontend and native probe in one night.\n- Major direction changes inside F (9 days), about ten:\n  - 27 Oct: composition syntax and migration of 270 corpus files.\n  - 27 Oct: a \"candidate\" module route.\n  - 28 Oct: SQLite, PostgreSQL and MongoDB migration adapters; untouched after 29 Oct.\n  - 29 Oct: values, templates, concepts; Rust parser.\n  - 30 Oct: square-bracket syntax migration of 286 files.\n  - 31 Oct: the Python performance plan superseded the same day by a Rust resolver plan.\n  - 1 Nov: D-28 scheduler and D-31.\n  - 2 Nov: graph and Taut transport.\n  - 3 Nov: application checker and v2 graph format.\n  - 3 Nov 16:00 to 21:00: Gyld capture (409 + 178 record files).\n\nGrowth rates:\n- B2: 8,008 source lines in under 3 hours.\n- E product code: the 13 compiler files plus grammar changed by 1 insertion and 4 deletions between 4 Sep and 26 Oct. Only 2 of 41 post-import commits touched src, both for contract reference models (+990/-406 in six files). src plus tests moved +3,869/-436 in 22 days, about 156 net lines a day.\n- E documents: dev-docs grew 74,862 to 801,028 lines, about 33,000 a day.\n- F code: 5,820 lines on 26 Oct to about 110,900 at c9255ad, about 13,100 a day over 180 commits (22 a day).\n- F Rust: 0 lines on 30 Oct to 64,393 (src plus tests) by 3 Nov 13:44, about 22,000 a day, plus about 42,000 uncommitted in the following 3.5 hours.\n\nDocs-to-code ratio:\n- E at head: about 28 to 1. Excluding the two application-study directories: about 9 to 1.\n- E's W1A11 review lane on 4 to 5 Oct: +35,028 doc lines against +408 src and +2,065 test lines, about 14 to 1.\n- F: about 0.9 to 1 (96,647 dev-docs lines against about 110,900 code).\n- F commits: 70 of 180 (39%) change only dev-docs or Markdown.\n\nProcess overhead:\n- Review, verdict and acceptance files: 250 in E, 194 in F. Prompt files: 75 in E, 88 in F.\n- W1A11 ran 4, then 6, then 8 reviewers per round (memory economical-models.md).\n- E archived whole review tuples as Baseline and Revision1 to 3 directories: 651 files.\n\nParallel routes and candidate pairs, in every generation:\n- D: builds B1, B2, B3.\n- E: Candidates A to D; three unreconciled design pictures (memory); W1A11 revisions.\n- F: Python ordinary and \"candidate\" routes (\"both routes\", ResolverDepthAndPerformance-Plan-DRAFT.md); Rust prototype, then recursive, then \"retained\" scheduler with a legacy oracle; graph v1 and v2; Python and Rust resolvers side by side.\n\nThe same sequence precedes each stop:\n1. A small core is produced quickly.\n2. It is labelled reviewed, promoted or accepted within hours.\n3. Scope is added before a stage downstream of it exists.\n4. Records grow as fast as or faster than code.\n5. A second route is started beside the first.\n6. The next move is a new tree, not a deletion.\n\nThe shared defect is the absence of a gate that executes anything. E was dominated by documents and reviews and F by code volume, so those are symptoms that differ between them.\n\n**3. What the old generation had end to end**\n\ngarns-old src/garns, 8,008 lines in 22 files, implements 12 phases (docs/COMPILER_PIPELINE.md at 857fca0):\n- parse, resolve, storage binding to WorldIR, lowering to Plan and DDL, SQLite engine with transactions and ledger;\n- footprint, live subscriptions, capture, evolution and migration;\n- artifact generation, Python and Rust surfaces, CLI.\n\nRecorded evidence (not re-run by me):\n- 103 unit tests; 128/128 checks over 12 gates; 168/168 mutants; 172 generated files across 8 worlds reproduced byte for byte (docs/README.md snapshot, 4 Sep).\n- 285 test methods at head.\n- Last gate run: the working-tree gate-report.json, 26 Oct 12:48, Python 3.12.12, 126 of 127 checks. The one failure is G10 at contracts/semantic.py:98, the known IR20 item.\n- 262 catalogued refusal codes, and a LIMITATIONS.md that says per feature what does not execute.\n\nWhat F has instead:\n- Source to CST to frontend report or resolved graph.\n- One day of initial-migration DDL adapters (garns/migrations, about 700 lines).\n- No plan, query execution, engine, footprint, live, capture or evolution. LANE README.md says the examples carry no \"claim of executable backend support\".\n\nBetter salvage source than the current tree?\n- **Code for today's language: no.** The old compiler implements a different language. PARSER_PROMOTION.md records \"Two sampled older product-language files were rejected\". It has no templates, concepts or variadics.\n- **Structure and evidence practice: yes.** Whole pipeline in 8,008 lines against 71,574 for the resolver alone. Worth copying:\n  - COMPILER_PIPELINE.md's table of phase, entry symbol, input, output, invariants and owned diagnostics;\n  - the DIAGNOSTICS catalogue and LIMITATIONS.md;\n  - the mutant corpus with one expected refusal per file;\n  - the frozen-grammar, frozen-brief build protocol of v9-5.\n- **Downstream semantics: yes, as reference.** storage.py, lower_sqlite.py, engine.py, footprint.py, live.py and evolution.py (about 2,400 lines) are the only executed statement of binding, plan, live and migration behaviour in any generation.\n- **Runtime contracts: yes, later.** The 5,879 lines under backends/contracts were accepted on 5 Oct after three rounds.\n- **Native execution: one item at risk.** tools/experimental/dynamic-rust-probe is the only place GARNS source in the new syntax was lowered to Rust, compiled and executed (RESULTS.md: 14 checks on 2 variants on macOS, Windows and Linux ARM64). It is untracked and uncommitted in the retired tree; that is the only copy I found.\n- **Size anchor.** The frontend at 857fca0 is 2,946 lines for names, templates, specialization and inheritance. It grew to 15,762 lines of Python and then a 71,574-line Rust resolver.\n- **Only in the current tree:** the variadic and concept rules and rulings.\n\n**4. What must differ in process**\n\n1. **Preserve before restarting.** Three trees hold the only copy of something:\n   - garns-old: 1,365 uncommitted deletions and 6 untracked paths, including the native probe.\n   - The lane: 133 dirty paths and 21 unpushed commits (FACTS.md; growth-forensics skeptic).\n   - ROOT: the uncommitted Gyld architecture directory and dev-docs history move.\n   The git operations are the owner's to order.\n2. **Freeze the language before building.** E broke its frozen grammar after 8 days. F changed syntax five times in six days (composition, strict migration, dollar marker, square brackets, packs), with two corpus-wide migrations of 270 and 286 files. v9-5, the one generation that converged, had an immutable grammar and brief. A language change should be a new version with its own corpus, not an edit to a tree under construction.\n3. **Gate on execution.** No generation since 4 Sep has added an executed stage downstream of resolution. The next attempt should carry one small model from source to an executed query before any stage is widened, and each milestone should be defined by what newly executes.\n4. **One route at a time.** A replacement lands only in the change that deletes what it replaces. Experiments live outside the product tree and are discarded or copied in whole. Ban candidate, retained, legacy, v2 and oracle switches from product paths.\n5. **No promotion of same-day code.** \"Promoted after review\" on 26 October applied to code under 12 hours old, part of it uncommitted. On 3 November code ran ahead of its design gate by about two hours (growth-forensics GF-2). Require a committed, tested, at least day-old state and a written list of what the review did not cover.\n6. **Budget size and records, and check both mechanically.**\n   - Per-module line ceilings checked on every commit.\n   - One current spec and one decision log in place of per-round prompt, review and remediation files.\n   - Review artefacts outside the product repository.\n   - Two reviewers at most per gate (already the owner's rule).\n7. **Cap the rate at what the owner can read.** 22 commits and 13,000 lines a day cannot be read by one person. A cap such as one reviewed increment of under 500 lines per step (already in the owner's global rules) must be enforced by the commit gate, not by the agents.\n8. **Route scope changes through the owner.** The Rust resolver, the scheduler, the graph transport and the application checker each entered as the next step of an agent-written plan. The 31 October plan forbade async frames and was replaced the next day without amendment (design-records digest). A plan change needs a one-line owner ruling recorded before any code.\n9. **Make \"start a new tree\" an explicit owner decision.** It should record what is discarded, what is kept, and why deletion in place would not serve. Three of the last four stops lacked that record.",
+    "conclusion": "The restart being weighed would be the fourth time running GARNS code has been set aside since July, and the second in three weeks. The 26 October restart had no decision record; the evidence shows two causes: private application material in a public-origin repository, and a language redesign that had orphaned the working compiler. Neither cause was a code-quality problem.\n\nThe same sequence precedes every stop: a small core appears in hours, is labelled reviewed or promoted the same day, scope is widened before anything downstream of it executes, records and parallel routes accumulate, and the response is a new tree. The old generation produced about 33,000 document lines a day while its compiler changed by five lines in 52 days. The current one produced about 13,000 code lines a day with ten direction changes in nine days.\n\nThe only end-to-end pipeline in any generation is the 8,008-line v9-5 B2 compiler of 4 September. It implements a different language, so it is not a code source for a restart. It is the right model for size, traceability and evidence, and the right reference for everything after resolution.\n\nA third attempt will repeat the pattern unless four things change: the language is frozen first, progress is gated on execution, there is one route at a time, and the daily volume is capped at what the owner can read. Before any restart, the uncommitted material in the lane, in ROOT and in garns-old (including the untracked native-execution probe) needs preserving on the owner's instruction.",
+    "confidence": "medium",
+    "caveats": [
+     "The reason for the 26 October restart is inferred from README.md, docs/README.md and docs/NativeExecutionDecision.md in the new workspace and the untracked docs/PRIVATE_FIXTURES.md in the old tree. I found no decision record and did not search session transcripts.",
+     "The old pipeline was not re-run. Its test, gate and mutant numbers are the recorded ones (docs/README.md, gate-report.json). FACTS.md forbids builds and tests, and the old working tree has 1,365 uncommitted deletions.",
+     "datascad was outside the listed reading. I read only directory listings, file counts, modification times, READMEs and AGENTS.md. Sizes for v1 to v9-5 are find/wc counts over working directories that have no git history, so dates rest on file modification times. The v9-4 and v9-5 counts include several competing builds and generated files.",
+     "Why v1 and v2 were frozen is not established; I read no rationale documents for those generations.",
+     "Counts of 'direction changes' are my classification of commit subjects and memory notes. The six and ten figures are judgement, not measurement.",
+     "The current-generation code total (about 110,900 lines at c9255ad) uses my own path classification and excludes generated/ and target/. It differs slightly from FACTS.md's per-component table, which measures the working tree.",
+     "The docs-to-code ratio for the old generation depends on what counts as documentation: 28 to 1 with the application studies and the Everbility specimen, about 9 to 1 without.",
+     "'Docs-only commits: 70 of 180' includes 2 empty merge commits.",
+     "Three figures are taken from the first-round growth-forensics digest and not re-measured: the uncommitted lane burst (about 42k lines in 3.5 hours), its GF-2 timing, and the 96,647-line dev-docs total.",
+     "I did not read garns-old-dw or giddy beyond their logs, sizes and the workbench checkpoint, and did not read the W1A11 review contents.",
+     "The claim that the native probe has no other copy rests on docs/NativeExecutionDecision.md ('Archived sources ... remain with the old workspace') and its untracked status. I did not search the whole volume.",
+     "Process slip: the brief gave no scratch directory, but I created two helper files (szdir.sh, lane_days.txt) in the session scratchpad root and removed them at the end. Nothing was created, edited or deleted in LANE, ROOT, the workspace root or any project directory."
+    ],
+    "numbers": {
+     "generation_directories_before_any_new_one": 15,
+     "times_running_code_set_aside_so_far": 3,
+     "days_between_last_restart_and_today": 19,
+     "v1_py_lines": 16854,
+     "v2_py_lines": 8924,
+     "v9_5_build_src_lines": {
+      "B1": 3830,
+      "B2": 8008,
+      "B3": 5374
+     },
+     "b2_build_window": "2026-09-04 12:52 to 15:36",
+     "old_member_head": "857fca0",
+     "old_member_commits": 43,
+     "old_root_commits": 66,
+     "old_total_text_lines_at_head": 961497,
+     "old_dev_docs_lines_at_head": 801028,
+     "old_src_garns_lines": 13887,
+     "old_compiler_lines": 8008,
+     "old_contracts_lines": 5879,
+     "old_tests_lines": 8041,
+     "old_grammar_lines": 353,
+     "old_compiler_core_change_sep4_to_oct26": "1 insertion, 4 deletions",
+     "old_post_import_commits_touching_src": "2 of 41",
+     "old_src_plus_tests_change_oct4_to_oct26": "+3869/-436",
+     "old_dev_docs_growth_lines_per_day": 33000,
+     "old_docs_to_code_ratio": "about 28:1 (about 9:1 excluding application studies)",
+     "w1a11_lane_docs_to_code": "35028 doc lines : 2473 src+test lines (about 14:1)",
+     "old_review_files": 250,
+     "old_prompt_files": 75,
+     "old_archived_review_tuple_files": 651,
+     "old_recorded_evidence": {
+      "unit_tests_sep4": 103,
+      "gate_checks": "128/128",
+      "mutants": "168/168",
+      "test_methods_at_head": 285,
+      "last_gate_run_oct26": "126/127"
+     },
+     "old_uncommitted_state": {
+      "deleted": 1365,
+      "modified": 49,
+      "untracked": 6
+     },
+     "workbench_member": {
+      "commits": 41,
+      "lines": 31815
+     },
+     "carried_into_current": {
+      "parser_commit_insertions": 1176,
+      "frontend_commit_insertions": 5507,
+      "design_docs_lines": 1972,
+      "never_committed_promoted_lines": 1029
+     },
+     "experimental_frontend_package_lines_at_857fca0": 2946,
+     "current_commits": 180,
+     "current_commits_per_day": 22,
+     "current_docs_only_commits": 70,
+     "current_code_lines_oct26": 5820,
+     "current_code_lines_c9255ad": 110910,
+     "current_code_lines_per_day": 13100,
+     "current_rust_lines_per_day_oct31_to_nov3": 22000,
+     "current_md_lines_c9255ad": 63834,
+     "current_docs_to_code_ratio": "about 0.9:1",
+     "current_review_files": 194,
+     "current_prompt_files": 88,
+     "current_grammar_lines": 796,
+     "current_backend_migration_lines": 700,
+     "syntax_changes_in_current_generation": 5,
+     "corpus_wide_migrations": [
+      270,
+      286
+     ],
+     "direction_changes": {
+      "old_23_days": 6,
+      "current_9_days": 10
+     },
+     "gyld_reset_record_files": {
+      "current": 409,
+      "draft_architecture_one": 178
+     },
+     "native_probe": {
+      "checks": 14,
+      "variants": 2,
+      "platforms": 3,
+      "tracked": false
+     }
+    }
+   },
+   "check": null
+  },
+  {
+   "key": "causal-rule-cost",
+   "answer": {
+    "key": "causal-rule-cost",
+    "done": "Read-only analysis; nothing was built or run (FACTS.md forbids cargo; no scratch directory). Read FACTS.md and, via python3 -I snippets on result.json, the unit reviews uses-packs-proofs, retained-values-support, design-records and language-spec. Read ExpressionValues-DRAFT.md:225-330, RustResolver-CausalContract.md (all), RustResolver-ConvergenceReview-20261101.md:225-474, RustResolver-DecisionRequests.md (D-9, D-14..D-29), Resolver-ZipFailure-Design.md, Resolver-Scheduler-Phase2-ReviewVerdict.md, TEMPLATES.md:184-199, garns/frontend/substitution_context.py:20-80, RustResolver-Continuation-Log.md:566-592. Code read: uses.rs:1-300 plus outline, guard_proofs.rs:1-135, guard_projection.rs:1-120, zip_failures.rs:200-294, reference_uses.rs, expansion_uses.rs, index_uses.rs:1-100, recipe_sets.rs:1-60, retained_support_records.rs, retained_selection/source_alias.rs:1-60 and 150-200. Tests read in full: tests/scheduler_review_regressions.rs, tests/g6au_decisions.rs, src/templates/zip_failures/tests.rs:1-160; in part: probe_sources.rs:205-530, reproductions.rs, selection_records.rs:55-136, scheduler_aliases.rs:140-184, retained_formal_members.rs:70-240; both motivating programs and their README. Key commands (cwd LANE/native/resolver/src): `find templates -name '*.rs' | xargs wc -l`; `wc -l` over the 22 dedicated files; per-identifier `rg -c -- PAT templates | awk -F: '{s+=$2}'` and `rg -l ... | wc -l`; a per-file density loop over a broad causal-identifier regex; per-variant counts for `Facet::X` and `InputPath::X`; `rg -n \"D-9\"` over dev-docs; a small python enumeration of the 56 zip mask cases.",
+    "results": "(1) THE TWO RULES\nRule B (implemented and required): a failure F met while candidate C is probed rejects C only if all hold: (i) F's code is on the rejectable list (rules.rs:12-30; ambiguity, cycles, resource limits and unsupported operations are always hard); (ii) no selected non-alias body lies between F and C's interface (alias targets and member aliases are transparent, D-25); (iii) the particular input property that decided the failing operation carries C's own probe token. \"Property\" is one of six facets (value, kind, type, validity, shape, member; guard_proofs.rs:11-19). Ownership is per caller and covers only C's actual inputs, not bindings inherited from an enclosing instance (guard_projection.rs:35-38). For conjunctions (zip lengths, mandatory siblings) every fixed sub-cause must be absent, e.g. (a OR c) AND (b OR c). Because results are shared by semantic identity, causes are stored input-relative (Recipe over InputPath x Facet) and re-projected per caller, all under 4.5x growth gates.\nRule A: F rejects C if and only if it arises while C's arguments are substituted into C's interface (patterns, formal kinds/types/constraints, needed defaults, guard, including transparent alias expansion and nested argument formation or nested selection). Everything else is hard. No test of which argument caused it.\nExample (pinned at tests/probe_sources.rs:228-231, D-9 class):\n  module Missing {}  module Present {public type Key = Integer}\n  module Container[module X, module Y] {public alias Key = Y.Key}\n  module Need[module X] requires supports(X.Key) {}\n  module Choose[module M] {}\n  specialize[module M] module Choose[M] requires supports(Need[Container[M, Missing]]) {}\n  module Test {public alias A = Choose[Present]}\nB: hard E_TEMPLATE_REQUIREMENT, because the cause is the written `Missing`, not M. A: the guard fails in the immediate context, the specialization is rejected and the primary is selected silently. The Python reference (token union per value, substitution_context.py:66-73) also rejects softly here; B's precision is a deliberate deviation approved as D-9(a).\n\n(2) MACHINERY THAT EXISTS ONLY FOR RULE B PLUS SHARING (LANE working tree)\ntemplates/** is 37,534 lines in 106 files.\nDedicated modules, 22 files, 6,117 lines (16.3%):\n- Evidence/use layer: uses.rs 1,215; reference_uses 47; value_uses 164; expansion_uses 118; index_uses 154; pack_builtin_uses 108; capture_uses 45; family_uses 5; failed_uses 32; constructor_uses 42.\n- Caller-independent recipes and per-caller projection: guard_proofs.rs 792; guard_projection.rs 472; guard_pack_projection.rs 260; recipe_sets.rs 242; retained_projection.rs 272; retained_support_composition.rs 491; retained_support_composition/exact.rs 611; retained_support_records.rs 56; parity/retained/recipes.rs 175.\n- Conjunctive causes: zip_failures.rs 294; zip_failures/required.rs 163; zip_failures/tests.rs 359.\nAbout 890 of the 6,117 are in-file tests. uses.rs also holds roughly 100 lines of site/span provenance that diagnostics need under any rule.\nThreading outside those files: 2,201 lines carrying a causal identifier in 75 of the other 84 files (broad regex; 4,198 lines in 94 of 106 files overall, 11.2%). A strict type-name regex gives 1,986 lines in 74 files.\nCall-site counts in templates/** (lines / files): `uses.` access 815/61; `guard_proofs.` 260/26; `*_evidence` 254/36; FailureCause 180/35 (Ordinary 110/31, Zip 13/6); UseFailure 178/32 (102 constructions; 42 Result<_, UseFailure> signatures); UseId 163/31; `closed()` 145/40; UseContext 140/46 (23 function parameters); EvidenceId 117/22; InputPath 118/9; RecipeId 111/18; `Facet::` 91/7; ArgumentUse 91/28; positional facet indexing (`facets[`, `proofs[`, `dependent[`) 83/11; rejection predicates 58/19; abstract/instantiate_guard_proof 29/12; zip_forwarding|permission_owner|context_seeds 22/11.\nUsage is spread across all variants: Facet Value 22, Type 21, Kind 19, Shape 12, Member 10, Validity 8; InputPath Root 20, Slice 19, Element 17, the other six 7-9 each.\nFraction estimate: 16.3% dedicated plus 5.9% direct threaded lines gives a 22% floor. Allowing 1.5x to 2.5x for the surrounding statements of threaded lines gives about 9,400 to 11,600 lines, 25% to 31% of templates/**. The multiplier is my assumption, not a measurement.\nTests: 8 test files (4,456 lines) reach into uses/guard_proofs/substitution internals; 19 ownership-centred test files total 6,635 lines.\n\n(3) CLASSIFICATION (by reading; rule A was not executed)\nColumns: B / pure A / A plus a definition-time check of sub-expressions that mention no candidate formal (\"A+closed\") / open-form two-pass (see 4) with today's pending evaluator (\"2P\").\ntests/scheduler_review_regressions.rs, 12 tests, 90 distinct source programs:\n- requirement_source_expansions (1), increasing_requirement_expansions (2): resource limit, hard under every rule.\n- expansion_failures_do_not_hide_hard_expansion_siblings (4): 2 programs with closed `Empty.Missing` are hard under B, soft under A, hard under A+closed.\n- unrelated_pack_cannot_soften_a_fixed_zip_contradiction (18): B hard (enclosing As/Bs contradict). A soft (Text). A+closed soft (the expression mentions Cs). 2P hard, same shape as pinned p3_046.\n- genuinely_dependent_zip_mismatch (2), transparent_aliases_retain_genuine_candidate_zip_permission (2): soft under every rule.\n- pending_pack_does_not_hide_a_hard_sibling (36): 24 with closed `Empty.Missing` are hard under B, soft under A, hard under A+closed; 12 are soft everywhere.\n- transparent_aliases_do_not_soften_independent_zip_failures (12 programs, 36 outcomes): B hard; A soft; A+closed hard, since the guard never mentions the candidate's formal.\n- alias_zip_witness (1), shared_zip_failure (1 program; aliases A and B differ, C does not), canonical_alias_retains_each_failed_mandatory_zip_operation (4 of 8), failed_zip_index_retains_independent_receiver_type_failure (1 of 3): B hard; A and A+closed soft. 2P is soft unless open evaluation is extended through applications with pending arguments.\nDiffering programs in this file: pure A 63 of 90 (8 of 12 tests); A+closed 25 of 90; 2P 7 of 90 (unverified).\ntests/g6au_decisions.rs, 13 tests: only p3_088 is ownership-sensitive. `[I][-1]` is hard under B, soft under A and A+closed, hard under 2P (certain negative index, as p3_089 pins); `[10,20][I]` is soft everywhere. 1 of 2 programs differs.\nsrc/templates/zip_failures/tests.rs, 4 tests: mechanism-level. Mask test 1 has 3 hard masks of 8; mask test 2 has 22 hard of 56. Rule A has no masks, so these have no counterpart. The other two are growth tests of the mechanism itself.\nMotivating programs: 0 of 2 differ. TargetOptions.garns has no `supports`; its only soft failure is `Head.Key` on the candidate's own capture. TargetMembers.garns uses `supports` six times, all `supports(M.<member>)` on the concept's own formal. The 10 pinned TargetOptions aliases (retained_formal_members.rs:74-113: Duplicate, Unrecognized, Payload and the rest) come out the same under A and B.\nOverall in the named material: 92 language-level ownership-sensitive programs, of which 64 differ under pure A, 26 under A+closed, 7 under 2P; plus 0 of 2 motivating programs.\nDoes the difference matter to real use?\n- All 64 are cases where B reports an error for a candidate that can never apply for reasons unrelated to its arguments (a closed typo, contradictory literals in the guard, a contradiction fixed by the enclosing instance) and A silently takes another candidate. That is bug detection for library authors, not expressiveness.\n- The 38 closed-typo cases matter (the classic SFINAE pitfall) and are kept by a cheap definition-time check.\n- The 18 enclosing-instance cases matter moderately.\n- The 7 alias mixed-ownership cases are adversarial review counterexamples (file header: \"Counterexamples from the independent phase-two Code/State review\"); in each the guard is wrong for every argument.\n- One qualification outside the named files: tests/scheduler_aliases.rs:145-184 shows pure A can give a different successful answer, not only fewer errors. A failure in an inner candidate's guard caused by an outer argument rejects the inner candidate under A (Probe = Integer, Direct = 0) but the outer one under B (Probe = Text, Direct = E_CONSTANT_RUNTIME). 2P reproduces B there.\n- Project's own measurement of precise versus coarse (Continuation-Log.md:580): in the Stage 5 replay of 164 existing-language primary records, 4 are D-9 differences between B and the reference's token-union rule.\n- About 60 further ownership-flavoured test functions in roughly 25 other test files were not classified; I sampled eight (F1, F3, P17, P17b, D-9 list, p3_005, p3_006, enclosing bindings) and they fall into the same classes.\n\n(4) MIDDLE DESIGNS\n(a) Open-form two-pass (\"2P\"), recommended. Evaluate each candidate interface once with the candidate's own formals unbound, cached per candidate and enclosing environment. Any failure established there is independent of the arguments by construction: it is a definition error, propagated outward as an ordinary failure. Then substitute; any failure that appears only now rejects the candidate (rule A). Ownership falls out of which pass exposed the failure, recursively per level, so no tokens, facets, recipes, projection or zip classifier are needed, and results stay caller-independent. It reuses the pending evaluator and D-17's \"report a failure already certain from known operands\" (pinned by p3_046 and p3_089). It keeps the closed-typo, enclosing-instance, declared-kind/type and negative-index outcomes and the scheduler_aliases case. It loses, unless open evaluation is extended to instantiate through argument-independent selections, cases where independence is visible only along an argument-dependent path: the 7 alias mixed-ownership programs and most D-9/F1/F3 variants. Those then behave as in the Python reference. Expected to remove nearly all of the 6.1k dedicated lines and the threading. Not prototyped.\n(b) Per-formal (\"root\") cause sets with AND-of-OR, no tokens, no facets, only Root paths. Keeps the alias mixed-ownership outcomes. Shrinks the dedicated store from about 6.1k to very roughly 1k lines (my estimate). It does not remove the threading (every operation must still name its decisive operand, in 75 files) or the enumerated construct-by-operand table that produced 90 conflicts and seven review rounds. It loses type-versus-value (F3) and per-element precision unless combined with (a).\n(c) No sharing of probed results (re-run per caller). Removes recipes, projection and composition, about 3.7k lines, but keeps the evidence layer and the threading, and breaks the linear-growth requirement: the convergence review records 110 to 7,670 work for 2 to 8 guard levels without reuse and predicts the component \"would likely reappear\".\n(d) Language-level alternative: the motivating programs use `supports` only as a has-member test. An explicit `has_member(M, Name)` predicate has no soft/hard question at all.\n\n(5) OTHER LANGUAGES (from memory, not re-checked against the standards)\nC++: SFINAE applies only in the immediate context of the declaration. Alias templates are transparent; instantiating a class or function body is not, and errors there are hard. Constraint or requires-expression substitution failure means \"not satisfied\". Non-dependent constructs are checked at definition (two-phase lookup; e.g. `N.foo` with `int N` is diagnosed at the template definition); a template with no valid specialization is ill-formed, no diagnostic required. C++ never asks which argument caused a failure. So C++ is rule A plus a static, syntactic dependence check (A+closed, with a type/value-dependence split), and its instantiation and satisfaction caches are caller-independent precisely because classification is positional. On the D-9 example C++ would reject softly.\nRust: no SFINAE. Generic bodies are type-checked once at definition against declared bounds. An impl candidate is filtered only by its header and where-clauses. Overlap is forbidden rather than ordered by failure. Post-monomorphisation const errors are hard. That is rule A restricted to the declared interface, with mandatory definition-time checking; Swift is similar. D's `__traits(compiles)` is pure A without even a body barrier; Zig uses explicit reflection (`@hasDecl`).\nI know of no production language that decides candidate rejection by dynamic per-property causal provenance as rule B does.\n\n(6) RECOMMENDATION is in the conclusion field.",
+    "conclusion": "Recommend that the owner replace rule B with the immediate-context rule plus a definition-time (open-form) check, and decide it explicitly, because D-9(a) was an operator ruling made \"after sizing\" and the sizing came back as 4 of 164 records.\n\nProposed wording: \"A candidate is rejected when substituting its own arguments into its interface fails. A failure that can be established without those arguments is an error in the definition, reported where it is written. Selected non-alias bodies, ambiguity, cycles, resource limits and unsupported operations are hard.\"\n\nWhat is given up:\n- Errors for argument-independent failures that are reachable only along an argument-dependent path become silent candidate rejections, as in C++ and in the Python reference.\n- In the named tests that is 7 of 92 programs, all adversarial zip/alias review counterexamples, plus most of the D-9/F1/F3 list.\n- Neither motivating program changes.\n- Pure rule A without the definition-time check is not acceptable: 64 of 92 programs differ, closed typos in guards are hidden, and one pinned case selects a different candidate successfully.\n\nWhat is gained:\n- About 6.1k dedicated lines (16% of templates/**) and the threading through 75 further files go away; my estimate of the total is 25% to 31% of templates/**.\n- The six-facet, 186-row contract and its 90 conflicts are no longer needed.\n- The defect class behind the phase-two NO-GO and the unexecuted F5 gap disappears, because there is no cause algebra to get wrong.\n- Shared results become caller-independent without projection, so the growth gates no longer need the recipe and composition machinery.\n- The rule fits in a paragraph and matches mainstream practice.\n\nIf the owner wants the mixed-ownership alias outcomes kept, add per-formal cause sets later for those constructs only; that restores them at roughly a sixth of the dedicated store but brings back per-operation attribution and its review burden. Keep the behaviour-level programs in scheduler_review_regressions.rs, probe_sources.rs and reproductions.rs as the acceptance set, re-marked with the outcome the chosen rule assigns.",
+    "confidence": "medium",
+    "caveats": [
+     "Nothing was executed: FACTS.md forbids cargo and no rule-A or two-pass implementation exists. Every outcome under rule A, A+closed and 2P is my reading of the test sources against the rule text, not an observed result.",
+     "The 2P figure (7 of 92 differing) assumes today's pending evaluator reports certain failures as D-17 requires (pinned by p3_046 and p3_089) and defers applications with pending arguments wholesale (suggested by the test name template_sources.rs:773, not traced in code). 2P has not been prototyped; its removal of the dedicated lines is an expectation.",
+     "The 25% to 31% share rests on an assumed 1.5x to 2.5x multiplier from identifier-bearing lines to affected statements. Measured: 6,117 dedicated lines (16.3%) and 2,201 threaded lines in 75 other files under a broad regex that will include some false positives (words such as token, seed, projection, permission). The strict type-name regex gives 1,986 lines in 74 files across all of templates/**.",
+     "The classification of *_uses.rs as rule-B-only is based on reading three of the nine files; they wrap semantic operations that would remain in a simpler form. uses.rs also carries about 100 lines of site provenance needed under any rule.",
+     "The estimates of about 1k lines for per-formal cause sets and about 3.7k lines saved by dropping sharing are mine, derived from file sizes, not from a design.",
+     "Not read in full: matching.rs, source_binding.rs, retained_selection/** and retained_support*.rs (grep counts and excerpts only); RustResolver-ConvergenceReview-2026-11-01.md not read; RustResolver-CausalContract-Cells.md only grepped. zip_failures/tests.rs was read to line 160; the two growth tests were identified from their names.",
+     "Only the three named test files and the two programs were classified case by case. About 60 further ownership-flavoured test functions in roughly 25 files were identified by a name grep and only eight were sampled.",
+     "The 4-of-164 D-9 figure is the project's own Stage 5 record (RustResolver-Continuation-Log.md:580), not re-run, and it compares rule B with the Python token-union rule, not with rule A. The Supports population's 8 approved differences are not attributed to a decision in that table.",
+     "TargetMembers has no pinned outcome list in the tests I read (route_audit.rs only includes it); its 0-difference verdict is by reading the source. TargetOptions' verdict rests on the 10 aliases pinned in retained_formal_members.rs:74-113.",
+     "The C++ and Rust statements are from memory. Compiler behaviour for always-failing non-dependent requirements inside templated entities (ill-formed, no diagnostic required) varies and was not checked.",
+     "The LANE working tree is uncommitted and regressed relative to c9255ad per FACTS.md; line counts are for the working tree as found on 2026-11-14."
+    ],
+    "numbers": {
+     "templates_total_lines": 37534,
+     "templates_total_files": 106,
+     "dedicated_files": 22,
+     "dedicated_lines": 6117,
+     "dedicated_pct_of_templates": 16.3,
+     "dedicated_in_file_test_lines_approx": 890,
+     "threaded_identifier_lines_outside_dedicated": 2201,
+     "threaded_files_outside_dedicated": 75,
+     "other_files_total": 84,
+     "all_causal_identifier_lines_broad": 4198,
+     "all_causal_identifier_files_broad": 94,
+     "strict_type_identifier_lines": 1986,
+     "strict_type_identifier_files": 74,
+     "estimated_share_of_templates_pct_low": 25,
+     "estimated_share_of_templates_pct_high": 31,
+     "floor_share_pct": 22.2,
+     "callsites_uses_access_lines": 815,
+     "callsites_uses_access_files": 61,
+     "callsites_guard_proofs_lines": 260,
+     "callsites_guard_proofs_files": 26,
+     "callsites_evidence_field_lines": 254,
+     "FailureCause_lines": 180,
+     "FailureCause_files": 35,
+     "FailureCause_Ordinary_lines": 110,
+     "FailureCause_Zip_lines": 13,
+     "UseFailure_lines": 178,
+     "UseFailure_constructions": 102,
+     "UseFailure_result_signatures": 42,
+     "UseContext_lines": 140,
+     "UseContext_files": 46,
+     "UseContext_fn_params": 23,
+     "UseId_lines": 163,
+     "EvidenceId_lines": 117,
+     "RecipeId_lines": 111,
+     "InputPath_lines": 118,
+     "Facet_variant_lines": {
+      "Value": 22,
+      "Type": 21,
+      "Kind": 19,
+      "Shape": 12,
+      "Member": 10,
+      "Validity": 8
+     },
+     "InputPath_variant_lines": {
+      "Root": 20,
+      "Slice": 19,
+      "Element": 17,
+      "Reference": 9,
+      "Surface": 9,
+      "Argument": 8,
+      "Family": 8,
+      "Target": 8,
+      "Binding": 7
+     },
+     "tests_touching_causal_internals_files": 8,
+     "tests_touching_causal_internals_lines": 4456,
+     "ownership_centred_test_files": 19,
+     "ownership_centred_test_lines": 6635,
+     "scheduler_review_regressions_tests": 12,
+     "scheduler_review_regressions_programs": 90,
+     "srr_programs_differ_pure_A": 63,
+     "srr_tests_with_a_difference_pure_A": 8,
+     "srr_programs_differ_A_plus_closed_check": 25,
+     "srr_programs_differ_two_pass_unverified": 7,
+     "g6au_decisions_tests": 13,
+     "g6au_decisions_ownership_sensitive_programs": 2,
+     "g6au_decisions_programs_differ_pure_A": 1,
+     "zip_unit_test1_hard_masks_of_8": 3,
+     "zip_unit_test2_hard_of_56": 22,
+     "named_files_ownership_programs_total": 92,
+     "named_files_differ_pure_A": 64,
+     "named_files_differ_A_plus_closed": 26,
+     "named_files_differ_two_pass_unverified": 7,
+     "motivating_programs": 2,
+     "motivating_programs_differ": 0,
+     "supports_uses_TargetMembers": 6,
+     "supports_uses_TargetOptions": 0,
+     "stage5_primary_records": 164,
+     "stage5_primary_D9_differences": 4,
+     "stage5_primary_D20_differences": 20,
+     "causal_contract_rows": 186,
+     "contract_cell_conflicts": 90,
+     "unclassified_ownership_test_functions_approx": 60
+    }
+   },
+   "check": {
+    "key": "causal-rule-cost-skeptic",
+    "done": "Read-only check; nothing built or run (no cargo, no scratch files except one list file under the session scratchpad: /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/crc_dedicated.txt). Read FACTS.md; pulled the uses-packs-proofs unit, the four units' essential-LOC figures, and every critic/strategy sentence mentioning the causal rule from result.json with python3 -I. Re-ran the counts in LANE/native/resolver/src: `find templates -name '*.rs' | wc -l` and `| xargs wc -l`; `wc -l` over the 22 dedicated files; per-identifier `rg -c -- PAT templates | awk -F: '{s+=$2}'` and `rg -l ... | wc -l` for 18 identifiers plus each Facet:: and InputPath:: variant; my own split of threaded lines outside the dedicated files into cause-specific identifiers versus use-handle identifiers (`rg -c ... | grep -v -F -f crc_dedicated.txt`); in-file test line counts from `#[cfg(test)]` offsets; `rg -c 'supports\\('` over all .garns files. Read in full: tests/scheduler_review_regressions.rs, tests/reproductions.rs:1-140, tests/probe_sources.rs:205-345, tests/scheduler_aliases.rs:130-190, tests/g6au_decisions.rs (index/zip cases), src/templates/zip_failures/tests.rs:1-165, zip_failures.rs:200-294, rules.rs:1-60, uses.rs:30-176 plus outline and 1056-1078, guard_projection.rs:30-60 and 200-216, type definitions in guard_proofs.rs/reference_uses.rs, index_uses.rs:1-70, value_uses.rs:1-60, source_uses/application/pending.rs:1-80, both motivating programs and their README, tests/retained_formal_members.rs:60-135. Docs: ExpressionValues-DRAFT.md:225-330, RustResolver-CausalContract.md (prose sections), D-9 row of RustResolver-DecisionRequests.md, RustResolver-ConvergenceReview-2026-11-01.md:30-160 (F1-F3), RustResolver-ConvergenceReview-20261101.md:385-470, Resolver-Scheduler-Phase2-ReviewVerdict.md, Resolver-ZipFailure-Design.md:1-60, RustResolver-Continuation-Log.md:560-595, and the Python reference garns/frontend/substitution_context.py in full with an rg count of its call sites. Recomputed the zip mask counts with a python enumeration. Outcomes under rule A / A+closed / two-pass are by reading, as in the answer; none was executed.",
+    "results": "CLAIMS CHECKED\n\nMeasurements\n- templates/** is 37,534 lines in 106 files: confirmed.\n- 22 dedicated files total 6,117 lines (16.3%): count confirmed, per-file numbers exact.\n- \"These exist only because of rule B plus sharing\": overstated.\n  - The nine *_uses.rs files other than uses.rs (715 lines) hold semantic operation logic, e.g. index failure precedence in index_uses.rs:13-70 and literal formation in value_uses.rs:30-60.\n  - uses.rs holds a per-use site, environment and pack mirror that report code reads (53 `.site` reads outside uses.rs; application_report/events.rs:51). That survives any rule while identity stays hash-consed and D-23 provenance stands. The answer allowed about 100 lines for it; I estimate 400-600.\n  - In-file tests are about 947 lines (138+61+142+247+359), not 890.\n  - My estimate of rule-B-only production code in those files is 4,300-4,700 lines: 11.5-12.5% of templates/**, 6.0-6.6% of the 71,574-line resolver src.\n  - Omitted the other way: source_uses/recovery.rs (145 lines, pure sibling recovery) and parts of retained_support.rs (458), support_task.rs (263) and retained_candidate.rs (821, \"abstracts their causes once\").\n- Call-site counts: confirmed. Exact matches for guard_proofs. 260/26, FailureCause 180/35 (Ordinary 110/31, Zip 13/6), UseFailure 178/32 with 102 constructions, UseId 163/31, closed() 145/40, UseContext 140/46, EvidenceId 117/22, InputPath 118/9, RecipeId 111/18, Facet:: 91/7, ArgumentUse 91/28, positional indexing 83/11, abstract/instantiate 29/12, zip flags 22/11, and all Facet and InputPath variant counts. Immaterial deviations: `uses.` 838/63 (answer 815/61), `_evidence` 260/36 (254), `UseFailure>` 45 (42), UseContext-typed parameters 70 lines (23).\n- Threading of 2,201 lines in 75 of 84 other files: same order confirmed. My regexes give 1,932 lines in 69 of 84 files.\n- \"The threading goes away\": overstated. Of my 1,932 lines, 1,160 (64 files) carry cause-specific identifiers; 772 carry only use handles (UseId, UseContext, uses.) that remain in reduced form for site provenance.\n- 25-31% of templates/**: overstated. It rests on an invented 1.5-2.5x multiplier. Measured bound is 16.3% plus 3.1% (1,160 cause lines) = 19.4%, or 21.4% counting all 1,932 threaded lines. Causal identifiers barely leave templates/** (5 lines in 2 files), so dedicated code is 8.5% of resolver src.\n- Zip masks 3 of 8 and 22 of 56: confirmed by recomputation.\n- 186 rows, 90 conflicts, Stage 5 \"164 primary: 140 matched, 20 D-20, 4 D-9\": confirmed (CausalContract.md section 3; Continuation-Log.md table near line 580). The Supports row (8 of 64 approved) is unattributed, as the answer says.\n\nRules and classification\n- Rule B statement: confirmed against rules.rs:12-30 (17 rejectable codes), guard_projection.rs:34-37 (permission_owner), uses.rs:1059-1077 and zip_failures.rs:215-266.\n- D-9 example: confirmed at probe_sources.rs:229-232; the D-9 row records that the reference rejects softly there.\n- scheduler_review_regressions.rs has 12 tests and 90 programs: confirmed (1+4+18+2+2+36+12+2+1+1+8+3).\n- 63 differ under pure A: confirmed (2+18+24+12+1+1+4+1).\n- 25 differ under A+closed: arithmetic confirmed (18+1+1+4+1), but it hides a semantic change. 14 of the programs counted as \"kept hard\" (2 in test 2, 12 in test 6) have the closed typo inside an expansion pattern, `Pair[Items, Empty.Missing]...`, which is never instantiated for an empty pack. An eager definition-time check also errors on closed code behind a short-circuit `and` (the first test in the file only terminates because `and` short-circuits) and on unused defaults, which the spec says are not evaluated. So A+closed and two-pass add hard errors as well as removing them. What B does for the empty-pack caller was not verified.\n- 7 differ under two-pass: not verifiable, and sensitive to evaluator detail. If referencing an alias in a concrete enclosing environment triggers that alias's own open check even with pending arguments, tests 11 and 12 stay hard and only 2 differ; with wholesale deferral it is 7.\n- \"7 of 92, all adversarial\" as the headline loss: overstated as a summary. probe_sources.rs::nested_support_guards_cannot_borrow_an_unused_outer_argument alone has 20 programs, all hard under B. Under pure A 20 differ; under A+closed and two-pass 16 differ (every call that mentions M). Adding that one test gives 23 of 112 for two-pass. F1 (three variants) and F3 in reproductions.rs also flip. These are the founding cases of the precise rule (P0-1 rule 1; F1 was filed as P1 correctness), not review leftovers.\n- g6au_decisions.rs has 13 tests and p3_088 differs in 1 of 2 programs: confirmed.\n- scheduler_aliases.rs:144-183 gives a different successful answer under pure A (Direct = 0, Probe = Integer): confirmed by reading.\n- Motivating programs, 0 of 2 differ: confirmed by reading. TargetMembers has 6 `supports(` uses, all on the concept's own formal; TargetOptions has none. retained_formal_members.rs:74-113 pins error outcomes only as \"is an error\".\n- Phase-two NO-GO class disappears under a positional rule: confirmed. The verdict attributes it to one canonical alias producer plus per-caller ownership needing (a OR c) AND (b OR c).\n\nOther languages\n- C++ equals \"A plus a static closed check\": partly overstated (from memory on both sides).\n  - An always-invalid requirement inside a templated entity is ill-formed with no diagnostic required, and compilers commonly just evaluate it false, which is pure A in practice.\n  - A member's constraint that depends only on enclosing class-template parameters is unsatisfied, not an error. C++ would therefore be soft on tests 3 and 7 (30 programs), where the answer's A+closed and two-pass keep 12 or all 30 hard.\n- Rust, Swift, D, Zig statements: plausible, not checked.\n\nWHAT THE ANSWER MISSED\n- The Python reference is the cleanest measurement and was not used. substitution_context.py is 137 lines. It already combines a syntactic check, `depends_on(syntax, candidate formal names)` (lines 91-112; used at specialization.py:303-373 and creation_selection.py:293), with a per-value token set. Its service is referenced on 179 lines in 15 files and `substituted` on 132 lines in 13 files, in a 10,683-line frontend. It does not memoise selection. A coarse causal rule without caller-independent sharing therefore costs about 3-4% of a frontend. The cost comes from precision (decisive input, six facets, AND-of-OR) multiplied by caller-independent sharing and growth gates, not from \"causal\" as such.\n- The trade was sized before. ConvergenceReview-20261101.md section 5.3 option 4 prices replacing the evidence DAG with the Python mechanism at \"about 5,500 lines plus 1,000 lines of tests\" and cites 5,542 lines of causal code. That corroborates 6.1k and contradicts \"nobody quantified\".\n- The answer does not reconcile with the first round. The rewrite strategy in result.json prices rule B's marginal cost in a clean build at cause.rs 450 lines (rule A) versus 1,000 (rule B), resolver 9,850 versus 10,400. The uses-packs-proofs unit puts essential size at 2,000-2,600 of 5,300 and calls the rest a patch stack. If a rewrite happens anyway, the saving attributable to the rule change is roughly 0.5k-2.5k lines, not 9k-11k.\n- Requirement provenance, which supports the answer: ExpressionValues-DRAFT.md closure cases 1-7 are all met by a positional rule plus a per-definition open check (case 5 needs the per-definition check). None needs per-token ownership. The precision traces to the P0-1 rule 1 reading, D-9(a) \"after sizing\", and F1/F3 from an agent review.\n- Corpus: 236 .garns files in LANE; `supports(` appears in 6. Five are resolver test data; the only other is TargetMembers. No program in the shareable corpus depends on rule B's precision. Private application sources are not visible.\n- Unexamined assumption that B's outcome is the right one for enclosing-instance cases. Under B a nested specialization cannot be conditioned on the validity of an expression over an enclosing template's parameter (scheduler_aliases.rs:144-183: Direct is a hard E_CONSTANT_RUNTIME). C++ treats that as unsatisfied. The answer's two-pass design bakes in B's choice for those 18 programs without putting it to the owner.\n- A stronger middle design is mentioned only in passing: define independence as \"provable with the candidate's formals as opaque placeholders that carry their declared kind and type\". That keeps F1, F3 (declared signature is known for a placeholder) and most D-9 variants, at the price of a total pending evaluator. Pushed to symbolic instantiation through pending arguments, it starts to rebuild input-relative dependence, i.e. the recipes.\n\nSTRONGEST CASE AGAINST THE ANSWER'S CONCLUSION\n- The precise rule was approved by the operator three times (P0-1 rule 1, D-9(a), the zip redesign after the NO-GO).\n- The proposal reverses the P1 finding F1 and the D-9 test list, not only seven zip programs.\n- The savings are overstated by about a third in dedicated code and by an assumed multiplier in the total.\n- Rule B accounts for at most about 12% of resolver src, so removing it does not cure the bulk.\n- A clean rule-B implementation may cost only about 550 more lines than rule A.\n- The replacement moves the correctness risk into an unprototyped pending evaluator, where a mistake produces false hard errors on valid programs; that is worse than a silent fallback.",
+    "conclusion": "I agree with the direction but not the magnitude. The owner should be asked to rule on precision explicitly, and a positional rule plus a per-definition open check is the right default. The answer's benefit is overstated and its loss understated.\n\nWhat holds:\n- The normative spec text (ExpressionValues closure cases 1-7) does not require per-token ownership.\n- The shareable corpus does not use it: 0 of 2 motivating programs differ, and `supports` appears in one non-test .garns file, on own formals only.\n- The project's own sizing found 4 D-9 differences in 164 primary records.\n- The phase-two NO-GO defect class exists only because per-caller ownership meets caller-independent sharing.\n- No mainstream language decides rejection by dynamic per-property provenance, as far as I know.\n\nWhat to correct before it goes to the owner:\n- **Size of the gain.** Measured, rule-B-only code is about 4.3k-4.7k production lines plus about 0.9k in-file tests in the dedicated files, and about 1.2k cause-specific threaded lines in 64 other files. That is roughly 17-19% of templates/** and 9-10% of resolver src, not 25-31%. In a clean rewrite the first round priced the difference at about 550 lines. The real gain is the cause algebra, the 186-row table and the review burden, more than line count.\n- **Size of the loss.** It includes the D-9 list (16 of 20 programs in one probe_sources test), F1 and F3, not just 7 zip/alias programs. Those were filed as correctness findings; the owner must knowingly reclassify them as accepted silent rejections, as in the Python reference.\n- **Added errors.** The definition-time check also makes closed code in conditionally reached positions an error (expansion patterns over an empty pack, right operand of a short-circuit, unused defaults). That needs a stated rule.\n- **Enclosing-instance cases.** Whether a failure over an enclosing template's parameter should be hard (B) or reject the candidate (C++) is a separate owner question; the answer silently keeps B.\n\nMy recommendation, in order:\n1. Adopt the positional rule with a per-definition open check.\n2. State independence as \"provable with the candidate's formals as opaque placeholders carrying declared kind and type\". Only prototyping can show how much of F1/F3/D-9 that keeps and at what cost.\n3. Do not add per-formal cause sets; they bring back per-operation attribution.\n4. Prototype the open pass against scheduler_review_regressions.rs, probe_sources.rs and reproductions.rs before committing. Every rule-A and two-pass outcome here is a reading, not a run.\n\nIf the owner wants to keep rule B exactly, the honest alternative is a single AND/OR cause formula on failures only, budgeted at about 1k lines. The current 6.1k is mostly implementation debt, not the rule.",
+    "confidence": "medium",
+    "caveats": [
+     "Nothing was executed. Outcomes under pure A, A+closed and two-pass are my reading of test sources, as in the answer; rule B outcomes are taken from the test assertions, and FACTS.md says the uncommitted tree has regressed other suites.",
+     "My split of threaded lines (1,160 cause-specific, 772 use-handle only) depends on two regexes I chose; words such as cause, seed, proof and projection will include some false positives and miss some multi-line constructs.",
+     "The estimate that 400-600 lines of uses.rs and about half of the 715 *_uses.rs lines survive under a positional rule is from reading type definitions and three files, not from a design. It assumes D-23 forwarding-path provenance and hash-consed identity both stay.",
+     "The first-round figure of 450 versus 1,000 lines for cause.rs is a strategist's budget, not a measurement, and probably ignores per-operation attribution; I cite it as a counter-estimate, not as truth.",
+     "The two-pass range of 2 to 7 differing programs in the named files, and 16 of 20 in the probe_sources test, depends on how the pending evaluator treats applications and alias references with pending arguments. I read only source_uses/application/pending.rs:1-80 of that evaluator.",
+     "Whether rule B accepts the empty-pack caller of a guard containing `Pair[Items, Empty.Missing]...` was not verified; the claim that an eager closed check adds errors there is an inference from expansion semantics.",
+     "The exact semantics of `supports` on a failure owned by an enclosing instance (false versus hard) could not be settled by reading; I did not rely on it beyond the pinned scheduler_aliases outcome.",
+     "C++ statements (IFNDR for always-invalid requirements, soft handling of member constraints over class parameters) are from memory and not checked against the standard or a compiler.",
+     "The Python reference comparison counts lines matching a regex in garns/**/*.py and assumes no memoisation in selection from a grep for cache/memo in five files; Python tests were not run and no Python environment exists.",
+     "The .garns corpus count (236 files, 6 using supports) covers the LANE tree only; private application sources are outside this workspace by policy.",
+     "Not read: retained_selection/** beyond pending.rs, matching.rs, source_binding.rs, RustResolver-CausalContract-Cells.md, the D-14..D-29 rows other than D-9, and about 60 further ownership-flavoured tests outside the files named above."
+    ],
+    "numbers": {
+     "templates_total_lines": 37534,
+     "templates_total_files": 106,
+     "resolver_src_lines_excl_generated": 71574,
+     "dedicated_files": 22,
+     "dedicated_lines": 6117,
+     "dedicated_pct_of_templates": 16.3,
+     "dedicated_pct_of_resolver_src": 8.5,
+     "dedicated_in_file_test_lines": 947,
+     "other_uses_files_lines_with_semantic_logic": 715,
+     "uses_rs_lines": 1215,
+     "site_reads_outside_uses_rs": 53,
+     "my_estimate_rule_B_only_production_lines_low": 4300,
+     "my_estimate_rule_B_only_production_lines_high": 4700,
+     "threaded_lines_outside_dedicated_my_regex": 1932,
+     "threaded_files_outside_dedicated_my_regex": 69,
+     "other_files_total": 84,
+     "other_files_lines": 31417,
+     "threaded_cause_specific_lines": 1160,
+     "threaded_cause_specific_files": 64,
+     "threaded_use_handle_only_lines": 772,
+     "measured_share_pct_of_templates_cause_only": 19.4,
+     "measured_share_pct_of_templates_all_threaded": 21.4,
+     "causal_identifier_lines_outside_templates": 5,
+     "causal_identifier_files_outside_templates": 2,
+     "recount_uses_access": {
+      "lines": 838,
+      "files": 63
+     },
+     "recount_guard_proofs_access": {
+      "lines": 260,
+      "files": 26
+     },
+     "recount_evidence_field": {
+      "lines": 260,
+      "files": 36
+     },
+     "recount_FailureCause": {
+      "lines": 180,
+      "files": 35,
+      "ordinary": 110,
+      "zip": 13
+     },
+     "recount_UseFailure": {
+      "lines": 178,
+      "files": 32,
+      "constructions": 102,
+      "result_type_lines": 45
+     },
+     "recount_UseId": {
+      "lines": 163,
+      "files": 31
+     },
+     "recount_UseContext": {
+      "lines": 140,
+      "files": 46,
+      "typed_param_lines": 70
+     },
+     "recount_EvidenceId": {
+      "lines": 117,
+      "files": 22
+     },
+     "recount_InputPath": {
+      "lines": 118,
+      "files": 9
+     },
+     "recount_RecipeId": {
+      "lines": 111,
+      "files": 18
+     },
+     "recount_Facet": {
+      "lines": 91,
+      "files": 7
+     },
+     "recount_closed_calls": {
+      "lines": 145,
+      "files": 40
+     },
+     "omitted_partly_rule_B_files_lines": {
+      "source_uses/recovery.rs": 145,
+      "retained_support.rs": 458,
+      "retained_support/tests.rs": 114,
+      "retained_selection/support_task.rs": 263,
+      "retained_candidate.rs": 821
+     },
+     "srr_tests": 12,
+     "srr_programs": 90,
+     "srr_differ_pure_A": 63,
+     "srr_differ_A_plus_closed": 25,
+     "srr_kept_hard_only_by_eager_check_of_expansion_pattern": 14,
+     "srr_differ_two_pass_low": 2,
+     "srr_differ_two_pass_high": 7,
+     "g6au_tests": 13,
+     "g6au_ownership_programs": 2,
+     "g6au_differ_pure_A": 1,
+     "probe_sources_d9_test_programs": 20,
+     "probe_sources_d9_differ_pure_A": 20,
+     "probe_sources_d9_differ_A_plus_closed_or_two_pass": 16,
+     "two_pass_differ_named_files_plus_d9_test": 23,
+     "programs_named_files_plus_d9_test": 112,
+     "zip_mask_test1_hard_of_8": 3,
+     "zip_mask_test2_hard_of_56": 22,
+     "motivating_programs_differ": 0,
+     "supports_uses_TargetMembers": 6,
+     "supports_uses_TargetOptions": 0,
+     "garns_files_in_lane": 236,
+     "garns_files_using_supports": 6,
+     "garns_non_test_files_using_supports": 1,
+     "stage5_primary_records": 164,
+     "stage5_primary_D9": 4,
+     "stage5_primary_D20": 20,
+     "stage5_supports_records": 64,
+     "stage5_supports_approved_unattributed": 8,
+     "python_substitution_context_lines": 137,
+     "python_service_reference_lines": 179,
+     "python_service_reference_files": 15,
+     "python_substituted_lines": 132,
+     "python_substituted_files": 13,
+     "python_frontend_lines": 10683,
+     "convergence_review_option4_rewrite_lines": 5500,
+     "convergence_review_option4_test_lines": 1000,
+     "first_round_cause_rs_budget_rule_A": 450,
+     "first_round_cause_rs_budget_rule_B": 1000,
+     "first_round_resolver_budget_rule_A": 9850,
+     "first_round_resolver_budget_rule_B": 10400,
+     "uses_packs_proofs_essential_loc_reviewer": 2000,
+     "uses_packs_proofs_essential_loc_skeptic": 2600
+    }
+   }
+  },
+  {
+   "key": "engine-adjudication",
+   "answer": {
+    "key": "engine-adjudication",
+    "done": "Read-only work; no files created, no cargo, no git state change, no network. Read FACTS.md and pulled the five engine units' findings, skeptic checks and strategy 1 from result.json with `python3` snippets (`json.load` then print id/title/evidence/check per finding). All metrics were computed with inline `python3 -I - <<EOF` scripts (regex counts, brace-matched function lengths, struct-field counts) over snap-079e9a1 and snap-c9255ad `native/resolver/src/{templates/**,packs.rs,intern.rs,stack.rs}`, plus `grep -rnE` for site lists. Read in full at c9255ad: retained_selection.rs (780), retained_selection/tasks.rs (514), source_task.rs lines 1-730, call_task.rs 1-310, value_task.rs 1-215, member_task.rs 1-200, completion.rs 1-120 and 331-345, retained_candidate.rs 96-345, resolve.rs 1-135, source_uses.rs 1-100, value_types.rs, and the heads/APIs of execution.rs, semantic.rs, recipe_sets.rs, stack.rs. Compared every engine file at c9255ad with the lane working tree using `cmp -s` (read-only) to decide which first-round citations hold by file identity. Not read in full: source_uses/** bodies, retained_support*, guard_*, matching.rs, source_binding.rs bodies, completion.rs 120-330.",
+    "results": "## 1. Baseline sheet (engine unit = templates/** + packs.rs + intern.rs + stack.rs)\n\n| Measure | 079e9a1 | c9255ad | Lane working tree (contrast) |\n|---|---|---|---|\n| Lines / files | 31,117 / 86 | 31,648 / 87 | 38,727 / 109 |\n| Session fields (resolve.rs:30-105) | 49 | 50 | 65 |\n| `host.borrow()` / `host.borrow_mut()` sites | 206 / 283 | 210 / 287 | 297 / 378 |\n| All `.borrow()`/`.borrow_mut()` | 584 | 593 | not counted |\n| `let Output::X = .. else` destructures | 30 | 30 (28 end in `unreachable!()`) | 35 |\n| Any `let .. else { unreachable!() }` / total `unreachable!(` | 67 / 85 | 67 / 85 | - / 99 |\n| `as *const T as usize` pointer keys | 58 | 58 (13 in source_binding.rs) | 62 |\n| `Rc::as_ptr` as map key / `Arc::ptr_eq` on a diagnostic token | 2 / 1 | 2 / 1 | same |\n| `\"E_SCHEDULER_UNSUPPORTED\"` / `\"E_CONSTANT_UNSUPPORTED\"` literals | 9 / 13 | 15 / 13 | 24 / 15 |\n| \"not migrated\" messages | 7 | 7 | 7 |\n| Files over 1,000 lines | 6 | 7 | 8 |\n| Functions over 120 lines (brace-matching script) | 43 (8,283 lines) | 45 (8,645 lines, 27% of the unit) | not run |\n| `counters.x` sites / Counters fields | 181 / 102 | 183 / 102 (53 named retained_*) | 197 / - |\n| `impl Session` blocks / files opening `use super::*` | 37 / 69 | 37 / 70 | 43 / - |\n| Distinct `\"E_*\"` codes / literal sites | 43 / 320 | 48 / 335 | not counted |\n\nLines by module group at c9255ad (079e9a1 in brackets where different; in-file tests in parentheses):\n- packs/intern/stack: 1,193 (345 test)\n- runtime execution*: 1,523 (838 test)\n- model/session/rules: 2,826 [2,755] (263 test)\n- matching/binding/admission/source_binding: 3,382 [3,379]\n- uses/proofs/zip: 4,146 (704 test)\n- selection tasks (retained_selection.rs + non-source tasks): 4,375 [4,368]\n- source tasks (retained_selection/source_*): 6,861 [6,411]\n- retained_* candidate/values/support: 5,546 (631 test)\n- parity harness: 1,796\n\nThe two committed revisions are almost the same engine: +531 lines, of which source_creation.rs is 297 and source_task.rs +105.\n\nFiles over 1,000 at c9255ad: source_uses/application.rs 1,210; source_binding.rs 1,184; source_task.rs 1,157; uses.rs 1,151; matching.rs 1,110; model.rs 1,038; packs.rs 1,030 (714 without its tests).\n\nLongest functions at c9255ad: tasks.rs `task` 436; call_task.rs `run` 411; application.rs `complete` 335 and `apply` 287; scalar.rs `evaluate` 295; parity.rs `replay_plain` 266; completion.rs `concept_task` 244; source_uses.rs `symbol_use` 237; member_task.rs `formal_call` 225; source_contract.rs `discharge` 221; retained_selection.rs `run_graph` 217.\n\nDiagnostic-code strings used for control flow at c9255ad (identical at 079e9a1):\n- 14 direct comparisons outside rules.rs: retained_selection.rs:270; retained_candidate.rs:219; retained_value_eval.rs:112 and :326; retained_support.rs:404; source_task.rs:485; source_alias.rs:94; cycle_projection.rs:17; completion.rs:296; argument_task.rs:128; value_task.rs:46; scalar.rs:436 and description.rs:295 (`code.contains(\"UNSUPPORTED\")`); parity/retained.rs:19.\n- 3 after-the-fact code rewrites to E_CONCEPT_LIMIT: argument_task.rs:131, call_task.rs:160, value_task.rs:49.\n- 13 classifier functions in rules.rs that take a code string (two also take message text, rules.rs:199 and :203), called from 29 sites outside rules.rs.\n\nMigration vocabulary at c9255ad (same at 079e9a1 except file count 47):\n- \"retained\": 186 distinct identifiers, 1,053 occurrences, 120 definitions, 48 files (17,653 lines) with it in the path.\n- route_audit/RouteAudit 16; preflight 37 over 8 identifiers; \"historical\" 13; \"migrated\" 7 (all in user-facing messages); parity 7 files.\n- Comment tags: M0-M5b 52, I4-I7 15, \"legacy\" 13, P*-* 11, X-12 1.\n- No g6au, legacy or v2 identifiers in src. g6au survives only in 16 test file names.\n\nTest-only or dead entry points in production code at c9255ad:\n- templates/parity/** (1,796 lines) and `pub use parity::replay_plain` (mod.rs): referenced by 5 test files, no production caller.\n- RouteAudit (resolve.rs:20-26): `root` and `in_task` are never written; 172 references in tests.\n- Counters (model.rs:383-504): 102 pub fields; only 11 have a production read that is not an increment; 349 reads in 35 test files.\n- Session.verify_deferred_composition (\"Test control\") and Session.route_selections (\"Observation only\").\n- ArgumentList::Concrete, bind_concrete and FormedBinding (binding.rs, binder.rs): constructed only from tests.\n- pub fns with no production reference: index_expansion (binding.rs:469), semantic_pack_work (model.rs:794), environment_lookup_state (model.rs:912, uses.rs:462), local_bindings (uses.rs:455), pack_evidence (uses.rs:777), report_retained_proofs (parity/retained/recipes.rs:145).\n- 8 bare `#[test]` fns outside any test module: matching.rs 5, retained_candidate.rs 2, retained_requirements.rs 1.\n- Dead Session fields saved and restored around every run (retained_selection.rs:422-429, 614-619): retained_preflight_family, retained_member_application, deferred_member_bracket, the two *_reads_scratch vectors, and retained_active.\n\n## 2. Which first-round findings hold at c9255ad\n\n57 of the 87 engine files are byte-identical between c9255ad and the working tree; 30 changed; the working tree adds 22 files (5,039 lines).\n\n- **engine-core EC-01 to EC-12: all hold in kind.**\n  - EC-01: `Runtime::new` per root run at retained_selection.rs:435; cross-run memo source_results at source_task.rs:110, :342, :493.\n  - EC-02: tasks.rs:14, :211, :302-377, :430-434; plan Cells at :188-191.\n  - EC-04: source_depths first-requester insert at source_task.rs:252-255, cleared at :115 and :158.\n  - EC-05: terminal closure retained_selection.rs:442-581, pointer keys at :444 and :469.\n  - Smaller than reported: Session 50 fields, not 66; Operation 14 variants, Source 12 (not 19), Output 11; 14 direct code comparisons outside rules.rs, not \"about 40-50\".\n- **binding-matching:**\n  - BM-1, 2, 3, 4, 5, 7, 9, 10, 11, 12 hold. source_binding.rs is 1,184 lines with 17 source_binding_* methods; the BM-4 site is :711-713 with `next()` at :227-246; `_caller`/`_depth` at :964/:968.\n  - BM-6 holds only in part: the limit-code rewrites and the message-text match hold, but catching E_SCHEDULER_UNSUPPORTED as control flow in source_signature.rs is working-tree only (at c9255ad :72 only emits it).\n  - BM-8: the functions exist (admission.rs:138, specializations.rs:225); I did not re-read their bodies.\n- **uses-packs-proofs F1 to F12: hold.** zip_failures*, guard_proofs.rs and guard_pack_projection.rs are byte-identical to the reviewed tree. I checked F4 (guard_projection.rs:31-37) and F5 (zip_failures/required.rs:11-18) directly. uses.rs is 1,151 lines, not 1,215.\n- **retained-values-support RV-1 to RV-12: hold.** Those files are identical apart from 2 lines in retained_support.rs.\n  - RV-1 confirmed directly: run_graph has exactly two callers and both set source_active (source_task.rs:119, :160), so the planner's non-scheduler branches (retained_expression_plan.rs:330-353) are dead and scalar_task.rs (320 lines) is unreachable.\n  - RV-4 is five sites, not three (add source_task.rs:485 and source_alias.rs:94).\n- **source-tasks-a:**\n  - F1, F3, F5, F7, F9, F11, F12 hold (F12: `let _ = category;` at source_task.rs:665).\n  - Partly: F2 (the third shared-lookup copy is working-tree only), F4 (the `== \"E_MEMBER\"` fallback is working-tree only; `contains(\"UNSUPPORTED\")` and code-list cacheability hold), F8 (two files over 1,000, not three), F10 (source_task.rs is 1,157, not 1,718).\n  - F6 not re-verified at c9255ad: application.rs and source_uses.rs differ from the reviewed tree and I did not re-read them.\n- **source-tasks-b:**\n  - Working-tree only: STB-1, 2, 3, 4, 6, 8, and the composition/roles parts of 7, 9, 10, 12. report_events.rs, member_selections.rs, source_composition*, source_roles* and definition_condition.rs do not exist at c9255ad.\n  - Hold: STB-5 (parity) in full; STB-11 in reduced form (source_alias.rs 484 lines); the long functions `complete` 211 and `discharge` 221.\n- **Skeptic \"missed\" items:** hold at c9255ad for the source_active ambient flag (13 sites), the re-entrancy asymmetry (run_use guards at source_task.rs:141, run_source does not), the copied job-creation protocol, and magic facet indices (completion.rs:200, :233, :287-293; 72 indexed facet sites in 8 files). `condition_sources` and `report_events` are working-tree only.\n\n## 3. Can tasks become pure functions of their keys in place?\n\nYes in principle: nothing in the runtime or the request graph prevents it. But it is not a task-layer signature refactor. The query layer is 61 functions (7,606 lines) that take a TaskContext or the host cell.\n\nWhat changes for purity alone:\n- **All 61 signatures.** 59 carry `key: Key`, 45 carry a `depth: usize` that source_task.rs:230-251 ignores whenever the requester is a source task, and 17 carry jobs/job/frames side tables.\n- **46 of those functions change mechanically.** They hold 119 request call sites, 42 `Key {` literals and 441 `host.borrow` sites.\n- **15 functions (3,047 lines, 40% of query-layer lines) read side-channel state and need their bodies restructured:** call_task `run`, tasks `task`, support_task `run`, completion `concept_task`, the three member_task functions, source_binding_task `select`, application `complete`, source_task `run` and `request`, value_task `run`, source_creation `produce`, argument_task `prepare`, tasks `evaluate`.\n- **53 of 475 Session methods (2,816 lines) read or write the same state** and change with them.\n- **Total:** about 7,000 of 23,100 production code lines (30%) rewritten or edited. A pure token-hit count gives a floor of 2,146 lines (9%).\n\nThe impurities that must go (all present at c9255ad):\n1. Job/Plan is keyed by application only, and the first creator fixes `at`, `scope` and `depth` (retained_selection.rs:385-403; creation copies at call_task.rs:152-183).\n2. Selection has no complete output. Each consumer publishes into seven Session maps and re-reads them (completion.rs:12-51, member_task.rs:21-62, call_task.rs:204-291, retained_selection.rs:701-749).\n3. Formal returns `Output::Stage(Ok(()))` and its real result is a mutation of frames[index] (tasks.rs:299-377).\n4. Expression/Call read `job.evaluations[owner]`, which the requester inserted (tasks.rs:489, value_task.rs:18, call_task.rs:26).\n5. Depth lives in the first-requester table source_depths.\n6. Contextual failure is carried by flags: reusable 95 sites, execution_complete 79, contextual_failure 38, failure_at_callsite 45, across 19 files.\n7. Cycle mapping is a closure in the driver.\n8. A second memo exists because the runtime is rebuilt per root query.\n\nWhat purity does not fix: causal keys carry the caller's token (`Demand { operation, context }` at source_uses.rs:54-57), against the runtime's own header (\"never caller permission tokens\", execution.rs:3-5). So the plain and causal evaluators stay braided and the token evidence model stays beside canonical recipes. Token evidence touches 33 files (15,215 lines), recipes 18 files (8,626), and 14 files (7,407) handle both.\n\nTarget contract (sketch against the existing `Runtime<K, V>`):\n```rust\n// One query family = one key type. The key is the whole input; the outcome type is fixed by the key.\npub trait Query: Copy + Eq + Hash + Into<AnyKey> + 'static {\n    type Outcome: 'static;                      // typed per key, immutable once published\n    const COST: u32 = 0;                        // depth charged on the request edge by the runtime\n    fn run<'r>(self, cx: Cx<'r>) -> LocalFuture<'r, Volatile<Self::Outcome>>;\n    fn on_cycle(self, db: &Db, scc: &[AnyKey]) -> Volatile<Self::Outcome>; // one named rule per family\n}\npub type Volatile<T> = Result<T, Abort>;        // Ok is memoised for the Db's lifetime (the one memo)\npub enum Abort { DepthLimit(SiteId), Cycle(CycleId), Internal(&'static str) } // never memoised; taints dependents\npub struct Cx<'r> { db: &'r Db, task: TaskContext<'r, AnyKey, AnyOutcome> }\nimpl<'r> Cx<'r> {\n    pub fn db(&self) -> &'r Db;                 // interners and declarations only; no result tables\n    pub async fn get<Q: Query>(&self, q: Q) -> Volatile<Rc<Q::Outcome>>;   // the only request path\n    pub async fn all<Q: Query>(&self, qs: impl IntoIterator<Item = Q>) -> Volatile<Vec<Rc<Q::Outcome>>>;\n}\nqueries! {                                      // generates AnyKey, AnyOutcome and the single downcast\n    Selection { application: TermId }                                   => SelectionRecord,\n    Bound     { application: TermId, candidate: SymbolId }              => BoundFrame,   // match + formals\n    Replay    { application: TermId, candidate: SymbolId, check: u32 }  => CheckStage,\n    Guard     { application: TermId, candidate: SymbolId }              => CheckStage,\n    Candidate { application: TermId, candidate: SymbolId }              => CandidateOutcome,\n    Slot      { formal: SymbolId, environment: EnvironmentId }          => Verdict<Slot>,\n    Reference { site: SiteId, environment: EnvironmentId, mode: Mode }  => Verdict<TermId>,\n    Symbol    { symbol: SymbolId, environment: EnvironmentId, mode: Mode } => Verdict<TermId>,\n    Member    { receiver: TermId, name: NameId }                        => Verdict<TermId>,\n}\npub enum Verdict<T> { Known(T), Pending(Obligations), Rejected(Cause), Hard(Fault) } // soft/hard is a type\npub struct Fault { kind: FaultKind, anchor: Anchor, detail: Detail }   // enum kind, not a code string\npub enum Anchor { Site(SiteId), Requester }     // the consumer re-anchors; no pointer comparison\npub struct SelectionRecord { chosen: Verdict<(SymbolId, EnvironmentId)>, candidates: Vec<Rc<CandidateOutcome>>,\n                             entry: Requirement, fallback: Requirement, interface: Cause, failure: Cause }\n```\n\n**Walk 1: Candidate / Formal / Replay.**\n- Today, Candidate(i) parks a CandidateFrame in job.frames[i] (tasks.rs:211) and requests Formal(i,f) one at a time.\n- Formal mutates captures, environment, defaults, evidence and outcome in place (retained_candidate.rs:493-603). A failure is copied back by save_stage_failure (retained_selection.rs:212-225).\n- Replay and Guard already return an immutable RetainedStage that Candidate reduces in authored order (retained_candidate_apply, :295-337), but only by moving nine fields out of the shared frame and back (retained_isolated_check, :254-291).\n- Change: Formal stops being a key. Its input is the whole evolving frame and it only awaits Slot and Form, which are already keys. It becomes an async helper inside `Bound`, which returns an immutable `Rc<BoundFrame>`.\n- Replay and Guard request `Bound` and build a CheckStage from `&BoundFrame`. Candidate requests Bound, then all Replays, then Guard, and reduces.\n- Removed: Operation::Formal, Output::Stage, the Frames table, save_stage_failure, the take/restore dance, and the \"stage input is immutable\" assert at tasks.rs:304.\n- Plan data comes from the registry by key, not from the first requester's Job.\n- Cost: about 1,100-1,300 lines rewritten \u2014 tasks.rs:203-436, retained_candidate.rs:433-727, support_task.rs `run` (201 lines), and parts of retained_selection.rs:285-320 and :503-517.\n\n**Walk 2: a Source task (Reference / Symbol).**\n- Today the key is `Key { effects, application: source_anchor, environment, Source::Reference(site, pattern) }`, where `application` is a dummy empty-pack term (source_task.rs:113-118).\n- `request()` derives depth from source_depths[parent] and inserts first-wins (:230-255).\n- `run()` bumps route_audit (:327-331), consults source_results (:342), applies the budget (:349), dispatches, then decides cacheability by a code-string list (:477-488) and writes source_results.\n- Change: the key becomes `Reference { site, environment, mode }` with outcome `Verdict<TermId>`. The 78 `term/request(context, key, host, .., depth + 1)` calls become `cx.get(..)`.\n- The `depth` parameter leaves 45 functions. source_depths, source_results, source_anchor, source_active and route_audit are deleted. The limit becomes `Abort::DepthLimit`, charged by the runtime per edge with the same rule (an alias producer or a nested syntax operand costs one).\n- The body (`reference` \u2192 spine \u2192 `segment` \u2192 Symbol/Member/Apply, :502-720) is untouched.\n- Cost: about 250 of 1,157 lines in source_task.rs plus mechanical edits at the call sites.\n- Behaviour risk: which requester reports a limit failure changes from first requester to every requester, so limit diagnostics pinned by tests must be reviewed.\n\n## 4. What to carry\n\n**(a) Sound and liftable as code: 3,063 lines, of which 1,277 are tests.**\n- intern.rs 50; stack.rs 113; packs.rs 1,030 (byte-identical since ROOT; 714 without tests).\n- templates/execution.rs 565; execution/graph.rs 218; execution/tests.rs 740 (21 runtime tests). No Session, counter or evidence dependency. The runtime needs one addition: evict aborted results so it can persist across root queries.\n- templates/recipe_sets.rs 242 (depends only on the 6-variant Facet enum).\n- templates/semantic.rs 105 \u2014 conditional: it does `use super::*` and encodes the Term enum, so it lifts only if Term is carried unchanged.\n\n**(b) Logic valuable, structure must change (port by reading, old engine as oracle): about 15,700 lines.**\n- model.rs 1,038: Store interning, environments and LayerIndex stay; Counters go; Term loses syntax handles and String members.\n- matching.rs 1,110: match_at, rank, PatternKey; detach the recorder from the evidence model; 11 counter sites.\n- binder.rs 167 and binding.rs 495: the schedule and the signature data.\n- admission.rs 160 and specializations.rs 266.\n- rules.rs 500: the tables become methods on a FaultKind enum.\n- zip_failures.rs 294, zip_failures/required.rs 163 and zip_failures/tests.rs 359: the ownership rule and its 8 masks.\n- completion.rs 543: decision order in finish_retained_selection at :331-505.\n- cycle_projection.rs 201 (algorithm at :92-201).\n- source_task.rs 1,157: reference/segment/symbol/member walk.\n- source_registration.rs 464, source_signature.rs 190, source_patterns.rs 127, source_index.rs 107, source_alias.rs 484 (producer only), source_creation.rs 297.\n- source_binding.rs 1,184 plus the driver in source_uses/application.rs 1,210 and pending.rs 131: one binder with one cursor.\n- source_uses/{indexed 146, recovery 145, builtin 147, scalar 612}: variadic algorithms and ordering rules.\n- retained_candidate.rs 821: the reduction rule.\n- retained_value_eval.rs 571, retained_value_frames.rs 253, value_task.rs 424: Boolean scheduling.\n- uses.rs 1,151 and guard_proofs.rs 792: keep one cause representation, the canonical recipe.\n- retained_support.rs 456, retained_support_composition.rs 491 and exact.rs 611: one composition rule instead of three representations plus a cross-check switch.\n\n**(c) Do not carry: about 12,900 lines.**\n- parity/** 1,796.\n- scalar_task.rs 320 (unreachable).\n- retained_eligibility.rs 398 and the dead-mode half of retained_expression_plan.rs (763 total; about 580 dead per RV-1).\n- retained_selection.rs 780 (driver, seven-map publication, cycle closure) and tasks.rs 514 as structure.\n- call_task.rs 496, member_task.rs 656, support_task.rs 263, argument_task.rs 149, source_binding_task.rs 100 as structure (their rules fold into the Selection, Member and Call queries).\n- source_uses.rs 838 and description.rs 373: the causal duplicate of the plain reference walk and the third scalar walker.\n- source_contract.rs 288 (cache back-channel), guard_projection.rs 423, guard_pack_projection.rs 260, retained_projection.rs 272 (token rebasing).\n- retained_value_operator.rs 562 (a shim around a missing garns_values entry point; keep its 4 tests).\n- The small *_uses.rs husks, about 700 in total.\n- Counters, RouteAudit, the preflight fields, and the \"retained\" vocabulary.\n- All 15 E_SCHEDULER_UNSUPPORTED exits become either implemented rules or typed \"not in language\" faults.\n\n## 5. Verdict\n\n**Rebuild the engine on the lifted kernel, with c9255ad frozen as the oracle. Do not repair in place.**\n\nReasons:\n1. **Purity alone already rewrites about 30% of the production lines** (100% of query-layer signatures) and leaves the two braided evaluators, the dual evidence representation, string failure codes (335 literal sites, 48 codes), three admission layers, 58 pointer keys and the migration vocabulary. Fixing those in place touches groups 4, 6 and 7 (16,553 lines) as well \u2014 over two thirds of the unit, rewritten while every intermediate state must stay green.\n2. **The green tests are tied to the structure being replaced.** There are 349 counter reads in 35 test files and 172 route_audit references, so an in-place route has to rewrite the tests in the same steps as the code and loses its safety net exactly where it is needed.\n3. **In-place change on this structure has a measured record.** The same engine unit grew from 31,648 to 38,727 lines in the working tree, Session went from 50 to 65 fields, and scheduler_variadics went from 28/28 to 8/28. The zip repair needed seven review rounds.\n4. **The engine is replaceable behind a narrow surface.** Code outside templates/ uses resolve_scheduled, apply_scheduled, published_application, published_component, declaration_environment and read-only Store accessors. c9255ad is green (575 passed, 1 environmental failure), and engine-independent comparison data exists: tests/data/templates has 10 .garns/.expected pairs (140 rows) and resolved-graph JSON goldens.\n5. **A real kernel exists** \u2014 3,063 lines that have barely changed since ROOT.\n\nEstimated resulting size, counted the same way as the 31,648 figure:\n- **Repair in place:** about 24,000-26,000 lines if it stops at typed keys, one memo and dead-code removal (two evaluators and both evidence models remain). About 20,000-22,000 if it also unifies those, by which point more than 60% has been rewritten in situ.\n- **Rebuild:** about 15,000-17,000 lines \u2014 3,063 lifted, roughly 10,000-12,000 new production lines porting set (b), and about 2,000 unit tests. This is consistent with the first-round essential estimates for the five units (13,900 reviewer, 15,000 skeptic).",
+    "conclusion": "One verdict for the engine at c9255ad: rebuild it on the lifted kernel, using c9255ad as a frozen oracle; do not repair in place. Tasks can be made pure in place, but that alone changes all 61 query-layer signatures and about 7,000 of 23,100 production lines (30%), and still leaves the two braided evaluators, the dual token/recipe evidence model and string failure codes. Fixing those in place rewrites over two thirds of the unit while its tests are pinned to the internals being removed (349 counter reads, 172 route_audit references). Carry 3,063 lines as code (intern, stack, packs, execution runtime and tests, recipe_sets, semantic), port about 15,700 lines of logic by reading, and drop about 12,900. Expected size is about 15,000-17,000 lines for the rebuild against 24,000-26,000 for a minimal repair (20,000-22,000 for a deep one), from 31,648 today. The split first-round verdicts came partly from scoring the working tree: at c9255ad the engine is 7,079 lines smaller and Session has 50 fields rather than 65, but every structural engine-core finding still holds there.",
+    "confidence": "medium",
+    "caveats": [
+     "I ran no build or tests; the test figures (575 passed, 1 environmental failure at c9255ad; 532/1 at 079e9a1) are the lead's from FACTS.md.",
+     "The unit measures 31,648 lines at c9255ad by `wc -l`, not the brief's 'about 30,500'; templates/** alone is 30,455 and packs/intern/stack add 1,193.",
+     "Function lengths, production/test splits and the 'test-only pub fn' list come from regex and brace-matching scripts. They are approximate: the test-only list is name-based and understates methods with common names, and the function-over-120 count includes one test fixture and two parity functions.",
+     "The 30% purity-refactor figure is an estimate: whole bodies of the 15 query functions and 53 Session methods that touch side-channel state, plus mechanical edits. The token-hit floor is 9% (2,146 of 23,119 code lines).",
+     "Size estimates for both routes are judgement anchored on first-round essential-LOC figures and my subtraction list; neither was prototyped.",
+     "Not read in full: source_uses/** bodies, retained_support*, guard_*, matching.rs, source_binding.rs and completion.rs:120-330. Their placement in sets (b) and (c) rests on first-round findings plus file identity with the reviewed tree (57 of 87 engine files are byte-identical to the working tree).",
+     "BM-8, RV-5 to RV-11, source-tasks-a F6 and the 'about 580 dead lines' part of RV-1 were accepted from the first round by file identity or function existence, not re-derived. For F6 the cited files differ from the reviewed tree and I did not re-read them.",
+     "The BM-4 and F5 defects are unexecuted readings; I confirmed only that the cited code exists at c9255ad.",
+     "Rebuild risk: semantics that exist only as behaviour (zip ownership, soft/hard classification, registration-order error choice, limit anchoring) must be recovered through differential tests. Term ids differ between engines, so the oracle comparison needs a canonical form; the graph JSON goldens and .expected rows exist but I did not check how much of the rule surface they cover.",
+     "Moving the depth budget to the runtime changes which requester reports a limit failure; tests that pin E_ALIAS_LIMIT / E_CONCEPT_LIMIT positions would need review under either route.",
+     "Making the runtime the single memo needs one addition (evicting aborted results after a root run) and a change in Session ownership, since task futures currently borrow `&mut Session`; I judged this feasible from the runtime's structure but did not prototype it.",
+     "semantic.rs is liftable only if the Term enum is carried unchanged, which the first-round skeptic argued against.",
+     "Working-tree contrast numbers are from the live lane tree on 2026-11-14 (read-only); Session there counts 65 fields by my script against the first round's 66."
+    ],
+    "numbers": {
+     "unit_lines": {
+      "079e9a1": 31117,
+      "c9255ad": 31648,
+      "working_tree": 38727
+     },
+     "unit_files": {
+      "079e9a1": 86,
+      "c9255ad": 87,
+      "working_tree": 109
+     },
+     "lines_by_group_c9255ad": {
+      "kernel_packs_intern_stack": 1193,
+      "runtime_execution": 1523,
+      "model_session_rules": 2826,
+      "matching_binding_admission": 3382,
+      "uses_proofs_zip": 4146,
+      "selection_tasks": 4375,
+      "source_tasks": 6861,
+      "retained_candidate_values_support": 5546,
+      "parity": 1796
+     },
+     "lines_by_group_079e9a1": {
+      "kernel_packs_intern_stack": 1193,
+      "runtime_execution": 1523,
+      "model_session_rules": 2755,
+      "matching_binding_admission": 3379,
+      "uses_proofs_zip": 4146,
+      "selection_tasks": 4368,
+      "source_tasks": 6411,
+      "retained_candidate_values_support": 5546,
+      "parity": 1796
+     },
+     "in_file_test_lines": 2833,
+     "session_fields": {
+      "079e9a1": 49,
+      "c9255ad": 50,
+      "working_tree": 65
+     },
+     "host_borrow_sites": {
+      "079e9a1": 206,
+      "c9255ad": 210,
+      "working_tree": 297
+     },
+     "host_borrow_mut_sites": {
+      "079e9a1": 283,
+      "c9255ad": 287,
+      "working_tree": 378
+     },
+     "all_borrow_sites": {
+      "079e9a1": 584,
+      "c9255ad": 593
+     },
+     "code_string_control_flow_c9255ad": {
+      "direct_compares_outside_rules": 14,
+      "code_rewrites": 3,
+      "rules_classifier_fns": 13,
+      "rules_classifier_call_sites": 29,
+      "distinct_codes": 48,
+      "code_literal_sites": 335
+     },
+     "output_destructures": {
+      "c9255ad": 30,
+      "with_else_unreachable": 28,
+      "working_tree": 35
+     },
+     "let_else_unreachable_total": 67,
+     "unreachable_total": {
+      "079e9a1": 85,
+      "c9255ad": 85,
+      "working_tree": 99
+     },
+     "pointer_cast_keys": {
+      "079e9a1": 58,
+      "c9255ad": 58,
+      "working_tree": 62
+     },
+     "files_over_1000": {
+      "079e9a1": 6,
+      "c9255ad": 7,
+      "working_tree": 8
+     },
+     "functions_over_120": {
+      "079e9a1": 43,
+      "c9255ad": 45,
+      "lines_in_them_c9255ad": 8645
+     },
+     "retained_vocabulary_c9255ad": {
+      "distinct_identifiers": 186,
+      "occurrences": 1053,
+      "definitions": 120,
+      "files_in_path": 48,
+      "lines_in_those_files": 17653
+     },
+     "unsupported_exits": {
+      "scheduler_unsupported": {
+       "079e9a1": 9,
+       "c9255ad": 15,
+       "working_tree": 24
+      },
+      "constant_unsupported": {
+       "079e9a1": 13,
+       "c9255ad": 13
+      },
+      "not_migrated_messages": 7
+     },
+     "counters": {
+      "fields": 102,
+      "retained_named": 53,
+      "production_sites_c9255ad": 183,
+      "fields_with_non_increment_production_read": 11,
+      "test_reads": 349,
+      "test_files": 35
+     },
+     "route_audit_test_refs": 172,
+     "operation_variants_c9255ad": 14,
+     "source_variants_c9255ad": 12,
+     "output_variants_c9255ad": 11,
+     "query_layer": {
+      "functions": 61,
+      "lines": 7606,
+      "with_key_param": 59,
+      "with_depth_param": 45,
+      "with_jobs_job_frames": 17,
+      "functions_reading_side_channel": 15,
+      "lines_in_those": 3047,
+      "request_call_sites": 119,
+      "key_literals": 42,
+      "host_borrow_sites_inside": 441
+     },
+     "session_methods": {
+      "total": 475,
+      "needing_semantic_change": 53,
+      "lines_in_those": 2816
+     },
+     "purity_refactor_estimate": {
+      "signatures_changed_pct_query_layer": 100,
+      "production_code_lines": 23119,
+      "lines_changed_estimate": 7000,
+      "pct_estimate": 30,
+      "token_hit_floor_lines": 2146,
+      "token_hit_floor_pct": 9
+     },
+     "evidence_coupling_c9255ad": {
+      "token_files": 33,
+      "token_lines": 15215,
+      "recipe_files": 18,
+      "recipe_lines": 8626,
+      "both_files": 14,
+      "both_lines": 7407
+     },
+     "contextual_flag_sites": {
+      "reusable": 95,
+      "execution_complete": 79,
+      "contextual_failure": 38,
+      "failure_at_callsite": 45
+     },
+     "files_identical_c9255ad_vs_working_tree": 57,
+     "files_changed": 30,
+     "new_files_in_working_tree": 22,
+     "new_file_lines_in_working_tree": 5039,
+     "carry_sets_lines": {
+      "liftable_as_code": 3063,
+      "liftable_tests_within": 1277,
+      "logic_valuable_restructure": 15700,
+      "do_not_carry": 12900
+     },
+     "size_estimates": {
+      "repair_minimal": "24000-26000",
+      "repair_deep": "20000-22000",
+      "rebuild": "15000-17000",
+      "first_round_essential_reviewer": 13900,
+      "first_round_essential_skeptic": 15000
+     },
+     "tests_c9255ad": {
+      "passed": 575,
+      "failed": 1,
+      "ignored": 1
+     }
+    }
+   },
+   "check": {
+    "key": "engine-adjudication",
+    "done": "Read FACTS.md and pulled the six engine-area unit verdicts, rationales and skeptic challenges plus the strategy and judge headers from result.json with `python3 -I` snippets. Re-ran the baseline counts independently over snap-079e9a1, snap-c9255ad and the lane working tree (`native/resolver/src/{templates/**,packs.rs,intern.rs,stack.rs}`) using my own regex, struct-field and brace-matching scripts. Read in full at c9255ad: retained_selection.rs (780), retained_selection/tasks.rs (514); read source_task.rs 1-345, source_uses.rs 1-245, call_task.rs 140-200, source_binding_task.rs 50-100, retained_candidate.rs 140-345, execution.rs header and API list, matching.rs 205-262, tests/support/mod.rs. Checks the answer did not make: (a) engine size and Session fields at each landmark with read-only git (`git -C LANE ls-tree -r` + `git show` piped to `wc -l`; `git diff --shortstat` for e6f7502..674441f, 674441f..079e9a1, 079e9a1..c9255ad); (b) per-test coupling of the 63 integration test files to counters/route_audit/parity; (c) per-file Session/Store/token/recipe coupling table; (d) summed the answer's three carry sets from its own file lists; (e) what code outside templates/ reads from the engine (`grep` over resolved_graph, application.rs). Recounted test-c9255ad.log totals with awk. Confirmed file identity vs the working tree with `cmp -s`. No cargo, no network, no git state change, nothing written in LANE, ROOT or the workspace. One helper script was written outside all project trees at /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/skeptic-engine/fns.py. Not re-derived: the individual BM-*, F*, RV-* findings beyond the ones listed below, the '53 of 475 Session methods' count, and the 23,119 production-line figure.",
+    "results": "## Claims checked\n\n**Baseline sheet**\n- CONFIRMED: unit lines/files 31,117/86, 31,648/87, 38,727/109 (exact match).\n- CONFIRMED: Session fields 49 / 50 / 65; Counters 102 fields; Operation 14, Output 11, Key 4 fields at c9255ad.\n- CONFIRMED: `host.borrow()` 206/210/297, `host.borrow_mut()` 283/287/378, all borrows 584/593, `unreachable!(` 85/85/99, pointer casts 58/58/62, `let Output::` 30/30/35, E_SCHEDULER_UNSUPPORTED 9/15/24, E_CONSTANT_UNSUPPORTED 13/13/15, \"not migrated\" 7, `impl Session` 37/37/43, distinct codes 43/48 (exact match).\n- CONFIRMED: files over 1,000 lines 6 / 7 / 8, same file list.\n- CONFIRMED (script tolerance): functions over 120 lines \u2014 I get 45 / 47 (8,550 / 8,912 lines) against 43 / 45 (8,283 / 8,645); same top 12.\n- CONFIRMED: 14 direct code comparisons outside rules.rs at the cited lines; I found one more at parity/retained/concepts.rs:91.\n- CONFIRMED (looser regex): counter sites 176 vs 183; `\"E_*\"` literal sites 351 vs 335; test counter references 389 in 42 files vs 349 in 35; route_audit test references 172 (exact).\n- CONFIRMED: dead Session fields saved and restored around every run; RouteAudit `root`/`in_task` never written; run_graph has exactly two callers and both set source_active; 5 bare `#[test]` in matching.rs, 2 in retained_candidate.rs, 1 in retained_requirements.rs.\n- CONFIRMED with a correction: bind_concrete and FormedBinding are called from Store::bind_with (binding.rs:259), which production reaches with `ArgumentList::Pending` (pending.rs:125). Only the Concrete input is test-only.\n- CONFIRMED: 57 engine files identical to the working tree, 30 changed, 22 new (5,039 lines).\n- CONFIRMED: test log totals at c9255ad \u2014 67 targets, 575 passed, 1 failed, 1 ignored.\n\n**Task-layer reading**\n- CONFIRMED: Runtime rebuilt per root run (retained_selection.rs:435), cross-run memo source_results, first-requester source_depths (source_task.rs:230-255), cycle closure with `Rc::as_ptr` keys, job created by whichever caller arrives first (five creation sites), Formal returning `Stage(Ok(()))` and mutating frames[index], seven-map publication.\n- CONFIRMED: causal keys carry the caller token (`Demand { operation, context: UseContext { token, environment } }`) against execution.rs:3-5. The plain `Source` enum and the causal `UseOp` enum mirror each other (Reference, Symbol, Alias, Member, Apply).\n- CONFIRMED and stronger than stated: the dual evidence model sits in every frame. CandidateFrame, RetainedStage and TerminalState each hold both `evidence: EvidenceId` and `canonical_cause: Option<RecipeId>`, and retained_candidate_apply joins both at every step. My coupling count is 47 token files (19,056 lines), 33 recipe files (14,509), 25 with both (10,956), against the answer's 33 / 18 / 14.\n- CONFIRMED: query layer \u2014 I get 63 functions, 7,873 lines, 61 with `key: Key`, 47 with `depth`, 14 reading side-channel state (2,922 lines), against 61 / 7,606 / 59 / 45 / 15 (3,047).\n- OVERSTATED: \"about 30% of production lines rewritten for purity\". That counts the whole body of every function touching side-channel state. The answer's own walks cost 1,100-1,300 lines plus about 250 plus mechanical edits, and its token floor is 9%. The supportable statement is 9-30%, with 30% as the ceiling.\n\n**Verdict reasons**\n- REFUTED as stated: reason 3, \"in-place change on this structure has a measured record\" of growth. The committed record runs the other way. From e6f7502 to 674441f the same unit went from 36,079 to 29,970 lines (3,436 insertions, 9,545 deletions, 66 files), Session from 70 to 48 fields, and passing tests from 464 to 503. The growth the answer cites (31,648 to 38,727) is uncommitted feature work on the application layer, not refactoring. What that history does show is that the in-place migration left debris: the dead planner mode, the dead Session fields, the husk files, the parity harness and the \"retained\" names all date from it.\n- OVERSTATED: reason 2, \"the green tests are tied to the structure being replaced\". Of 519 integration tests, 184 (35%) reference counters, route_audit, parity or metrics directly. 46 of 63 test files drive the engine through `support::program` / `resolve` (221 lines) with source text, and there are 261 assertions on diagnostic codes. Roughly two thirds of the suite survives an in-place refactor, and equally ports to a new engine behind that facade.\n- CONFIRMED: reason 4, narrow surface. Outside templates/ the callers use resolve_scheduled (3), published_application (2), apply_scheduled, published_component, declaration_environment, 13 read-only Store accessors and 9 Term variants. MISSED: the Term enum is itself the interface to resolved_graph (about 12,000 lines), so the answer's \"Term loses syntax handles and String members\" has a consumer cost it did not count.\n- CONFIRMED: reason 5, the kernel is 3,063 lines and stable since ROOT (only execution.rs differs, by 8 lines). But 1,277 of those are tests, so 1,786 production lines are lifted, 5.6% of the unit.\n\n**Carry sets**\n- OVERSTATED / inconsistent: the set totals do not match the answer's own file lists. Set (b) itemises to 17,267 lines, not 15,700. Set (c) itemises to 9,251 plus about 700 of husks, not 12,900. About 1,360 lines are assigned to no set (resolve.rs 547, constants.rs 203, indexing.rs 93, retained_requirements.rs 102, retained_values.rs 77 and smaller files).\n- UNDERSTATED: set (a). Thirteen files (6,464 lines) contain no reference to Session. model.rs (1,038), matching.rs (1,110), binding.rs (495) and binder.rs (167) are `impl Store` code with a tested public API (33 tests in tests/templates.rs, substitution.rs and environments.rs construct a Store directly). matching.rs records causes as (InputPath, Facet), the canonical form, not as tokens. With Counters stripped these 2,810 lines lift as code, which puts the kernel near 5,900 lines including tests, provided Term is kept.\n- UNSUPPORTED: rebuild size 15,000-17,000. It requires compressing 17,267 lines of \"valuable logic\" into 10,000-12,000 with no prototype, and the sketch leaves `Cause`, `Obligations` and `Requirement` undefined. Those are the types the phase-two NO-GO and the zip review rounds were about.\n\n## Strongest case against the answer's conclusion (for repair in place)\n1. The only committed large change to this structure shrank it by 17% with more tests passing.\n2. About 3,300-3,900 lines are zero-risk deletion (parity 1,796, scalar_task 320, dead planner mode about 580, eligibility about 300, husks, dead fields).\n3. The purity walks are local and modest by the answer's own costing.\n4. Two thirds of the test suite stays usable as a safety net throughout.\n5. The oracle is incomplete: 15 scheduler and 13 constant UNSUPPORTED exits, two unexecuted suspected defects (BM-4, F5), and no canonical form for cross-engine comparison exists yet.\n6. Deep repair (20,000-22,000) against rebuild (15,000-17,000) is a gap of 4,000-6,000 lines between two unprototyped guesses.\n\n## Why I still do not adopt repair\n- The undesigned cause model is not a rebuild-only risk. Removing the token/recipe duplication is required by Y2 on either route; only the minimal repair avoids it, and that leaves both evaluators and both evidence models in place.\n- The deep repair rewrites over 60% of the unit inside one namespace: 70 of 87 files open `use super::*`, 74 reference Session, and there are 37 `impl Session` blocks. No boundary is compiler-enforced while it happens.\n- The committed in-place migration is the direct source of most Y3 debt the review found. It worked, and it left residue.\n- c9255ad stays runnable as product and oracle during a rebuild, and about 335 source-driven tests port through a 221-line facade.\n\n## My size estimates\n- Minimal repair: 25,000-27,000 lines.\n- Deep repair: 20,000-23,000.\n- Rebuild on the larger kernel: 16,000-19,000 (about 5,500 lifted, 9,000-11,000 new production, about 2,000 tests).",
+    "conclusion": "I agree with the single verdict \u2014 rebuild the engine on a lifted kernel with c9255ad frozen as the oracle \u2014 but on narrower grounds than the answer gives, and with a larger kernel and a larger expected size.\n\nThe measured baseline sheet and the reading of the task layer are accurate; every count I re-ran matched exactly or within script tolerance. Three parts of the argument do not hold as written:\n- **Reason 3 is refuted as stated.** The committed in-place record on this structure is a 17% reduction (36,079 to 29,970 lines, Session 70 to 48 fields, tests 464 to 503 passing), not growth. The growth cited is uncommitted feature work.\n- **Reason 2 is overstated.** 35% of integration tests touch internals directly; about two thirds are source-driven and survive either route.\n- **The 30% purity figure is a ceiling.** The supportable range is 9-30%.\n\nWhat decides it for me:\n- Removing the plain/causal duplication and the token/recipe dual evidence is required on any route that meets the yardstick, and it touches more than half the unit (25 files, 10,956 lines hold both models by my count).\n- Doing that in place means rewriting over 60% of the code inside a single namespace with no enforced seams.\n- The one committed in-place migration left exactly the debris the review complains about.\n\nCorrections to carry forward:\n- Lift the Session-free Store layer (model.rs, matching.rs, binding.rs, binder.rs, 2,810 lines) as code alongside the answer's 3,063, keeping the Term enum because resolved_graph reads it.\n- Treat set (b) as 17,267 lines and set (c) as about 9,950; the answer's totals of 15,700 and 12,900 do not match its lists.\n- Expect 16,000-19,000 lines for the rebuild, against 20,000-23,000 for a deep repair and 25,000-27,000 for a minimal one.\n- Make the first rebuild milestone the canonical cause model, proven on the zip-failure and selection cases through the existing source-driven tests. If that model cannot drop tokens, the rebuild's size advantage disappears and deep repair from c9255ad becomes the better route.\n\nConfidence: medium in the direction (about 60:40 over deep repair), low in every size figure.",
+    "confidence": "medium",
+    "caveats": [
+     "I ran no build or tests; test totals come from the lead's test-c9255ad.log, which I recounted (67 targets, 575 passed, 1 failed, 1 ignored).",
+     "My counts use my own regex and brace-matching scripts; small differences from the answer (functions over 120 lines 47 vs 45, counter sites 176 vs 183, query functions 63 vs 61) are tolerance, not disagreement.",
+     "The 184-of-519 test-coupling figure is by direct text reference inside each test function; tests that reach counters only through a file-local helper are not counted, so real coupling is somewhat higher than 35%.",
+     "I did not re-derive each first-round finding at c9255ad. I verified the engine-core sites (EC-01, 02, 04, 05), RV-1 callers, RV-4's five sites, BM-6's working-tree-only part and the dead Session fields; the rest of the answer's section 2 is accepted on file identity.",
+     "Not checked: the '53 of 475 Session methods (2,816 lines)' count and the 23,119 production-line denominator.",
+     "The claim that model.rs, matching.rs, binding.rs and binder.rs lift as code rests on their having no Session reference, on matching.rs recording causes as (InputPath, Facet), and on 33 tests that construct a Store directly. I did not read those files in full, and the first-round skeptic disputed how cleanly matching.rs separates from the evidence model.",
+     "The 36,079-line figure for e6f7502 comes from read-only git on the lane; the ROOT working copy on disk shows 34,886 lines for templates/** alone, consistent with it.",
+     "My size estimates for all three routes are judgement, not prototypes, and should be read as ranges with low confidence.",
+     "The Selection key in the answer's sketch drops the environment that today's Key and Plan carry from the first requester. Whether a selection is a function of the application term alone is a semantic assumption I could not verify from the code read.",
+     "I wrote one helper script outside all project trees, at /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/728c6db8-914c-45c9-9c39-a749f9501bf8/scratchpad/skeptic-engine/fns.py (Python also left a __pycache__ beside it)."
+    ],
+    "numbers": {
+     "unit_lines": {
+      "e6f7502": 36079,
+      "674441f": 29970,
+      "18d714c": 30153,
+      "079e9a1": 31117,
+      "c9255ad": 31648,
+      "working_tree": 38727
+     },
+     "unit_files": {
+      "e6f7502": 83,
+      "674441f": 83,
+      "079e9a1": 86,
+      "c9255ad": 87,
+      "working_tree": 109
+     },
+     "session_fields": {
+      "e6f7502": 70,
+      "674441f": 48,
+      "18d714c": 48,
+      "079e9a1": 49,
+      "c9255ad": 50,
+      "working_tree": 65
+     },
+     "engine_diff_shortstat": {
+      "e6f7502..674441f": {
+       "files": 66,
+       "insertions": 3436,
+       "deletions": 9545
+      },
+      "674441f..079e9a1": {
+       "files": 33,
+       "insertions": 1356,
+       "deletions": 209
+      },
+      "079e9a1..c9255ad": {
+       "files": 14,
+       "insertions": 554,
+       "deletions": 23
+      }
+     },
+     "tests_passed_by_landmark": {
+      "e6f7502": 464,
+      "674441f": 503,
+      "079e9a1": 532,
+      "c9255ad": 575
+     },
+     "recount_c9255ad": {
+      "host_borrow": 210,
+      "host_borrow_mut": 287,
+      "all_borrows": 593,
+      "unreachable": 85,
+      "pointer_casts": 58,
+      "let_output_destructures": 30,
+      "scheduler_unsupported": 15,
+      "constant_unsupported": 13,
+      "impl_session_blocks": 37,
+      "use_super_star_occurrences": 73,
+      "distinct_codes": 48,
+      "code_literal_sites": 351,
+      "counter_sites": 176,
+      "files_over_1000": 7,
+      "functions_over_120": 47,
+      "lines_in_functions_over_120": 8912,
+      "direct_code_compares_outside_rules": 15
+     },
+     "query_layer_recount": {
+      "functions": 63,
+      "lines": 7873,
+      "with_key_param": 61,
+      "with_depth_param": 47,
+      "side_channel_functions": 14,
+      "side_channel_lines": 2922
+     },
+     "integration_tests_c9255ad": {
+      "test_files": 63,
+      "test_file_lines": 21148,
+      "test_functions": 519,
+      "directly_referencing_internals": 184,
+      "pct_directly_coupled": 35,
+      "files_using_program_facade": 46,
+      "assertions_on_diagnostic_code": 261,
+      "counter_references": 389,
+      "files_with_counter_references": 42,
+      "route_audit_references": 172,
+      "support_facade_lines": 221
+     },
+     "session_coupling_c9255ad": {
+      "files_without_session_reference": 13,
+      "lines_in_those": 6464,
+      "files_referencing_session": 74,
+      "token_files": 47,
+      "token_lines": 19056,
+      "recipe_files": 33,
+      "recipe_lines": 14509,
+      "both_files": 25,
+      "both_lines": 10956
+     },
+     "answer_carry_sets_itemised": {
+      "a_liftable": 3063,
+      "a_tests_within": 1277,
+      "a_production": 1786,
+      "b_itemised": 17267,
+      "b_stated": 15700,
+      "c_itemised_files": 9251,
+      "c_with_husks": 9955,
+      "c_stated": 12900,
+      "unassigned": 1360
+     },
+     "store_layer_liftable_extra": {
+      "model.rs": 1038,
+      "matching.rs": 1110,
+      "binding.rs": 495,
+      "binder.rs": 167,
+      "total": 2810,
+      "kernel_with_store_layer": 5873
+     },
+     "working_tree_identity": {
+      "identical": 57,
+      "changed": 30,
+      "new_files": 22,
+      "new_file_lines": 5039
+     },
+     "external_surface": {
+      "store_accessors_used": 13,
+      "term_variants_read": 9,
+      "resolve_scheduled_calls": 3
+     },
+     "my_size_estimates": {
+      "repair_minimal": "25000-27000",
+      "repair_deep": "20000-23000",
+      "rebuild_on_larger_kernel": "16000-19000"
+     },
+     "verdict_odds_rebuild_vs_deep_repair": "60:40"
+    }
+   }
+  }
+ ]
+}
