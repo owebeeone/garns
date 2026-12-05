@@ -1,0 +1,6 @@
+{
+  "result": "compiled",
+  "source_sha256": "d06c4ed01afbe303d0ae21dfe9e6b0ec152e70e15f24925ef3f047133d4afd46",
+  "snapshot_sha256": "4904a745e328d66b06fde6cc0a16428fe7094f48bb777423a6106d4ea4217691",
+  "interpretation": "structural compilation, not design approval or semantic completeness"
+}

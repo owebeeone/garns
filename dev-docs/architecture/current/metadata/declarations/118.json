@@ -1,0 +1,74 @@
+[
+  {
+    "id": "garns_state_products_review:ConsolidatedReviewRecord",
+    "annotation": {
+      "key": "garns_state_products_review:ConsolidatedReviewRecord"
+    }
+  },
+  {
+    "id": "garns_state_products_semantic:CheckedSemanticProduct",
+    "annotation": {
+      "key": "garns_state_products_semantic:CheckedSemanticProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_semantic:SourceUseProduct",
+    "annotation": {
+      "key": "garns_state_products_semantic:SourceUseProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_semantic:LookupOutcomeProduct",
+    "annotation": {
+      "key": "garns_state_products_semantic:LookupOutcomeProduct"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_cost_controls:ReclassifyMajorWork",
+    "annotation": {
+      "key": "garns_state_retrospective_cost_controls:ReclassifyMajorWork"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_cost_controls:BoundChurnAndParallelism",
+    "annotation": {
+      "key": "garns_state_retrospective_cost_controls:BoundChurnAndParallelism"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_cost_controls:ModelDisclosure",
+    "annotation": {
+      "key": "garns_state_retrospective_cost_controls:ModelDisclosure"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_cost_controls:QuotaAttributionLimit",
+    "annotation": {
+      "key": "garns_state_retrospective_cost_controls:QuotaAttributionLimit"
+    }
+  },
+  {
+    "id": "garns_state_sources_CaptureReviewDirection:CaptureReviewDirection",
+    "annotation": {
+      "key": "garns_state_sources_CaptureReviewDirection:CaptureReviewDirection"
+    }
+  },
+  {
+    "id": "garns_state_index_25:StateIndex25",
+    "annotation": {
+      "key": "garns_state_index_25:StateIndex25"
+    }
+  },
+  {
+    "id": "garns_state_index_26:StateIndex26",
+    "annotation": {
+      "key": "garns_state_index_26:StateIndex26"
+    }
+  },
+  {
+    "id": "garns_state_index_27:StateIndex27",
+    "annotation": {
+      "key": "garns_state_index_27:StateIndex27"
+    }
+  }
+]

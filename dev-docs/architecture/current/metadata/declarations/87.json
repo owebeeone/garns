@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_evidence_acceptance_limits:PythonAcceptanceUnverified.cites",
+    "annotation": {
+      "key": "garns_state_evidence_acceptance_limits:PythonAcceptanceUnverified.cites"
+    }
+  },
+  {
+    "id": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence",
+    "annotation": {
+      "key": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence"
+    }
+  },
+  {
+    "id": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence.result",
+    "annotation": {
+      "key": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence.result"
+    }
+  },
+  {
+    "id": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence.cites",
+    "annotation": {
+      "key": "garns_state_evidence_acceptance_limits:PhaseTwoEvidence.cites"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.status",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.effort",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.serves",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_occurrenceproducer:OccurrenceProducer.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_provenancerepair:ProvenanceRepair.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_provenancerepair:ProvenanceRepair.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lookuprepair:LookupRepair.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_lookuprepair:LookupRepair.requiresdecision"
+    }
+  }
+]

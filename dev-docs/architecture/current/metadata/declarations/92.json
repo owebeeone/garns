@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_delivery_dependency_limits:DependencyCoverage.cites",
+    "annotation": {
+      "key": "garns_state_delivery_dependency_limits:DependencyCoverage.cites"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:GoldenDefinitionLesson",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:GoldenDefinitionLesson"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:GoldenDefinitionLesson.status",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:GoldenDefinitionLesson.status"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:GoldenDefinitionLesson.cites",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:GoldenDefinitionLesson.cites"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:IntegrationLesson",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:IntegrationLesson"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:IntegrationLesson.status",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:IntegrationLesson.status"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:IntegrationLesson.cites",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:IntegrationLesson.cites"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:EvidenceScopeLesson",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:EvidenceScopeLesson"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:EvidenceScopeLesson.status",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:EvidenceScopeLesson.status"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:EvidenceScopeLesson.cites",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:EvidenceScopeLesson.cites"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:ParallelismLesson",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:ParallelismLesson"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:ParallelismLesson.status",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:ParallelismLesson.status"
+    }
+  },
+  {
+    "id": "garns_state_retrospective_lessons:ParallelismLesson.cites",
+    "annotation": {
+      "key": "garns_state_retrospective_lessons:ParallelismLesson.cites"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:CaptureLimits",
+    "annotation": {
+      "key": "garns_state_risks_limits:CaptureLimits"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:CaptureLimits.classification",
+    "annotation": {
+      "key": "garns_state_risks_limits:CaptureLimits.classification"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:CaptureLimits.cites",
+    "annotation": {
+      "key": "garns_state_risks_limits:CaptureLimits.cites"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:FreshEvidenceQuestion",
+    "annotation": {
+      "key": "garns_state_risks_limits:FreshEvidenceQuestion"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:FreshEvidenceQuestion.status",
+    "annotation": {
+      "key": "garns_state_risks_limits:FreshEvidenceQuestion.status"
+    }
+  },
+  {
+    "id": "garns_state_risks_limits:FreshEvidenceQuestion.cites",
+    "annotation": {
+      "key": "garns_state_risks_limits:FreshEvidenceQuestion.cites"
+    }
+  },
+  {
+    "id": "garns_state_risks_assumptions:RepairEstimate",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:RepairEstimate"
+    }
+  },
+  {
+    "id": "garns_state_risks_assumptions:RepairEstimate.status",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:RepairEstimate.status"
+    }
+  },
+  {
+    "id": "garns_state_risks_assumptions:RepairEstimate.cites",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:RepairEstimate.cites"
+    }
+  }
+]

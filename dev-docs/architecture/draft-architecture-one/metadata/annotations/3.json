@@ -1,0 +1,134 @@
+[
+  {
+    "id": "draft_sources:LessonSource",
+    "annotation": {
+      "key": "draft_sources:LessonSource"
+    }
+  },
+  {
+    "id": "draft_sources:MeaningSource",
+    "annotation": {
+      "key": "draft_sources:MeaningSource"
+    }
+  },
+  {
+    "id": "draft_req_AcceptanceBeforeCompletion:AcceptanceBeforeCompletion",
+    "annotation": {
+      "key": "draft_req_AcceptanceBeforeCompletion:AcceptanceBeforeCompletion"
+    }
+  },
+  {
+    "id": "draft_req_BoundedWork:BoundedWork",
+    "annotation": {
+      "key": "draft_req_BoundedWork:BoundedWork"
+    }
+  },
+  {
+    "id": "draft_req_ConsumerContract:ConsumerContract",
+    "annotation": {
+      "key": "draft_req_ConsumerContract:ConsumerContract"
+    }
+  },
+  {
+    "id": "draft_req_DepthAndRecovery:DepthAndRecovery",
+    "annotation": {
+      "key": "draft_req_DepthAndRecovery:DepthAndRecovery"
+    }
+  },
+  {
+    "id": "draft_req_DeterministicIdentity:DeterministicIdentity",
+    "annotation": {
+      "key": "draft_req_DeterministicIdentity:DeterministicIdentity"
+    }
+  },
+  {
+    "id": "draft_req_ExactValues:ExactValues",
+    "annotation": {
+      "key": "draft_req_ExactValues:ExactValues"
+    }
+  },
+  {
+    "id": "draft_req_FrozenSharing:FrozenSharing",
+    "annotation": {
+      "key": "draft_req_FrozenSharing:FrozenSharing"
+    }
+  },
+  {
+    "id": "draft_req_HonestOutcomes:HonestOutcomes",
+    "annotation": {
+      "key": "draft_req_HonestOutcomes:HonestOutcomes"
+    }
+  },
+  {
+    "id": "draft_req_InputOnce:InputOnce",
+    "annotation": {
+      "key": "draft_req_InputOnce:InputOnce"
+    }
+  },
+  {
+    "id": "draft_req_LanguageContract:LanguageContract",
+    "annotation": {
+      "key": "draft_req_LanguageContract:LanguageContract"
+    }
+  },
+  {
+    "id": "draft_req_OwnerSeparation:OwnerSeparation",
+    "annotation": {
+      "key": "draft_req_OwnerSeparation:OwnerSeparation"
+    }
+  },
+  {
+    "id": "draft_req_RustOnlyEvaluation:RustOnlyEvaluation",
+    "annotation": {
+      "key": "draft_req_RustOnlyEvaluation:RustOnlyEvaluation"
+    }
+  },
+  {
+    "id": "draft_req_SingleAuthority:SingleAuthority",
+    "annotation": {
+      "key": "draft_req_SingleAuthority:SingleAuthority"
+    }
+  },
+  {
+    "id": "draft_req_UseProvenance:UseProvenance",
+    "annotation": {
+      "key": "draft_req_UseProvenance:UseProvenance"
+    }
+  },
+  {
+    "id": "draft_req_WireIntegrity:WireIntegrity",
+    "annotation": {
+      "key": "draft_req_WireIntegrity:WireIntegrity"
+    }
+  },
+  {
+    "id": "draft_question_DemandProfiles:DemandProfiles",
+    "annotation": {
+      "key": "draft_question_DemandProfiles:DemandProfiles"
+    }
+  },
+  {
+    "id": "draft_question_DepthMechanism:DepthMechanism",
+    "annotation": {
+      "key": "draft_question_DepthMechanism:DepthMechanism"
+    }
+  },
+  {
+    "id": "draft_question_LanguageCoverage:LanguageCoverage",
+    "annotation": {
+      "key": "draft_question_LanguageCoverage:LanguageCoverage"
+    }
+  },
+  {
+    "id": "draft_question_NamespaceObservation:NamespaceObservation",
+    "annotation": {
+      "key": "draft_question_NamespaceObservation:NamespaceObservation"
+    }
+  },
+  {
+    "id": "draft_question_PackagingAndErrors:PackagingAndErrors",
+    "annotation": {
+      "key": "draft_question_PackagingAndErrors:PackagingAndErrors"
+    }
+  }
+]

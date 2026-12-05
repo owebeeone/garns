@@ -1,0 +1,134 @@
+[
+  {
+    "record": "Syntax",
+    "kind": "SourceFile",
+    "module": "draft_unit_Syntax",
+    "file": "units/Syntax.gyld.py"
+  },
+  {
+    "record": "TransportContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_TransportContractTests",
+    "file": "units/TransportContractTests.gyld.py"
+  },
+  {
+    "record": "TypeChecker",
+    "kind": "SourceFile",
+    "module": "draft_unit_TypeChecker",
+    "file": "units/TypeChecker.gyld.py"
+  },
+  {
+    "record": "Types",
+    "kind": "SourceFile",
+    "module": "draft_unit_Types",
+    "file": "units/Types.gyld.py"
+  },
+  {
+    "record": "UsageReport",
+    "kind": "SourceFile",
+    "module": "draft_unit_UsageReport",
+    "file": "units/UsageReport.gyld.py"
+  },
+  {
+    "record": "UseRecords",
+    "kind": "SourceFile",
+    "module": "draft_unit_UseRecords",
+    "file": "units/UseRecords.gyld.py"
+  },
+  {
+    "record": "Values",
+    "kind": "SourceFile",
+    "module": "draft_unit_Values",
+    "file": "units/Values.gyld.py"
+  },
+  {
+    "record": "VariadicRelationTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_VariadicRelationTests",
+    "file": "units/VariadicRelationTests.gyld.py"
+  },
+  {
+    "record": "WireRecords",
+    "kind": "SourceFile",
+    "module": "draft_unit_WireRecords",
+    "file": "units/WireRecords.gyld.py"
+  },
+  {
+    "record": "WireSchema",
+    "kind": "SourceFile",
+    "module": "draft_unit_WireSchema",
+    "file": "units/WireSchema.gyld.py"
+  },
+  {
+    "record": "WireValidate",
+    "kind": "SourceFile",
+    "module": "draft_unit_WireValidate",
+    "file": "units/WireValidate.gyld.py"
+  },
+  {
+    "record": "WorkCounters",
+    "kind": "SourceFile",
+    "module": "draft_unit_WorkCounters",
+    "file": "units/WorkCounters.gyld.py"
+  },
+  {
+    "record": "AdmittedInput",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_AdmittedInput",
+    "file": "boundaries/AdmittedInput.gyld.py"
+  },
+  {
+    "record": "BindingAndUses",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_BindingAndUses",
+    "file": "boundaries/BindingAndUses.gyld.py"
+  },
+  {
+    "record": "CausalFailure",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_CausalFailure",
+    "file": "boundaries/CausalFailure.gyld.py"
+  },
+  {
+    "record": "CheckedRuntime",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_CheckedRuntime",
+    "file": "boundaries/CheckedRuntime.gyld.py"
+  },
+  {
+    "record": "DefinitionInventory",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_DefinitionInventory",
+    "file": "boundaries/DefinitionInventory.gyld.py"
+  },
+  {
+    "record": "DemandedProduct",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_DemandedProduct",
+    "file": "boundaries/DemandedProduct.gyld.py"
+  },
+  {
+    "record": "EndToEndWork",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_EndToEndWork",
+    "file": "boundaries/EndToEndWork.gyld.py"
+  },
+  {
+    "record": "FamilyCompletion",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_FamilyCompletion",
+    "file": "boundaries/FamilyCompletion.gyld.py"
+  },
+  {
+    "record": "FreezeAndShare",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_FreezeAndShare",
+    "file": "boundaries/FreezeAndShare.gyld.py"
+  },
+  {
+    "record": "IndexResult",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_IndexResult",
+    "file": "boundaries/IndexResult.gyld.py"
+  }
+]

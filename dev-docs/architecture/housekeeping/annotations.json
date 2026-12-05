@@ -1,0 +1,63 @@
+{
+  "format": "gyld.authoring.v1",
+  "source_pins": {
+    "development_documents": "e188994343b9cc7f5e39d2a4756f1242611b1a3e2caa9c99692307101b0cfd56"
+  },
+  "declarations": {
+    "development_documents:Subject": {
+      "key": "development_documents:Subject"
+    },
+    "development_documents:Source": {
+      "key": "development_documents:Source"
+    },
+    "development_documents:Authority": {
+      "key": "development_documents:Authority"
+    },
+    "development_documents:Observation": {
+      "key": "development_documents:Observation"
+    },
+    "development_documents:Finding": {
+      "key": "development_documents:Finding"
+    },
+    "development_documents:Possibility": {
+      "key": "development_documents:Possibility"
+    },
+    "development_documents:Cites": {
+      "key": "development_documents:Cites",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "development_documents:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "development_documents:OwnerDirection": {
+      "key": "development_documents:OwnerDirection"
+    },
+    "development_documents:RootInstructions": {
+      "key": "development_documents:RootInstructions"
+    },
+    "development_documents:GyldAuthority": {
+      "key": "development_documents:GyldAuthority"
+    },
+    "development_documents:DocumentInventory": {
+      "key": "development_documents:DocumentInventory"
+    },
+    "development_documents:CaptureSourceRelocation": {
+      "key": "development_documents:CaptureSourceRelocation"
+    },
+    "development_documents:RetainSupportingMaterial": {
+      "key": "development_documents:RetainSupportingMaterial"
+    },
+    "development_documents:ArchiveHistoricalEvidence": {
+      "key": "development_documents:ArchiveHistoricalEvidence"
+    },
+    "development_documents:DevelopmentDocumentAuthority": {
+      "key": "development_documents:DevelopmentDocumentAuthority"
+    }
+  }
+}

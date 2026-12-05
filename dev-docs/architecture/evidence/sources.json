@@ -1,0 +1,62 @@
+{
+  "format": "garns.gyld-source-manifest.v1",
+  "capture_scope": "Phase one: use of Gyld, not the actual GARNS implementation inventory",
+  "documents": [
+    {
+      "record": "OriginalProposal",
+      "path": "/Volumes/projects/limbo/gyld-wz/dev-docs/GarnsDecisionSupportCapture-PROPOSAL.md",
+      "sha256": "71831297f782521f782bcfe8e0832288bb0f6829d630f2d838f3ea8ca98a52c3",
+      "bytes": 18708
+    },
+    {
+      "record": "FirstReview",
+      "path": "/Volumes/projects/limbo/gyld-wz/dev-docs/GarnsDecisionSupportCapture-PROPOSAL-REVIEW-F51.md",
+      "sha256": "cc11dda795d81d61eb8aa9b3aa77fe557e325ecfa6c933b47a3e16c453a2b58b",
+      "bytes": 21173
+    },
+    {
+      "record": "FinalProposal",
+      "path": "/Volumes/projects/limbo/gyld-wz/dev-docs/GarnsDecisionSupportCapture-FINAL-PROPOSAL.md",
+      "sha256": "2014ec5c0a791c4766f4f7632589d33b4cb4bbba778b2eed71b576b8aa7de6fa",
+      "bytes": 26444
+    },
+    {
+      "record": "ReasoningDocument",
+      "path": "/Volumes/projects/limbo/gyld-wz/dev-docs/GarnsDecisionSupportCapture-REASONING.md",
+      "sha256": "76d71f03f61f6013e7645b8ce649de0afc6f630877b147cf14606b6d34de8833",
+      "bytes": 20375
+    }
+  ],
+  "tool_and_vocabulary_references": [
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/examples/requirement_concepts.py",
+      "sha256": "33396b7805df2349fdcef5025882d37fe0c6f189657b16cf81376a01e569a8fb"
+    },
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/examples/glade_decision_concepts.py",
+      "sha256": "3b58e6b1a745a7e7c991160acbb93a62798c9e4f35f15612e315a74ee7046dfd"
+    },
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/examples/decision_stream_concepts.py",
+      "sha256": "942a9ad45f68a9b335b5235d3291d006686e79f40d56fd33d88a1eefc8e87428"
+    },
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/src/gyld/authoring/capture.py",
+      "sha256": "4bc0775533f8b37bb0c4d449af788a19bd492e6407488809678c383d27a1e3ed"
+    },
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/src/gyld/model/__init__.py",
+      "sha256": "8fbcec43aad597d7fb0c09891e00d39184821f018282e4e4cb8f7686744aa249"
+    }
+  ],
+  "conversation_sources": [
+    {
+      "record": "ReviewerFollowup",
+      "status": "attributed summary; original not independently exported"
+    },
+    {
+      "record": "OwnerDirection",
+      "status": "attributed summary; original not independently exported"
+    }
+  ]
+}

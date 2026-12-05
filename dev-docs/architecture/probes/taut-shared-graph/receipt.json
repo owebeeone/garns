@@ -1,0 +1,129 @@
+{
+  "scope": "synthetic payload-sharing feasibility only",
+  "compiler": "tautc 0.11.1",
+  "python": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+  "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+  "commands": [
+    [
+      "tautc",
+      "gen",
+      "graph.taut.py",
+      "--lang",
+      "python,rust",
+      "--api-only",
+      "--with-runtime",
+      "-o",
+      "generated"
+    ],
+    [
+      "tautc",
+      "gen",
+      "parity.taut.py",
+      "--lang",
+      "python,rust",
+      "--api-only",
+      "--with-runtime",
+      "-o",
+      "parity-generated"
+    ],
+    [
+      "cargo",
+      "build",
+      "--offline"
+    ],
+    [
+      "/private/tmp/garns-graph-bindings-venv/bin/python",
+      "test_probe.py"
+    ],
+    [
+      "/private/tmp/garns-graph-bindings-venv/bin/python",
+      "test_parity.py"
+    ],
+    [
+      "/private/tmp/garns-graph-bindings-venv/bin/python",
+      "write_parity_matrix.py"
+    ],
+    [
+      "/private/tmp/garns-graph-bindings-venv/bin/python",
+      "validate_records.py"
+    ]
+  ],
+  "environment": {
+    "PYO3_PYTHON": "/private/tmp/garns-graph-bindings-venv/bin/python",
+    "RUSTFLAGS": "-C link-arg=-undefined -C link-arg=dynamic_lookup"
+  },
+  "outputs": [
+    "generated/python/api.py\ngenerated/rust/api.rs\ngenerated/python/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/_runtime_version.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/contracts.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/facts.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/rules.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/descriptors.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/wire/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/wire/cbor.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/wire/codec.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/wire/jsoncodec.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/taut/ext.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/.taut-runtime.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/.taut-python-outputs.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/cbor.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/ext.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/descriptors.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/.taut-rust-runtime.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/.taut-rust-outputs.json\n# 21 files generated\n",
+    "parity-generated/python/api.py\nparity-generated/rust/api.rs\nparity-generated/python/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/_runtime_version.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/contracts.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/facts.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/rules.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/descriptors.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/wire/__init__.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/wire/cbor.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/wire/codec.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/wire/jsoncodec.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/taut/ext.py\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/.taut-runtime.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python/.taut-python-outputs.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust/cbor.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust/ext.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust/descriptors.rs\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust/.taut-rust-runtime.json\n/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust/.taut-rust-outputs.json\n# 21 files generated\n",
+    "   Compiling taut-shared-graph-probe v0.0.0 (/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s\n",
+    "test_dangling_reference_rejected (__main__.PayloadProbe.test_dangling_reference_rejected) ... ok\ntest_duplicate_identity_rejected (__main__.PayloadProbe.test_duplicate_identity_rejected) ... ok\ntest_exact_values (__main__.PayloadProbe.test_exact_values) ... ok\ntest_generated_python_is_not_drop_in_yidl_freezable (__main__.PayloadProbe.test_generated_python_is_not_drop_in_yidl_freezable) ... ok\ntest_json_roundtrip_is_stable (__main__.PayloadProbe.test_json_roundtrip_is_stable) ... ok\ntest_native_payload_not_exposed_as_mutable (__main__.PayloadProbe.test_native_payload_not_exposed_as_mutable) ... ok\ntest_native_shared_storage (__main__.PayloadProbe.test_native_shared_storage) ... ok\ntest_public_read_only_contract (__main__.PayloadProbe.test_public_read_only_contract) ... ok\ntest_pure_path_never_loads_native_extension (__main__.PayloadProbe.test_pure_path_never_loads_native_extension) ... ok\ntest_pure_shared_generated_storage (__main__.PayloadProbe.test_pure_shared_generated_storage) ... ok\ntest_raw_python_mutability_is_real_gap (__main__.PayloadProbe.test_raw_python_mutability_is_real_gap) ... ok\ntest_three_paths_match_consumer_contract (__main__.PayloadProbe.test_three_paths_match_consumer_contract) ... ok\ntest_version_mismatch_rejected (__main__.PayloadProbe.test_version_mismatch_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.673s\n\nOK\n",
+    "test_constructor_and_default_differences (__main__.DirectFields.test_constructor_and_default_differences) ... ok\ntest_enum_exact_class_is_explicit_adapter (__main__.DirectFields.test_enum_exact_class_is_explicit_adapter) ... ok\ntest_i64_precision_and_limit_difference (__main__.DirectFields.test_i64_precision_and_limit_difference) ... ok\ntest_identity_and_equality_are_not_automatic_parity (__main__.DirectFields.test_identity_and_equality_are_not_automatic_parity) ... ok\ntest_list_python_type_mutation_slice_and_equality_differ (__main__.DirectFields.test_list_python_type_mutation_slice_and_equality_differ) ... ok\ntest_lists_have_matching_element_reads (__main__.DirectFields.test_lists_have_matching_element_reads) ... ok\ntest_map_matching_key_access_but_type_and_order_differ (__main__.DirectFields.test_map_matching_key_access_but_type_and_order_differ) ... ok\ntest_missing_required_and_discriminator_differ (__main__.DirectFields.test_missing_required_and_discriminator_differ) ... ok\ntest_mutation_difference_is_intentional (__main__.DirectFields.test_mutation_difference_is_intentional) ... ok\ntest_names_and_nested_attribute_access (__main__.DirectFields.test_names_and_nested_attribute_access) ... ok\ntest_oneof_fields_are_fields_not_a_union_api (__main__.DirectFields.test_oneof_fields_are_fields_not_a_union_api) ... ok\ntest_optional_null_and_omission (__main__.DirectFields.test_optional_null_and_omission) ... ok\ntest_serialization_methods_are_not_generated_parity (__main__.DirectFields.test_serialization_methods_are_not_generated_parity) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.002s\n\nOK\n",
+    "Generated parity-matrix.json: 11 rows and 11 executed examples\n",
+    "findings.gyld.py compiled\nparity.gyld.py compiled\n"
+  ],
+  "sha256": {
+    "write_parity_matrix.py": "9dfab7c86167d359eed8c3004ab6896e0c8e96eeffd1d4ee91ca6dc2957b34fb",
+    "Cargo.toml": "edb76521d742bcf209864a753640e18d882220904943ff300a5a66656e16c5fc",
+    "parity_access.py": "3df48bd8e8d4a085085555bb504e59e996457a83af9e8794f3fa13e80da630fa",
+    "parity.taut.py": "111efc104fca70fd85abf41e3d2d152fbea29e02530b9e63064520b97304aac9",
+    "test_probe.py": "ba30c3cecdc0058c7a35d1fa71e19f57d5be8078bd3cec701787f1612adb5cbf",
+    "parity-gyld-validation.json": "e5bc51a996d4613d3381796b1f1ca479a49c238db647849e37fb5fc8bbec595f",
+    "run_probe.py": "653f531f98951c18b7a02bc32eb9665505d38fa929683501d27c9d9fde2f46e8",
+    "parity-gyld.snapshot.json": "3ae92ab16fd6650bb6f0d89c0dba93e7e4c8a98077442bf350ebd39943975856",
+    "access.py": "86e3a6ffb072afbab572f3d100b165492db3c9b154a96366aba69acba456c070",
+    "Cargo.lock": "5104b2512e97854553e5511b8e03de43f04ed9b2dc0411063641712193546d37",
+    "findings.gyld.py": "d06c4ed01afbe303d0ae21dfe9e6b0ec152e70e15f24925ef3f047133d4afd46",
+    "example.json": "5dfe4c4d50dadf5ee0bc98793eb41479b6bbf66b1d583a7e68b71b9cd9c748ac",
+    "parity.gyld.py": "2c3763e68d374d8e200124557f2b06ac04e967edc63b68fe8a0b53e09d45bf28",
+    ".gitignore": "4ce64e770146c674c2208eeeb8da8ee81a66d3881ad4c34f47dfd530f3507315",
+    "test_parity.py": "1b3864de99d7f0817ce6c1419230b4a7d351de2b054f7998aba75d11d3fe866c",
+    "parity-matrix.json": "2560f9bf39b2ffba70dc41b8395ac4df2ead988a7916fc896eeb00c72b6c53db",
+    "graph.taut.py": "0762dfdc1e808404560437f7bb1fa9fdf4dc0dff3e71b70466bf97a964b3caa1",
+    "validate_records.py": "8924148cc7b1aaa5260e7a0999f6f8baed1fb431e0882422758c59f5c64e0c06",
+    "src/native.rs": "f0cec1aaa7cd6716dc4ad8763f2ffdcf97ed3e36045aebd426f8b16d7161fb29",
+    "src/parity.rs": "d48aa9a8870234af58256466fe0ed1daf402e9d21e4e380966f902d511b9df58",
+    "src/lib.rs": "148ce614f351535c8f906f649aaeb135b8d350174c6137575de79547de595421",
+    "parity-generated/python/__init__.py": "75356c72ae5dd979ba0bb699bb565964c001beb6dec5edb4aa0adef7d2eace4e",
+    "parity-generated/python/api.py": "2427d472df7ecfc02d40f824179950484daa5e3e1d4304609cc346df3d978dcc",
+    "parity-generated/python/.taut-python-outputs.json": "5a1373eda3439e9f4fd9fccd41f36b069eb7a140dff2679a51f97383e0a02765",
+    "parity-generated/python/.taut-runtime.json": "725f103d7e56d288c253db780d70ae8c45c92002e9fa28d943f0586b129aaa8f",
+    "parity-generated/rust/cbor.rs": "a159c6c15f5f48fbd8ecef7db5256be8f8dbbb6c283b88fba49a036e92f3f467",
+    "parity-generated/rust/ext.rs": "63dce2584dd35332f647b614e12823ea1cfb02766d9bfbb692e2c59675864504",
+    "parity-generated/rust/.taut-rust-runtime.json": "079398fc67e503fc0186abcd057761e8fd5d7be606baa927d7293cafed026ca7",
+    "parity-generated/rust/descriptors.rs": "02f07c0118ca3bc163af80a4f99d65d0147edef4a885a39a59a91b0d7523192e",
+    "parity-generated/rust/api.rs": "cb1146ca4b3de4c47164fa5cf046fda81022f4ea4d430b331d7a203e4cbae40d",
+    "parity-generated/rust/.taut-rust-outputs.json": "18fcd055e0080ea474c4640fbc7a857a364053f3bb85772c6360e6e63591a804",
+    "parity-generated/python/taut/facts.py": "586616da9e7eefc011793902a66636c32f2a44b44388750dacc2279ee25dfaca",
+    "parity-generated/python/taut/__init__.py": "ad2bb0a2ddb372ab77e5e7d19873f44804c487c63a22d0c7b99852329b4944af",
+    "parity-generated/python/taut/rules.py": "153026e825045eb67883ac9b66b6ac9d4ffd6fbc64c2bc010fa9e973a2271f9e",
+    "parity-generated/python/taut/descriptors.py": "e473c8532d5840e6f374dca4ead4c3e28726f23ed7c058e84a79f052418cb9fa",
+    "parity-generated/python/taut/contracts.py": "69766dfeca243099e7bf7c54f088069f271fa60f61e03d4d916d893d6d38416c",
+    "parity-generated/python/taut/_runtime_version.py": "e21299bef0b04c86bff376cf6a678f7b8720dc067438d551ffef54b9a95964fe",
+    "parity-generated/python/taut/ext.py": "99e5fab316640eb0527e905b194610557d8301210ca61cd72358002d7d10a8fb",
+    "parity-generated/python/taut/wire/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parity-generated/python/taut/wire/codec.py": "7577578775f99603032555479e843056a12d8465b5aa439fe7371f4fb76b7347",
+    "parity-generated/python/taut/wire/jsoncodec.py": "bd3d5e2e3d18980a19e4519477c84ad78084f5d2c25af4c5ccca6e8477779022",
+    "parity-generated/python/taut/wire/cbor.py": "8cde71892ed7882b869bd299c13be37223e77e679ce04a59e9994b82dc9bec42",
+    "generated/python/__init__.py": "75356c72ae5dd979ba0bb699bb565964c001beb6dec5edb4aa0adef7d2eace4e",
+    "generated/python/api.py": "a5b2099ebcf45ffa88ec917b1feee9e7b0e25aafcae452f2c449852564bb03f7",
+    "generated/python/.taut-python-outputs.json": "7f144e4a9b3c5a61b1a21d4d98368dae5ead8cacb70512c2666036dfd4480731",
+    "generated/python/.taut-runtime.json": "dc2add88c6fa8ab08bc23fb13fbca62e6cb0a5e0699a304796228e4568a5e761",
+    "generated/rust/cbor.rs": "a159c6c15f5f48fbd8ecef7db5256be8f8dbbb6c283b88fba49a036e92f3f467",
+    "generated/rust/ext.rs": "63dce2584dd35332f647b614e12823ea1cfb02766d9bfbb692e2c59675864504",
+    "generated/rust/.taut-rust-runtime.json": "e35ae43045890a10e6597328b5655850b6cd5f7a52e9658148cfae022ea64aa5",
+    "generated/rust/descriptors.rs": "02f07c0118ca3bc163af80a4f99d65d0147edef4a885a39a59a91b0d7523192e",
+    "generated/rust/api.rs": "cee217c89df27a246e949323caada878370ac5899c392229ad6cf70e330d5054",
+    "generated/rust/.taut-rust-outputs.json": "8960e8e8ebeb9bf49ed5cb6cad4625429f2cfa362577bf320afe109c1cb0fc40",
+    "generated/python/taut/facts.py": "586616da9e7eefc011793902a66636c32f2a44b44388750dacc2279ee25dfaca",
+    "generated/python/taut/__init__.py": "ad2bb0a2ddb372ab77e5e7d19873f44804c487c63a22d0c7b99852329b4944af",
+    "generated/python/taut/rules.py": "153026e825045eb67883ac9b66b6ac9d4ffd6fbc64c2bc010fa9e973a2271f9e",
+    "generated/python/taut/descriptors.py": "e473c8532d5840e6f374dca4ead4c3e28726f23ed7c058e84a79f052418cb9fa",
+    "generated/python/taut/contracts.py": "69766dfeca243099e7bf7c54f088069f271fa60f61e03d4d916d893d6d38416c",
+    "generated/python/taut/_runtime_version.py": "e21299bef0b04c86bff376cf6a678f7b8720dc067438d551ffef54b9a95964fe",
+    "generated/python/taut/ext.py": "99e5fab316640eb0527e905b194610557d8301210ca61cd72358002d7d10a8fb",
+    "generated/python/taut/wire/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "generated/python/taut/wire/codec.py": "7577578775f99603032555479e843056a12d8465b5aa439fe7371f4fb76b7347",
+    "generated/python/taut/wire/jsoncodec.py": "bd3d5e2e3d18980a19e4519477c84ad78084f5d2c25af4c5ccca6e8477779022",
+    "generated/python/taut/wire/cbor.py": "8cde71892ed7882b869bd299c13be37223e77e679ce04a59e9994b82dc9bec42"
+  }
+}

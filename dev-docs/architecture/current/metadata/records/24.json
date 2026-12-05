@@ -1,0 +1,92 @@
+[
+  {
+    "record": "NecessityInspection",
+    "kind": "Artifact",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "NecessityDirection",
+    "kind": "Artifact",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "PythonReferencePattern",
+    "kind": "Observation",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "UnusedScaffoldEvidence",
+    "kind": "Observation",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "TokenParityCorrection",
+    "kind": "Observation",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "NecessityCoverageLimit",
+    "kind": "Claim",
+    "file": "capture/analysis/necessity_basis.gyld.py",
+    "topic": "analysis/necessity_basis"
+  },
+  {
+    "record": "IncrementalMetadataPossibility",
+    "kind": "Alternative",
+    "file": "capture/analysis/publication_work.gyld.py",
+    "topic": "analysis/publication_work"
+  },
+  {
+    "record": "PublicationWorkAnalysis",
+    "kind": "Claim",
+    "file": "capture/analysis/publication_work.gyld.py",
+    "topic": "analysis/publication_work"
+  },
+  {
+    "record": "CapabilityRetentionAnalysis",
+    "kind": "Claim",
+    "file": "capture/analysis/publication_work.gyld.py",
+    "topic": "analysis/publication_work"
+  },
+  {
+    "record": "IndexedReceiptPossibility",
+    "kind": "Alternative",
+    "file": "capture/analysis/receipt_retrieval.gyld.py",
+    "topic": "analysis/receipt_retrieval"
+  },
+  {
+    "record": "ReturnedReceiptPossibility",
+    "kind": "Alternative",
+    "file": "capture/analysis/receipt_retrieval.gyld.py",
+    "topic": "analysis/receipt_retrieval"
+  },
+  {
+    "record": "ReceiptRetrievalAnalysis",
+    "kind": "Claim",
+    "file": "capture/analysis/receipt_retrieval.gyld.py",
+    "topic": "analysis/receipt_retrieval"
+  },
+  {
+    "record": "OccurrenceClonePossibility",
+    "kind": "Alternative",
+    "file": "capture/analysis/use_representation.gyld.py",
+    "topic": "analysis/use_representation"
+  },
+  {
+    "record": "DirectUsePossibility",
+    "kind": "Alternative",
+    "file": "capture/analysis/use_representation.gyld.py",
+    "topic": "analysis/use_representation"
+  },
+  {
+    "record": "UseRepresentationAnalysis",
+    "kind": "Claim",
+    "file": "capture/analysis/use_representation.gyld.py",
+    "topic": "analysis/use_representation"
+  }
+]

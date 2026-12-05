@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/tests/application_events.rs",
+    "sha256": "26498fef14466cb2790ddda30d47412518e899f7356769ce147b992207ba7b50",
+    "bytes": 10871
+  },
+  {
+    "path": "native/resolver/tests/application_expression_graph.rs",
+    "sha256": "a60fe01d07c60b4286b240aa88bee49579322825b535e0ede50274fff364c9f9",
+    "bytes": 18030
+  },
+  {
+    "path": "native/resolver/tests/application_fields.rs",
+    "sha256": "f3f939530aa7c7126d9c1e0d7fb670a0361627be4db3d1378c23243bece06369",
+    "bytes": 7745
+  },
+  {
+    "path": "native/resolver/tests/application_graph.rs",
+    "sha256": "1a3df0f45e2da78a08b7ba8bc0d5eee8d479a56da16dbe89767e356b048a750e",
+    "bytes": 13729
+  },
+  {
+    "path": "native/resolver/tests/application_interface_graph.rs",
+    "sha256": "ddc868bf636143e73f5ff0f0d7a67270cd1dfa640cbb897205453395dae9f517",
+    "bytes": 3263
+  },
+  {
+    "path": "native/resolver/tests/application_literal_graph.rs",
+    "sha256": "ee8e622e98cb222092223ac19f3f0bde722c829640ea4938dde85a54c0c43915",
+    "bytes": 20120
+  },
+  {
+    "path": "native/resolver/tests/application_naming.rs",
+    "sha256": "20d66421a0e00959e76fd53f3b7d3bc0a14b50d4ef96de89cef782bc3641caae",
+    "bytes": 11688
+  },
+  {
+    "path": "native/resolver/tests/application_report.rs",
+    "sha256": "23a53e36aac114dcaf2609a8e035aca86bedc81aceb678a1c06fb5a1b2440cc6",
+    "bytes": 35870
+  },
+  {
+    "path": "native/resolver/tests/application_representations.rs",
+    "sha256": "a7eabe4ccca8a713c9fbd84a6b440fe0a010f056d18ccb1e92049e13105aae13",
+    "bytes": 14191
+  },
+  {
+    "path": "native/resolver/tests/application_resources.rs",
+    "sha256": "017252fa56ea4c0d00a760d592097bf07b47d1f407b396d469beac9cf3c59933",
+    "bytes": 49708
+  },
+  {
+    "path": "native/resolver/tests/application_usage.rs",
+    "sha256": "5e174647fa9deaed246bd92239e2da4e1030e3f3f12e8082a0f567b531176f56",
+    "bytes": 22243
+  },
+  {
+    "path": "native/resolver/tests/checked_facet_import.rs",
+    "sha256": "b75506dc911d652991ecd8cd6a95df92028369bfd1c95484a63c45369e2d4fd9",
+    "bytes": 38639
+  },
+  {
+    "path": "native/resolver/tests/component_import.rs",
+    "sha256": "2feb7471635d35c6bac3b552c8599650533753a057aa62a1c4bf8369824e0835",
+    "bytes": 66295
+  },
+  {
+    "path": "native/resolver/tests/containment.rs",
+    "sha256": "aa49a5943c82ba6494741cc249fc4d54299c501e155b1437f3d48e2fb3d798de",
+    "bytes": 10376
+  },
+  {
+    "path": "native/resolver/tests/data/resolved_graph/application.resolved.garns.json",
+    "sha256": "8c212fe2a1a6683fcbf20a2b0af4456afd583022d8e61f29c98df01f0cb8bd0d",
+    "bytes": 19869
+  },
+  {
+    "path": "native/resolver/tests/data/resolved_graph/direct_rules_probe.rs",
+    "sha256": "c9532635224b6c2317aca537249274757e0383cb214bdd8760ce058387fb03de",
+    "bytes": 7422
+  },
+  {
+    "path": "native/resolver/tests/data/resolved_graph/rules_probe.rs",
+    "sha256": "bdbfcb4aa365389fddb33be9a2e0f762cb2ce84f8abd38e32ba1bf9497c03b1e",
+    "bytes": 1169
+  },
+  {
+    "path": "native/resolver/tests/data/resolved_graph/shared_type.resolved.garns.json",
+    "sha256": "b9d5ff7974d40a3878068339958b85cd789d26dd187d42cbf0aa20d11d229358",
+    "bytes": 4201
+  },
+  {
+    "path": "native/resolver/tests/data/resolved_graph/write_fixture.py",
+    "sha256": "3d53f11c54663497aab80cfddb97b83f32dad4dc1dc3585a6a1cadf3bccb9613",
+    "bytes": 2604
+  },
+  {
+    "path": "native/resolver/tests/data/templates/alias_patterns.resolved.garns.json",
+    "sha256": "23c277f01e50728b6ba2880dee2dca41b893e1fa26fb392a97dec4e7cff402ca",
+    "bytes": 10020
+  },
+  {
+    "path": "native/resolver/tests/data/templates/alias_probes.resolved.garns.json",
+    "sha256": "4098e66d4359419425529d20bb526f24ea4ff613966a2ed5d49acca17fd5fa31",
+    "bytes": 12762
+  },
+  {
+    "path": "native/resolver/tests/data/templates/argument_probes.resolved.garns.json",
+    "sha256": "ac9f793452e9dccc4720f6f08b3417554528ec685013738ad26089997634c5a6",
+    "bytes": 31887
+  },
+  {
+    "path": "native/resolver/tests/data/templates/defaults.resolved.garns.json",
+    "sha256": "d78725c256f428b6cdb502a3de5fae50d6c66bf678ff124edbcaacb1c6e76a4b",
+    "bytes": 11017
+  },
+  {
+    "path": "native/resolver/tests/data/templates/expansions.resolved.garns.json",
+    "sha256": "86926c28d4e2edbb64e5f91981e32e71f6f2c87d74e2943b0ddd2df6013ce1cd",
+    "bytes": 27310
+  },
+  {
+    "path": "native/resolver/tests/data/templates/family_patterns.resolved.garns.json",
+    "sha256": "1f8ddf3a0541ec48bb807537e489db8fbeb648fdcc6c26502e7a76b4133820b3",
+    "bytes": 21787
+  },
+  {
+    "path": "native/resolver/tests/data/templates/family_probes.resolved.garns.json",
+    "sha256": "72f395f6bdb4d0b47d8c6396bac042530cba49e348756115ace8266ffe984d75",
+    "bytes": 8198
+  }
+]

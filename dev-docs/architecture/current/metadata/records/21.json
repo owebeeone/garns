@@ -1,0 +1,134 @@
+[
+  {
+    "record": "DemandPolicyDefinition",
+    "kind": "Question",
+    "file": "capture/architecture/result_boundaries.gyld.py",
+    "topic": "architecture/result_boundaries"
+  },
+  {
+    "record": "ConsumerShapedFacts",
+    "kind": "Finding",
+    "file": "capture/architecture/result_boundaries.gyld.py",
+    "topic": "architecture/result_boundaries"
+  },
+  {
+    "record": "AnonymousRowPlacement",
+    "kind": "Claim",
+    "file": "capture/architecture/result_boundaries.gyld.py",
+    "topic": "architecture/result_boundaries"
+  },
+  {
+    "record": "OwnerFieldDualUse",
+    "kind": "Finding",
+    "file": "capture/architecture/result_boundaries.gyld.py",
+    "topic": "architecture/result_boundaries"
+  },
+  {
+    "record": "SchemaConsumerScenario",
+    "kind": "Scenario",
+    "file": "capture/checks/consumer.gyld.py",
+    "topic": "checks/consumer"
+  },
+  {
+    "record": "SchemaAcceptanceCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/consumer.gyld.py",
+    "topic": "checks/consumer"
+  },
+  {
+    "record": "ConsumerRoutingCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/consumer.gyld.py",
+    "topic": "checks/consumer"
+  },
+  {
+    "record": "SnapshotIntegrityCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/consumer.gyld.py",
+    "topic": "checks/consumer"
+  },
+  {
+    "record": "GoldenSemanticsCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/goldens.gyld.py",
+    "topic": "checks/goldens"
+  },
+  {
+    "record": "LanguageParityCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/goldens.gyld.py",
+    "topic": "checks/goldens"
+  },
+  {
+    "record": "PublicationGrowthCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/semantic.gyld.py",
+    "topic": "checks/semantic"
+  },
+  {
+    "record": "UseProvenanceCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/semantic.gyld.py",
+    "topic": "checks/semantic"
+  },
+  {
+    "record": "PendingTransportCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/semantic.gyld.py",
+    "topic": "checks/semantic"
+  },
+  {
+    "record": "SemanticBoundaryCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/semantic.gyld.py",
+    "topic": "checks/semantic"
+  },
+  {
+    "record": "CheckedResultBoundary",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/checkedresultboundary.gyld.py",
+    "topic": "delivery/checkedresultboundary"
+  },
+  {
+    "record": "CaptureNavigationGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "CaptureDeliverableGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "CaptureTraceabilityGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "CaptureComparisonGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "CaptureIndexValidationGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "CaptureProcessDetailGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "PythonConsumerProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/consumers.gyld.py",
+    "topic": "products/consumers"
+  }
+]

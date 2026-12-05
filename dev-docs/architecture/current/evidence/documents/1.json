@@ -1,0 +1,135 @@
+[
+  {
+    "id": "PhaseThree",
+    "path": "dev-docs/Resolver-Application-Phase3.md",
+    "sha256": "2ede235df93f9371d86b82a9309d119dd72444f57c86193afab4f023855896b0",
+    "bytes": 14596,
+    "scope": "Current phase-three boundary and historical progress; initial-state paragraphs are not current observations."
+  },
+  {
+    "id": "ResolverPlan",
+    "path": "dev-docs/RustResolver-ImplementationPlan-DRAFT.md",
+    "sha256": "594533636dea8530ce4ada837cc61284185390a0afa72a9ce14875b7f490f8d9",
+    "bytes": 27845,
+    "scope": "Operator-approved requirements R1-R8 and external contracts; recursive-driver/two-route details are superseded by scheduler decisions."
+  },
+  {
+    "id": "VariadicRules",
+    "path": "dev-docs/VariadicTemplates-ImplementationPlan-DRAFT.md",
+    "sha256": "143d82d8e2e790575bfcf03c72393a78eac373ccbd03f66373b1f3718b61e424",
+    "bytes": 52094,
+    "scope": "D1-D8, H1-H6 language rules, diagnostics, exclusions and unchanged behaviour; Rust plan replaces Python implementation phases and both-routes obligations."
+  },
+  {
+    "id": "CausalContract",
+    "path": "dev-docs/RustResolver-CausalContract.md",
+    "sha256": "2abfd4faf61f84644ea129fed123685465631ec60b5cba49ea59800b6531559f",
+    "bytes": 38125,
+    "scope": "Accepted causal principle and named ledger rows, subject to dated operator amendments and accepted zip repair."
+  },
+  {
+    "id": "CausalCells",
+    "path": "dev-docs/RustResolver-CausalContract-Cells.md",
+    "sha256": "6c9f5253bf4d80f01e1fc89d730cede87c33084e07cd4830a7e7bf12efa9e4e6",
+    "bytes": 818828,
+    "scope": "Detailed historical causal cells; later operator amendments take precedence over conflicting historical cell text."
+  },
+  {
+    "id": "OperatorDecisions",
+    "path": "dev-docs/RustResolver-DecisionRequests.md",
+    "sha256": "8377540f6d5625c0638ef0bfc7715d88a1405ac07b98ebb1538a5bed9b3471e0",
+    "bytes": 86300,
+    "scope": "Dated operator decisions, including D-31 through D-33; recommendations and later decisions must remain distinct."
+  },
+  {
+    "id": "SchedulerPhaseTwo",
+    "path": "dev-docs/Resolver-Scheduler-Phase2.md",
+    "sha256": "583e16b079911dff060150873d37702acf03ec43c4520debf3a6a9a73f552ecf",
+    "bytes": 9948,
+    "scope": "Accepted scheduler migration and canonical zip follow-up; historical verification scopes are explicit."
+  },
+  {
+    "id": "ZipAcceptance",
+    "path": "dev-docs/Resolver-ZipFailure-Implementation-ReviewVerdict.md",
+    "sha256": "5bf223070ab10a1cb079f30251caedf99eba337d8b6a7c0d8bc0017f6e53ed82",
+    "bytes": 8232,
+    "scope": "Accepted canonical zip repair and incremental evidence; no fresh wheel result for that follow-up."
+  },
+  {
+    "id": "TransportContract",
+    "path": "dev-docs/Resolver-Application-NamespaceReferenceTransport-DRAFT.md",
+    "sha256": "3fb74fc6d9786d805f2e7cbfac2431144a2b5967df7aeb8ae3a5dda43021d669",
+    "bytes": 62867,
+    "scope": "Accepted consolidated single-format design subject to the pinned verdict; saved draft contains later clarifications and an outdated initial review-freeze header."
+  },
+  {
+    "id": "TransportAuthority",
+    "path": "dev-docs/Resolver-Application-NamespaceReferenceTransport-OperatorDecision.md",
+    "sha256": "ed4e8c56c2b8727d8733b22696163d108648506a90d1c4ef74317686e9742f0e",
+    "bytes": 4555,
+    "scope": "Explicit redesign authority, withdrawn accidental approval, implementation after dual GO, and subsequent one-format instruction."
+  },
+  {
+    "id": "TransportAcceptance",
+    "path": "dev-docs/Resolver-Application-NamespaceReferenceTransport-ReviewVerdict.md",
+    "sha256": "d5b44b7f42a4b6f9af3d31b85ef1ffe1bf72bbbf28e1bcf5a1cbff72e360b24a",
+    "bytes": 2900,
+    "scope": "Design-only acceptance at the pinned tuple; no implementation/cutover acceptance."
+  },
+  {
+    "id": "ArchitectureReview",
+    "path": "dev-docs/Resolver-Application-ArchitectureReview.md",
+    "sha256": "95633e88d28c8e29679b7de3314d89bcf79f62ba9a3cd201927204160738df1e",
+    "bytes": 41841,
+    "scope": "Independent source review with ranked findings and bounded Rust executions on 3 November; checker sampled and Python not tested."
+  },
+  {
+    "id": "ArchitectureComparison",
+    "path": "dev-docs/Resolver-Application-GreenfieldArchitecture-Comparison.md",
+    "sha256": "8c253b47d9bd93949b3bc2ce4231aa4bce2bfc8d8316404f2eca5e01c7e2be59",
+    "bytes": 11217,
+    "scope": "Reviewer recommendations for returned receipts, explicit use views and boundary outcomes. These are not owner-adopted implementation decisions."
+  },
+  {
+    "id": "GreenfieldProposal",
+    "path": "dev-docs/Resolver-Application-GreenfieldArchitecture.md",
+    "sha256": "46c2a3a19e9cf5798c515d768c5f4a0732971e54c97cd37111f0c636dfddb556",
+    "bytes": 17101,
+    "scope": "Independent greenfield recommendation written before reading the external review; preliminary, not adopted replacement architecture."
+  },
+  {
+    "id": "TautReleaseSwitch",
+    "path": "dev-docs/Resolver-Application-TautReleaseSwitch.md",
+    "sha256": "9ba9d821454281727eb92a279125238d19bb3ca9351ea6eca128fe2ab73ac4b5",
+    "bytes": 1440,
+    "scope": "Released Taut 0.11.1 switch and detached checkout evidence; no Taut implementation change."
+  },
+  {
+    "id": "ExactNumbers",
+    "path": "dev-docs/Resolver-Application-ExactJsonNumbers-PROPOSAL.md",
+    "sha256": "21de7f49f020affd0067febb60b3d3900e69cea641a776e86d16f7609e90ec42",
+    "bytes": 2874,
+    "scope": "Operator-approved existing serde_json arbitrary_precision feature; no new crate/version or graph integer category."
+  },
+  {
+    "id": "EnumHintFinding",
+    "path": "dev-docs/Resolver-Application-TypedView-EnumHints-FINDING.md",
+    "sha256": "e2a31dbd82fa67edfa3f52f9a77439b2102580d504757ca731b61814b750aace",
+    "bytes": 2636,
+    "scope": "Confirmed reference-lowering inconsistency and bounded authorised direct-View policy; helper references retain defining context."
+  },
+  {
+    "id": "ProductReadme",
+    "path": "README.md",
+    "sha256": "8b23a14ba8aca491b558c794f0bccbb3ce0d4c26ceff5a1106ae4e053153b3dc",
+    "bytes": 14084,
+    "scope": "Public application/CST/loading/analysis contract and explicit backend limits; implementation descriptions may still describe Python production route."
+  },
+  {
+    "id": "GraphApiDocument",
+    "path": "dev-docs/ResolvedGraphAPI.md",
+    "sha256": "1da3eb72b939e728dc387db8e3dc8368eead1f653c49307960cbdfd9fcfd9b1f",
+    "bytes": 11955,
+    "scope": "Public graph purposes and accessors with historical implementation evidence; explicit later transport rules supersede incompatible statements."
+  }
+]

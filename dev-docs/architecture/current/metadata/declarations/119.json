@@ -1,0 +1,32 @@
+[
+  {
+    "id": "garns_state_checks_semantic:TypedViewContextCheck",
+    "annotation": {
+      "key": "garns_state_checks_semantic:TypedViewContextCheck"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureUnlinkedFindingGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureUnlinkedFindingGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_remaining_integration:TypedViewEnumContext",
+    "annotation": {
+      "key": "garns_state_findings_remaining_integration:TypedViewEnumContext"
+    }
+  },
+  {
+    "id": "garns_state_findings_remaining_integration:ReportedGetterIntegration",
+    "annotation": {
+      "key": "garns_state_findings_remaining_integration:ReportedGetterIntegration"
+    }
+  },
+  {
+    "id": "garns_state_index_28:StateIndex28",
+    "annotation": {
+      "key": "garns_state_index_28:StateIndex28"
+    }
+  }
+]

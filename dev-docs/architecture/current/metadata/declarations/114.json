@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_index_23:StateIndex23.nativeacceptance",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.nativeacceptance"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.consumerswitch",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.consumerswitch"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.consolidatedreview",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.consolidatedreview"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.acceptancecontract",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.acceptancecontract"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.dependencycoverage",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.dependencycoverage"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.goldendefinitionlesson",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.goldendefinitionlesson"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.integrationlesson",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.integrationlesson"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.evidencescopelesson",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.evidencescopelesson"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.parallelismlesson",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.parallelismlesson"
+    }
+  },
+  {
+    "id": "garns_state_index_23:StateIndex23.capturelimits",
+    "annotation": {
+      "key": "garns_state_index_23:StateIndex23.capturelimits"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.freshevidencequestion",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.freshevidencequestion"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.repairestimate",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.repairestimate"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.schemaadequacy",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.schemaadequacy"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.keepoccurrencedeclarations",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.keepoccurrencedeclarations"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.adoptuserecords",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.adoptuserecords"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.returnreceipts",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.returnreceipts"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.retainreceipthooks",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.retainreceipthooks"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.surfacematchesunderlying",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.surfacematchesunderlying"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.surfaceeligiblepending",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.surfaceeligiblepending"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.publishpendingrecords",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.publishpendingrecords"
+    }
+  },
+  {
+    "id": "garns_state_index_24:StateIndex24.requestpendingscopechange",
+    "annotation": {
+      "key": "garns_state_index_24:StateIndex24.requestpendingscopechange"
+    }
+  }
+]

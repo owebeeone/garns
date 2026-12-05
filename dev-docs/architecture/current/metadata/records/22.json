@@ -1,0 +1,86 @@
+[
+  {
+    "record": "SchemaAcceptanceEvidence",
+    "kind": "Deliverable",
+    "file": "capture/products/consumers.gyld.py",
+    "topic": "products/consumers"
+  },
+  {
+    "record": "PublishedSnapshotProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/publication.gyld.py",
+    "topic": "products/publication"
+  },
+  {
+    "record": "IdentityRoleProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/publication.gyld.py",
+    "topic": "products/publication"
+  },
+  {
+    "record": "BoundedPublicationProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/publication.gyld.py",
+    "topic": "products/publication"
+  },
+  {
+    "record": "FrozenGoldenProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/publication.gyld.py",
+    "topic": "products/publication"
+  },
+  {
+    "record": "ConsolidatedReviewRecord",
+    "kind": "Deliverable",
+    "file": "capture/products/review.gyld.py",
+    "topic": "products/review"
+  },
+  {
+    "record": "CheckedSemanticProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/semantic.gyld.py",
+    "topic": "products/semantic"
+  },
+  {
+    "record": "SourceUseProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/semantic.gyld.py",
+    "topic": "products/semantic"
+  },
+  {
+    "record": "LookupOutcomeProduct",
+    "kind": "Deliverable",
+    "file": "capture/products/semantic.gyld.py",
+    "topic": "products/semantic"
+  },
+  {
+    "record": "ReclassifyMajorWork",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/cost_controls.gyld.py",
+    "topic": "retrospective/cost_controls"
+  },
+  {
+    "record": "BoundChurnAndParallelism",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/cost_controls.gyld.py",
+    "topic": "retrospective/cost_controls"
+  },
+  {
+    "record": "ModelDisclosure",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/cost_controls.gyld.py",
+    "topic": "retrospective/cost_controls"
+  },
+  {
+    "record": "QuotaAttributionLimit",
+    "kind": "Claim",
+    "file": "capture/retrospective/cost_controls.gyld.py",
+    "topic": "retrospective/cost_controls"
+  },
+  {
+    "record": "CaptureReviewDirection",
+    "kind": "Artifact",
+    "file": "capture/sources/CaptureReviewDirection.gyld.py",
+    "topic": "sources/CaptureReviewDirection"
+  }
+]

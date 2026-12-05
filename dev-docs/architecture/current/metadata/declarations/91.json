@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance.status",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance.effort",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance.serves",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance.dependson",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance.dependson"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch.status",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch.effort",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch.serves",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consumerswitch:ConsumerSwitch.dependson",
+    "annotation": {
+      "key": "garns_state_delivery_consumerswitch:ConsumerSwitch.dependson"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview.status",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview.effort",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview.serves",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_consolidatedreview:ConsolidatedReview.dependson",
+    "annotation": {
+      "key": "garns_state_delivery_consolidatedreview:ConsolidatedReview.dependson"
+    }
+  },
+  {
+    "id": "garns_state_delivery_acceptance:AcceptanceContract",
+    "annotation": {
+      "key": "garns_state_delivery_acceptance:AcceptanceContract"
+    }
+  },
+  {
+    "id": "garns_state_delivery_acceptance:AcceptanceContract.cites",
+    "annotation": {
+      "key": "garns_state_delivery_acceptance:AcceptanceContract.cites"
+    }
+  },
+  {
+    "id": "garns_state_delivery_acceptance:AcceptanceContract.constrains",
+    "annotation": {
+      "key": "garns_state_delivery_acceptance:AcceptanceContract.constrains"
+    }
+  },
+  {
+    "id": "garns_state_delivery_dependency_limits:DependencyCoverage",
+    "annotation": {
+      "key": "garns_state_delivery_dependency_limits:DependencyCoverage"
+    }
+  },
+  {
+    "id": "garns_state_delivery_dependency_limits:DependencyCoverage.coverage",
+    "annotation": {
+      "key": "garns_state_delivery_dependency_limits:DependencyCoverage.coverage"
+    }
+  }
+]

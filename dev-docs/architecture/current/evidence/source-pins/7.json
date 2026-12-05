@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/declarations/files.rs",
+    "sha256": "3d6e025303cbc7ffb8970c72d74ccd6ffa9d4e1f0327d657a1d059061c14eada",
+    "bytes": 7185
+  },
+  {
+    "path": "native/resolver/src/declarations/kinds.rs",
+    "sha256": "872c33e3f0c01cb79f282e6ed8a4a01547acae8ccb6b4961dddfccbbf8d56f3c",
+    "bytes": 5309
+  },
+  {
+    "path": "native/resolver/src/declarations/link.rs",
+    "sha256": "1cd413c1c803103f147c95f90d6c9122da28a4ddd6343d51b6a5a7d90e29d61b",
+    "bytes": 9662
+  },
+  {
+    "path": "native/resolver/src/declarations/mod.rs",
+    "sha256": "96e3ee4143acdb28c9e591bbc22c1addeec359394c7611f8c2ff42ed1607dc54",
+    "bytes": 13573
+  },
+  {
+    "path": "native/resolver/src/declarations/model.rs",
+    "sha256": "d523b7dd4ab3038ebea7e3ce67123bfb22837388485db39ac6921cc54158895a",
+    "bytes": 13890
+  },
+  {
+    "path": "native/resolver/src/declarations/packs.rs",
+    "sha256": "dd8b72492bc3cf5ad6d2620712cba11e5f251722c25b1bcbd56d89d8c9b9dd94",
+    "bytes": 18741
+  },
+  {
+    "path": "native/resolver/src/declarations/parity.rs",
+    "sha256": "456e247ff1b3f77121250af57a82eb5363f102b079dcffd6fea3d072758d8af0",
+    "bytes": 8158
+  },
+  {
+    "path": "native/resolver/src/declarations/references.rs",
+    "sha256": "076b92762752ea8039af7b587b8fc6b1e609dc1fdf3c0b1abddf396b806bde38",
+    "bytes": 6805
+  },
+  {
+    "path": "native/resolver/src/declarations/specializations.rs",
+    "sha256": "04463096b90030402423f993b55514218365cb80f6c8b5c633a613b7d5895173",
+    "bytes": 5768
+  },
+  {
+    "path": "native/resolver/src/declarations/syntax.rs",
+    "sha256": "a78bb319965329b84a368dfb8b14fab4468b91aad89481c0dece892819b6113f",
+    "bytes": 18657
+  },
+  {
+    "path": "native/resolver/src/declarations/synthetic_rows.rs",
+    "sha256": "8771d60a478537a0b9f266469701772cde5cad8cfa341ee93ebab0491520c532",
+    "bytes": 5799
+  },
+  {
+    "path": "native/resolver/src/intern.rs",
+    "sha256": "f61bfe5fe16f7708d5c8a194ded7c47b26c29ba695e2063d00e0a6d5954f7e2e",
+    "bytes": 1437
+  },
+  {
+    "path": "native/resolver/src/lib.rs",
+    "sha256": "47f5fef5eeba248b521e966eab86ce2ae347331355bf70bbf924ac51b5d4d016",
+    "bytes": 601
+  },
+  {
+    "path": "native/resolver/src/packs.rs",
+    "sha256": "a0ebf80c06bfcd7fc036f6c2aaaf6ac4672e1dffc582fc99c3da25eeebddbf09",
+    "bytes": 38761
+  },
+  {
+    "path": "native/resolver/src/prototype.rs",
+    "sha256": "dc22eb3584e82d966bbfaf6ec9781e46f3926ed0da4ccadb63d77cb010ae29d6",
+    "bytes": 35346
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build.rs",
+    "sha256": "1d5146cd0e3dfdc4847c5279ec318cc8b976698187781afe2201b9dd79233791",
+    "bytes": 36918
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/application.rs",
+    "sha256": "fa923bfa71c6b8c4b62c3b4406ccf43100203594c7adca253a205c115ba8551c",
+    "bytes": 8531
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/application_v2.rs",
+    "sha256": "180f6c3ab328cbbe113dc0090e20195c37e545dd6376c8b0153b004aaf5c91bc",
+    "bytes": 53667
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/application_v2/member_views.rs",
+    "sha256": "be5be23d6b68c4226e9167709442d088e0c2b43d1fc2283f629e6048d842b0a6",
+    "bytes": 3953
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/application_v2/relation_namespaces.rs",
+    "sha256": "39267bae3eb94d839f0ca484fa8cf147cd7eb93c1ef282b333f6f20bb673bc43",
+    "bytes": 6205
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/application_v2/surface_views.rs",
+    "sha256": "04e673d2f8bcb33b1247051c24fe9d2f34660ab3f895f38c1cdd22e52c952369",
+    "bytes": 10198
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/declaration_facets.rs",
+    "sha256": "8f20a3ecdc0a4cfb4cc5a46e11b0ae87bad05ade3799b38985b67e777eac0be7",
+    "bytes": 9461
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/expression_prune.rs",
+    "sha256": "abfce4ffe747b97b174d60764d939f7eb964458bbf74d2be9067ef786a37bdf9",
+    "bytes": 3398
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/expressions.rs",
+    "sha256": "471bbbc25e836d82df7e0e8f966fd403c77390ff0010a6517e7c711abfeca151",
+    "bytes": 22509
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/interface_views.rs",
+    "sha256": "8a2b1eedd3fee1566aeb47ada1fdff80af0b7b9d16003c82966f3ae8e17b7de8",
+    "bytes": 5431
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/occurrences.rs",
+    "sha256": "6e039b31cfca511743286c63490296f684c49c7ceaa8ec91f34349bb3b6cb511",
+    "bytes": 1812
+  }
+]

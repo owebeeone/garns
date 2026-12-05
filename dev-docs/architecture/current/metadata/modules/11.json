@@ -1,0 +1,14 @@
+[
+  {
+    "module": "garns_state_findings_remaining_integration",
+    "path": "capture/findings/remaining_integration.gyld.py",
+    "sha256": "aa58ac378cb99b6d30506ef4254959c8e78e2c872952d4c826fa8092f2d46ed9",
+    "fingerprint": "c7f2c32221ce415e3f7522ed6dbd3518cf1cc3c5e7872c14ad818e9413cfed38"
+  },
+  {
+    "module": "garns_state_index_28",
+    "path": "capture/index/28.py",
+    "sha256": "8d6aab0b0ad8c67b12368cce177e271aa874560ab49ba66932a4865145c50527",
+    "fingerprint": "9f661f2a21a9190b189122f9f41357de6e28a89f7844aa1b04c1bcf57c358e80"
+  }
+]

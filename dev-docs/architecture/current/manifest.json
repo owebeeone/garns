@@ -1,0 +1,59 @@
+{
+  "format": "garns.current-capture.v1",
+  "entry": "garns_current_state",
+  "root": "GarnsCurrentState",
+  "lineage": "garns-current-architecture",
+  "revision": "4",
+  "context": {
+    "semantics": "GY-IC@0.2",
+    "scope": "current GARNS resolver/application state and requirement sources",
+    "capture_date": "2026-11-03",
+    "head": "c9255ad5e2ee0a01e610a49c9dee29b932d5c471",
+    "source_content_identity": "ebdd73cb637493af701529f8c66a32f73cf86d7570579d5d15bed92d51337c6d",
+    "evidence_policy": "historical suite results attributed; only named static observations refreshed",
+    "phase_one": "preserved unchanged",
+    "new_file_line_limit": 150,
+    "capture_review": "revision-one gaps captured and remediated; production unchanged",
+    "previous_snapshot_sha256": "55e79490112b0acc85464cadc21f156a419331ee62546e107c84f485f7cb50a0",
+    "definition_policy": "product/check links are partial; no automatic readiness or complete requirement coverage",
+    "assessment_policy": "possibilities require analysis; recommendations are not owner rulings",
+    "evidence_scope": "historical resolver-unification lane snapshot; not root-workspace implementation state"
+  },
+  "module_shards": {
+    "directory": "metadata/modules",
+    "count": 12
+  },
+  "annotation_shards": {
+    "directory": "metadata/declarations",
+    "count": 120
+  },
+  "document_shards": {
+    "directory": "evidence/documents",
+    "count": 2
+  },
+  "source_pin_shards": {
+    "directory": "evidence/source-pins",
+    "count": 19
+  },
+  "record_shards": {
+    "directory": "metadata/records",
+    "count": 24
+  },
+  "counts": {
+    "domain_records": 480,
+    "occurrences": 481,
+    "assertions": 642,
+    "authoring_modules": 220,
+    "pinned_source_files": 484
+  },
+  "encoded_snapshot_sha256": "87d3f337f2966f15e25b23ee15b6f4a7e2b91178a3890e5ecc8298bbc26ad426",
+  "scope_limit": "no full semantic audit or fresh runtime test execution; see CoverageDeclaration and CaptureLimits",
+  "evidence_roots": {
+    "implementation": "/Volumes/projects/limbo/garns-wz-resolver-unification/garns",
+    "workspace": "/Volumes/projects/limbo/garns-wz/garns",
+    "local_document_ids": [
+      "CapturePractice"
+    ]
+  },
+  "evidence_resolution": "Source pin paths are relative to implementation; document pins use implementation except explicitly local document IDs. Original hashes unchanged."
+}

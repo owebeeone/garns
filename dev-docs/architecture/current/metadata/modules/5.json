@@ -1,0 +1,134 @@
+[
+  {
+    "module": "garns_state_requirements_causal_c_5",
+    "path": "capture/requirements/causal_c_5.gyld.py",
+    "fingerprint": "3e1f0d6da4632b43c90f59dbf03026368cb61ea8c2e9bb48b8544dcb78fbbbb2",
+    "sha256": "53c858881bbf823ea1d1d410cab75a34ab6082ea211e55756d055632c77bc09a"
+  },
+  {
+    "module": "garns_state_requirements_causal_principle",
+    "path": "capture/requirements/causal_principle.gyld.py",
+    "fingerprint": "5a09e396f5081ec381533db3ca47e9db5db4e178c21dfd752a66c82db5faccaa",
+    "sha256": "f71a93e90fc2b9df8883d59c2b4077d95811ba1d92b465571417669d340f91a4"
+  },
+  {
+    "module": "garns_state_requirements_application",
+    "path": "capture/requirements/application.gyld.py",
+    "fingerprint": "481cb999fa4e4c5b49f5d7897f8df3e751b810aa7d77c8c8841f2733ebd228c9",
+    "sha256": "9f8562fe9365398c91297691eccf1ac28940fb2e48d1918da6e1e5f5b994b8e0"
+  },
+  {
+    "module": "garns_state_requirements_application_2",
+    "path": "capture/requirements/application_2.gyld.py",
+    "fingerprint": "548656c57bebad082a5bf49833359e0e07f6bd74776d9f2fb296fbb900469ccb",
+    "sha256": "370b3ef600aa57d72d70864e166a2797ba33163aa7c3566386ddbe2957ca4799"
+  },
+  {
+    "module": "garns_state_contracts_scope_provenance_and_acceptance_boundary",
+    "path": "capture/contracts/scope_provenance_and_acceptance_boundary.gyld.py",
+    "fingerprint": "c7b63699506c739185cd73cfa0720778a5a6ef76c0bb14fc092e300c9c3a4e26",
+    "sha256": "c3868fef54b74112dca693919df3838b2ec09835dbe6fcce0bc1e2b91a8a4c0a"
+  },
+  {
+    "module": "garns_state_contracts_confirmed_probes_and_requirements",
+    "path": "capture/contracts/confirmed_probes_and_requirements.gyld.py",
+    "fingerprint": "ae956d63cc9fb5dc1b55314519650101239fe68408564ebb1170288df1431633",
+    "sha256": "64fa616628976c8ca499b17c4d3f9c2d5162b2c8c6ccdae17ddaa997756c63da"
+  },
+  {
+    "module": "garns_state_contracts_confirmed_probes_and_requirements_2",
+    "path": "capture/contracts/confirmed_probes_and_requirements_2.gyld.py",
+    "fingerprint": "f4477ca6db3fe2ebb606f7766c7b32960fb964371ffabae60be288a7bfcd1b4f",
+    "sha256": "4a240bcdd364f1d496feae472cd324badcc97b0c787841b604893934d25643a5"
+  },
+  {
+    "module": "garns_state_contracts_one_wire_proposal_and_unchanged_existing_routes",
+    "path": "capture/contracts/one_wire_proposal_and_unchanged_existing_routes.gyld.py",
+    "fingerprint": "091a1cca312a62fb8f4384bca2b73696461cd3661e328dc05c02eb69a038b44a",
+    "sha256": "26b0ef627c8a9861f32e3be9a98a222fb20cd476db444605b130b419da447556"
+  },
+  {
+    "module": "garns_state_contracts_ownership_canonical_members_and_contextual_reference",
+    "path": "capture/contracts/ownership_canonical_members_and_contextual_reference.gyld.py",
+    "fingerprint": "9c378c8cabe48aea93a491762d3d3d43243768ec327a0d03d95a14d56bc265eb",
+    "sha256": "38c9191a6312682291b02e7c07b1d160efe8f34cdc07c57ff896d96c66284048"
+  },
+  {
+    "module": "garns_state_contracts_ownership_canonical_members_and_contextual_reference_2",
+    "path": "capture/contracts/ownership_canonical_members_and_contextual_reference_2.gyld.py",
+    "fingerprint": "db231c2dc9703ea330a2017b04b59af4b79e3825b757ff9363157ca7c6183890",
+    "sha256": "c5168b6af2e9a5bcf6946e9a72e74edd6b077f86d8dcb47d2d617ec9d363b43d"
+  },
+  {
+    "module": "garns_state_contracts_namespace_domains_lookup_rows_and_pending_inspection",
+    "path": "capture/contracts/namespace_domains_lookup_rows_and_pending_inspection.gyld.py",
+    "fingerprint": "5d311aba6a9e737b11b253a31866808c2f8c419d4b652d4f73abc916bdfc043c",
+    "sha256": "020e46588434ad500f3fc5c81d4406f2ee0279f6aeb1710d2b540949e10e82ed"
+  },
+  {
+    "module": "garns_state_contracts_namespace_domains_lookup_rows_and_pending_inspection_2",
+    "path": "capture/contracts/namespace_domains_lookup_rows_and_pending_inspection_2.gyld.py",
+    "fingerprint": "3c39a25d5fbfec67464d60cbc4cd4fd1effc2b671bd5938f19451fc9e135b1b7",
+    "sha256": "b63b551756f4ef11a52599ed260c9bd460c14b052272b03284659beb2729c6d0"
+  },
+  {
+    "module": "garns_state_contracts_surface_projection_with_one_complete_rule_set",
+    "path": "capture/contracts/surface_projection_with_one_complete_rule_set.gyld.py",
+    "fingerprint": "f2d6f4544cc36de438041c1743f9a72063c188e4962e206a8d8ac3262bba0f1b",
+    "sha256": "e548a9da888774301211087eacd953c7e75de3f38435a024605eb72cc0d85999"
+  },
+  {
+    "module": "garns_state_contracts_surface_projection_with_one_complete_rule_set_2",
+    "path": "capture/contracts/surface_projection_with_one_complete_rule_set_2.gyld.py",
+    "fingerprint": "aae8ef3233295d1ecd5ee5fbdbf678bd574ebf38083985d58e06381588ec50bf",
+    "sha256": "c6f0986b4cb21e2795d224c82c6b3b8007a9f8874f5dd8a61930918537e9abb1"
+  },
+  {
+    "module": "garns_state_contracts_expressions_constants_and_occurrence_observations",
+    "path": "capture/contracts/expressions_constants_and_occurrence_observations.gyld.py",
+    "fingerprint": "7f40c853e9cca3b2bc5ec46f17770d9810c9aeedbc954fdc132303f81ce5ba3e",
+    "sha256": "10d8fd8edd12c4549006b21f6daa5623f45f033cd8e8b923dcc99bc20b5ffde6"
+  },
+  {
+    "module": "garns_state_contracts_expressions_constants_and_occurrence_observations_2",
+    "path": "capture/contracts/expressions_constants_and_occurrence_observations_2.gyld.py",
+    "fingerprint": "a796283190630f0b5329ed381888040db801b0f1af4b9d0df27b24e1bd582207",
+    "sha256": "6ac1e624308a38950fa22569f3f395e59ce17d87cc973022f433080b1b187740"
+  },
+  {
+    "module": "garns_state_contracts_expressions_constants_and_occurrence_observations_3",
+    "path": "capture/contracts/expressions_constants_and_occurrence_observations_3.gyld.py",
+    "fingerprint": "3cd918389d331a54a79cd218dd520a9fd14c7aa42900999aa266801d10c08bd0",
+    "sha256": "f0c1ee42aaf2e4d19cb2b0ab063d2b99deae8945ae49b8f08b352a338e6e82b0"
+  },
+  {
+    "module": "garns_state_contracts_native_facts_are_prerequisites_not_serializer_repair",
+    "path": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair.gyld.py",
+    "fingerprint": "41fea8cd30a5ee7f8987911883f790155291578214cd5e5114e2e85982021383",
+    "sha256": "02679ffddbf173de4a76a1853fb781144e56559f29b4ba0a4de1626cb8bc38b5"
+  },
+  {
+    "module": "garns_state_contracts_native_facts_are_prerequisites_not_serializer_repair_2",
+    "path": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair_2.gyld.py",
+    "fingerprint": "60442d9e644a17afad3e65331ec7cca0a629789f1be551c2a5e511fd255cd79d",
+    "sha256": "c0d5c2a6e4cccd6299b33b0d09b92fe1ee2daa76150a54ddd60a8f4e472010ac"
+  },
+  {
+    "module": "garns_state_contracts_complete_api_declaration_coverage_ledger",
+    "path": "capture/contracts/complete_api_declaration_coverage_ledger.gyld.py",
+    "fingerprint": "b63d2e0a7b5031dd25d9712734f579b0eec2c65a5dcf594345eb36ea4d65b5ae",
+    "sha256": "bae13bb28ddda7d5a84d3004b3cc488ef3a7a4ee02f4f6872ab0a63660a4eac2"
+  },
+  {
+    "module": "garns_state_contracts_complete_api_declaration_coverage_ledger_2",
+    "path": "capture/contracts/complete_api_declaration_coverage_ledger_2.gyld.py",
+    "fingerprint": "4591db0bd13f840b0d2df5cabcf6412ba87710b93ff2559372a7aa5737ab40d4",
+    "sha256": "502713c79fa752635327b205d9d1ef8e246d72ded063bb2627aec5abc5e5ddbe"
+  },
+  {
+    "module": "garns_state_contracts_import_integrity_identity_and_compatibility",
+    "path": "capture/contracts/import_integrity_identity_and_compatibility.gyld.py",
+    "fingerprint": "5f3ae439fb29afdc296e0a965539f7c92d48d56719a435e99229b6aeb014d864",
+    "sha256": "793ef392fc85ce175c3a847d6eb877247a540cd906f765c738e681fd34d75e9c"
+  }
+]

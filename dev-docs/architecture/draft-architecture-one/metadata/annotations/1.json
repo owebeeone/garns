@@ -1,0 +1,130 @@
+[
+  {
+    "id": "draft_concepts:Subject",
+    "annotation": {
+      "key": "draft_concepts:Subject"
+    }
+  },
+  {
+    "id": "draft_concepts:Proposal",
+    "annotation": {
+      "key": "draft_concepts:Proposal"
+    }
+  },
+  {
+    "id": "draft_concepts:SourceArtifact",
+    "annotation": {
+      "key": "draft_concepts:SourceArtifact"
+    }
+  },
+  {
+    "id": "draft_concepts:Obligation",
+    "annotation": {
+      "key": "draft_concepts:Obligation"
+    }
+  },
+  {
+    "id": "draft_concepts:SourceFile",
+    "annotation": {
+      "key": "draft_concepts:SourceFile"
+    }
+  },
+  {
+    "id": "draft_concepts:BoundaryContract",
+    "annotation": {
+      "key": "draft_concepts:BoundaryContract"
+    }
+  },
+  {
+    "id": "draft_concepts:DesignQuestion",
+    "annotation": {
+      "key": "draft_concepts:DesignQuestion"
+    }
+  },
+  {
+    "id": "draft_concepts:AcceptanceCase",
+    "annotation": {
+      "key": "draft_concepts:AcceptanceCase"
+    }
+  },
+  {
+    "id": "draft_concepts:InProposal",
+    "annotation": {
+      "key": "draft_concepts:InProposal",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:Cites",
+    "annotation": {
+      "key": "draft_concepts:Cites",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:Requires",
+    "annotation": {
+      "key": "draft_concepts:Requires",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:Uses",
+    "annotation": {
+      "key": "draft_concepts:Uses",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:Producer",
+    "annotation": {
+      "key": "draft_concepts:Producer",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  }
+]

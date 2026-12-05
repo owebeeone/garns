@@ -1,0 +1,134 @@
+[
+  {
+    "record": "ReviewF5",
+    "kind": "Finding",
+    "file": "capture/findings/review_f5.gyld.py",
+    "topic": "findings/review_f5"
+  },
+  {
+    "record": "ReviewF6",
+    "kind": "Finding",
+    "file": "capture/findings/review_f6.gyld.py",
+    "topic": "findings/review_f6"
+  },
+  {
+    "record": "ReviewF7",
+    "kind": "Finding",
+    "file": "capture/findings/review_f7.gyld.py",
+    "topic": "findings/review_f7"
+  },
+  {
+    "record": "ReviewF8",
+    "kind": "Finding",
+    "file": "capture/findings/review_f8.gyld.py",
+    "topic": "findings/review_f8"
+  },
+  {
+    "record": "ReviewF9",
+    "kind": "Finding",
+    "file": "capture/findings/review_f9.gyld.py",
+    "topic": "findings/review_f9"
+  },
+  {
+    "record": "ReviewF10",
+    "kind": "Finding",
+    "file": "capture/findings/review_f10.gyld.py",
+    "topic": "findings/review_f10"
+  },
+  {
+    "record": "ReviewF11",
+    "kind": "Finding",
+    "file": "capture/findings/review_f11.gyld.py",
+    "topic": "findings/review_f11"
+  },
+  {
+    "record": "ReviewF12",
+    "kind": "Finding",
+    "file": "capture/findings/review_f12.gyld.py",
+    "topic": "findings/review_f12"
+  },
+  {
+    "record": "ReviewF13",
+    "kind": "Finding",
+    "file": "capture/findings/review_f13.gyld.py",
+    "topic": "findings/review_f13"
+  },
+  {
+    "record": "ReviewF14",
+    "kind": "Finding",
+    "file": "capture/findings/review_f14.gyld.py",
+    "topic": "findings/review_f14"
+  },
+  {
+    "record": "ReviewF15",
+    "kind": "Finding",
+    "file": "capture/findings/review_f15.gyld.py",
+    "topic": "findings/review_f15"
+  },
+  {
+    "record": "CurrentSource1",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource1.gyld.py",
+    "topic": "sources/CurrentSource1"
+  },
+  {
+    "record": "CurrentSource2",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource2.gyld.py",
+    "topic": "sources/CurrentSource2"
+  },
+  {
+    "record": "CurrentSource3",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource3.gyld.py",
+    "topic": "sources/CurrentSource3"
+  },
+  {
+    "record": "CurrentSource4",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource4.gyld.py",
+    "topic": "sources/CurrentSource4"
+  },
+  {
+    "record": "CurrentSource5",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource5.gyld.py",
+    "topic": "sources/CurrentSource5"
+  },
+  {
+    "record": "CurrentSource6",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource6.gyld.py",
+    "topic": "sources/CurrentSource6"
+  },
+  {
+    "record": "CurrentSource7",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource7.gyld.py",
+    "topic": "sources/CurrentSource7"
+  },
+  {
+    "record": "CurrentSource8",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource8.gyld.py",
+    "topic": "sources/CurrentSource8"
+  },
+  {
+    "record": "CurrentSource9",
+    "kind": "Artifact",
+    "file": "capture/sources/CurrentSource9.gyld.py",
+    "topic": "sources/CurrentSource9"
+  },
+  {
+    "record": "PythonProduction",
+    "kind": "Observation",
+    "file": "capture/observations/production.gyld.py",
+    "topic": "observations/production"
+  },
+  {
+    "record": "OccurrencePlaceholder",
+    "kind": "Observation",
+    "file": "capture/observations/publication.gyld.py",
+    "topic": "observations/publication"
+  }
+]

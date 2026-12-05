@@ -1,0 +1,134 @@
+[
+  {
+    "record": "WireIntegrity",
+    "kind": "Obligation",
+    "module": "draft_req_WireIntegrity",
+    "file": "obligations/WireIntegrity.gyld.py"
+  },
+  {
+    "record": "DemandProfiles",
+    "kind": "DesignQuestion",
+    "module": "draft_question_DemandProfiles",
+    "file": "questions/DemandProfiles.gyld.py"
+  },
+  {
+    "record": "DepthMechanism",
+    "kind": "DesignQuestion",
+    "module": "draft_question_DepthMechanism",
+    "file": "questions/DepthMechanism.gyld.py"
+  },
+  {
+    "record": "LanguageCoverage",
+    "kind": "DesignQuestion",
+    "module": "draft_question_LanguageCoverage",
+    "file": "questions/LanguageCoverage.gyld.py"
+  },
+  {
+    "record": "NamespaceObservation",
+    "kind": "DesignQuestion",
+    "module": "draft_question_NamespaceObservation",
+    "file": "questions/NamespaceObservation.gyld.py"
+  },
+  {
+    "record": "PackagingAndErrors",
+    "kind": "DesignQuestion",
+    "module": "draft_question_PackagingAndErrors",
+    "file": "questions/PackagingAndErrors.gyld.py"
+  },
+  {
+    "record": "StorageAndBorrowing",
+    "kind": "DesignQuestion",
+    "module": "draft_question_StorageAndBorrowing",
+    "file": "questions/StorageAndBorrowing.gyld.py"
+  },
+  {
+    "record": "UseAndBindingInterface",
+    "kind": "DesignQuestion",
+    "module": "draft_question_UseAndBindingInterface",
+    "file": "questions/UseAndBindingInterface.gyld.py"
+  },
+  {
+    "record": "WireAndIdentity",
+    "kind": "DesignQuestion",
+    "module": "draft_question_WireAndIdentity",
+    "file": "questions/WireAndIdentity.gyld.py"
+  },
+  {
+    "record": "Binding",
+    "kind": "SourceFile",
+    "module": "draft_unit_Binding",
+    "file": "units/Binding.gyld.py"
+  },
+  {
+    "record": "BindingContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_BindingContractTests",
+    "file": "units/BindingContractTests.gyld.py"
+  },
+  {
+    "record": "CausalAdmission",
+    "kind": "SourceFile",
+    "module": "draft_unit_CausalAdmission",
+    "file": "units/CausalAdmission.gyld.py"
+  },
+  {
+    "record": "CausalContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_CausalContractTests",
+    "file": "units/CausalContractTests.gyld.py"
+  },
+  {
+    "record": "CheckQueries",
+    "kind": "SourceFile",
+    "module": "draft_unit_CheckQueries",
+    "file": "units/CheckQueries.gyld.py"
+  },
+  {
+    "record": "CheckResources",
+    "kind": "SourceFile",
+    "module": "draft_unit_CheckResources",
+    "file": "units/CheckResources.gyld.py"
+  },
+  {
+    "record": "Collect",
+    "kind": "SourceFile",
+    "module": "draft_unit_Collect",
+    "file": "units/Collect.gyld.py"
+  },
+  {
+    "record": "CompatibilityTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_CompatibilityTests",
+    "file": "units/CompatibilityTests.gyld.py"
+  },
+  {
+    "record": "Composition",
+    "kind": "SourceFile",
+    "module": "draft_unit_Composition",
+    "file": "units/Composition.gyld.py"
+  },
+  {
+    "record": "Constants",
+    "kind": "SourceFile",
+    "module": "draft_unit_Constants",
+    "file": "units/Constants.gyld.py"
+  },
+  {
+    "record": "DeclarationChecker",
+    "kind": "SourceFile",
+    "module": "draft_unit_DeclarationChecker",
+    "file": "units/DeclarationChecker.gyld.py"
+  },
+  {
+    "record": "DeclarationData",
+    "kind": "SourceFile",
+    "module": "draft_unit_DeclarationData",
+    "file": "units/DeclarationData.gyld.py"
+  },
+  {
+    "record": "Decode",
+    "kind": "SourceFile",
+    "module": "draft_unit_Decode",
+    "file": "units/Decode.gyld.py"
+  }
+]

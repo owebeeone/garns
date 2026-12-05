@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_findings_review_f14:ReviewF14.freshness",
+    "annotation": {
+      "key": "garns_state_findings_review_f14:ReviewF14.freshness"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f14:ReviewF14.cites",
+    "annotation": {
+      "key": "garns_state_findings_review_f14:ReviewF14.cites"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f14:ReviewF14.affects",
+    "annotation": {
+      "key": "garns_state_findings_review_f14:ReviewF14.affects"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15.source_id",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15.source_id"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15.classification",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15.classification"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15.freshness",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15.freshness"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15.cites",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15.cites"
+    }
+  },
+  {
+    "id": "garns_state_findings_review_f15:ReviewF15.affects",
+    "annotation": {
+      "key": "garns_state_findings_review_f15:ReviewF15.affects"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource1:CurrentSource1",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource1:CurrentSource1"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource1:CurrentSource1.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource1:CurrentSource1.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource1:CurrentSource1.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource1:CurrentSource1.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource1:CurrentSource1.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource1:CurrentSource1.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource2:CurrentSource2",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource2:CurrentSource2"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource2:CurrentSource2.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource2:CurrentSource2.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource2:CurrentSource2.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource2:CurrentSource2.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource2:CurrentSource2.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource2:CurrentSource2.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource3:CurrentSource3",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource3:CurrentSource3"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource3:CurrentSource3.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource3:CurrentSource3.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource3:CurrentSource3.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource3:CurrentSource3.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource3:CurrentSource3.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource3:CurrentSource3.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource4:CurrentSource4",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource4:CurrentSource4"
+    }
+  }
+]

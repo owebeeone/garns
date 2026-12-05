@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_CurrentSource4:CurrentSource4.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource4:CurrentSource4.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource4:CurrentSource4.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource4:CurrentSource4.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource4:CurrentSource4.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource4:CurrentSource4.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource5:CurrentSource5",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource5:CurrentSource5"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource5:CurrentSource5.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource5:CurrentSource5.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource5:CurrentSource5.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource5:CurrentSource5.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource5:CurrentSource5.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource5:CurrentSource5.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource6:CurrentSource6",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource6:CurrentSource6"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource6:CurrentSource6.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource6:CurrentSource6.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource6:CurrentSource6.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource6:CurrentSource6.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource6:CurrentSource6.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource6:CurrentSource6.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource7:CurrentSource7",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource7:CurrentSource7"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource7:CurrentSource7.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource7:CurrentSource7.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource7:CurrentSource7.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource7:CurrentSource7.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource7:CurrentSource7.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource7:CurrentSource7.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource8:CurrentSource8",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource8:CurrentSource8"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource8:CurrentSource8.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource8:CurrentSource8.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource8:CurrentSource8.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource8:CurrentSource8.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource8:CurrentSource8.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource8:CurrentSource8.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource9:CurrentSource9",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource9:CurrentSource9"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource9:CurrentSource9.path",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource9:CurrentSource9.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CurrentSource9:CurrentSource9.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource9:CurrentSource9.sha256"
+    }
+  }
+]

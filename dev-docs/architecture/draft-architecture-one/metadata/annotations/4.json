@@ -1,0 +1,134 @@
+[
+  {
+    "id": "draft_question_StorageAndBorrowing:StorageAndBorrowing",
+    "annotation": {
+      "key": "draft_question_StorageAndBorrowing:StorageAndBorrowing"
+    }
+  },
+  {
+    "id": "draft_question_UseAndBindingInterface:UseAndBindingInterface",
+    "annotation": {
+      "key": "draft_question_UseAndBindingInterface:UseAndBindingInterface"
+    }
+  },
+  {
+    "id": "draft_question_WireAndIdentity:WireAndIdentity",
+    "annotation": {
+      "key": "draft_question_WireAndIdentity:WireAndIdentity"
+    }
+  },
+  {
+    "id": "draft_unit_Binding:Binding",
+    "annotation": {
+      "key": "draft_unit_Binding:Binding"
+    }
+  },
+  {
+    "id": "draft_unit_BindingContractTests:BindingContractTests",
+    "annotation": {
+      "key": "draft_unit_BindingContractTests:BindingContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_CausalAdmission:CausalAdmission",
+    "annotation": {
+      "key": "draft_unit_CausalAdmission:CausalAdmission"
+    }
+  },
+  {
+    "id": "draft_unit_CausalContractTests:CausalContractTests",
+    "annotation": {
+      "key": "draft_unit_CausalContractTests:CausalContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_CheckQueries:CheckQueries",
+    "annotation": {
+      "key": "draft_unit_CheckQueries:CheckQueries"
+    }
+  },
+  {
+    "id": "draft_unit_CheckResources:CheckResources",
+    "annotation": {
+      "key": "draft_unit_CheckResources:CheckResources"
+    }
+  },
+  {
+    "id": "draft_unit_Collect:Collect",
+    "annotation": {
+      "key": "draft_unit_Collect:Collect"
+    }
+  },
+  {
+    "id": "draft_unit_CompatibilityTests:CompatibilityTests",
+    "annotation": {
+      "key": "draft_unit_CompatibilityTests:CompatibilityTests"
+    }
+  },
+  {
+    "id": "draft_unit_Composition:Composition",
+    "annotation": {
+      "key": "draft_unit_Composition:Composition"
+    }
+  },
+  {
+    "id": "draft_unit_Constants:Constants",
+    "annotation": {
+      "key": "draft_unit_Constants:Constants"
+    }
+  },
+  {
+    "id": "draft_unit_DeclarationChecker:DeclarationChecker",
+    "annotation": {
+      "key": "draft_unit_DeclarationChecker:DeclarationChecker"
+    }
+  },
+  {
+    "id": "draft_unit_DeclarationData:DeclarationData",
+    "annotation": {
+      "key": "draft_unit_DeclarationData:DeclarationData"
+    }
+  },
+  {
+    "id": "draft_unit_Decode:Decode",
+    "annotation": {
+      "key": "draft_unit_Decode:Decode"
+    }
+  },
+  {
+    "id": "draft_unit_DemandContractTests:DemandContractTests",
+    "annotation": {
+      "key": "draft_unit_DemandContractTests:DemandContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_Diagnostics:Diagnostics",
+    "annotation": {
+      "key": "draft_unit_Diagnostics:Diagnostics"
+    }
+  },
+  {
+    "id": "draft_unit_Dispatch:Dispatch",
+    "annotation": {
+      "key": "draft_unit_Dispatch:Dispatch"
+    }
+  },
+  {
+    "id": "draft_unit_Driver:Driver",
+    "annotation": {
+      "key": "draft_unit_Driver:Driver"
+    }
+  },
+  {
+    "id": "draft_unit_Encode:Encode",
+    "annotation": {
+      "key": "draft_unit_Encode:Encode"
+    }
+  },
+  {
+    "id": "draft_unit_Evidence:Evidence",
+    "annotation": {
+      "key": "draft_unit_Evidence:Evidence"
+    }
+  }
+]

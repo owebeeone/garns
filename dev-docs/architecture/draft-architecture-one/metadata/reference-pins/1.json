@@ -1,0 +1,134 @@
+[
+  {
+    "path": "../current/capture/meaning/distinctions.gyld.py",
+    "sha256": "8846e834971bd07493beab97249ed8a78d915b9fec93aadf9695176d35fb4db6"
+  },
+  {
+    "path": "../current/capture/requirements/api_coverage.gyld.py",
+    "sha256": "aeffe6267cf5517425f8a6ca5b72dce340c6eec14e365c74a35fc46ac87debee"
+  },
+  {
+    "path": "../current/capture/requirements/api_coverage_2.gyld.py",
+    "sha256": "d6d59c123edd65f878a9cc5741490129ab8d194c0df13d06d02e8f49528e8b9e"
+  },
+  {
+    "path": "../current/capture/requirements/application.gyld.py",
+    "sha256": "9f8562fe9365398c91297691eccf1ac28940fb2e48d1918da6e1e5f5b994b8e0"
+  },
+  {
+    "path": "../current/capture/requirements/application_2.gyld.py",
+    "sha256": "370b3ef600aa57d72d70864e166a2797ba33163aa7c3566386ddbe2957ca4799"
+  },
+  {
+    "path": "../current/capture/requirements/causal_c.gyld.py",
+    "sha256": "3da84257bb028ea8a4004486edffaac36f156c7ec81ebe515126270d9572845a"
+  },
+  {
+    "path": "../current/capture/requirements/causal_c_2.gyld.py",
+    "sha256": "cb6e2c928b1359340003682baea4b3c193ce73f63693feb0962b5e6ece704b45"
+  },
+  {
+    "path": "../current/capture/requirements/causal_c_3.gyld.py",
+    "sha256": "0af101471d15ff5f4f1eabb80390ce79a3d9b839725433393853a9152f3f4194"
+  },
+  {
+    "path": "../current/capture/requirements/causal_c_4.gyld.py",
+    "sha256": "667c50f71f992a2b6db0bdc81d6935469d5ba44ee948f7b2cf105ca9c5fae284"
+  },
+  {
+    "path": "../current/capture/requirements/causal_c_5.gyld.py",
+    "sha256": "53c858881bbf823ea1d1d410cab75a34ab6082ea211e55756d055632c77bc09a"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l.gyld.py",
+    "sha256": "c06596099f6b42adafaf1fe72a679b829b90e10a941a1098cf795a75f9f5817c"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_10.gyld.py",
+    "sha256": "56071c90c96919d0d1e60c82bfd80822be2de34cc5872bba6b49a9108335edcb"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_11.gyld.py",
+    "sha256": "9e2829f0324ee5df57c8adc54ba20ea3ff393966e2eaa17599d7c39104216ebd"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_12.gyld.py",
+    "sha256": "556d3f99affd39b9d31a43dd7dc3dde38be3e28d2f82bc2223a6a39131e5ac67"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_13.gyld.py",
+    "sha256": "38a7e404948155d7ba976a34204833f5577b66e8905c076c02f3e582f85b3116"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_14.gyld.py",
+    "sha256": "156450ff6295c7c3af027022ec6680b62b458ca9f3a901ca04b0ca0e9fa8e2ef"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_15.gyld.py",
+    "sha256": "da7f6826ccc751c4ba8d0c43da430cc9860102652782a7cb7eb9d055ae56f0f4"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_16.gyld.py",
+    "sha256": "e2e39c8e5b59aa9c5d8a0ba5efb45428ff15ff78165312e3e6b720518d7ee744"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_17.gyld.py",
+    "sha256": "0cd4beae7e81ae2c27f41c54871202e30ef0aa97a22d72d650c83476f484620e"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_18.gyld.py",
+    "sha256": "1e0deeb309d021ba01c67f846164f6dc1355e6cda647b1c0a4b7cabdc8c5faa6"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_19.gyld.py",
+    "sha256": "5666a258ffc091d48ab4d769991b4d5625c22b45f2c7e1db97ba0eb0f2083d48"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_2.gyld.py",
+    "sha256": "430ea959dcd3c01f79b98814e40a91721ac478d8b3d5b65850851a6c29933774"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_3.gyld.py",
+    "sha256": "d12680202dcaf292520ce140a8937beedc826e7da4560e4a211e2aa5be029a43"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_4.gyld.py",
+    "sha256": "527f77bee25a3fd99bdf127cfa860d6bf7680aa60645bf56c5c4d95fe4f79cf1"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_5.gyld.py",
+    "sha256": "d2b15578b5b59497c4f1b1b108387ac1f324b81f350a735d1ec2c2499ebfef8d"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_6.gyld.py",
+    "sha256": "c639309467951561c66882bb692f4f1bbcdb86383d30d4a03b28aeb8db2637df"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_7.gyld.py",
+    "sha256": "b33299b0675b479b1d153b10bb61dedc439f118a50d12c49073be1c6b173cc34"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_8.gyld.py",
+    "sha256": "6a2c289e9e48e1d5c4018dedab3459752c822df927d7976222fb15b8b6a418cd"
+  },
+  {
+    "path": "../current/capture/requirements/causal_l_9.gyld.py",
+    "sha256": "cd6c408d955598634d63ac5702cdb46f3df40bc5a8345292b3c5b1d54eeacf0b"
+  },
+  {
+    "path": "../current/capture/requirements/causal_principle.gyld.py",
+    "sha256": "f71a93e90fc2b9df8883d59c2b4077d95811ba1d92b465571417669d340f91a4"
+  },
+  {
+    "path": "../current/capture/requirements/causal_s.gyld.py",
+    "sha256": "a865e9b45c22b997c2eac383b1cc83b11e6192d889c5494bd724c7d420a06993"
+  },
+  {
+    "path": "../current/capture/requirements/causal_s_2.gyld.py",
+    "sha256": "41cd4d099c4ef5bfb0874bc8b0a38dfca25d9d7ba8ebe13db4f1eadbb84a9168"
+  },
+  {
+    "path": "../current/capture/requirements/causal_s_3.gyld.py",
+    "sha256": "b5f225f5b249dff774c3ff1eae7251da613ee349fdb10ae6142e1d0d122d22fb"
+  }
+]

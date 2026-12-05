@@ -1,0 +1,134 @@
+[
+  {
+    "id": "draft_boundary_ScheduledMeaning:ScheduledMeaning",
+    "annotation": {
+      "key": "draft_boundary_ScheduledMeaning:ScheduledMeaning"
+    }
+  },
+  {
+    "id": "draft_boundary_SequenceProduction:SequenceProduction",
+    "annotation": {
+      "key": "draft_boundary_SequenceProduction:SequenceProduction"
+    }
+  },
+  {
+    "id": "draft_boundary_ValidatedImport:ValidatedImport",
+    "annotation": {
+      "key": "draft_boundary_ValidatedImport:ValidatedImport"
+    }
+  },
+  {
+    "id": "draft_rule_RuleCausalLedger:RuleCausalLedger",
+    "annotation": {
+      "key": "draft_rule_RuleCausalLedger:RuleCausalLedger"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD1:RuleD1",
+    "annotation": {
+      "key": "draft_rule_RuleD1:RuleD1"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD2:RuleD2",
+    "annotation": {
+      "key": "draft_rule_RuleD2:RuleD2"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD3:RuleD3",
+    "annotation": {
+      "key": "draft_rule_RuleD3:RuleD3"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD4:RuleD4",
+    "annotation": {
+      "key": "draft_rule_RuleD4:RuleD4"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD5:RuleD5",
+    "annotation": {
+      "key": "draft_rule_RuleD5:RuleD5"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD6:RuleD6",
+    "annotation": {
+      "key": "draft_rule_RuleD6:RuleD6"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD7:RuleD7",
+    "annotation": {
+      "key": "draft_rule_RuleD7:RuleD7"
+    }
+  },
+  {
+    "id": "draft_rule_RuleD8:RuleD8",
+    "annotation": {
+      "key": "draft_rule_RuleD8:RuleD8"
+    }
+  },
+  {
+    "id": "draft_rule_RuleDiagnostics:RuleDiagnostics",
+    "annotation": {
+      "key": "draft_rule_RuleDiagnostics:RuleDiagnostics"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH1:RuleH1",
+    "annotation": {
+      "key": "draft_rule_RuleH1:RuleH1"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH2:RuleH2",
+    "annotation": {
+      "key": "draft_rule_RuleH2:RuleH2"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH3:RuleH3",
+    "annotation": {
+      "key": "draft_rule_RuleH3:RuleH3"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH4:RuleH4",
+    "annotation": {
+      "key": "draft_rule_RuleH4:RuleH4"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH5:RuleH5",
+    "annotation": {
+      "key": "draft_rule_RuleH5:RuleH5"
+    }
+  },
+  {
+    "id": "draft_rule_RuleH6:RuleH6",
+    "annotation": {
+      "key": "draft_rule_RuleH6:RuleH6"
+    }
+  },
+  {
+    "id": "draft_analysis_FrozenHandleProtocol:FrozenHandleProtocol",
+    "annotation": {
+      "key": "draft_analysis_FrozenHandleProtocol:FrozenHandleProtocol"
+    }
+  },
+  {
+    "id": "draft_analysis_IndependentAcceptance:IndependentAcceptance",
+    "annotation": {
+      "key": "draft_analysis_IndependentAcceptance:IndependentAcceptance"
+    }
+  },
+  {
+    "id": "draft_analysis_NativeParserDependency:NativeParserDependency",
+    "annotation": {
+      "key": "draft_analysis_NativeParserDependency:NativeParserDependency"
+    }
+  }
+]

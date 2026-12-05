@@ -1,0 +1,90 @@
+{
+  "format": "taut.reference-spec-draft.v1",
+  "entry": "graph_spec_root",
+  "root": "TautSharedReferences",
+  "lineage": "taut-shared-reference-specification",
+  "revision": "1",
+  "context": {
+    "semantics": "GY-IC@0.2",
+    "lifecycle": "draft",
+    "approval": "none",
+    "implementation_authority": "none",
+    "scope": "shared-reference specification, all nine Taut targets, CBOR and JSON",
+    "owner_direction": "canonical Taut resolved-graph records; detailed profile remains proposed"
+  },
+  "modules": [
+    {
+      "module": "graph_spec_concepts",
+      "path": "concepts.py",
+      "sha256": "2a15b4c9ae80cc688f92fef0694dbac9e1c417d1c6c8a458a2a0ba251f941391"
+    },
+    {
+      "module": "graph_spec_identity",
+      "path": "identity.gyld.py",
+      "sha256": "eacb5bdac4da44f70f8fc739d77e612d5c99f1322c3a0645b88871ba869082eb"
+    },
+    {
+      "module": "graph_spec_authority",
+      "path": "authority.gyld.py",
+      "sha256": "79aa505cd5d86fc459b254c52b8ac3c35b17cf1122b3c2a2cd535179c04dd4ae"
+    },
+    {
+      "module": "graph_spec_semantics",
+      "path": "semantics.gyld.py",
+      "sha256": "ad1434f322f9a77a39a5d1ab2fa8ecd7663afddc3d20a8fddd7abb1dec16838f"
+    },
+    {
+      "module": "graph_spec_wire",
+      "path": "wire.gyld.py",
+      "sha256": "3389854633fff863f1bf2b4ab9794c758750b4b1552d5d5a24e373652e770578"
+    },
+    {
+      "module": "graph_spec_bindings",
+      "path": "bindings.gyld.py",
+      "sha256": "28bbbd58ea32a81ab36ab3d22cee40753586655fc152a8a6dcc095ee05af3e8a"
+    },
+    {
+      "module": "graph_spec_integrity",
+      "path": "integrity.gyld.py",
+      "sha256": "b4d08f11aabfc6f085d67c9f194f308c08335bdf05de76ed64b5dc709931a047"
+    },
+    {
+      "module": "graph_spec_acceptance",
+      "path": "acceptance.gyld.py",
+      "sha256": "979ac39a702916c63584dd24f2c6019faa230e05afe2664b17428ca62c92e222"
+    },
+    {
+      "module": "graph_spec_root",
+      "path": "specification.gyld.py",
+      "sha256": "0f391babf3ecd3feb575eb604d27dd0ccbae115b6f539b6b8c6b079b87ea3d8d"
+    }
+  ],
+  "annotations_sha256": "5e282fb2647d9760a35ff00870934fef6ef996d0d530bea95ed1390a747eee39",
+  "snapshot_sha256": "c958757efb3b923ef4ea18b351ec71c7060807f014288f043f1d742133b71d40",
+  "evidence": [
+    {
+      "path": "/Volumes/projects/limbo/taut-dev/taut/README.md",
+      "sha256": "817e8b55561478b715936d57bbcbb435ed515d068781f627373a3d2fbcc4b192"
+    },
+    {
+      "path": "/Volumes/projects/limbo/taut-dev/taut/src/taut/wire/cbor.py",
+      "sha256": "8cde71892ed7882b869bd299c13be37223e77e679ce04a59e9994b82dc9bec42"
+    },
+    {
+      "path": "/Volumes/projects/limbo/taut-dev/taut/src/taut/wire/jsoncodec.py",
+      "sha256": "bd3d5e2e3d18980a19e4519477c84ad78084f5d2c25af4c5ccca6e8477779022"
+    },
+    {
+      "path": "/Volumes/projects/limbo/taut-dev/taut/rust/taut-foundation/src/cbor.rs",
+      "sha256": "a159c6c15f5f48fbd8ecef7db5256be8f8dbbb6c283b88fba49a036e92f3f467"
+    },
+    {
+      "path": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity.gyld.py",
+      "sha256": "2c3763e68d374d8e200124557f2b06ac04e967edc63b68fe8a0b53e09d45bf28"
+    },
+    {
+      "path": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-matrix.json",
+      "sha256": "2560f9bf39b2ffba70dc41b8395ac4df2ead988a7916fc896eeb00c72b6c53db"
+    }
+  ]
+}

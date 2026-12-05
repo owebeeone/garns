@@ -1,0 +1,134 @@
+[
+  {
+    "module": "draft_question_PackagingAndErrors",
+    "path": "questions/PackagingAndErrors.gyld.py",
+    "sha256": "81397554a3c310a6729fa8a4195c20abd3e94eca9462a10cdc078a469dab1dc3",
+    "fingerprint": "d9079e8d23e2a4935b1706e7d66e3b405322ab92bc9b32efa900f546850407fc"
+  },
+  {
+    "module": "draft_question_StorageAndBorrowing",
+    "path": "questions/StorageAndBorrowing.gyld.py",
+    "sha256": "b6dfb6e037e88ba6da135d41d2ea897b6afa10a89110a9ac91bdbd2f642ff1aa",
+    "fingerprint": "1c79e520f0f9f9b0eaa51c4cab0e4df7d4919fd3d33055b7f70d2792fdce7b0c"
+  },
+  {
+    "module": "draft_question_UseAndBindingInterface",
+    "path": "questions/UseAndBindingInterface.gyld.py",
+    "sha256": "3a83d0f7ca06d117d867cd453c4602ab15436ba113ee7ac10e9be1f93d7e7f57",
+    "fingerprint": "8d49b57d15b5f970a7cbf0ecc7f8b0d3c46de81f7e0ed3a330f7cfddef4da136"
+  },
+  {
+    "module": "draft_question_WireAndIdentity",
+    "path": "questions/WireAndIdentity.gyld.py",
+    "sha256": "514c0a4ecc70d910a7390fd712b1cf7cf4b720cce8310d2b795225069b7fe01d",
+    "fingerprint": "478395a695e09126fb45f451f63b4cee4b2759d89c67cd22b2e7830a19d9cf0a"
+  },
+  {
+    "module": "draft_unit_Binding",
+    "path": "units/Binding.gyld.py",
+    "sha256": "319a42f1edf8ea67f4e0ecf4ce45a6a2471f3747e1ee2e58feff0d89563185dc",
+    "fingerprint": "25bb5b75e2804f2494dd34f694e0cf3a473f796b0a01486c4d830c1fc3fca1ef"
+  },
+  {
+    "module": "draft_unit_BindingContractTests",
+    "path": "units/BindingContractTests.gyld.py",
+    "sha256": "4f21c459971f8b8b255c90cc76ec7607f640fbec7690b6049970fb09cb047e83",
+    "fingerprint": "8cfe5514a22a30aef2e253e70585da6254dae85b5a9b098eaaf06b73379a77c8"
+  },
+  {
+    "module": "draft_unit_CausalAdmission",
+    "path": "units/CausalAdmission.gyld.py",
+    "sha256": "e6f28620cbc56ccb92ff9bec7bf9d4db78480c1ca2591d657a93ec0ce924bc2d",
+    "fingerprint": "306d3c025b3e165a4182fb2f132eb50a143be73d7f24af5855c64bdfbe98f3db"
+  },
+  {
+    "module": "draft_unit_CausalContractTests",
+    "path": "units/CausalContractTests.gyld.py",
+    "sha256": "e69650c70efae84b7dcd494a69cef1531e3a2bae3f3604e818ec62b52159a3ef",
+    "fingerprint": "40d924d53bd330386c2a319b97a51004c47db98a5ecdb99fd3285c7f41925b3b"
+  },
+  {
+    "module": "draft_unit_CheckQueries",
+    "path": "units/CheckQueries.gyld.py",
+    "sha256": "13defab90e6b391e0ae3ce24e82c7056879c712837c1affb82611bd47a1e4534",
+    "fingerprint": "0cce70de0ab2d95936e7e2457bd23794f58bf07e048cf019ad6d70009f5100e5"
+  },
+  {
+    "module": "draft_unit_CheckResources",
+    "path": "units/CheckResources.gyld.py",
+    "sha256": "d9a895c55197a98243531e220d87463446e6e8f8d5bc9171ca7e3a4bc91edc89",
+    "fingerprint": "570dc851df56dbb249fc0a9d4ed9b5ecac5d91316c4404f3def2f5793a2e0cfe"
+  },
+  {
+    "module": "draft_unit_Collect",
+    "path": "units/Collect.gyld.py",
+    "sha256": "e981d1c68596b4b5fb12a591e51629ec584e55b2f4c904a745e5ff04bda3b349",
+    "fingerprint": "77b6cb54f311edb33db20168225853c6a0fbee7e7947ccc3b9a0bc3c945ccd1c"
+  },
+  {
+    "module": "draft_unit_CompatibilityTests",
+    "path": "units/CompatibilityTests.gyld.py",
+    "sha256": "99dca4d761596ddc9eb2ea6eb71d8bdd291224acab7ec032f9cdae8b6fd26151",
+    "fingerprint": "48b3b51fbc2834d44ed0c67e8bfc3c6424e6e66c2eb0abe761888be034ab8623"
+  },
+  {
+    "module": "draft_unit_Composition",
+    "path": "units/Composition.gyld.py",
+    "sha256": "3738cdfbc51b34da391ae83cdee413b7356b1409090568cd4945f575e6696657",
+    "fingerprint": "b6c39880cccd89182ad8d4fef478b69241e3d5beb44693c9c695e0f229038253"
+  },
+  {
+    "module": "draft_unit_Constants",
+    "path": "units/Constants.gyld.py",
+    "sha256": "c621ae485e53c25d7378bbbca4fe888a278e4123fa10b353b7661f8a0d040356",
+    "fingerprint": "74c1cb8b22b01e8d2f05c42f7f2e50cfc9159974c67857a7eb46f39a44e5d528"
+  },
+  {
+    "module": "draft_unit_DeclarationChecker",
+    "path": "units/DeclarationChecker.gyld.py",
+    "sha256": "b552afea4173d085ddb934666adf88ca65028dcc89e07d9ee8109ac2795179c0",
+    "fingerprint": "9f2d7b46def2843fdf41327ee02afb6a591cadb866a099dd2fbb7109031aaf0c"
+  },
+  {
+    "module": "draft_unit_DeclarationData",
+    "path": "units/DeclarationData.gyld.py",
+    "sha256": "9d38d769b069f26986e91a02fc8c32fc5ac7001daaf8a8a5fb316f9c281733f3",
+    "fingerprint": "946f242c449fc05ff8df966c29952f16f7828f9761b535f1fb00d850a694f1c0"
+  },
+  {
+    "module": "draft_unit_Decode",
+    "path": "units/Decode.gyld.py",
+    "sha256": "7d959b635a1405a94656a0a15fe58c375a770f4b3ea9ef61bedf935253d17447",
+    "fingerprint": "686b0dc1a56420410647fc7df2918e2933ac1e90904c60a6c261cc7efc6ec801"
+  },
+  {
+    "module": "draft_unit_DemandContractTests",
+    "path": "units/DemandContractTests.gyld.py",
+    "sha256": "3f569345df4d86f6ed71a26f21934b019bcabde2424d390ef70e57a9d97731f1",
+    "fingerprint": "5773b034acefa63199ad5c78d05ab07d03acfc02b27b74217c2bea4c5ec86fd0"
+  },
+  {
+    "module": "draft_unit_Diagnostics",
+    "path": "units/Diagnostics.gyld.py",
+    "sha256": "bc5cfb3764d87b54209ce96a9002bd4e9d1f586ea64f22f63e13a5ca7435d344",
+    "fingerprint": "90a3a23cee97e67a1455cdaf20bb28f870b7c0bf764e2173108db612b6475de0"
+  },
+  {
+    "module": "draft_unit_Dispatch",
+    "path": "units/Dispatch.gyld.py",
+    "sha256": "ec3f6b6b01e8eaed25e165888c990e894235e962dd2f5e4541a04a35d4c09719",
+    "fingerprint": "b2bc83d9745e6858eb01951e0907f5fb5938b73f72a992f11af1c1d618a9ca50"
+  },
+  {
+    "module": "draft_unit_Driver",
+    "path": "units/Driver.gyld.py",
+    "sha256": "7be8469a090d5ecc2ed0f9a14bd8a20a8c9220f6ba9cbc2489502ed71ea4459c",
+    "fingerprint": "0fb437255672a1d05095cf59df1d06bb65d4e4491982e31e64b98afc3ae2abbe"
+  },
+  {
+    "module": "draft_unit_Encode",
+    "path": "units/Encode.gyld.py",
+    "sha256": "4d708d5a95f7fc52dda9c257910b674e8328ae3a8247e0a312d61b0bb6230119",
+    "fingerprint": "751c42c0619bad522c2cf9f65d231fa05274ce09c8ab7c68295da92c666edc7a"
+  }
+]

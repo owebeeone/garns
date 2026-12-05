@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_architecture_responsibilities:CheckerAuthority.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:CheckerAuthority.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:PublisherAuthority",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:PublisherAuthority"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:PublisherAuthority.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:PublisherAuthority.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:ImporterAuthority",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:ImporterAuthority"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:ImporterAuthority.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:ImporterAuthority.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:ConsumerAuthority",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:ConsumerAuthority"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:ConsumerAuthority.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:ConsumerAuthority.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleSchedulerDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleSchedulerDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleSchedulerDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleSchedulerDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleSchedulerDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleSchedulerDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:GraphContractDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:GraphContractDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:GraphContractDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:GraphContractDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:GraphContractDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:GraphContractDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleGraphFormatDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleGraphFormatDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleGraphFormatDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleGraphFormatDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:SingleGraphFormatDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:SingleGraphFormatDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ReleasedTautDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ReleasedTautDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ReleasedTautDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ReleasedTautDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ReleasedTautDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ReleasedTautDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ExactJsonFeatureDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ExactJsonFeatureDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ExactJsonFeatureDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ExactJsonFeatureDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:ExactJsonFeatureDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:ExactJsonFeatureDecision.cites"
+    }
+  }
+]

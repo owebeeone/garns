@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair",
+    "annotation": {
+      "key": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_selectionfactsrepair:SelectionFactsRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_scalaractualrepair:ScalarActualRepair",
+    "annotation": {
+      "key": "garns_state_delivery_scalaractualrepair:ScalarActualRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_scalaractualrepair:ScalarActualRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair",
+    "annotation": {
+      "key": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_libraryownerrepair:LibraryOwnerRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_identityrolepublication:IdentityRolePublication",
+    "annotation": {
+      "key": "garns_state_delivery_identityrolepublication:IdentityRolePublication"
+    }
+  },
+  {
+    "id": "garns_state_delivery_identityrolepublication:IdentityRolePublication.status",
+    "annotation": {
+      "key": "garns_state_delivery_identityrolepublication:IdentityRolePublication.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_identityrolepublication:IdentityRolePublication.effort",
+    "annotation": {
+      "key": "garns_state_delivery_identityrolepublication:IdentityRolePublication.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_identityrolepublication:IdentityRolePublication.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_identityrolepublication:IdentityRolePublication.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_identityrolepublication:IdentityRolePublication.serves",
+    "annotation": {
+      "key": "garns_state_delivery_identityrolepublication:IdentityRolePublication.serves"
+    }
+  }
+]

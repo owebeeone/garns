@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_application:LoadedCst",
+    "annotation": {
+      "key": "garns_state_requirements_application:LoadedCst"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:LoadedCst.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:LoadedCst.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:LoadedCst.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:LoadedCst.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:LoadedCst.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:LoadedCst.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:OneFormat",
+    "annotation": {
+      "key": "garns_state_requirements_application:OneFormat"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:OneFormat.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:OneFormat.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:OneFormat.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:OneFormat.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:OneFormat.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:OneFormat.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:GoldenProduct",
+    "annotation": {
+      "key": "garns_state_requirements_application:GoldenProduct"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:GoldenProduct.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:GoldenProduct.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:GoldenProduct.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:GoldenProduct.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:GoldenProduct.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:GoldenProduct.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:NativeFacts",
+    "annotation": {
+      "key": "garns_state_requirements_application:NativeFacts"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:NativeFacts.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:NativeFacts.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:NativeFacts.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:NativeFacts.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:NativeFacts.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:NativeFacts.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:ExactValues",
+    "annotation": {
+      "key": "garns_state_requirements_application:ExactValues"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:ExactValues.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:ExactValues.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:ExactValues.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:ExactValues.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:ExactValues.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:ExactValues.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:CompleteVsPassed",
+    "annotation": {
+      "key": "garns_state_requirements_application:CompleteVsPassed"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:CompleteVsPassed.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:CompleteVsPassed.status"
+    }
+  }
+]

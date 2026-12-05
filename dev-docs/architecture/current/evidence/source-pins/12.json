@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_contract/constructors.rs",
+    "sha256": "24a8de08d0fc9a30a5a312987b6fc74b8580782e01a172ac3cd9e4091731a2cb",
+    "bytes": 4118
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_contract/nominal.rs",
+    "sha256": "73560e1a62ca710e26305f7784975d3a9635430bff840d54b03157758659f722",
+    "bytes": 3239
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_creation.rs",
+    "sha256": "96184939ee2c87f590340fffa0589a862d624a2a9287a939e0a8eeac872d930a",
+    "bytes": 12822
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_index.rs",
+    "sha256": "5ee11a88fb9d9617216e6152bf87e0a3c513ca4a8404425ad5cf3eee42b4fc62",
+    "bytes": 3372
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_patterns.rs",
+    "sha256": "90c1ad27e605216e88cdce14165dba1688cd567dc9bc1c043c52cf5abe7e7509",
+    "bytes": 4551
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_registration.rs",
+    "sha256": "7c94fd405bd6a7e06bdcc364ae4d1f048c9b3a98a6e36d12d1f759b48b3a110f",
+    "bytes": 17446
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_roles.rs",
+    "sha256": "2d1c7e7ef172108f26928f1bc5f11dae26bd92bdc249864ef64505edae43a230",
+    "bytes": 15845
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_roles/admission.rs",
+    "sha256": "ea983d6651e0ddf2fb47e3daec4896694533ebffff7db58dc83c29550bd2285f",
+    "bytes": 1638
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_roles/selection.rs",
+    "sha256": "805aad875703b4e87c2a3e764eecc0c8eaf21ef22973eee21bbbe50d6827fe29",
+    "bytes": 3420
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_scalar.rs",
+    "sha256": "d501a53478275dbb428088ef0f142e2a566ee8418754580771bf1aae609eaee2",
+    "bytes": 1365
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_signature.rs",
+    "sha256": "5c896aa9e40217ba785e80184a72b96870bac095ed7d6f478fedac7bd9f12432",
+    "bytes": 8891
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_task.rs",
+    "sha256": "4aeda2ed78d600996e26724e5d0c5fdfdf57c6d86e26f2aab1df386e9b536245",
+    "bytes": 58084
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses.rs",
+    "sha256": "f2904df39021903c341d567249596eb28576dd75e7611e63788399a46ea200be",
+    "bytes": 33237
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/application.rs",
+    "sha256": "d7243a87cfc7f550bd2743b20a9063fab4974cedc496ce5cf7abc53506821364",
+    "bytes": 44485
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/application/pending.rs",
+    "sha256": "dd7426aa6243d8ba25b7abe521da4cde973c7d028ec1c986be9b2151f5bb1bf7",
+    "bytes": 6051
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/builtin.rs",
+    "sha256": "6f2d60c8d2d6b23252b4afd62a8e233829138e955c403140083cd1fb2752af1b",
+    "bytes": 5408
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/constructors.rs",
+    "sha256": "c0719149fb10a5fd443d3871b504f099d27b01fa682416b27af2462cab07430f",
+    "bytes": 5452
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/description.rs",
+    "sha256": "f34003b7ae799c95a5056cd2b593689de023499e4a5be837dfe81eb303b3709f",
+    "bytes": 13409
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/indexed.rs",
+    "sha256": "cc865ea6de7082080d01881b09060a0d10c6ddfbc8446d9d1d00f4d04ed96670",
+    "bytes": 5018
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/recovery.rs",
+    "sha256": "c5ae1ed52cc4562defb08d87a3b18796a2f0c1fb5e96658a2a0179cfc1a52928",
+    "bytes": 5284
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/scalar.rs",
+    "sha256": "e1e4b3ee2ecb185c73eac83d37cbab8e69c67f1bcf10e51618d175e9af11143b",
+    "bytes": 24265
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/structural.rs",
+    "sha256": "32549f84ac3d17b5c4a2305f132c5ecae0509b2b8ce375e866becc3a4b7781c0",
+    "bytes": 4232
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_uses/type_reference.rs",
+    "sha256": "9f89448ba82790fc3153c3ad86058e9e77d8ded528bde7aab48bc1cee7af1e81",
+    "bytes": 4408
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/support_task.rs",
+    "sha256": "171e6869c11203a5a2437e2c60ce108774b442f4a145a99df4cfcca8a552b88a",
+    "bytes": 9698
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/tasks.rs",
+    "sha256": "fcf1eef25b3c63d7be723dc0000d358f0ce7518ac5a31cd3b6f6e6e1e581de17",
+    "bytes": 22724
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/value_task.rs",
+    "sha256": "0f3f2c73195eeb4728f5bde46df9e6605f781d90cdd4010e940afb321c1d07ff",
+    "bytes": 18930
+  }
+]

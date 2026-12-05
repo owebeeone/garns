@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_CurrentSource9:CurrentSource9.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CurrentSource9:CurrentSource9.source_status"
+    }
+  },
+  {
+    "id": "garns_state_observations_production:PythonProduction",
+    "annotation": {
+      "key": "garns_state_observations_production:PythonProduction"
+    }
+  },
+  {
+    "id": "garns_state_observations_production:PythonProduction.method",
+    "annotation": {
+      "key": "garns_state_observations_production:PythonProduction.method"
+    }
+  },
+  {
+    "id": "garns_state_observations_production:PythonProduction.date",
+    "annotation": {
+      "key": "garns_state_observations_production:PythonProduction.date"
+    }
+  },
+  {
+    "id": "garns_state_observations_production:PythonProduction.cites",
+    "annotation": {
+      "key": "garns_state_observations_production:PythonProduction.cites"
+    }
+  },
+  {
+    "id": "garns_state_observations_production:PythonProduction.contradicts",
+    "annotation": {
+      "key": "garns_state_observations_production:PythonProduction.contradicts"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:OccurrencePlaceholder",
+    "annotation": {
+      "key": "garns_state_observations_publication:OccurrencePlaceholder"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:OccurrencePlaceholder.method",
+    "annotation": {
+      "key": "garns_state_observations_publication:OccurrencePlaceholder.method"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:OccurrencePlaceholder.cites",
+    "annotation": {
+      "key": "garns_state_observations_publication:OccurrencePlaceholder.cites"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:OccurrencePlaceholder.supports",
+    "annotation": {
+      "key": "garns_state_observations_publication:OccurrencePlaceholder.supports"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:OccurrencePlaceholder.affects",
+    "annotation": {
+      "key": "garns_state_observations_publication:OccurrencePlaceholder.affects"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:PublicationBoundary",
+    "annotation": {
+      "key": "garns_state_observations_publication:PublicationBoundary"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:PublicationBoundary.method",
+    "annotation": {
+      "key": "garns_state_observations_publication:PublicationBoundary.method"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:PublicationBoundary.cites",
+    "annotation": {
+      "key": "garns_state_observations_publication:PublicationBoundary.cites"
+    }
+  },
+  {
+    "id": "garns_state_observations_publication:PublicationBoundary.supports",
+    "annotation": {
+      "key": "garns_state_observations_publication:PublicationBoundary.supports"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:FeatureEnabled",
+    "annotation": {
+      "key": "garns_state_observations_tooling:FeatureEnabled"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:FeatureEnabled.method",
+    "annotation": {
+      "key": "garns_state_observations_tooling:FeatureEnabled.method"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:FeatureEnabled.cites",
+    "annotation": {
+      "key": "garns_state_observations_tooling:FeatureEnabled.cites"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:CompilerPin",
+    "annotation": {
+      "key": "garns_state_observations_tooling:CompilerPin"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:CompilerPin.method",
+    "annotation": {
+      "key": "garns_state_observations_tooling:CompilerPin.method"
+    }
+  },
+  {
+    "id": "garns_state_observations_tooling:CompilerPin.cites",
+    "annotation": {
+      "key": "garns_state_observations_tooling:CompilerPin.cites"
+    }
+  },
+  {
+    "id": "garns_state_observations_goldens:GoldenState",
+    "annotation": {
+      "key": "garns_state_observations_goldens:GoldenState"
+    }
+  }
+]

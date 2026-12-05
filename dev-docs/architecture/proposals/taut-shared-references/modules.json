@@ -1,0 +1,11 @@
+{
+  "graph_spec_concepts": "concepts.py",
+  "graph_spec_identity": "identity.gyld.py",
+  "graph_spec_authority": "authority.gyld.py",
+  "graph_spec_semantics": "semantics.gyld.py",
+  "graph_spec_wire": "wire.gyld.py",
+  "graph_spec_bindings": "bindings.gyld.py",
+  "graph_spec_integrity": "integrity.gyld.py",
+  "graph_spec_acceptance": "acceptance.gyld.py",
+  "graph_spec_root": "specification.gyld.py"
+}

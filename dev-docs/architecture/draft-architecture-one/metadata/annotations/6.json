@@ -1,0 +1,134 @@
+[
+  {
+    "id": "draft_unit_PatternRelations:PatternRelations",
+    "annotation": {
+      "key": "draft_unit_PatternRelations:PatternRelations"
+    }
+  },
+  {
+    "id": "draft_unit_PortableIdentity:PortableIdentity",
+    "annotation": {
+      "key": "draft_unit_PortableIdentity:PortableIdentity"
+    }
+  },
+  {
+    "id": "draft_unit_ProgramBuilder:ProgramBuilder",
+    "annotation": {
+      "key": "draft_unit_ProgramBuilder:ProgramBuilder"
+    }
+  },
+  {
+    "id": "draft_unit_PublicApi:PublicApi",
+    "annotation": {
+      "key": "draft_unit_PublicApi:PublicApi"
+    }
+  },
+  {
+    "id": "draft_unit_PythonBinding:PythonBinding",
+    "annotation": {
+      "key": "draft_unit_PythonBinding:PythonBinding"
+    }
+  },
+  {
+    "id": "draft_unit_PythonContractTests:PythonContractTests",
+    "annotation": {
+      "key": "draft_unit_PythonContractTests:PythonContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_QueryEngine:QueryEngine",
+    "annotation": {
+      "key": "draft_unit_QueryEngine:QueryEngine"
+    }
+  },
+  {
+    "id": "draft_unit_QueryProtocol:QueryProtocol",
+    "annotation": {
+      "key": "draft_unit_QueryProtocol:QueryProtocol"
+    }
+  },
+  {
+    "id": "draft_unit_ReadViews:ReadViews",
+    "annotation": {
+      "key": "draft_unit_ReadViews:ReadViews"
+    }
+  },
+  {
+    "id": "draft_unit_References:References",
+    "annotation": {
+      "key": "draft_unit_References:References"
+    }
+  },
+  {
+    "id": "draft_unit_Reports:Reports",
+    "annotation": {
+      "key": "draft_unit_Reports:Reports"
+    }
+  },
+  {
+    "id": "draft_unit_ResourceContractTests:ResourceContractTests",
+    "annotation": {
+      "key": "draft_unit_ResourceContractTests:ResourceContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_SchemaContractTests:SchemaContractTests",
+    "annotation": {
+      "key": "draft_unit_SchemaContractTests:SchemaContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_Selection:Selection",
+    "annotation": {
+      "key": "draft_unit_Selection:Selection"
+    }
+  },
+  {
+    "id": "draft_unit_Snapshot:Snapshot",
+    "annotation": {
+      "key": "draft_unit_Snapshot:Snapshot"
+    }
+  },
+  {
+    "id": "draft_unit_Sources:Sources",
+    "annotation": {
+      "key": "draft_unit_Sources:Sources"
+    }
+  },
+  {
+    "id": "draft_unit_Syntax:Syntax",
+    "annotation": {
+      "key": "draft_unit_Syntax:Syntax"
+    }
+  },
+  {
+    "id": "draft_unit_TransportContractTests:TransportContractTests",
+    "annotation": {
+      "key": "draft_unit_TransportContractTests:TransportContractTests"
+    }
+  },
+  {
+    "id": "draft_unit_TypeChecker:TypeChecker",
+    "annotation": {
+      "key": "draft_unit_TypeChecker:TypeChecker"
+    }
+  },
+  {
+    "id": "draft_unit_Types:Types",
+    "annotation": {
+      "key": "draft_unit_Types:Types"
+    }
+  },
+  {
+    "id": "draft_unit_UsageReport:UsageReport",
+    "annotation": {
+      "key": "draft_unit_UsageReport:UsageReport"
+    }
+  },
+  {
+    "id": "draft_unit_UseRecords:UseRecords",
+    "annotation": {
+      "key": "draft_unit_UseRecords:UseRecords"
+    }
+  }
+]

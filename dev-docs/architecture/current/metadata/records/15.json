@@ -1,0 +1,134 @@
+[
+  {
+    "record": "ApiCoverage12",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage13",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage14",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage15",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage16",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage17",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage18",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage19",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage20",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage21",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage22",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage23",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage24",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage25",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage_2.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "DeclarationAndUse",
+    "kind": "Invariant",
+    "file": "capture/meaning/distinctions.gyld.py",
+    "topic": "meaning/distinctions"
+  },
+  {
+    "record": "OwnerKinds",
+    "kind": "Invariant",
+    "file": "capture/meaning/distinctions.gyld.py",
+    "topic": "meaning/distinctions"
+  },
+  {
+    "record": "NamespaceOutcomes",
+    "kind": "Invariant",
+    "file": "capture/meaning/distinctions.gyld.py",
+    "topic": "meaning/distinctions"
+  },
+  {
+    "record": "LiteralObservation",
+    "kind": "Invariant",
+    "file": "capture/meaning/distinctions.gyld.py",
+    "topic": "meaning/distinctions"
+  },
+  {
+    "record": "SnapshotTrust",
+    "kind": "Invariant",
+    "file": "capture/meaning/distinctions.gyld.py",
+    "topic": "meaning/distinctions"
+  },
+  {
+    "record": "SyntaxAndLinking",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  },
+  {
+    "record": "SchedulerAuthority",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  },
+  {
+    "record": "CheckerAuthority",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  }
+]

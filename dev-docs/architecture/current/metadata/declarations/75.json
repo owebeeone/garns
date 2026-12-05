@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_decisions_adopted:PhaseTwoClosedDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:PhaseTwoClosedDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:PhaseTwoClosedDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:PhaseTwoClosedDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:PhaseTwoClosedDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:PhaseTwoClosedDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:TransportDesignClosedDecision",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:TransportDesignClosedDecision"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:TransportDesignClosedDecision.status",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:TransportDesignClosedDecision.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_adopted:TransportDesignClosedDecision.cites",
+    "annotation": {
+      "key": "garns_state_decisions_adopted:TransportDesignClosedDecision.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_supersession:Supersession",
+    "annotation": {
+      "key": "garns_state_decisions_supersession:Supersession"
+    }
+  },
+  {
+    "id": "garns_state_decisions_supersession:Supersession.cites",
+    "annotation": {
+      "key": "garns_state_decisions_supersession:Supersession.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:UseEncoding",
+    "annotation": {
+      "key": "garns_state_decisions_open:UseEncoding"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:UseEncoding.status",
+    "annotation": {
+      "key": "garns_state_decisions_open:UseEncoding.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:UseEncoding.cites",
+    "annotation": {
+      "key": "garns_state_decisions_open:UseEncoding.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:ReceiptResults",
+    "annotation": {
+      "key": "garns_state_decisions_open:ReceiptResults"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:ReceiptResults.status",
+    "annotation": {
+      "key": "garns_state_decisions_open:ReceiptResults.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:ReceiptResults.cites",
+    "annotation": {
+      "key": "garns_state_decisions_open:ReceiptResults.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:BoundaryOutcomes",
+    "annotation": {
+      "key": "garns_state_decisions_open:BoundaryOutcomes"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:BoundaryOutcomes.status",
+    "annotation": {
+      "key": "garns_state_decisions_open:BoundaryOutcomes.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:BoundaryOutcomes.cites",
+    "annotation": {
+      "key": "garns_state_decisions_open:BoundaryOutcomes.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:SurfaceStatus",
+    "annotation": {
+      "key": "garns_state_decisions_open:SurfaceStatus"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:SurfaceStatus.status",
+    "annotation": {
+      "key": "garns_state_decisions_open:SurfaceStatus.status"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:SurfaceStatus.cites",
+    "annotation": {
+      "key": "garns_state_decisions_open:SurfaceStatus.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:AdmissionBySyntax",
+    "annotation": {
+      "key": "garns_state_decisions_open:AdmissionBySyntax"
+    }
+  },
+  {
+    "id": "garns_state_decisions_open:AdmissionBySyntax.status",
+    "annotation": {
+      "key": "garns_state_decisions_open:AdmissionBySyntax.status"
+    }
+  }
+]

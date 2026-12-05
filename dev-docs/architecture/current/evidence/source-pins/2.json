@@ -1,0 +1,132 @@
+[
+  {
+    "path": "garns/frontend/creation_diagnostics.py",
+    "sha256": "2395a745efa36a8aa3e60d6766b15066eda002d8592c2ff4f77402ab6f8e67ed",
+    "bytes": 3080
+  },
+  {
+    "path": "garns/frontend/creation_probe.py",
+    "sha256": "d43d52a9d329f2c88d7520500ab9e897b533944355ad320413fff1fa2620469a",
+    "bytes": 2438
+  },
+  {
+    "path": "garns/frontend/creation_selection.py",
+    "sha256": "53455815b0b2c62967e8713f29f97f6d53480ae22870a3c850730f444b3e28ab",
+    "bytes": 21191
+  },
+  {
+    "path": "garns/frontend/expression_probe.py",
+    "sha256": "d529e1b18460f785349cd4916272b607370a94c276575ae65740d08377ce15e4",
+    "bytes": 9928
+  },
+  {
+    "path": "garns/frontend/import_paths.py",
+    "sha256": "5a7ab3e440c264b9227ec4ebff3a4f64e0a2e971473b6b4e9fa63df26959a9b9",
+    "bytes": 300
+  },
+  {
+    "path": "garns/frontend/inheritance.py",
+    "sha256": "051baacb6025e4be8e29ea694bb551ada2ec52aac303fd59529d6b090e0a06fd",
+    "bytes": 3673
+  },
+  {
+    "path": "garns/frontend/instantiation_context.py",
+    "sha256": "ab9383ff4d1b9c6cc7a031a00d22462ab4dffdafbfb72cb7cc70ebb00bc1bc72",
+    "bytes": 11250
+  },
+  {
+    "path": "garns/frontend/loader.py",
+    "sha256": "689dbc23ce128049790dac1545d9062c20013d8b53c4a481a072003fa19815c3",
+    "bytes": 5518
+  },
+  {
+    "path": "garns/frontend/model.py",
+    "sha256": "1ad1f997c276378de8f0fec741141c76a855e9f0ef438d186f60b22d024b7ca0",
+    "bytes": 5347
+  },
+  {
+    "path": "garns/frontend/module_collector.py",
+    "sha256": "58de73186b068421ebe6b30574c77807010eb476615d3b1b1ebe675eea8ffe6e",
+    "bytes": 16866
+  },
+  {
+    "path": "garns/frontend/module_creation.py",
+    "sha256": "d8de26b956702aaf931e54ec5d486f01e719174da5e514321706c1a4344ee6c7",
+    "bytes": 19800
+  },
+  {
+    "path": "garns/frontend/module_kinds.py",
+    "sha256": "487c10d9535d936992a8f7bda69273507027ead3c00e15135c5d259e38e7878f",
+    "bytes": 3096
+  },
+  {
+    "path": "garns/frontend/module_policies.py",
+    "sha256": "891d9be6259be5525676bf504508e176e799f1c4d15364b2f6f12790ed54dfb2",
+    "bytes": 2496
+  },
+  {
+    "path": "garns/frontend/module_structures.py",
+    "sha256": "a66300f7e72f2d48da3c09bceb5eb2a877b08da5277fbd1f54060fcca21ebde4",
+    "bytes": 15385
+  },
+  {
+    "path": "garns/frontend/protocols.py",
+    "sha256": "f8c98ec3b262c180bce2dc56530115a9962fbfb995b9075b2a737386e4efa1bc",
+    "bytes": 7894
+  },
+  {
+    "path": "garns/frontend/references.py",
+    "sha256": "173e10ad9e59953806004763a3f314e7a9152293f04a8e67bb035ef66dba1b28",
+    "bytes": 15045
+  },
+  {
+    "path": "garns/frontend/renamers.py",
+    "sha256": "dfe1673ff23d7c5338a793a222073a22d489822d2d902867da465344c41377bd",
+    "bytes": 20258
+  },
+  {
+    "path": "garns/frontend/representations.py",
+    "sha256": "e669a60aa8399b12252c2bf3bb1e1839a309b7e7189c87a3763368175358ba5c",
+    "bytes": 11268
+  },
+  {
+    "path": "garns/frontend/resolver.py",
+    "sha256": "0be5842bc594a21e1bf305aa4655c2b839bbc46799eb1c7d7e617f599c17dfb0",
+    "bytes": 46679
+  },
+  {
+    "path": "garns/frontend/scope_class.py",
+    "sha256": "281dea8406cf3f4b35408d16ab05414570ff4ac359032340c976ffe80246296f",
+    "bytes": 3182
+  },
+  {
+    "path": "garns/frontend/semantics.py",
+    "sha256": "e62b4018b598bc2c6d5240de7f51d6224e1b4649877defe676e2a361b1cd4aea",
+    "bytes": 66360
+  },
+  {
+    "path": "garns/frontend/specialization.py",
+    "sha256": "193e37c36299bce1fc93337e28c8a14f28f86ed4b250ccf04393753fdbeb74d2",
+    "bytes": 24066
+  },
+  {
+    "path": "garns/frontend/substitution_context.py",
+    "sha256": "e9919efb012a49264d5dd40acb3e68a438cfcfb79f2337e5b404c212f24d631d",
+    "bytes": 4862
+  },
+  {
+    "path": "garns/frontend/target_naming.py",
+    "sha256": "40b017f5c9f64e55a8d3f0ff06061bd75d03652b00220e79e86b07678a498492",
+    "bytes": 899
+  },
+  {
+    "path": "garns/frontend/template_core.py",
+    "sha256": "79f540116dff4c9c46eb1a866b1680770102b5e0c93edb492be15aed180af281",
+    "bytes": 7230
+  },
+  {
+    "path": "garns/frontend/templates.py",
+    "sha256": "1d2049cb06a1078c07246328353c1e08969ce42b857e11b7e7cf2d4a1c984904",
+    "bytes": 34506
+  }
+]

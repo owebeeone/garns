@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/application_report/resource_checks/constraints.rs",
+    "sha256": "9745708bc3ecd4f4e5d87c42080b53aba5a868fbafc39dcfab8929a3f7927ad8",
+    "bytes": 12662
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/data_contracts.rs",
+    "sha256": "84cb1dce768770d1e1971136acb65ea444c325b1fa1f876201a143cc2fdab351",
+    "bytes": 15054
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/data_rules.rs",
+    "sha256": "3c126c7b295b522dd931c9806b62c1577885776c558e81abd318bf164b9cbbef",
+    "bytes": 3497
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/enums.rs",
+    "sha256": "1e851bd51ca67fcd2b515dc6813b7767bc1a6934981853031b2460598e7aa503",
+    "bytes": 4039
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/expression_report.rs",
+    "sha256": "f05d5493da6cc35f1b9853d6c00038637803044533f34e5deff94bfe9a8e51b2",
+    "bytes": 13614
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/generic.rs",
+    "sha256": "f5ae581ecac26e4f3ee5df8cac0a7cfddf154b6e1d106cee467036e6ceab5338",
+    "bytes": 1641
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/interface_checks.rs",
+    "sha256": "bce9064ff3d9f28044bed4d8fcfbe5529257ea1b5c7c7563be3055d6cebd085a",
+    "bytes": 2314
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/joins.rs",
+    "sha256": "b1af0d1ff13d1aa6bff016dbbdc277038f59a230d101a1f1b8ec83476b5788f5",
+    "bytes": 11409
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/literals.rs",
+    "sha256": "ca835583c4aa21eff60e2732d0a1de2bd78ee11d3ead09ce031837240832e0da",
+    "bytes": 4688
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/paths.rs",
+    "sha256": "265f6dcc26ac58c841e649a169cf5494f56a4466152544d01a8646267ae8b11e",
+    "bytes": 7806
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/query.rs",
+    "sha256": "c9cb1c18f284e1ede9288fffaf012b45e9fd2847eead7edd6953b74c04caa2da",
+    "bytes": 18363
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/query_projection.rs",
+    "sha256": "05640897ec59f2893cc0da91dd02453e66082854e57b02ee06d64791dda52e8b",
+    "bytes": 2988
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/query_report.rs",
+    "sha256": "fb11d94f5025a5ec883a0138bd003c365aac8c2a62a925d71501a79dfdc46c4e",
+    "bytes": 3505
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/query_rows.rs",
+    "sha256": "822fa47075b29336f3574b9a5aef6a6e5b15bfd3b0f7f32486dc278259c7bbe7",
+    "bytes": 11404
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/reads.rs",
+    "sha256": "41c6bc39dba8a0976089fecb083122789dc1314fddf525e498179ae60ce3b35e",
+    "bytes": 1847
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/relations.rs",
+    "sha256": "6ea7304748bef28c9ab200c75f63cf33fa38092e711ffcadb57ac2defe3932af",
+    "bytes": 18797
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/resource_fields.rs",
+    "sha256": "7e0badb6feff0aec26148bf06c2335c4b4e33719f30e6c6bd102e49cdf4094c9",
+    "bytes": 10460
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/target_contracts.rs",
+    "sha256": "cc142be65ef144e0fe3f938c4e82d4707f3cfe63aea27a08869229ecb5386813",
+    "bytes": 3579
+  },
+  {
+    "path": "native/resolver/src/application_report/resource_checks/types.rs",
+    "sha256": "c7590ad6cce3eab2de96aba98e57f71aab9daeaf5ded612ee80877a3035b5310",
+    "bytes": 11396
+  },
+  {
+    "path": "native/resolver/src/application_report/selected.rs",
+    "sha256": "2a9cfadb3fddec7c1ab46fb13a7eef659ea410ae12fde4cbd4014eae9e875517",
+    "bytes": 11003
+  },
+  {
+    "path": "native/resolver/src/application_report/usage.rs",
+    "sha256": "5c34ca6a88917d7b92bbb7f2e15a1f5fa98982a6f19b47b30fc62067207fbde3",
+    "bytes": 11752
+  },
+  {
+    "path": "native/resolver/src/application_report/usage/context.rs",
+    "sha256": "a3a6c892b9921c43d5ea953766f33ca31c17125eca03e3d84c6c7cc835439034",
+    "bytes": 7669
+  },
+  {
+    "path": "native/resolver/src/application_report/usage/report.rs",
+    "sha256": "8f002bce2d8527f3bbdfbd08824acb4412ec7c2dc0a0460a8ecdafaba94d5c98",
+    "bytes": 13452
+  },
+  {
+    "path": "native/resolver/src/application_report/usage/signature.rs",
+    "sha256": "ab45109a7df9ecb1f92068a34db6c9f13d089f945152ea7ea89956e20da1f80e",
+    "bytes": 5790
+  },
+  {
+    "path": "native/resolver/src/cst.rs",
+    "sha256": "9ea007ddbf280f993e3386c2684a690393c7c4c4f2cded2f39e0e2e67f3e6e22",
+    "bytes": 5400
+  },
+  {
+    "path": "native/resolver/src/declarations/collect.rs",
+    "sha256": "0f71956a157b59303dfa7cd13c53b49782d3d8dafba211869868ec4f2bfb875c",
+    "bytes": 13523
+  }
+]

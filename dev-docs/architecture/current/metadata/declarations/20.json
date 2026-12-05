@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_causal_l_2:CausalTL014.source_row_id",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_2:CausalTL014.source_row_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_2:CausalTL014.status",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_2:CausalTL014.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_2:CausalTL014.verification",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_2:CausalTL014.verification"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_2:CausalTL014.cites",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_2:CausalTL014.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL015",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL015"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL015.source_row_id",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL015.source_row_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL015.status",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL015.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL015.verification",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL015.verification"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL015.cites",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL015.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL016",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL016"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL016.source_row_id",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL016.source_row_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL016.status",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL016.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL016.verification",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL016.verification"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL016.cites",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL016.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL017",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL017"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL017.source_row_id",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL017.source_row_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL017.status",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL017.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL017.verification",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL017.verification"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL017.cites",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL017.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL018",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL018"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL018.source_row_id",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL018.source_row_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_causal_l_3:CausalTL018.status",
+    "annotation": {
+      "key": "garns_state_requirements_causal_l_3:CausalTL018.status"
+    }
+  }
+]

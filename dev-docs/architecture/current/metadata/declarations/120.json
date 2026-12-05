@@ -1,0 +1,98 @@
+[
+  {
+    "id": "garns_state_analysis_necessity_basis:NecessityInspection",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:NecessityInspection"
+    }
+  },
+  {
+    "id": "garns_state_analysis_necessity_basis:NecessityDirection",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:NecessityDirection"
+    }
+  },
+  {
+    "id": "garns_state_analysis_necessity_basis:PythonReferencePattern",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:PythonReferencePattern"
+    }
+  },
+  {
+    "id": "garns_state_analysis_necessity_basis:UnusedScaffoldEvidence",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:UnusedScaffoldEvidence"
+    }
+  },
+  {
+    "id": "garns_state_analysis_necessity_basis:TokenParityCorrection",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:TokenParityCorrection"
+    }
+  },
+  {
+    "id": "garns_state_analysis_necessity_basis:NecessityCoverageLimit",
+    "annotation": {
+      "key": "garns_state_analysis_necessity_basis:NecessityCoverageLimit"
+    }
+  },
+  {
+    "id": "garns_state_analysis_publication_work:IncrementalMetadataPossibility",
+    "annotation": {
+      "key": "garns_state_analysis_publication_work:IncrementalMetadataPossibility"
+    }
+  },
+  {
+    "id": "garns_state_analysis_publication_work:PublicationWorkAnalysis",
+    "annotation": {
+      "key": "garns_state_analysis_publication_work:PublicationWorkAnalysis"
+    }
+  },
+  {
+    "id": "garns_state_analysis_publication_work:CapabilityRetentionAnalysis",
+    "annotation": {
+      "key": "garns_state_analysis_publication_work:CapabilityRetentionAnalysis"
+    }
+  },
+  {
+    "id": "garns_state_analysis_receipt_retrieval:IndexedReceiptPossibility",
+    "annotation": {
+      "key": "garns_state_analysis_receipt_retrieval:IndexedReceiptPossibility"
+    }
+  },
+  {
+    "id": "garns_state_analysis_receipt_retrieval:ReturnedReceiptPossibility",
+    "annotation": {
+      "key": "garns_state_analysis_receipt_retrieval:ReturnedReceiptPossibility"
+    }
+  },
+  {
+    "id": "garns_state_analysis_receipt_retrieval:ReceiptRetrievalAnalysis",
+    "annotation": {
+      "key": "garns_state_analysis_receipt_retrieval:ReceiptRetrievalAnalysis"
+    }
+  },
+  {
+    "id": "garns_state_analysis_use_representation:OccurrenceClonePossibility",
+    "annotation": {
+      "key": "garns_state_analysis_use_representation:OccurrenceClonePossibility"
+    }
+  },
+  {
+    "id": "garns_state_analysis_use_representation:DirectUsePossibility",
+    "annotation": {
+      "key": "garns_state_analysis_use_representation:DirectUsePossibility"
+    }
+  },
+  {
+    "id": "garns_state_analysis_use_representation:UseRepresentationAnalysis",
+    "annotation": {
+      "key": "garns_state_analysis_use_representation:UseRepresentationAnalysis"
+    }
+  },
+  {
+    "id": "garns_state_index_29:StateIndex29",
+    "annotation": {
+      "key": "garns_state_index_29:StateIndex29"
+    }
+  }
+]

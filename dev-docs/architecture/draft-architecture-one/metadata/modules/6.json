@@ -1,0 +1,134 @@
+[
+  {
+    "module": "draft_boundary_ResourceMeaning",
+    "path": "boundaries/ResourceMeaning.gyld.py",
+    "sha256": "33f7059f9951d728e9189c4a8d6c0da8b7624a14053b1fbbde2a9d55ff187cd6",
+    "fingerprint": "cf2471b854c9efb2fb3a076cb92a83bbed8c88cda91e6da63c79b1cf0edc0d07"
+  },
+  {
+    "module": "draft_boundary_ScheduledMeaning",
+    "path": "boundaries/ScheduledMeaning.gyld.py",
+    "sha256": "c90c30a47ab21003b670129787ff6879512260d3a50095d2a009693127effb2a",
+    "fingerprint": "8dc108eb783f4569109e952c187377c0a657ed5553d31fb833264c16d9448aee"
+  },
+  {
+    "module": "draft_boundary_SequenceProduction",
+    "path": "boundaries/SequenceProduction.gyld.py",
+    "sha256": "32da842e80ef4d556265c2e6b75f3447cdbf4c86a252b7777f155351293b8d99",
+    "fingerprint": "cdd18f62382f96b2ea33bcc9c3297af6b12fdc1b4f2fcd59a2ca2179649eacde"
+  },
+  {
+    "module": "draft_boundary_ValidatedImport",
+    "path": "boundaries/ValidatedImport.gyld.py",
+    "sha256": "ba3d0a0be3a434f1e0195f8676a7069de504413b4a95be7af28506116d8fdb37",
+    "fingerprint": "97347bbd5a162292825aa6d6d1d4ec6d17074de60c0a1099fab13c41deef9363"
+  },
+  {
+    "module": "draft_rule_RuleCausalLedger",
+    "path": "allocations/RuleCausalLedger.gyld.py",
+    "sha256": "d760a772564e79b0d33fb4558986e228cb98f444e9c00eacda1374edb7100ba5",
+    "fingerprint": "162bcd5a0d60953834fc4cfac7c52ca12fafd0c0d1fffb71e99c76a00e6e8e6e"
+  },
+  {
+    "module": "draft_rule_RuleD1",
+    "path": "allocations/RuleD1.gyld.py",
+    "sha256": "e8dfece35fcc06bbd4855c06ca4dd7c1cb91742a4df88113a303b2235cda190c",
+    "fingerprint": "f56c229943eb0a81e3fe82937336fa12771849cab22136fedf22c9af4d2e01a0"
+  },
+  {
+    "module": "draft_rule_RuleD2",
+    "path": "allocations/RuleD2.gyld.py",
+    "sha256": "9893319759cafb5c317ec3d617830bd874f0a8cc25946555552a3062fefcf14b",
+    "fingerprint": "88fa0c1b991e8983fb2661508b69c0328fd7bc0347985994993b1656dff46026"
+  },
+  {
+    "module": "draft_rule_RuleD3",
+    "path": "allocations/RuleD3.gyld.py",
+    "sha256": "2b79bbb51f1b33a206f467dd6d6d8a4baa75f1d065c04617d93c283837620e0c",
+    "fingerprint": "e0a0e55de1103faaa0d27217afad5cba6640d82f50036501cc5c013d7914daf6"
+  },
+  {
+    "module": "draft_rule_RuleD4",
+    "path": "allocations/RuleD4.gyld.py",
+    "sha256": "37338523f846db47087e7bda59f9a80d24a7045f8aa4974c43d57e060a849211",
+    "fingerprint": "24be4ad5836b5efe65fed6f0fe5fed5a2641ad034ac55378992daea5427a9785"
+  },
+  {
+    "module": "draft_rule_RuleD5",
+    "path": "allocations/RuleD5.gyld.py",
+    "sha256": "750197dcbccb1a12e610e64612b242f9f17408a289b85963ffee8e6c06fae365",
+    "fingerprint": "e651f9d93654e666ba2ba3d60f73db39bc1fe57deef170d090230236d2b02fdf"
+  },
+  {
+    "module": "draft_rule_RuleD6",
+    "path": "allocations/RuleD6.gyld.py",
+    "sha256": "ff215dfc7a4b16a50a6e3651c460d21a733e2c280235af33c3b3bcf28ad3dcbf",
+    "fingerprint": "b24f124933b95db080dfc44c852c634e5b9aa8a43f44a224d9386760a778ef35"
+  },
+  {
+    "module": "draft_rule_RuleD7",
+    "path": "allocations/RuleD7.gyld.py",
+    "sha256": "8061f643f7b1f6bbc8f1d139d161a6c836cc61b30ec86a3f1691cccba77d651a",
+    "fingerprint": "8b7646099687e6026956cf0bcb05c3dc7c9f68d328fb2fb8c39161f68a31e3b1"
+  },
+  {
+    "module": "draft_rule_RuleD8",
+    "path": "allocations/RuleD8.gyld.py",
+    "sha256": "bfdf2935ff71bcc522814be236946e3047b9004644b74ff5cb919d3255d67802",
+    "fingerprint": "6ac5ce97b6d8af42b35c27f5abd26ad9158f5d9fc9fcfb3c4628536ee6325d0e"
+  },
+  {
+    "module": "draft_rule_RuleDiagnostics",
+    "path": "allocations/RuleDiagnostics.gyld.py",
+    "sha256": "dd03d56664bc201181a2248a91bec2568c0e2cc1d9c698f0a736efc94ff2fbe7",
+    "fingerprint": "cad3ffdb8aef5fe7baefa9d4e6168640bc9d16f529cca7459f1dc4f32669a0e3"
+  },
+  {
+    "module": "draft_rule_RuleH1",
+    "path": "allocations/RuleH1.gyld.py",
+    "sha256": "4bf811677905b88017f89c9ffd8250ab38e98532f1f10e5fe46b9d083f5a730a",
+    "fingerprint": "1746c612626d9c5b8dfef0c1f848cbf2661a1515891201ebedec00b63f1cef17"
+  },
+  {
+    "module": "draft_rule_RuleH2",
+    "path": "allocations/RuleH2.gyld.py",
+    "sha256": "32825378f422e57e1cbcec74f307698e5003172da81bd217244a09f33b04535b",
+    "fingerprint": "974a2c2926691aab38d141b3bbf4924bd1f3d3067fbd0c926d53ef1592e7f2a7"
+  },
+  {
+    "module": "draft_rule_RuleH3",
+    "path": "allocations/RuleH3.gyld.py",
+    "sha256": "70bf76029fac9aad9cd5ff0d5f8a5a04d48b88c05c6f7e53c0589ca67800c9cd",
+    "fingerprint": "4ef6f6a73f5d6b2f090a52bb53d372e3a7e290cfb0a699d3fcc274233152779c"
+  },
+  {
+    "module": "draft_rule_RuleH4",
+    "path": "allocations/RuleH4.gyld.py",
+    "sha256": "683c55b5c28e8596960184b15caca014177ec63ddd76743e1d21b5422e03f0d7",
+    "fingerprint": "125747fc02fc9e54165efd3e0584ee020dc46a5b4d9163e074f7b74de044f658"
+  },
+  {
+    "module": "draft_rule_RuleH5",
+    "path": "allocations/RuleH5.gyld.py",
+    "sha256": "66746fa946ba4481bdcadb60259cb9d4c8212933429b020a4f0e7bc0bfba0371",
+    "fingerprint": "05cf75be225b90351024c564bef03f33ac5616891c6ff1180c1cc0d7d3a33d9e"
+  },
+  {
+    "module": "draft_rule_RuleH6",
+    "path": "allocations/RuleH6.gyld.py",
+    "sha256": "c41c48d79929e81094b6fa831d287da33183a602046c133a0cf4f510e6d8c2ef",
+    "fingerprint": "56d69abab78b429e49ec3316df45c31797ca34273f9ab88e501f9ce7e9f5cc0e"
+  },
+  {
+    "module": "draft_analysis_FrozenHandleProtocol",
+    "path": "analysis/FrozenHandleProtocol.gyld.py",
+    "sha256": "3aff9a935388ab5f594675cbccae6ad3b3ba8454d5e94cf124abaf513cd950ba",
+    "fingerprint": "bdadfa13311427c587b4f1e70fa90d0dcfc55e54692bfd5f28537833dac48d85"
+  },
+  {
+    "module": "draft_analysis_IndependentAcceptance",
+    "path": "analysis/IndependentAcceptance.gyld.py",
+    "sha256": "1b0a5d15ece7b86b440762389e5ef2cf0b046588218bb8356efccfc073f054f7",
+    "fingerprint": "32975a7e6c81f18d882da2b5cf164058290eb29a3cd4084676351bbe24d3e934"
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "path": "garns/resolved_graph/generated/taut/wire/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": "garns/resolved_graph/generated/taut/wire/cbor.py",
+    "sha256": "8cde71892ed7882b869bd299c13be37223e77e679ce04a59e9994b82dc9bec42",
+    "bytes": 11383
+  },
+  {
+    "path": "garns/resolved_graph/generated/taut/wire/codec.py",
+    "sha256": "7577578775f99603032555479e843056a12d8465b5aa439fe7371f4fb76b7347",
+    "bytes": 8827
+  },
+  {
+    "path": "garns/resolved_graph/generated/taut/wire/jsoncodec.py",
+    "sha256": "bd3d5e2e3d18980a19e4519477c84ad78084f5d2c25af4c5ccca6e8477779022",
+    "bytes": 6247
+  },
+  {
+    "path": "garns/resolved_graph/native.py",
+    "sha256": "8017144b03bbb4fa1476c65030928fe1d572de80955194f6e6ab14cf17c02164",
+    "bytes": 6886
+  },
+  {
+    "path": "garns/resolved_graph/records.py",
+    "sha256": "3557c86aecafec3614dc31e7159e419d2271c72fbb3dbc1e97f92ac052be0ed8",
+    "bytes": 19951
+  },
+  {
+    "path": "garns/validator.py",
+    "sha256": "57898cda62ec92352218c2375f8fa7948790aa80fccd55120a14ac263009839d",
+    "bytes": 3909
+  },
+  {
+    "path": "garns/values/__init__.py",
+    "sha256": "90f29a9d6a68375ceff6cade67df7804b8532d141aa309dbf1ba1ddba49e311e",
+    "bytes": 4243
+  },
+  {
+    "path": "garns/values/evaluator.py",
+    "sha256": "a7661791d6530fa4581ce85f9d49e0033420b7fd5e402a9ffa6644fec00bcd9a",
+    "bytes": 21933
+  },
+  {
+    "path": "garns/values/types.py",
+    "sha256": "aa73783a53240068bcf69974f7521305bcff9ffbaed7099b2376aad6d05344b7",
+    "bytes": 814
+  },
+  {
+    "path": "native/Cargo.lock",
+    "sha256": "b2c46a25b79973674c7a3bbfd291f377c2a19c78653156fc876f573eaba76f87",
+    "bytes": 11045
+  },
+  {
+    "path": "native/Cargo.toml",
+    "sha256": "11a5f310bdfb5456cdedefa78b54bf431a43e48c3e4d40272a6a6a4b366740a2",
+    "bytes": 515
+  },
+  {
+    "path": "native/parser/Cargo.toml",
+    "sha256": "a783630aea14fe5f02ca02477b3f81ddba7b11dbe46fd0c4d20c845d9c596544",
+    "bytes": 402
+  },
+  {
+    "path": "native/parser/pyproject.toml",
+    "sha256": "aefdc2653b989008f2d570fcc7b84156b295f6130e678ad33e12d2882787aced",
+    "bytes": 273
+  },
+  {
+    "path": "native/parser/src/application_reports.rs",
+    "sha256": "440b6fd03e8b4471b6a3364bbd33b6362faefbb7e18fbe8d1c7b4c963c142745",
+    "bytes": 10263
+  },
+  {
+    "path": "native/parser/src/lib.rs",
+    "sha256": "0b2ebd15b76f5e9b2c9a6b58916f619f71b475042cf1b9c988054577ecef8a6e",
+    "bytes": 6521
+  },
+  {
+    "path": "native/parser/src/prototype.rs",
+    "sha256": "55cd2a60f8d441614990a6584a5ac4ed00344a9cd9bd14146de0f0d10500bc4a",
+    "bytes": 8757
+  },
+  {
+    "path": "native/parser/src/resolved_graph.rs",
+    "sha256": "6dffc5859bf79fc5b7cee7c69e796d00044116ef75ea5cfc412b7729e4b4596d",
+    "bytes": 36310
+  },
+  {
+    "path": "native/parser/table.json",
+    "sha256": "79d662ef45bf55848b4f1373f46574fb3f2f2da8519024f73e3b1ecf81c9acf3",
+    "bytes": 1535192
+  },
+  {
+    "path": "native/parser/tests/test_generation.py",
+    "sha256": "df49f458aa3729a98f4e70cf9883ff5439675a8d35fd67c875caa161e7e2aaa2",
+    "bytes": 3686
+  },
+  {
+    "path": "native/parser/tests/test_safety.py",
+    "sha256": "0f5dffb9c15d85a3994d855581b3665618bb47ccd0dd636b5c8d5d0723cf049f",
+    "bytes": 3922
+  },
+  {
+    "path": "native/resolver/Cargo.toml",
+    "sha256": "c502951eb311a4143c1a2f3a128467f8cd894cc4fbe4e71503f88e16bc4a2b8b",
+    "bytes": 439
+  },
+  {
+    "path": "native/resolver/examples/core_parity.rs",
+    "sha256": "fcbdab31e072e4a1d383647432b67425e15eeb6dfeb507c437bf1c7e82eef810",
+    "bytes": 1415
+  },
+  {
+    "path": "native/resolver/examples/gate0.rs",
+    "sha256": "0271ad6705e876a19f2754e9cb792f5a53ec87dde257ba085fc421c70b40fe6f",
+    "bytes": 5488
+  },
+  {
+    "path": "native/resolver/examples/resolved_graph.rs",
+    "sha256": "f50cbe8f7caca5e85c3c11eb7d0de03a0c0126d92c83f4d2ba170e990fd02cbb",
+    "bytes": 937
+  },
+  {
+    "path": "native/resolver/examples/template_parity.rs",
+    "sha256": "2fce75f82ff7dedf51459221ba9318c99dac38fe03bf5004fdfc64843ad806d6",
+    "bytes": 542
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "record": "AdoptUseRecords",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "ReturnReceipts",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "RetainReceiptHooks",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "SurfaceMatchesUnderlying",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "SurfaceEligiblePending",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "PublishPendingRecords",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  },
+  {
+    "record": "RequestPendingScopeChange",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  }
+]

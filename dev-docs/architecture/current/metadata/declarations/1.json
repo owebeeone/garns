@@ -1,0 +1,132 @@
+[
+  {
+    "id": "garns_state_types:StateSubject",
+    "annotation": {
+      "key": "garns_state_types:StateSubject"
+    }
+  },
+  {
+    "id": "garns_state_types:Artifact",
+    "annotation": {
+      "key": "garns_state_types:Artifact"
+    }
+  },
+  {
+    "id": "garns_state_types:Outcome",
+    "annotation": {
+      "key": "garns_state_types:Outcome"
+    }
+  },
+  {
+    "id": "garns_state_types:Requirement",
+    "annotation": {
+      "key": "garns_state_types:Requirement"
+    }
+  },
+  {
+    "id": "garns_state_types:Contract",
+    "annotation": {
+      "key": "garns_state_types:Contract"
+    }
+  },
+  {
+    "id": "garns_state_types:Decision",
+    "annotation": {
+      "key": "garns_state_types:Decision"
+    }
+  },
+  {
+    "id": "garns_state_types:Alternative",
+    "annotation": {
+      "key": "garns_state_types:Alternative"
+    }
+  },
+  {
+    "id": "garns_state_types:Ruling",
+    "annotation": {
+      "key": "garns_state_types:Ruling"
+    }
+  },
+  {
+    "id": "garns_state_types:Observation",
+    "annotation": {
+      "key": "garns_state_types:Observation"
+    }
+  },
+  {
+    "id": "garns_state_types:Evidence",
+    "annotation": {
+      "key": "garns_state_types:Evidence"
+    }
+  },
+  {
+    "id": "garns_state_types:Finding",
+    "annotation": {
+      "key": "garns_state_types:Finding"
+    }
+  },
+  {
+    "id": "garns_state_types:Question",
+    "annotation": {
+      "key": "garns_state_types:Question"
+    }
+  },
+  {
+    "id": "garns_state_types:WorkPackage",
+    "annotation": {
+      "key": "garns_state_types:WorkPackage"
+    }
+  },
+  {
+    "id": "garns_state_types:Claim",
+    "annotation": {
+      "key": "garns_state_types:Claim"
+    }
+  },
+  {
+    "id": "garns_state_types:Invariant",
+    "annotation": {
+      "key": "garns_state_types:Invariant"
+    }
+  },
+  {
+    "id": "garns_state_types:Boundary",
+    "annotation": {
+      "key": "garns_state_types:Boundary"
+    }
+  },
+  {
+    "id": "garns_state_types:RetrospectiveRequirement",
+    "annotation": {
+      "key": "garns_state_types:RetrospectiveRequirement"
+    }
+  },
+  {
+    "id": "garns_state_types:SourcePassage",
+    "annotation": {
+      "key": "garns_state_types:SourcePassage"
+    }
+  },
+  {
+    "id": "garns_state_types:Assumption",
+    "annotation": {
+      "key": "garns_state_types:Assumption"
+    }
+  },
+  {
+    "id": "garns_state_relations:Cites",
+    "annotation": {
+      "key": "garns_state_relations:Cites",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  }
+]

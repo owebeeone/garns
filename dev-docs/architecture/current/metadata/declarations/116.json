@@ -1,0 +1,130 @@
+[
+  {
+    "id": "garns_state_types:Deliverable",
+    "annotation": {
+      "key": "garns_state_types:Deliverable"
+    }
+  },
+  {
+    "id": "garns_state_types:CheckSpecification",
+    "annotation": {
+      "key": "garns_state_types:CheckSpecification"
+    }
+  },
+  {
+    "id": "garns_state_types:Scenario",
+    "annotation": {
+      "key": "garns_state_types:Scenario"
+    }
+  },
+  {
+    "id": "garns_state_relations:MustMeet",
+    "annotation": {
+      "key": "garns_state_relations:MustMeet",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:RequiresDefinition",
+    "annotation": {
+      "key": "garns_state_relations:RequiresDefinition",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:RequiredCheck",
+    "annotation": {
+      "key": "garns_state_relations:RequiredCheck",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Assesses",
+    "annotation": {
+      "key": "garns_state_relations:Assesses",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:HasScenario",
+    "annotation": {
+      "key": "garns_state_relations:HasScenario",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_architecture_result_boundaries:DemandPolicyDefinition",
+    "annotation": {
+      "key": "garns_state_architecture_result_boundaries:DemandPolicyDefinition"
+    }
+  },
+  {
+    "id": "garns_state_architecture_result_boundaries:ConsumerShapedFacts",
+    "annotation": {
+      "key": "garns_state_architecture_result_boundaries:ConsumerShapedFacts"
+    }
+  },
+  {
+    "id": "garns_state_architecture_result_boundaries:AnonymousRowPlacement",
+    "annotation": {
+      "key": "garns_state_architecture_result_boundaries:AnonymousRowPlacement"
+    }
+  },
+  {
+    "id": "garns_state_architecture_result_boundaries:OwnerFieldDualUse",
+    "annotation": {
+      "key": "garns_state_architecture_result_boundaries:OwnerFieldDualUse"
+    }
+  },
+  {
+    "id": "garns_state_checks_consumer:SchemaConsumerScenario",
+    "annotation": {
+      "key": "garns_state_checks_consumer:SchemaConsumerScenario"
+    }
+  }
+]

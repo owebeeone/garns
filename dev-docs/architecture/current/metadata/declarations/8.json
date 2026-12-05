@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_FrontEndStructure:FrontEndStructure.sha256",
+    "annotation": {
+      "key": "garns_state_sources_FrontEndStructure:FrontEndStructure.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontEndStructure:FrontEndStructure.source_status",
+    "annotation": {
+      "key": "garns_state_sources_FrontEndStructure:FrontEndStructure.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_MigrationBacklog:MigrationBacklog",
+    "annotation": {
+      "key": "garns_state_sources_MigrationBacklog:MigrationBacklog"
+    }
+  },
+  {
+    "id": "garns_state_sources_MigrationBacklog:MigrationBacklog.path",
+    "annotation": {
+      "key": "garns_state_sources_MigrationBacklog:MigrationBacklog.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_MigrationBacklog:MigrationBacklog.sha256",
+    "annotation": {
+      "key": "garns_state_sources_MigrationBacklog:MigrationBacklog.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_MigrationBacklog:MigrationBacklog.source_status",
+    "annotation": {
+      "key": "garns_state_sources_MigrationBacklog:MigrationBacklog.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_SchemaAcceptance:SchemaAcceptance",
+    "annotation": {
+      "key": "garns_state_sources_SchemaAcceptance:SchemaAcceptance"
+    }
+  },
+  {
+    "id": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.path",
+    "annotation": {
+      "key": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.sha256",
+    "annotation": {
+      "key": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.source_status",
+    "annotation": {
+      "key": "garns_state_sources_SchemaAcceptance:SchemaAcceptance.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs",
+    "annotation": {
+      "key": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs"
+    }
+  },
+  {
+    "id": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.path",
+    "annotation": {
+      "key": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.sha256",
+    "annotation": {
+      "key": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.source_status",
+    "annotation": {
+      "key": "garns_state_sources_PublicGraphAbcs:PublicGraphAbcs.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CanonicalGrammar:CanonicalGrammar",
+    "annotation": {
+      "key": "garns_state_sources_CanonicalGrammar:CanonicalGrammar"
+    }
+  },
+  {
+    "id": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.path",
+    "annotation": {
+      "key": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CanonicalGrammar:CanonicalGrammar.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CapturePractice:CapturePractice",
+    "annotation": {
+      "key": "garns_state_sources_CapturePractice:CapturePractice"
+    }
+  },
+  {
+    "id": "garns_state_sources_CapturePractice:CapturePractice.path",
+    "annotation": {
+      "key": "garns_state_sources_CapturePractice:CapturePractice.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CapturePractice:CapturePractice.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CapturePractice:CapturePractice.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CapturePractice:CapturePractice.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CapturePractice:CapturePractice.source_status"
+    }
+  }
+]

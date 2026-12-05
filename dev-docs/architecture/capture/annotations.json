@@ -1,0 +1,1498 @@
+{
+  "format": "gyld.authoring.v1",
+  "source_pins": {
+    "garns_concepts": "fdec1914cba73e78c9781504dec0353936690b2b06108b8ffc0520ca35778982",
+    "garns_capture": "9740943d8733826a9f4b1a4d5cb19827ad17eb97ace5168e77f101bdb9d38dd6"
+  },
+  "declarations": {
+    "garns_concepts:CaptureRecord": {
+      "key": "garns_concepts:CaptureRecord"
+    },
+    "garns_concepts:SourceArtifact": {
+      "key": "garns_concepts:SourceArtifact"
+    },
+    "garns_concepts:Outcome": {
+      "key": "garns_concepts:Outcome"
+    },
+    "garns_concepts:WorkPackage": {
+      "key": "garns_concepts:WorkPackage"
+    },
+    "garns_concepts:Deliverable": {
+      "key": "garns_concepts:Deliverable"
+    },
+    "garns_concepts:Requirement": {
+      "key": "garns_concepts:Requirement"
+    },
+    "garns_concepts:ConceptDefinition": {
+      "key": "garns_concepts:ConceptDefinition"
+    },
+    "garns_concepts:CaptureDimension": {
+      "key": "garns_concepts:CaptureDimension"
+    },
+    "garns_concepts:Refinement": {
+      "key": "garns_concepts:Refinement"
+    },
+    "garns_concepts:Question": {
+      "key": "garns_concepts:Question"
+    },
+    "garns_concepts:Alternative": {
+      "key": "garns_concepts:Alternative"
+    },
+    "garns_concepts:Ruling": {
+      "key": "garns_concepts:Ruling"
+    },
+    "garns_concepts:CheckSpecification": {
+      "key": "garns_concepts:CheckSpecification"
+    },
+    "garns_concepts:Scenario": {
+      "key": "garns_concepts:Scenario"
+    },
+    "garns_concepts:Finding": {
+      "key": "garns_concepts:Finding"
+    },
+    "garns_concepts:Cites": {
+      "key": "garns_concepts:Cites",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Cites.targets": {
+      "key": "garns_concepts:Cites.targets"
+    },
+    "garns_concepts:Serves": {
+      "key": "garns_concepts:Serves",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Serves.targets": {
+      "key": "garns_concepts:Serves.targets"
+    },
+    "garns_concepts:Produces": {
+      "key": "garns_concepts:Produces",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Produces.targets": {
+      "key": "garns_concepts:Produces.targets"
+    },
+    "garns_concepts:MustMeet": {
+      "key": "garns_concepts:MustMeet",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "required"
+    },
+    "garns_concepts:MustMeet.targets": {
+      "key": "garns_concepts:MustMeet.targets"
+    },
+    "garns_concepts:RequiresDefinition": {
+      "key": "garns_concepts:RequiresDefinition",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:RequiresDefinition.targets": {
+      "key": "garns_concepts:RequiresDefinition.targets"
+    },
+    "garns_concepts:UsesConcept": {
+      "key": "garns_concepts:UsesConcept",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:UsesConcept.targets": {
+      "key": "garns_concepts:UsesConcept.targets"
+    },
+    "garns_concepts:Refines": {
+      "key": "garns_concepts:Refines",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Refines.targets": {
+      "key": "garns_concepts:Refines.targets"
+    },
+    "garns_concepts:Offers": {
+      "key": "garns_concepts:Offers",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Offers.targets": {
+      "key": "garns_concepts:Offers.targets"
+    },
+    "garns_concepts:Decides": {
+      "key": "garns_concepts:Decides",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Decides.targets": {
+      "key": "garns_concepts:Decides.targets"
+    },
+    "garns_concepts:Selects": {
+      "key": "garns_concepts:Selects",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Selects.targets": {
+      "key": "garns_concepts:Selects.targets"
+    },
+    "garns_concepts:Adopts": {
+      "key": "garns_concepts:Adopts",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Adopts.targets": {
+      "key": "garns_concepts:Adopts.targets"
+    },
+    "garns_concepts:Illustrates": {
+      "key": "garns_concepts:Illustrates",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Illustrates.targets": {
+      "key": "garns_concepts:Illustrates.targets"
+    },
+    "garns_concepts:Constrains": {
+      "key": "garns_concepts:Constrains",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_concepts:CaptureRecord"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    },
+    "garns_concepts:Constrains.targets": {
+      "key": "garns_concepts:Constrains.targets"
+    },
+    "garns_capture:OriginalProposal": {
+      "key": "garns_capture:OriginalProposal"
+    },
+    "garns_capture:OriginalProposal.path": {
+      "key": "garns_capture:OriginalProposal.path"
+    },
+    "garns_capture:OriginalProposal.sha256": {
+      "key": "garns_capture:OriginalProposal.sha256"
+    },
+    "garns_capture:OriginalProposal.byte_count": {
+      "key": "garns_capture:OriginalProposal.byte_count"
+    },
+    "garns_capture:OriginalProposal.source_kind": {
+      "key": "garns_capture:OriginalProposal.source_kind"
+    },
+    "garns_capture:FirstReview": {
+      "key": "garns_capture:FirstReview"
+    },
+    "garns_capture:FirstReview.path": {
+      "key": "garns_capture:FirstReview.path"
+    },
+    "garns_capture:FirstReview.sha256": {
+      "key": "garns_capture:FirstReview.sha256"
+    },
+    "garns_capture:FirstReview.byte_count": {
+      "key": "garns_capture:FirstReview.byte_count"
+    },
+    "garns_capture:FirstReview.source_kind": {
+      "key": "garns_capture:FirstReview.source_kind"
+    },
+    "garns_capture:FinalProposal": {
+      "key": "garns_capture:FinalProposal"
+    },
+    "garns_capture:FinalProposal.path": {
+      "key": "garns_capture:FinalProposal.path"
+    },
+    "garns_capture:FinalProposal.sha256": {
+      "key": "garns_capture:FinalProposal.sha256"
+    },
+    "garns_capture:FinalProposal.byte_count": {
+      "key": "garns_capture:FinalProposal.byte_count"
+    },
+    "garns_capture:FinalProposal.source_kind": {
+      "key": "garns_capture:FinalProposal.source_kind"
+    },
+    "garns_capture:ReasoningDocument": {
+      "key": "garns_capture:ReasoningDocument"
+    },
+    "garns_capture:ReasoningDocument.path": {
+      "key": "garns_capture:ReasoningDocument.path"
+    },
+    "garns_capture:ReasoningDocument.sha256": {
+      "key": "garns_capture:ReasoningDocument.sha256"
+    },
+    "garns_capture:ReasoningDocument.byte_count": {
+      "key": "garns_capture:ReasoningDocument.byte_count"
+    },
+    "garns_capture:ReasoningDocument.source_kind": {
+      "key": "garns_capture:ReasoningDocument.source_kind"
+    },
+    "garns_capture:ReviewerFollowup": {
+      "key": "garns_capture:ReviewerFollowup"
+    },
+    "garns_capture:ReviewerFollowup.source_kind": {
+      "key": "garns_capture:ReviewerFollowup.source_kind"
+    },
+    "garns_capture:ReviewerFollowup.pin_status": {
+      "key": "garns_capture:ReviewerFollowup.pin_status"
+    },
+    "garns_capture:ReviewerFollowup.date": {
+      "key": "garns_capture:ReviewerFollowup.date"
+    },
+    "garns_capture:OwnerDirection": {
+      "key": "garns_capture:OwnerDirection"
+    },
+    "garns_capture:OwnerDirection.source_kind": {
+      "key": "garns_capture:OwnerDirection.source_kind"
+    },
+    "garns_capture:OwnerDirection.date": {
+      "key": "garns_capture:OwnerDirection.date"
+    },
+    "garns_capture:GyldFoundations": {
+      "key": "garns_capture:GyldFoundations"
+    },
+    "garns_capture:GyldFoundations.path": {
+      "key": "garns_capture:GyldFoundations.path"
+    },
+    "garns_capture:GyldFoundations.inspection_basis": {
+      "key": "garns_capture:GyldFoundations.inspection_basis"
+    },
+    "garns_capture:GyldFoundations.cites": {
+      "key": "garns_capture:GyldFoundations.cites"
+    },
+    "garns_capture:CapturePurpose": {
+      "key": "garns_capture:CapturePurpose"
+    },
+    "garns_capture:CapturePurpose.cites": {
+      "key": "garns_capture:CapturePurpose.cites"
+    },
+    "garns_capture:PhaseOne": {
+      "key": "garns_capture:PhaseOne"
+    },
+    "garns_capture:PhaseOne.status": {
+      "key": "garns_capture:PhaseOne.status"
+    },
+    "garns_capture:PhaseOne.excluded": {
+      "key": "garns_capture:PhaseOne.excluded"
+    },
+    "garns_capture:PhaseOne.produces": {
+      "key": "garns_capture:PhaseOne.produces"
+    },
+    "garns_capture:PhaseOne.cites": {
+      "key": "garns_capture:PhaseOne.cites"
+    },
+    "garns_capture:CaptureDeliverable": {
+      "key": "garns_capture:CaptureDeliverable"
+    },
+    "garns_capture:CaptureDeliverable.consumer": {
+      "key": "garns_capture:CaptureDeliverable.consumer"
+    },
+    "garns_capture:CaptureDeliverable.representation": {
+      "key": "garns_capture:CaptureDeliverable.representation"
+    },
+    "garns_capture:CaptureDeliverable.serves": {
+      "key": "garns_capture:CaptureDeliverable.serves"
+    },
+    "garns_capture:CaptureDeliverable.mustmeet": {
+      "key": "garns_capture:CaptureDeliverable.mustmeet"
+    },
+    "garns_capture:CaptureDeliverable.requiresdefinition": {
+      "key": "garns_capture:CaptureDeliverable.requiresdefinition"
+    },
+    "garns_capture:AuthoritativeCapture": {
+      "key": "garns_capture:AuthoritativeCapture"
+    },
+    "garns_capture:AuthoritativeCapture.normative_force": {
+      "key": "garns_capture:AuthoritativeCapture.normative_force"
+    },
+    "garns_capture:AuthoritativeCapture.adoption": {
+      "key": "garns_capture:AuthoritativeCapture.adoption"
+    },
+    "garns_capture:AuthoritativeCapture.cites": {
+      "key": "garns_capture:AuthoritativeCapture.cites"
+    },
+    "garns_capture:PreserveNarrative": {
+      "key": "garns_capture:PreserveNarrative"
+    },
+    "garns_capture:PreserveNarrative.normative_force": {
+      "key": "garns_capture:PreserveNarrative.normative_force"
+    },
+    "garns_capture:PreserveNarrative.adoption": {
+      "key": "garns_capture:PreserveNarrative.adoption"
+    },
+    "garns_capture:PreserveNarrative.cites": {
+      "key": "garns_capture:PreserveNarrative.cites"
+    },
+    "garns_capture:ExplicitPrerequisites": {
+      "key": "garns_capture:ExplicitPrerequisites"
+    },
+    "garns_capture:ExplicitPrerequisites.normative_force": {
+      "key": "garns_capture:ExplicitPrerequisites.normative_force"
+    },
+    "garns_capture:ExplicitPrerequisites.adoption": {
+      "key": "garns_capture:ExplicitPrerequisites.adoption"
+    },
+    "garns_capture:ExplicitPrerequisites.cites": {
+      "key": "garns_capture:ExplicitPrerequisites.cites"
+    },
+    "garns_capture:QualifiedEvidence": {
+      "key": "garns_capture:QualifiedEvidence"
+    },
+    "garns_capture:QualifiedEvidence.normative_force": {
+      "key": "garns_capture:QualifiedEvidence.normative_force"
+    },
+    "garns_capture:QualifiedEvidence.adoption": {
+      "key": "garns_capture:QualifiedEvidence.adoption"
+    },
+    "garns_capture:QualifiedEvidence.cites": {
+      "key": "garns_capture:QualifiedEvidence.cites"
+    },
+    "garns_capture:Provenance": {
+      "key": "garns_capture:Provenance"
+    },
+    "garns_capture:Provenance.normative_force": {
+      "key": "garns_capture:Provenance.normative_force"
+    },
+    "garns_capture:Provenance.adoption": {
+      "key": "garns_capture:Provenance.adoption"
+    },
+    "garns_capture:Provenance.cites": {
+      "key": "garns_capture:Provenance.cites"
+    },
+    "garns_capture:PreserveReviews": {
+      "key": "garns_capture:PreserveReviews"
+    },
+    "garns_capture:PreserveReviews.normative_force": {
+      "key": "garns_capture:PreserveReviews.normative_force"
+    },
+    "garns_capture:PreserveReviews.adoption": {
+      "key": "garns_capture:PreserveReviews.adoption"
+    },
+    "garns_capture:PreserveReviews.cites": {
+      "key": "garns_capture:PreserveReviews.cites"
+    },
+    "garns_capture:ScopeBoundary": {
+      "key": "garns_capture:ScopeBoundary"
+    },
+    "garns_capture:ScopeBoundary.normative_force": {
+      "key": "garns_capture:ScopeBoundary.normative_force"
+    },
+    "garns_capture:ScopeBoundary.adoption": {
+      "key": "garns_capture:ScopeBoundary.adoption"
+    },
+    "garns_capture:ScopeBoundary.cites": {
+      "key": "garns_capture:ScopeBoundary.cites"
+    },
+    "garns_capture:NoSidePilot": {
+      "key": "garns_capture:NoSidePilot"
+    },
+    "garns_capture:NoSidePilot.normative_force": {
+      "key": "garns_capture:NoSidePilot.normative_force"
+    },
+    "garns_capture:NoSidePilot.adoption": {
+      "key": "garns_capture:NoSidePilot.adoption"
+    },
+    "garns_capture:NoSidePilot.cites": {
+      "key": "garns_capture:NoSidePilot.cites"
+    },
+    "garns_capture:HonestMechanics": {
+      "key": "garns_capture:HonestMechanics"
+    },
+    "garns_capture:HonestMechanics.normative_force": {
+      "key": "garns_capture:HonestMechanics.normative_force"
+    },
+    "garns_capture:HonestMechanics.adoption": {
+      "key": "garns_capture:HonestMechanics.adoption"
+    },
+    "garns_capture:HonestMechanics.cites": {
+      "key": "garns_capture:HonestMechanics.cites"
+    },
+    "garns_capture:PurposeConcept": {
+      "key": "garns_capture:PurposeConcept"
+    },
+    "garns_capture:PurposeConcept.label": {
+      "key": "garns_capture:PurposeConcept.label"
+    },
+    "garns_capture:PurposeConcept.proposal_id": {
+      "key": "garns_capture:PurposeConcept.proposal_id"
+    },
+    "garns_capture:PurposeConcept.definition_status": {
+      "key": "garns_capture:PurposeConcept.definition_status"
+    },
+    "garns_capture:PurposeConcept.cites": {
+      "key": "garns_capture:PurposeConcept.cites"
+    },
+    "garns_capture:RequirementConcept": {
+      "key": "garns_capture:RequirementConcept"
+    },
+    "garns_capture:RequirementConcept.label": {
+      "key": "garns_capture:RequirementConcept.label"
+    },
+    "garns_capture:RequirementConcept.proposal_id": {
+      "key": "garns_capture:RequirementConcept.proposal_id"
+    },
+    "garns_capture:RequirementConcept.definition_status": {
+      "key": "garns_capture:RequirementConcept.definition_status"
+    },
+    "garns_capture:RequirementConcept.cites": {
+      "key": "garns_capture:RequirementConcept.cites"
+    },
+    "garns_capture:MeaningConcept": {
+      "key": "garns_capture:MeaningConcept"
+    },
+    "garns_capture:MeaningConcept.label": {
+      "key": "garns_capture:MeaningConcept.label"
+    },
+    "garns_capture:MeaningConcept.proposal_id": {
+      "key": "garns_capture:MeaningConcept.proposal_id"
+    },
+    "garns_capture:MeaningConcept.definition_status": {
+      "key": "garns_capture:MeaningConcept.definition_status"
+    },
+    "garns_capture:MeaningConcept.cites": {
+      "key": "garns_capture:MeaningConcept.cites"
+    },
+    "garns_capture:ContractConcept": {
+      "key": "garns_capture:ContractConcept"
+    },
+    "garns_capture:ContractConcept.label": {
+      "key": "garns_capture:ContractConcept.label"
+    },
+    "garns_capture:ContractConcept.proposal_id": {
+      "key": "garns_capture:ContractConcept.proposal_id"
+    },
+    "garns_capture:ContractConcept.definition_status": {
+      "key": "garns_capture:ContractConcept.definition_status"
+    },
+    "garns_capture:ContractConcept.cites": {
+      "key": "garns_capture:ContractConcept.cites"
+    },
+    "garns_capture:DecisionConcept": {
+      "key": "garns_capture:DecisionConcept"
+    },
+    "garns_capture:DecisionConcept.label": {
+      "key": "garns_capture:DecisionConcept.label"
+    },
+    "garns_capture:DecisionConcept.proposal_id": {
+      "key": "garns_capture:DecisionConcept.proposal_id"
+    },
+    "garns_capture:DecisionConcept.definition_status": {
+      "key": "garns_capture:DecisionConcept.definition_status"
+    },
+    "garns_capture:DecisionConcept.cites": {
+      "key": "garns_capture:DecisionConcept.cites"
+    },
+    "garns_capture:EvidenceConcept": {
+      "key": "garns_capture:EvidenceConcept"
+    },
+    "garns_capture:EvidenceConcept.label": {
+      "key": "garns_capture:EvidenceConcept.label"
+    },
+    "garns_capture:EvidenceConcept.proposal_id": {
+      "key": "garns_capture:EvidenceConcept.proposal_id"
+    },
+    "garns_capture:EvidenceConcept.definition_status": {
+      "key": "garns_capture:EvidenceConcept.definition_status"
+    },
+    "garns_capture:EvidenceConcept.cites": {
+      "key": "garns_capture:EvidenceConcept.cites"
+    },
+    "garns_capture:FindingConcept": {
+      "key": "garns_capture:FindingConcept"
+    },
+    "garns_capture:FindingConcept.label": {
+      "key": "garns_capture:FindingConcept.label"
+    },
+    "garns_capture:FindingConcept.proposal_id": {
+      "key": "garns_capture:FindingConcept.proposal_id"
+    },
+    "garns_capture:FindingConcept.definition_status": {
+      "key": "garns_capture:FindingConcept.definition_status"
+    },
+    "garns_capture:FindingConcept.cites": {
+      "key": "garns_capture:FindingConcept.cites"
+    },
+    "garns_capture:DeliverableConcept": {
+      "key": "garns_capture:DeliverableConcept"
+    },
+    "garns_capture:DeliverableConcept.label": {
+      "key": "garns_capture:DeliverableConcept.label"
+    },
+    "garns_capture:DeliverableConcept.proposal_id": {
+      "key": "garns_capture:DeliverableConcept.proposal_id"
+    },
+    "garns_capture:DeliverableConcept.definition_status": {
+      "key": "garns_capture:DeliverableConcept.definition_status"
+    },
+    "garns_capture:DeliverableConcept.cites": {
+      "key": "garns_capture:DeliverableConcept.cites"
+    },
+    "garns_capture:ImpactConcept": {
+      "key": "garns_capture:ImpactConcept"
+    },
+    "garns_capture:ImpactConcept.label": {
+      "key": "garns_capture:ImpactConcept.label"
+    },
+    "garns_capture:ImpactConcept.proposal_id": {
+      "key": "garns_capture:ImpactConcept.proposal_id"
+    },
+    "garns_capture:ImpactConcept.definition_status": {
+      "key": "garns_capture:ImpactConcept.definition_status"
+    },
+    "garns_capture:ImpactConcept.cites": {
+      "key": "garns_capture:ImpactConcept.cites"
+    },
+    "garns_capture:PurposeDimension": {
+      "key": "garns_capture:PurposeDimension"
+    },
+    "garns_capture:PurposeDimension.label": {
+      "key": "garns_capture:PurposeDimension.label"
+    },
+    "garns_capture:PurposeDimension.usesconcept": {
+      "key": "garns_capture:PurposeDimension.usesconcept"
+    },
+    "garns_capture:PurposeDimension.cites": {
+      "key": "garns_capture:PurposeDimension.cites"
+    },
+    "garns_capture:DeliverableDimension": {
+      "key": "garns_capture:DeliverableDimension"
+    },
+    "garns_capture:DeliverableDimension.label": {
+      "key": "garns_capture:DeliverableDimension.label"
+    },
+    "garns_capture:DeliverableDimension.usesconcept": {
+      "key": "garns_capture:DeliverableDimension.usesconcept"
+    },
+    "garns_capture:DeliverableDimension.cites": {
+      "key": "garns_capture:DeliverableDimension.cites"
+    },
+    "garns_capture:MeaningDimension": {
+      "key": "garns_capture:MeaningDimension"
+    },
+    "garns_capture:MeaningDimension.label": {
+      "key": "garns_capture:MeaningDimension.label"
+    },
+    "garns_capture:MeaningDimension.usesconcept": {
+      "key": "garns_capture:MeaningDimension.usesconcept"
+    },
+    "garns_capture:MeaningDimension.cites": {
+      "key": "garns_capture:MeaningDimension.cites"
+    },
+    "garns_capture:ArchitectureDimension": {
+      "key": "garns_capture:ArchitectureDimension"
+    },
+    "garns_capture:ArchitectureDimension.label": {
+      "key": "garns_capture:ArchitectureDimension.label"
+    },
+    "garns_capture:ArchitectureDimension.usesconcept": {
+      "key": "garns_capture:ArchitectureDimension.usesconcept"
+    },
+    "garns_capture:ArchitectureDimension.cites": {
+      "key": "garns_capture:ArchitectureDimension.cites"
+    },
+    "garns_capture:DecisionDimension": {
+      "key": "garns_capture:DecisionDimension"
+    },
+    "garns_capture:DecisionDimension.label": {
+      "key": "garns_capture:DecisionDimension.label"
+    },
+    "garns_capture:DecisionDimension.usesconcept": {
+      "key": "garns_capture:DecisionDimension.usesconcept"
+    },
+    "garns_capture:DecisionDimension.cites": {
+      "key": "garns_capture:DecisionDimension.cites"
+    },
+    "garns_capture:ObservationDimension": {
+      "key": "garns_capture:ObservationDimension"
+    },
+    "garns_capture:ObservationDimension.label": {
+      "key": "garns_capture:ObservationDimension.label"
+    },
+    "garns_capture:ObservationDimension.usesconcept": {
+      "key": "garns_capture:ObservationDimension.usesconcept"
+    },
+    "garns_capture:ObservationDimension.cites": {
+      "key": "garns_capture:ObservationDimension.cites"
+    },
+    "garns_capture:AssuranceDimension": {
+      "key": "garns_capture:AssuranceDimension"
+    },
+    "garns_capture:AssuranceDimension.label": {
+      "key": "garns_capture:AssuranceDimension.label"
+    },
+    "garns_capture:AssuranceDimension.usesconcept": {
+      "key": "garns_capture:AssuranceDimension.usesconcept"
+    },
+    "garns_capture:AssuranceDimension.cites": {
+      "key": "garns_capture:AssuranceDimension.cites"
+    },
+    "garns_capture:DeliveryDimension": {
+      "key": "garns_capture:DeliveryDimension"
+    },
+    "garns_capture:DeliveryDimension.label": {
+      "key": "garns_capture:DeliveryDimension.label"
+    },
+    "garns_capture:DeliveryDimension.usesconcept": {
+      "key": "garns_capture:DeliveryDimension.usesconcept"
+    },
+    "garns_capture:DeliveryDimension.cites": {
+      "key": "garns_capture:DeliveryDimension.cites"
+    },
+    "garns_capture:DefinitionProtocol": {
+      "key": "garns_capture:DefinitionProtocol"
+    },
+    "garns_capture:DefinitionProtocol.label": {
+      "key": "garns_capture:DefinitionProtocol.label"
+    },
+    "garns_capture:DefinitionProtocol.status": {
+      "key": "garns_capture:DefinitionProtocol.status"
+    },
+    "garns_capture:DefinitionProtocol.cites": {
+      "key": "garns_capture:DefinitionProtocol.cites"
+    },
+    "garns_capture:DefinitionProtocol.refines": {
+      "key": "garns_capture:DefinitionProtocol.refines"
+    },
+    "garns_capture:SharedAuthority": {
+      "key": "garns_capture:SharedAuthority"
+    },
+    "garns_capture:SharedAuthority.label": {
+      "key": "garns_capture:SharedAuthority.label"
+    },
+    "garns_capture:SharedAuthority.status": {
+      "key": "garns_capture:SharedAuthority.status"
+    },
+    "garns_capture:SharedAuthority.cites": {
+      "key": "garns_capture:SharedAuthority.cites"
+    },
+    "garns_capture:SharedAuthority.refines": {
+      "key": "garns_capture:SharedAuthority.refines"
+    },
+    "garns_capture:DerivedGaps": {
+      "key": "garns_capture:DerivedGaps"
+    },
+    "garns_capture:DerivedGaps.label": {
+      "key": "garns_capture:DerivedGaps.label"
+    },
+    "garns_capture:DerivedGaps.status": {
+      "key": "garns_capture:DerivedGaps.status"
+    },
+    "garns_capture:DerivedGaps.cites": {
+      "key": "garns_capture:DerivedGaps.cites"
+    },
+    "garns_capture:DerivedGaps.refines": {
+      "key": "garns_capture:DerivedGaps.refines"
+    },
+    "garns_capture:ContractPreconditions": {
+      "key": "garns_capture:ContractPreconditions"
+    },
+    "garns_capture:ContractPreconditions.label": {
+      "key": "garns_capture:ContractPreconditions.label"
+    },
+    "garns_capture:ContractPreconditions.status": {
+      "key": "garns_capture:ContractPreconditions.status"
+    },
+    "garns_capture:ContractPreconditions.cites": {
+      "key": "garns_capture:ContractPreconditions.cites"
+    },
+    "garns_capture:ContractPreconditions.refines": {
+      "key": "garns_capture:ContractPreconditions.refines"
+    },
+    "garns_capture:VocabularyNotKernel": {
+      "key": "garns_capture:VocabularyNotKernel"
+    },
+    "garns_capture:VocabularyNotKernel.label": {
+      "key": "garns_capture:VocabularyNotKernel.label"
+    },
+    "garns_capture:VocabularyNotKernel.status": {
+      "key": "garns_capture:VocabularyNotKernel.status"
+    },
+    "garns_capture:VocabularyNotKernel.cites": {
+      "key": "garns_capture:VocabularyNotKernel.cites"
+    },
+    "garns_capture:VocabularyNotKernel.refines": {
+      "key": "garns_capture:VocabularyNotKernel.refines"
+    },
+    "garns_capture:PinnedRegister": {
+      "key": "garns_capture:PinnedRegister"
+    },
+    "garns_capture:PinnedRegister.label": {
+      "key": "garns_capture:PinnedRegister.label"
+    },
+    "garns_capture:PinnedRegister.status": {
+      "key": "garns_capture:PinnedRegister.status"
+    },
+    "garns_capture:PinnedRegister.cites": {
+      "key": "garns_capture:PinnedRegister.cites"
+    },
+    "garns_capture:PinnedRegister.refines": {
+      "key": "garns_capture:PinnedRegister.refines"
+    },
+    "garns_capture:RefreshEvidence": {
+      "key": "garns_capture:RefreshEvidence"
+    },
+    "garns_capture:RefreshEvidence.label": {
+      "key": "garns_capture:RefreshEvidence.label"
+    },
+    "garns_capture:RefreshEvidence.status": {
+      "key": "garns_capture:RefreshEvidence.status"
+    },
+    "garns_capture:RefreshEvidence.cites": {
+      "key": "garns_capture:RefreshEvidence.cites"
+    },
+    "garns_capture:RefreshEvidence.refines": {
+      "key": "garns_capture:RefreshEvidence.refines"
+    },
+    "garns_capture:DeferScopeAutomation": {
+      "key": "garns_capture:DeferScopeAutomation"
+    },
+    "garns_capture:DeferScopeAutomation.label": {
+      "key": "garns_capture:DeferScopeAutomation.label"
+    },
+    "garns_capture:DeferScopeAutomation.status": {
+      "key": "garns_capture:DeferScopeAutomation.status"
+    },
+    "garns_capture:DeferScopeAutomation.cites": {
+      "key": "garns_capture:DeferScopeAutomation.cites"
+    },
+    "garns_capture:DeferScopeAutomation.refines": {
+      "key": "garns_capture:DeferScopeAutomation.refines"
+    },
+    "garns_capture:UnknownFixtures": {
+      "key": "garns_capture:UnknownFixtures"
+    },
+    "garns_capture:UnknownFixtures.label": {
+      "key": "garns_capture:UnknownFixtures.label"
+    },
+    "garns_capture:UnknownFixtures.status": {
+      "key": "garns_capture:UnknownFixtures.status"
+    },
+    "garns_capture:UnknownFixtures.cites": {
+      "key": "garns_capture:UnknownFixtures.cites"
+    },
+    "garns_capture:UnknownFixtures.refines": {
+      "key": "garns_capture:UnknownFixtures.refines"
+    },
+    "garns_capture:LayerMapping": {
+      "key": "garns_capture:LayerMapping"
+    },
+    "garns_capture:LayerMapping.label": {
+      "key": "garns_capture:LayerMapping.label"
+    },
+    "garns_capture:LayerMapping.status": {
+      "key": "garns_capture:LayerMapping.status"
+    },
+    "garns_capture:LayerMapping.cites": {
+      "key": "garns_capture:LayerMapping.cites"
+    },
+    "garns_capture:LayerMapping.refines": {
+      "key": "garns_capture:LayerMapping.refines"
+    },
+    "garns_capture:AdoptPracticeQuestion": {
+      "key": "garns_capture:AdoptPracticeQuestion"
+    },
+    "garns_capture:AdoptPracticeQuestion.status": {
+      "key": "garns_capture:AdoptPracticeQuestion.status"
+    },
+    "garns_capture:AdoptPracticeQuestion.offers": {
+      "key": "garns_capture:AdoptPracticeQuestion.offers"
+    },
+    "garns_capture:AdoptPracticeQuestion.cites": {
+      "key": "garns_capture:AdoptPracticeQuestion.cites"
+    },
+    "garns_capture:AdoptPractice": {
+      "key": "garns_capture:AdoptPractice"
+    },
+    "garns_capture:AdoptPractice.cites": {
+      "key": "garns_capture:AdoptPractice.cites"
+    },
+    "garns_capture:OwnerAdoption": {
+      "key": "garns_capture:OwnerAdoption"
+    },
+    "garns_capture:OwnerAdoption.principal": {
+      "key": "garns_capture:OwnerAdoption.principal"
+    },
+    "garns_capture:OwnerAdoption.date": {
+      "key": "garns_capture:OwnerAdoption.date"
+    },
+    "garns_capture:OwnerAdoption.status": {
+      "key": "garns_capture:OwnerAdoption.status"
+    },
+    "garns_capture:OwnerAdoption.decides": {
+      "key": "garns_capture:OwnerAdoption.decides"
+    },
+    "garns_capture:OwnerAdoption.selects": {
+      "key": "garns_capture:OwnerAdoption.selects"
+    },
+    "garns_capture:OwnerAdoption.adopts": {
+      "key": "garns_capture:OwnerAdoption.adopts"
+    },
+    "garns_capture:OwnerAdoption.mustmeet": {
+      "key": "garns_capture:OwnerAdoption.mustmeet"
+    },
+    "garns_capture:OwnerAdoption.cites": {
+      "key": "garns_capture:OwnerAdoption.cites"
+    },
+    "garns_capture:VocabularyQuestion": {
+      "key": "garns_capture:VocabularyQuestion"
+    },
+    "garns_capture:VocabularyQuestion.status": {
+      "key": "garns_capture:VocabularyQuestion.status"
+    },
+    "garns_capture:VocabularyQuestion.cites": {
+      "key": "garns_capture:VocabularyQuestion.cites"
+    },
+    "garns_capture:VocabularyQuestion.usesconcept": {
+      "key": "garns_capture:VocabularyQuestion.usesconcept"
+    },
+    "garns_capture:WarningsQuestion": {
+      "key": "garns_capture:WarningsQuestion"
+    },
+    "garns_capture:WarningsQuestion.status": {
+      "key": "garns_capture:WarningsQuestion.status"
+    },
+    "garns_capture:WarningsQuestion.cites": {
+      "key": "garns_capture:WarningsQuestion.cites"
+    },
+    "garns_capture:R00Definition": {
+      "key": "garns_capture:R00Definition"
+    },
+    "garns_capture:R00Definition.rule_id": {
+      "key": "garns_capture:R00Definition.rule_id"
+    },
+    "garns_capture:R00Definition.execution_status": {
+      "key": "garns_capture:R00Definition.execution_status"
+    },
+    "garns_capture:R00Definition.coverage_status": {
+      "key": "garns_capture:R00Definition.coverage_status"
+    },
+    "garns_capture:R00Definition.refines": {
+      "key": "garns_capture:R00Definition.refines"
+    },
+    "garns_capture:R00Definition.cites": {
+      "key": "garns_capture:R00Definition.cites"
+    },
+    "garns_capture:R01Readiness": {
+      "key": "garns_capture:R01Readiness"
+    },
+    "garns_capture:R01Readiness.rule_id": {
+      "key": "garns_capture:R01Readiness.rule_id"
+    },
+    "garns_capture:R01Readiness.execution_status": {
+      "key": "garns_capture:R01Readiness.execution_status"
+    },
+    "garns_capture:R01Readiness.coverage_status": {
+      "key": "garns_capture:R01Readiness.coverage_status"
+    },
+    "garns_capture:R01Readiness.refines": {
+      "key": "garns_capture:R01Readiness.refines"
+    },
+    "garns_capture:R01Readiness.cites": {
+      "key": "garns_capture:R01Readiness.cites"
+    },
+    "garns_capture:R02Evidence": {
+      "key": "garns_capture:R02Evidence"
+    },
+    "garns_capture:R02Evidence.rule_id": {
+      "key": "garns_capture:R02Evidence.rule_id"
+    },
+    "garns_capture:R02Evidence.execution_status": {
+      "key": "garns_capture:R02Evidence.execution_status"
+    },
+    "garns_capture:R02Evidence.coverage_status": {
+      "key": "garns_capture:R02Evidence.coverage_status"
+    },
+    "garns_capture:R02Evidence.refines": {
+      "key": "garns_capture:R02Evidence.refines"
+    },
+    "garns_capture:R02Evidence.cites": {
+      "key": "garns_capture:R02Evidence.cites"
+    },
+    "garns_capture:R03Prerequisites": {
+      "key": "garns_capture:R03Prerequisites"
+    },
+    "garns_capture:R03Prerequisites.rule_id": {
+      "key": "garns_capture:R03Prerequisites.rule_id"
+    },
+    "garns_capture:R03Prerequisites.execution_status": {
+      "key": "garns_capture:R03Prerequisites.execution_status"
+    },
+    "garns_capture:R03Prerequisites.coverage_status": {
+      "key": "garns_capture:R03Prerequisites.coverage_status"
+    },
+    "garns_capture:R03Prerequisites.refines": {
+      "key": "garns_capture:R03Prerequisites.refines"
+    },
+    "garns_capture:R03Prerequisites.cites": {
+      "key": "garns_capture:R03Prerequisites.cites"
+    },
+    "garns_capture:R04Scope": {
+      "key": "garns_capture:R04Scope"
+    },
+    "garns_capture:R04Scope.rule_id": {
+      "key": "garns_capture:R04Scope.rule_id"
+    },
+    "garns_capture:R04Scope.execution_status": {
+      "key": "garns_capture:R04Scope.execution_status"
+    },
+    "garns_capture:R04Scope.coverage_status": {
+      "key": "garns_capture:R04Scope.coverage_status"
+    },
+    "garns_capture:R04Scope.refines": {
+      "key": "garns_capture:R04Scope.refines"
+    },
+    "garns_capture:R04Scope.cites": {
+      "key": "garns_capture:R04Scope.cites"
+    },
+    "garns_capture:R05Premises": {
+      "key": "garns_capture:R05Premises"
+    },
+    "garns_capture:R05Premises.rule_id": {
+      "key": "garns_capture:R05Premises.rule_id"
+    },
+    "garns_capture:R05Premises.execution_status": {
+      "key": "garns_capture:R05Premises.execution_status"
+    },
+    "garns_capture:R05Premises.coverage_status": {
+      "key": "garns_capture:R05Premises.coverage_status"
+    },
+    "garns_capture:R05Premises.refines": {
+      "key": "garns_capture:R05Premises.refines"
+    },
+    "garns_capture:R05Premises.cites": {
+      "key": "garns_capture:R05Premises.cites"
+    },
+    "garns_capture:R06Boundary": {
+      "key": "garns_capture:R06Boundary"
+    },
+    "garns_capture:R06Boundary.rule_id": {
+      "key": "garns_capture:R06Boundary.rule_id"
+    },
+    "garns_capture:R06Boundary.execution_status": {
+      "key": "garns_capture:R06Boundary.execution_status"
+    },
+    "garns_capture:R06Boundary.coverage_status": {
+      "key": "garns_capture:R06Boundary.coverage_status"
+    },
+    "garns_capture:R06Boundary.refines": {
+      "key": "garns_capture:R06Boundary.refines"
+    },
+    "garns_capture:R06Boundary.cites": {
+      "key": "garns_capture:R06Boundary.cites"
+    },
+    "garns_capture:GoldenExample": {
+      "key": "garns_capture:GoldenExample"
+    },
+    "garns_capture:GoldenExample.evidence_status": {
+      "key": "garns_capture:GoldenExample.evidence_status"
+    },
+    "garns_capture:GoldenExample.illustrates": {
+      "key": "garns_capture:GoldenExample.illustrates"
+    },
+    "garns_capture:GoldenExample.cites": {
+      "key": "garns_capture:GoldenExample.cites"
+    },
+    "garns_capture:DecisionBrief": {
+      "key": "garns_capture:DecisionBrief"
+    },
+    "garns_capture:DecisionBrief.status": {
+      "key": "garns_capture:DecisionBrief.status"
+    },
+    "garns_capture:DecisionBrief.mustmeet": {
+      "key": "garns_capture:DecisionBrief.mustmeet"
+    },
+    "garns_capture:DecisionBrief.usesconcept": {
+      "key": "garns_capture:DecisionBrief.usesconcept"
+    },
+    "garns_capture:DecisionBrief.cites": {
+      "key": "garns_capture:DecisionBrief.cites"
+    },
+    "garns_capture:CaptureLimitations": {
+      "key": "garns_capture:CaptureLimitations"
+    },
+    "garns_capture:CaptureLimitations.classification": {
+      "key": "garns_capture:CaptureLimitations.classification"
+    },
+    "garns_capture:CaptureLimitations.cites": {
+      "key": "garns_capture:CaptureLimitations.cites"
+    },
+    "garns_capture:CaptureLimitations.constrains": {
+      "key": "garns_capture:CaptureLimitations.constrains"
+    },
+    "garns_capture:OutcomeType": {
+      "key": "garns_capture:OutcomeType"
+    },
+    "garns_capture:OutcomeType.label": {
+      "key": "garns_capture:OutcomeType.label"
+    },
+    "garns_capture:OutcomeType.status": {
+      "key": "garns_capture:OutcomeType.status"
+    },
+    "garns_capture:OutcomeType.cites": {
+      "key": "garns_capture:OutcomeType.cites"
+    },
+    "garns_capture:OutputContractType": {
+      "key": "garns_capture:OutputContractType"
+    },
+    "garns_capture:OutputContractType.label": {
+      "key": "garns_capture:OutputContractType.label"
+    },
+    "garns_capture:OutputContractType.status": {
+      "key": "garns_capture:OutputContractType.status"
+    },
+    "garns_capture:OutputContractType.cites": {
+      "key": "garns_capture:OutputContractType.cites"
+    },
+    "garns_capture:PreconditionType": {
+      "key": "garns_capture:PreconditionType"
+    },
+    "garns_capture:PreconditionType.label": {
+      "key": "garns_capture:PreconditionType.label"
+    },
+    "garns_capture:PreconditionType.status": {
+      "key": "garns_capture:PreconditionType.status"
+    },
+    "garns_capture:PreconditionType.cites": {
+      "key": "garns_capture:PreconditionType.cites"
+    },
+    "garns_capture:AssumptionType": {
+      "key": "garns_capture:AssumptionType"
+    },
+    "garns_capture:AssumptionType.label": {
+      "key": "garns_capture:AssumptionType.label"
+    },
+    "garns_capture:AssumptionType.status": {
+      "key": "garns_capture:AssumptionType.status"
+    },
+    "garns_capture:AssumptionType.cites": {
+      "key": "garns_capture:AssumptionType.cites"
+    },
+    "garns_capture:RationaleType": {
+      "key": "garns_capture:RationaleType"
+    },
+    "garns_capture:RationaleType.label": {
+      "key": "garns_capture:RationaleType.label"
+    },
+    "garns_capture:RationaleType.status": {
+      "key": "garns_capture:RationaleType.status"
+    },
+    "garns_capture:RationaleType.cites": {
+      "key": "garns_capture:RationaleType.cites"
+    },
+    "garns_capture:ClaimType": {
+      "key": "garns_capture:ClaimType"
+    },
+    "garns_capture:ClaimType.label": {
+      "key": "garns_capture:ClaimType.label"
+    },
+    "garns_capture:ClaimType.status": {
+      "key": "garns_capture:ClaimType.status"
+    },
+    "garns_capture:ClaimType.cites": {
+      "key": "garns_capture:ClaimType.cites"
+    },
+    "garns_capture:ObservationType": {
+      "key": "garns_capture:ObservationType"
+    },
+    "garns_capture:ObservationType.label": {
+      "key": "garns_capture:ObservationType.label"
+    },
+    "garns_capture:ObservationType.status": {
+      "key": "garns_capture:ObservationType.status"
+    },
+    "garns_capture:ObservationType.cites": {
+      "key": "garns_capture:ObservationType.cites"
+    },
+    "garns_capture:WorkPackageType": {
+      "key": "garns_capture:WorkPackageType"
+    },
+    "garns_capture:WorkPackageType.label": {
+      "key": "garns_capture:WorkPackageType.label"
+    },
+    "garns_capture:WorkPackageType.status": {
+      "key": "garns_capture:WorkPackageType.status"
+    },
+    "garns_capture:WorkPackageType.cites": {
+      "key": "garns_capture:WorkPackageType.cites"
+    },
+    "garns_capture:FindingType": {
+      "key": "garns_capture:FindingType"
+    },
+    "garns_capture:FindingType.label": {
+      "key": "garns_capture:FindingType.label"
+    },
+    "garns_capture:FindingType.status": {
+      "key": "garns_capture:FindingType.status"
+    },
+    "garns_capture:FindingType.cites": {
+      "key": "garns_capture:FindingType.cites"
+    },
+    "garns_capture:ImpactAssessmentType": {
+      "key": "garns_capture:ImpactAssessmentType"
+    },
+    "garns_capture:ImpactAssessmentType.label": {
+      "key": "garns_capture:ImpactAssessmentType.label"
+    },
+    "garns_capture:ImpactAssessmentType.status": {
+      "key": "garns_capture:ImpactAssessmentType.status"
+    },
+    "garns_capture:ImpactAssessmentType.cites": {
+      "key": "garns_capture:ImpactAssessmentType.cites"
+    },
+    "garns_capture:AdoptVocabularyQuestion": {
+      "key": "garns_capture:AdoptVocabularyQuestion"
+    },
+    "garns_capture:AdoptVocabularyQuestion.status": {
+      "key": "garns_capture:AdoptVocabularyQuestion.status"
+    },
+    "garns_capture:AdoptVocabularyQuestion.offers": {
+      "key": "garns_capture:AdoptVocabularyQuestion.offers"
+    },
+    "garns_capture:AdoptVocabularyQuestion.cites": {
+      "key": "garns_capture:AdoptVocabularyQuestion.cites"
+    },
+    "garns_capture:AdoptVocabularyAlternative": {
+      "key": "garns_capture:AdoptVocabularyAlternative"
+    },
+    "garns_capture:AdoptVocabularyAlternative.cites": {
+      "key": "garns_capture:AdoptVocabularyAlternative.cites"
+    },
+    "garns_capture:VocabularyAdoption": {
+      "key": "garns_capture:VocabularyAdoption"
+    },
+    "garns_capture:VocabularyAdoption.principal": {
+      "key": "garns_capture:VocabularyAdoption.principal"
+    },
+    "garns_capture:VocabularyAdoption.date": {
+      "key": "garns_capture:VocabularyAdoption.date"
+    },
+    "garns_capture:VocabularyAdoption.decides": {
+      "key": "garns_capture:VocabularyAdoption.decides"
+    },
+    "garns_capture:VocabularyAdoption.selects": {
+      "key": "garns_capture:VocabularyAdoption.selects"
+    },
+    "garns_capture:VocabularyAdoption.usesconcept": {
+      "key": "garns_capture:VocabularyAdoption.usesconcept"
+    },
+    "garns_capture:VocabularyAdoption.cites": {
+      "key": "garns_capture:VocabularyAdoption.cites"
+    },
+    "garns_capture:GarnsCapturePractice": {
+      "key": "garns_capture:GarnsCapturePractice"
+    },
+    "garns_capture:GarnsCapturePractice.originalproposal": {
+      "key": "garns_capture:GarnsCapturePractice.originalproposal"
+    },
+    "garns_capture:GarnsCapturePractice.firstreview": {
+      "key": "garns_capture:GarnsCapturePractice.firstreview"
+    },
+    "garns_capture:GarnsCapturePractice.finalproposal": {
+      "key": "garns_capture:GarnsCapturePractice.finalproposal"
+    },
+    "garns_capture:GarnsCapturePractice.reasoningdocument": {
+      "key": "garns_capture:GarnsCapturePractice.reasoningdocument"
+    },
+    "garns_capture:GarnsCapturePractice.reviewerfollowup": {
+      "key": "garns_capture:GarnsCapturePractice.reviewerfollowup"
+    },
+    "garns_capture:GarnsCapturePractice.ownerdirection": {
+      "key": "garns_capture:GarnsCapturePractice.ownerdirection"
+    },
+    "garns_capture:GarnsCapturePractice.gyldfoundations": {
+      "key": "garns_capture:GarnsCapturePractice.gyldfoundations"
+    },
+    "garns_capture:GarnsCapturePractice.capturepurpose": {
+      "key": "garns_capture:GarnsCapturePractice.capturepurpose"
+    },
+    "garns_capture:GarnsCapturePractice.phaseone": {
+      "key": "garns_capture:GarnsCapturePractice.phaseone"
+    },
+    "garns_capture:GarnsCapturePractice.capturedeliverable": {
+      "key": "garns_capture:GarnsCapturePractice.capturedeliverable"
+    },
+    "garns_capture:GarnsCapturePractice.authoritativecapture": {
+      "key": "garns_capture:GarnsCapturePractice.authoritativecapture"
+    },
+    "garns_capture:GarnsCapturePractice.preservenarrative": {
+      "key": "garns_capture:GarnsCapturePractice.preservenarrative"
+    },
+    "garns_capture:GarnsCapturePractice.explicitprerequisites": {
+      "key": "garns_capture:GarnsCapturePractice.explicitprerequisites"
+    },
+    "garns_capture:GarnsCapturePractice.qualifiedevidence": {
+      "key": "garns_capture:GarnsCapturePractice.qualifiedevidence"
+    },
+    "garns_capture:GarnsCapturePractice.provenance": {
+      "key": "garns_capture:GarnsCapturePractice.provenance"
+    },
+    "garns_capture:GarnsCapturePractice.preservereviews": {
+      "key": "garns_capture:GarnsCapturePractice.preservereviews"
+    },
+    "garns_capture:GarnsCapturePractice.scopeboundary": {
+      "key": "garns_capture:GarnsCapturePractice.scopeboundary"
+    },
+    "garns_capture:GarnsCapturePractice.nosidepilot": {
+      "key": "garns_capture:GarnsCapturePractice.nosidepilot"
+    },
+    "garns_capture:GarnsCapturePractice.honestmechanics": {
+      "key": "garns_capture:GarnsCapturePractice.honestmechanics"
+    },
+    "garns_capture:GarnsCapturePractice.purposeconcept": {
+      "key": "garns_capture:GarnsCapturePractice.purposeconcept"
+    },
+    "garns_capture:GarnsCapturePractice.requirementconcept": {
+      "key": "garns_capture:GarnsCapturePractice.requirementconcept"
+    },
+    "garns_capture:GarnsCapturePractice.meaningconcept": {
+      "key": "garns_capture:GarnsCapturePractice.meaningconcept"
+    },
+    "garns_capture:GarnsCapturePractice.contractconcept": {
+      "key": "garns_capture:GarnsCapturePractice.contractconcept"
+    },
+    "garns_capture:GarnsCapturePractice.decisionconcept": {
+      "key": "garns_capture:GarnsCapturePractice.decisionconcept"
+    },
+    "garns_capture:GarnsCapturePractice.evidenceconcept": {
+      "key": "garns_capture:GarnsCapturePractice.evidenceconcept"
+    },
+    "garns_capture:GarnsCapturePractice.findingconcept": {
+      "key": "garns_capture:GarnsCapturePractice.findingconcept"
+    },
+    "garns_capture:GarnsCapturePractice.deliverableconcept": {
+      "key": "garns_capture:GarnsCapturePractice.deliverableconcept"
+    },
+    "garns_capture:GarnsCapturePractice.impactconcept": {
+      "key": "garns_capture:GarnsCapturePractice.impactconcept"
+    },
+    "garns_capture:GarnsCapturePractice.purposedimension": {
+      "key": "garns_capture:GarnsCapturePractice.purposedimension"
+    },
+    "garns_capture:GarnsCapturePractice.deliverabledimension": {
+      "key": "garns_capture:GarnsCapturePractice.deliverabledimension"
+    },
+    "garns_capture:GarnsCapturePractice.meaningdimension": {
+      "key": "garns_capture:GarnsCapturePractice.meaningdimension"
+    },
+    "garns_capture:GarnsCapturePractice.architecturedimension": {
+      "key": "garns_capture:GarnsCapturePractice.architecturedimension"
+    },
+    "garns_capture:GarnsCapturePractice.decisiondimension": {
+      "key": "garns_capture:GarnsCapturePractice.decisiondimension"
+    },
+    "garns_capture:GarnsCapturePractice.observationdimension": {
+      "key": "garns_capture:GarnsCapturePractice.observationdimension"
+    },
+    "garns_capture:GarnsCapturePractice.assurancedimension": {
+      "key": "garns_capture:GarnsCapturePractice.assurancedimension"
+    },
+    "garns_capture:GarnsCapturePractice.deliverydimension": {
+      "key": "garns_capture:GarnsCapturePractice.deliverydimension"
+    },
+    "garns_capture:GarnsCapturePractice.definitionprotocol": {
+      "key": "garns_capture:GarnsCapturePractice.definitionprotocol"
+    },
+    "garns_capture:GarnsCapturePractice.sharedauthority": {
+      "key": "garns_capture:GarnsCapturePractice.sharedauthority"
+    },
+    "garns_capture:GarnsCapturePractice.derivedgaps": {
+      "key": "garns_capture:GarnsCapturePractice.derivedgaps"
+    },
+    "garns_capture:GarnsCapturePractice.contractpreconditions": {
+      "key": "garns_capture:GarnsCapturePractice.contractpreconditions"
+    },
+    "garns_capture:GarnsCapturePractice.vocabularynotkernel": {
+      "key": "garns_capture:GarnsCapturePractice.vocabularynotkernel"
+    },
+    "garns_capture:GarnsCapturePractice.pinnedregister": {
+      "key": "garns_capture:GarnsCapturePractice.pinnedregister"
+    },
+    "garns_capture:GarnsCapturePractice.refreshevidence": {
+      "key": "garns_capture:GarnsCapturePractice.refreshevidence"
+    },
+    "garns_capture:GarnsCapturePractice.deferscopeautomation": {
+      "key": "garns_capture:GarnsCapturePractice.deferscopeautomation"
+    },
+    "garns_capture:GarnsCapturePractice.unknownfixtures": {
+      "key": "garns_capture:GarnsCapturePractice.unknownfixtures"
+    },
+    "garns_capture:GarnsCapturePractice.layermapping": {
+      "key": "garns_capture:GarnsCapturePractice.layermapping"
+    },
+    "garns_capture:GarnsCapturePractice.adoptpracticequestion": {
+      "key": "garns_capture:GarnsCapturePractice.adoptpracticequestion"
+    },
+    "garns_capture:GarnsCapturePractice.adoptpractice": {
+      "key": "garns_capture:GarnsCapturePractice.adoptpractice"
+    },
+    "garns_capture:GarnsCapturePractice.owneradoption": {
+      "key": "garns_capture:GarnsCapturePractice.owneradoption"
+    },
+    "garns_capture:GarnsCapturePractice.vocabularyquestion": {
+      "key": "garns_capture:GarnsCapturePractice.vocabularyquestion"
+    },
+    "garns_capture:GarnsCapturePractice.warningsquestion": {
+      "key": "garns_capture:GarnsCapturePractice.warningsquestion"
+    },
+    "garns_capture:GarnsCapturePractice.r00definition": {
+      "key": "garns_capture:GarnsCapturePractice.r00definition"
+    },
+    "garns_capture:GarnsCapturePractice.r01readiness": {
+      "key": "garns_capture:GarnsCapturePractice.r01readiness"
+    },
+    "garns_capture:GarnsCapturePractice.r02evidence": {
+      "key": "garns_capture:GarnsCapturePractice.r02evidence"
+    },
+    "garns_capture:GarnsCapturePractice.r03prerequisites": {
+      "key": "garns_capture:GarnsCapturePractice.r03prerequisites"
+    },
+    "garns_capture:GarnsCapturePractice.r04scope": {
+      "key": "garns_capture:GarnsCapturePractice.r04scope"
+    },
+    "garns_capture:GarnsCapturePractice.r05premises": {
+      "key": "garns_capture:GarnsCapturePractice.r05premises"
+    },
+    "garns_capture:GarnsCapturePractice.r06boundary": {
+      "key": "garns_capture:GarnsCapturePractice.r06boundary"
+    },
+    "garns_capture:GarnsCapturePractice.goldenexample": {
+      "key": "garns_capture:GarnsCapturePractice.goldenexample"
+    },
+    "garns_capture:GarnsCapturePractice.decisionbrief": {
+      "key": "garns_capture:GarnsCapturePractice.decisionbrief"
+    },
+    "garns_capture:GarnsCapturePractice.capturelimitations": {
+      "key": "garns_capture:GarnsCapturePractice.capturelimitations"
+    },
+    "garns_capture:GarnsCapturePractice.outcometype": {
+      "key": "garns_capture:GarnsCapturePractice.outcometype"
+    },
+    "garns_capture:GarnsCapturePractice.outputcontracttype": {
+      "key": "garns_capture:GarnsCapturePractice.outputcontracttype"
+    },
+    "garns_capture:GarnsCapturePractice.preconditiontype": {
+      "key": "garns_capture:GarnsCapturePractice.preconditiontype"
+    },
+    "garns_capture:GarnsCapturePractice.assumptiontype": {
+      "key": "garns_capture:GarnsCapturePractice.assumptiontype"
+    },
+    "garns_capture:GarnsCapturePractice.rationaletype": {
+      "key": "garns_capture:GarnsCapturePractice.rationaletype"
+    },
+    "garns_capture:GarnsCapturePractice.claimtype": {
+      "key": "garns_capture:GarnsCapturePractice.claimtype"
+    },
+    "garns_capture:GarnsCapturePractice.observationtype": {
+      "key": "garns_capture:GarnsCapturePractice.observationtype"
+    },
+    "garns_capture:GarnsCapturePractice.workpackagetype": {
+      "key": "garns_capture:GarnsCapturePractice.workpackagetype"
+    },
+    "garns_capture:GarnsCapturePractice.findingtype": {
+      "key": "garns_capture:GarnsCapturePractice.findingtype"
+    },
+    "garns_capture:GarnsCapturePractice.impactassessmenttype": {
+      "key": "garns_capture:GarnsCapturePractice.impactassessmenttype"
+    },
+    "garns_capture:GarnsCapturePractice.adoptvocabularyquestion": {
+      "key": "garns_capture:GarnsCapturePractice.adoptvocabularyquestion"
+    },
+    "garns_capture:GarnsCapturePractice.adoptvocabularyalternative": {
+      "key": "garns_capture:GarnsCapturePractice.adoptvocabularyalternative"
+    },
+    "garns_capture:GarnsCapturePractice.vocabularyadoption": {
+      "key": "garns_capture:GarnsCapturePractice.vocabularyadoption"
+    }
+  }
+}

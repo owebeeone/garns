@@ -1,0 +1,11 @@
+{
+  "format": "garns.capture-preserved-revision.v1",
+  "revision": "1",
+  "archive": "evidence/revisions/capture-r1.tar.gz",
+  "archive_sha256": "2b76a70531b411476a2931a014b86750a5e7cf44575aaff2120f4ae1294b448c",
+  "file_count": 367,
+  "inventory_sha256": "2ace60a553a3856182f12c9cab67246b9d79a75ace63cebc97194e235a514d0c",
+  "manifest_sha256": "68f10685812865fddfa9d43612bc5ec7027760104d157c2eaa2cadce078ffa5d",
+  "snapshot_sha256": "3ee34b2805ca3fba5e98cb09a1b63d570f54716acb8d2744c3989960020bbd3b",
+  "status": "complete pre-edit capture preserved; archive contents verified against original files"
+}

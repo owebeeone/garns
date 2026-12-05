@@ -1,0 +1,134 @@
+[
+  {
+    "module": "draft_unit_PackExpansion",
+    "path": "units/PackExpansion.gyld.py",
+    "sha256": "f6c6469b30c2ced129805ea942dbfbd05e8af5077c51b30cd480a8676ac9703d",
+    "fingerprint": "0d94296f67782b3617a0d34d0b7c807f4c5c99751afa451812254da7ee94e2ed"
+  },
+  {
+    "module": "draft_unit_PatternRelations",
+    "path": "units/PatternRelations.gyld.py",
+    "sha256": "10b8a35337d1960c34d8cc97365bbfec96308b255b0a74a268eb5383c90b73f2",
+    "fingerprint": "885c03c4dc68a00a875ba03b8f253f50a58577943ffb0814498b5f8c3af3db83"
+  },
+  {
+    "module": "draft_unit_PortableIdentity",
+    "path": "units/PortableIdentity.gyld.py",
+    "sha256": "2c432f98e147685e51ca3b31b4e67d07a4626e7960482f14f4b0e7e296ab0b50",
+    "fingerprint": "132aba28918fc3ead37e54385f8bc8f028431943e1eaf971f984733fc80e5171"
+  },
+  {
+    "module": "draft_unit_ProgramBuilder",
+    "path": "units/ProgramBuilder.gyld.py",
+    "sha256": "d3aba0f44e205b269e8935d2d10f0d82bf01bb1f31720c52f7175724cbc51a08",
+    "fingerprint": "55261217587bb7d01ec72465bb2b2f0e89a4ac9340c81c6f81f82e2ebfeb5061"
+  },
+  {
+    "module": "draft_unit_PublicApi",
+    "path": "units/PublicApi.gyld.py",
+    "sha256": "8dd00645b77956364268dc307990ce6b499dddde10b6a4cdbf3b5726b1a00149",
+    "fingerprint": "ddd7c49a07ac1cc39d31dfe8d8feeb84f9b3633984b8b1ee77b93b89a722fd02"
+  },
+  {
+    "module": "draft_unit_PythonBinding",
+    "path": "units/PythonBinding.gyld.py",
+    "sha256": "c835ba7f18ae70f39417fc777927604e24de1cb5b3000f189a9206b0035a3684",
+    "fingerprint": "18e35ddecdfef4383582fce2d8fe647e90ebc45d0b5a6eb5f177140e2870488f"
+  },
+  {
+    "module": "draft_unit_PythonContractTests",
+    "path": "units/PythonContractTests.gyld.py",
+    "sha256": "12d304c01cd99e8744cd71d94d6da8f50ddc56da2c71fe3d7012d295cf1b466f",
+    "fingerprint": "8e5096356e71ddbf76f1e3b260edb49311934ef30cc455de20a1de9ecaed18ff"
+  },
+  {
+    "module": "draft_unit_QueryEngine",
+    "path": "units/QueryEngine.gyld.py",
+    "sha256": "30ea73f5cee69b459cc51eaea1242aaaa92c22a68812fcdc03601cd9d3670c62",
+    "fingerprint": "52810df0d08e84fdef62521db82440a62ed653308bd5a5d62073ca8babc3fc08"
+  },
+  {
+    "module": "draft_unit_QueryProtocol",
+    "path": "units/QueryProtocol.gyld.py",
+    "sha256": "b0c1de1770bef6ffe29b12826c6874375702530aa16641feff6637c728b15cf1",
+    "fingerprint": "d201faa4abc4536a8c2bc8f5ea090eb84da2a642cd11bb8ac3a511ee7de96ef0"
+  },
+  {
+    "module": "draft_unit_ReadViews",
+    "path": "units/ReadViews.gyld.py",
+    "sha256": "6a6658e34d2535e34d31d17ce6c1f45b99500975411dfb62438bad7f97d88e53",
+    "fingerprint": "b04fb73cac56240215376a7cf9a2d892b5999dc71e58ff86f340b716dea540c6"
+  },
+  {
+    "module": "draft_unit_References",
+    "path": "units/References.gyld.py",
+    "sha256": "cced2ed8c1ac5fb215f0b16cb453eddb88924e8de2a2c762fcc2cd464b63c9fc",
+    "fingerprint": "46707fc72c775d6a272515d37bc0a729ba078d130e203cd3ad5b11c190011be5"
+  },
+  {
+    "module": "draft_unit_Reports",
+    "path": "units/Reports.gyld.py",
+    "sha256": "800145783a520dc7e8e3fed20179b3d1f179c124145abf5741e50d92b9b08408",
+    "fingerprint": "4fd6caaa4b25cb84793bdead3731fbfddd6427fd2d80b1c5130b2b3725f51c6b"
+  },
+  {
+    "module": "draft_unit_ResourceContractTests",
+    "path": "units/ResourceContractTests.gyld.py",
+    "sha256": "bb1be88534d57d75b1d32db4e4cda078c4cb7caa298fdc38bf8f9a3c8b6beec3",
+    "fingerprint": "0b136b397a7f69838d029c2344c8f8e1c84d9ec6eacc8033f7610a657bbdbc8e"
+  },
+  {
+    "module": "draft_unit_SchemaContractTests",
+    "path": "units/SchemaContractTests.gyld.py",
+    "sha256": "2085f6b5b04c14b4be0f7fdc12a5e6c1dce1c0336e99d872dcc46a73d2ae91ef",
+    "fingerprint": "b71e25b53b6bcca1d9d7f37f878cadbf7a2a926dba644bfabc77f28886cbceff"
+  },
+  {
+    "module": "draft_unit_Selection",
+    "path": "units/Selection.gyld.py",
+    "sha256": "5179a8ef6e237a46ed30da173bf01b38a398a040b25352e51e832dc0f7d39351",
+    "fingerprint": "553f9b6e6b18afbc6b0d120f82fb543c4bd71e59d5bfcf789d344dd441f02b9c"
+  },
+  {
+    "module": "draft_unit_Snapshot",
+    "path": "units/Snapshot.gyld.py",
+    "sha256": "29b95a0f79826afa5a4c9768d58bef5746538c1e3a9bbc2ce9f4ff8fd6fbc4ca",
+    "fingerprint": "824f3b65e0af95e6db87ca29df62b4c28199d101019f5a29f28e5c256f431cc7"
+  },
+  {
+    "module": "draft_unit_Sources",
+    "path": "units/Sources.gyld.py",
+    "sha256": "198837bf766c71bee1973c615275fefb1ddcd8bc32129004a79b48e22917fbaf",
+    "fingerprint": "45c92a246bc1acc1997ec5832b6cfe5c405b977270e2f0063a666d8386c00aba"
+  },
+  {
+    "module": "draft_unit_Syntax",
+    "path": "units/Syntax.gyld.py",
+    "sha256": "b78507bca35808ec5f049196ec55af5eb16fa31ab66c163da23657d9d81beb3f",
+    "fingerprint": "9e09692abd0237ad604049b35f818406557c4f8109828d706e108786cfccdb44"
+  },
+  {
+    "module": "draft_unit_TransportContractTests",
+    "path": "units/TransportContractTests.gyld.py",
+    "sha256": "56193d80d95e7a067d5a9bda0f3b39d1fbfa62b592b75c27151322ef2f104026",
+    "fingerprint": "ec775542f4baa2c414bda6977b25586c209a710264eb1f9b463fbb44fe7a77d6"
+  },
+  {
+    "module": "draft_unit_TypeChecker",
+    "path": "units/TypeChecker.gyld.py",
+    "sha256": "b2f37bcd8ac200fb71cf77ad57052cb1bd66601f8f413c1ffbfdce2befaaa38e",
+    "fingerprint": "5291e61354744b52c3db6e940eee9641b9a56fbcc57b23462f450fb553050660"
+  },
+  {
+    "module": "draft_unit_Types",
+    "path": "units/Types.gyld.py",
+    "sha256": "f5daf2042345c7a76e07225014d894cb09f8508c7c03ae3a5d23cd74888e215c",
+    "fingerprint": "b189749514da855d3c521dcb21a644c4e965b852aa887154ceca286ada91a2c5"
+  },
+  {
+    "module": "draft_unit_UsageReport",
+    "path": "units/UsageReport.gyld.py",
+    "sha256": "53d634b42c12a9c147580cd69303ccc6534439064bc7ec2f56fd9826603b582d",
+    "fingerprint": "19ff6ab7668a01d3f76701057692f755ceef4b268bf87e5a78ac480dbd8a9b1f"
+  }
+]

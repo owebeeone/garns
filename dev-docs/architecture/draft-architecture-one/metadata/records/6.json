@@ -1,0 +1,134 @@
+[
+  {
+    "record": "PatternEvidence",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_PatternEvidence",
+    "file": "boundaries/PatternEvidence.gyld.py"
+  },
+  {
+    "record": "PortableProjection",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_PortableProjection",
+    "file": "boundaries/PortableProjection.gyld.py"
+  },
+  {
+    "record": "PublicReports",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_PublicReports",
+    "file": "boundaries/PublicReports.gyld.py"
+  },
+  {
+    "record": "PythonAccess",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_PythonAccess",
+    "file": "boundaries/PythonAccess.gyld.py"
+  },
+  {
+    "record": "ResolvedNamespace",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_ResolvedNamespace",
+    "file": "boundaries/ResolvedNamespace.gyld.py"
+  },
+  {
+    "record": "ResourceMeaning",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_ResourceMeaning",
+    "file": "boundaries/ResourceMeaning.gyld.py"
+  },
+  {
+    "record": "ScheduledMeaning",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_ScheduledMeaning",
+    "file": "boundaries/ScheduledMeaning.gyld.py"
+  },
+  {
+    "record": "SequenceProduction",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_SequenceProduction",
+    "file": "boundaries/SequenceProduction.gyld.py"
+  },
+  {
+    "record": "ValidatedImport",
+    "kind": "BoundaryContract",
+    "module": "draft_boundary_ValidatedImport",
+    "file": "boundaries/ValidatedImport.gyld.py"
+  },
+  {
+    "record": "RuleCausalLedger",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleCausalLedger",
+    "file": "allocations/RuleCausalLedger.gyld.py"
+  },
+  {
+    "record": "RuleD1",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD1",
+    "file": "allocations/RuleD1.gyld.py"
+  },
+  {
+    "record": "RuleD2",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD2",
+    "file": "allocations/RuleD2.gyld.py"
+  },
+  {
+    "record": "RuleD3",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD3",
+    "file": "allocations/RuleD3.gyld.py"
+  },
+  {
+    "record": "RuleD4",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD4",
+    "file": "allocations/RuleD4.gyld.py"
+  },
+  {
+    "record": "RuleD5",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD5",
+    "file": "allocations/RuleD5.gyld.py"
+  },
+  {
+    "record": "RuleD6",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD6",
+    "file": "allocations/RuleD6.gyld.py"
+  },
+  {
+    "record": "RuleD7",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD7",
+    "file": "allocations/RuleD7.gyld.py"
+  },
+  {
+    "record": "RuleD8",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleD8",
+    "file": "allocations/RuleD8.gyld.py"
+  },
+  {
+    "record": "RuleDiagnostics",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleDiagnostics",
+    "file": "allocations/RuleDiagnostics.gyld.py"
+  },
+  {
+    "record": "RuleH1",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH1",
+    "file": "allocations/RuleH1.gyld.py"
+  },
+  {
+    "record": "RuleH2",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH2",
+    "file": "allocations/RuleH2.gyld.py"
+  },
+  {
+    "record": "RuleH3",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH3",
+    "file": "allocations/RuleH3.gyld.py"
+  }
+]

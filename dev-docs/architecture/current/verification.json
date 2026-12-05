@@ -1,0 +1,40 @@
+{
+  "format": "garns.current-capture-verification.v1",
+  "revision": "4",
+  "date": "2026-11-03",
+  "manifest_sha256": "0f428efef462189b62c866c531b2a5587866c9907704cd89031acb4a3fb27c89",
+  "snapshot_sha256": "87d3f337f2966f15e25b23ee15b6f4a7e2b91178a3890e5ecc8298bbc26ad426",
+  "verification_helper_sha256": "f9ef86d1f9f5141b5c2ce9232a456958349e261d769783800f9b39aac78fa920",
+  "evidence_roots": {
+    "implementation": "/Volumes/projects/limbo/garns-wz-resolver-unification/garns",
+    "workspace": "/Volumes/projects/limbo/garns-wz/garns",
+    "local_document_ids": [
+      "CapturePractice"
+    ]
+  },
+  "checks": {
+    "typed_capture": "pass",
+    "repeat_encoding": "identical",
+    "document_pins": 37,
+    "source_pins": 484,
+    "hash_matches": "all",
+    "original_content_hashes": "unchanged",
+    "local_document_exception": "CapturePractice",
+    "record_index_and_counts": "match",
+    "negative_authoring_cases": "rejected"
+  },
+  "scope": "historical resolver-unification snapshot; not root workspace implementation state",
+  "counts": {
+    "domain_records": 480,
+    "occurrences": 481,
+    "assertions": 642,
+    "authoring_modules": 220,
+    "pinned_source_files": 484
+  },
+  "previous_revision": "evidence/revisions/capture-r3.tar.gz",
+  "not_claimed": [
+    "new Rust/Python execution",
+    "root implementation parity",
+    "architecture acceptance"
+  ]
+}

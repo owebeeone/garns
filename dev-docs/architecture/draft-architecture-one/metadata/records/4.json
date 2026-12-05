@@ -1,0 +1,134 @@
+[
+  {
+    "record": "NamespaceContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_NamespaceContractTests",
+    "file": "units/NamespaceContractTests.gyld.py"
+  },
+  {
+    "record": "Namespaces",
+    "kind": "SourceFile",
+    "module": "draft_unit_Namespaces",
+    "file": "units/Namespaces.gyld.py"
+  },
+  {
+    "record": "NamingReport",
+    "kind": "SourceFile",
+    "module": "draft_unit_NamingReport",
+    "file": "units/NamingReport.gyld.py"
+  },
+  {
+    "record": "Outcomes",
+    "kind": "SourceFile",
+    "module": "draft_unit_Outcomes",
+    "file": "units/Outcomes.gyld.py"
+  },
+  {
+    "record": "PackData",
+    "kind": "SourceFile",
+    "module": "draft_unit_PackData",
+    "file": "units/PackData.gyld.py"
+  },
+  {
+    "record": "PackExpansion",
+    "kind": "SourceFile",
+    "module": "draft_unit_PackExpansion",
+    "file": "units/PackExpansion.gyld.py"
+  },
+  {
+    "record": "PatternRelations",
+    "kind": "SourceFile",
+    "module": "draft_unit_PatternRelations",
+    "file": "units/PatternRelations.gyld.py"
+  },
+  {
+    "record": "PortableIdentity",
+    "kind": "SourceFile",
+    "module": "draft_unit_PortableIdentity",
+    "file": "units/PortableIdentity.gyld.py"
+  },
+  {
+    "record": "ProgramBuilder",
+    "kind": "SourceFile",
+    "module": "draft_unit_ProgramBuilder",
+    "file": "units/ProgramBuilder.gyld.py"
+  },
+  {
+    "record": "PublicApi",
+    "kind": "SourceFile",
+    "module": "draft_unit_PublicApi",
+    "file": "units/PublicApi.gyld.py"
+  },
+  {
+    "record": "PythonBinding",
+    "kind": "SourceFile",
+    "module": "draft_unit_PythonBinding",
+    "file": "units/PythonBinding.gyld.py"
+  },
+  {
+    "record": "PythonContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_PythonContractTests",
+    "file": "units/PythonContractTests.gyld.py"
+  },
+  {
+    "record": "QueryEngine",
+    "kind": "SourceFile",
+    "module": "draft_unit_QueryEngine",
+    "file": "units/QueryEngine.gyld.py"
+  },
+  {
+    "record": "QueryProtocol",
+    "kind": "SourceFile",
+    "module": "draft_unit_QueryProtocol",
+    "file": "units/QueryProtocol.gyld.py"
+  },
+  {
+    "record": "ReadViews",
+    "kind": "SourceFile",
+    "module": "draft_unit_ReadViews",
+    "file": "units/ReadViews.gyld.py"
+  },
+  {
+    "record": "References",
+    "kind": "SourceFile",
+    "module": "draft_unit_References",
+    "file": "units/References.gyld.py"
+  },
+  {
+    "record": "Reports",
+    "kind": "SourceFile",
+    "module": "draft_unit_Reports",
+    "file": "units/Reports.gyld.py"
+  },
+  {
+    "record": "ResourceContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_ResourceContractTests",
+    "file": "units/ResourceContractTests.gyld.py"
+  },
+  {
+    "record": "SchemaContractTests",
+    "kind": "AcceptanceCase",
+    "module": "draft_unit_SchemaContractTests",
+    "file": "units/SchemaContractTests.gyld.py"
+  },
+  {
+    "record": "Selection",
+    "kind": "SourceFile",
+    "module": "draft_unit_Selection",
+    "file": "units/Selection.gyld.py"
+  },
+  {
+    "record": "Snapshot",
+    "kind": "SourceFile",
+    "module": "draft_unit_Snapshot",
+    "file": "units/Snapshot.gyld.py"
+  },
+  {
+    "record": "Sources",
+    "kind": "SourceFile",
+    "module": "draft_unit_Sources",
+    "file": "units/Sources.gyld.py"
+  }
+]

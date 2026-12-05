@@ -1,0 +1,134 @@
+[
+  {
+    "module": "garns_state_contracts_supersession_and_required_review_package",
+    "path": "capture/contracts/supersession_and_required_review_package.gyld.py",
+    "fingerprint": "76d483a7861ac565318e7c100d99aa1b31f0ae0495312c4ada12368d3ea807ac",
+    "sha256": "110094037d74890e0752f008c3cc4e81ebc974229f65d78373c1b9237d240675"
+  },
+  {
+    "module": "garns_state_requirements_api_coverage",
+    "path": "capture/requirements/api_coverage.gyld.py",
+    "fingerprint": "93fa3d4b221b02ff529eab1f97173da841adbe73558fd328bb47cd72ad0cf742",
+    "sha256": "aeffe6267cf5517425f8a6ca5b72dce340c6eec14e365c74a35fc46ac87debee"
+  },
+  {
+    "module": "garns_state_requirements_api_coverage_2",
+    "path": "capture/requirements/api_coverage_2.gyld.py",
+    "fingerprint": "0cb4b9ab865d396039f848bbea83836ce020bfd851f829fd653880bc21ddbaaa",
+    "sha256": "d6d59c123edd65f878a9cc5741490129ab8d194c0df13d06d02e8f49528e8b9e"
+  },
+  {
+    "module": "garns_state_meaning_distinctions",
+    "path": "capture/meaning/distinctions.gyld.py",
+    "fingerprint": "f113aa6897b6a5438f7e43019f27be924918e9a2db71ad6edd85c80fe83679f1",
+    "sha256": "8846e834971bd07493beab97249ed8a78d915b9fec93aadf9695176d35fb4db6"
+  },
+  {
+    "module": "garns_state_architecture_responsibilities",
+    "path": "capture/architecture/responsibilities.gyld.py",
+    "fingerprint": "fb8e3611d239aedb8ca945076b90906bf025e47529c596091d299cd1829e13c7",
+    "sha256": "76eef521e8bd64c3a8aa59448c51a87b049f92b30c00ea83c6b666897d941a37"
+  },
+  {
+    "module": "garns_state_decisions_adopted",
+    "path": "capture/decisions/adopted.gyld.py",
+    "fingerprint": "81379c96100ffce9c491604bcde9ff921789d777838562f78787932c2e6f429b",
+    "sha256": "4f99ba53c6670a9387fed7cd12335ac3f0550eebea247bac3dd99a35c94dfb1f"
+  },
+  {
+    "module": "garns_state_decisions_supersession",
+    "path": "capture/decisions/supersession.gyld.py",
+    "fingerprint": "4003bc163cc5aeef85bf80344ac6db6b29ba48754cf1ca3f51ddf208b47f6e1a",
+    "sha256": "e070b7de371564992ba76acd05842d6ea6db163ae8f9fca96beb42b9ded0e822"
+  },
+  {
+    "module": "garns_state_decisions_open",
+    "path": "capture/decisions/open.gyld.py",
+    "fingerprint": "e08cbb5583b90ee4c99335575f44e15f8fc57f3b880c381d9d23fe3591bdaab3",
+    "sha256": "8d3546b64992cf17406f6e84e7619f44b9937e88d433ddb026f735e563e03cd6"
+  },
+  {
+    "module": "garns_state_findings_review_f1",
+    "path": "capture/findings/review_f1.gyld.py",
+    "fingerprint": "5d59e1fb13c0ec6b475c60be69d0ddb8943045699f934b5cef10534b1926d8f1",
+    "sha256": "54fe8939f393d6458336fec685f1b972b3677b7a640e5804b1e50e9a0cb7d281"
+  },
+  {
+    "module": "garns_state_findings_review_f2",
+    "path": "capture/findings/review_f2.gyld.py",
+    "fingerprint": "08d880303943538d83b8459ea4b28b40cd32ce031730d27e7edfca2ace6560cf",
+    "sha256": "e630996428f3dffc5ceb6e99741e31cca25fce68c454e56ef945e44803379844"
+  },
+  {
+    "module": "garns_state_findings_review_f3",
+    "path": "capture/findings/review_f3.gyld.py",
+    "fingerprint": "88a8c7ae3f70571b8a1b453c54a5b3061d0679c722fb1d9911b64d0ba5e83eea",
+    "sha256": "f9192ab202307774e3f75b22d6ecbacf0d5039113a3002340766ce6096853d78"
+  },
+  {
+    "module": "garns_state_findings_review_f4",
+    "path": "capture/findings/review_f4.gyld.py",
+    "fingerprint": "b1f4b75b81032eb244c91008f6abd65d93042df27e1a1dbdc230ddf315e4c257",
+    "sha256": "40b4e2498aa11f23b255674674a789d32dd017c05a09cfb4dbcc2ac295e0d4c4"
+  },
+  {
+    "module": "garns_state_findings_review_f5",
+    "path": "capture/findings/review_f5.gyld.py",
+    "fingerprint": "2a354319dac12fab61eb589827caab8623894b26b6da2288438b24967ff07a11",
+    "sha256": "69bbe5ab0d9f747d36cc600386177c5f39adc0670ad64d58c75a41e6da0db4d1"
+  },
+  {
+    "module": "garns_state_findings_review_f6",
+    "path": "capture/findings/review_f6.gyld.py",
+    "fingerprint": "e9dd105bae141354dde52c0743d025edc4677040e932ac5773dc83de86fc0841",
+    "sha256": "5212ebab65daf43413b6cad6213cf9429dafe9d018c4861a988c7e926a8ec5a2"
+  },
+  {
+    "module": "garns_state_findings_review_f7",
+    "path": "capture/findings/review_f7.gyld.py",
+    "fingerprint": "3fe5000b036731d6dab49f6af5fdca2c0c3e9b2293649c2cd6ca5207bf5a38ac",
+    "sha256": "f6ee483fa1c10f45315f064ecea99a37cf39bf572996d006928aa8378f378845"
+  },
+  {
+    "module": "garns_state_findings_review_f8",
+    "path": "capture/findings/review_f8.gyld.py",
+    "fingerprint": "142594e5c5b5feae0197f701bc8e9ba4f8d0aca19fc6cce12a9af0befd405b2e",
+    "sha256": "dec8056e75aca67fdc5e41263ddada6ccf39e12a888b85fac21848b28bcd7b2a"
+  },
+  {
+    "module": "garns_state_findings_review_f9",
+    "path": "capture/findings/review_f9.gyld.py",
+    "fingerprint": "7e556193b51186f28ddc192ec9ad9d242237bbe352ecd9f33fd91253f048bba2",
+    "sha256": "9e8b70792da008b5a1be337d3846cd2ef0768c4fc0ec6ceb94b8c7a70bd15a86"
+  },
+  {
+    "module": "garns_state_findings_review_f10",
+    "path": "capture/findings/review_f10.gyld.py",
+    "fingerprint": "efc7f77b510e215b7c993638ddc59baa5fc4dbb1324a0e2afbbd392f9f220f50",
+    "sha256": "8bed988bc1e2667367a69c7e5e37f46480531b089df88edcf122fac6c93298f9"
+  },
+  {
+    "module": "garns_state_findings_review_f11",
+    "path": "capture/findings/review_f11.gyld.py",
+    "fingerprint": "79bc6df4d55fe0c3558297ea620de7122154190681377d2238b218a0c21d0463",
+    "sha256": "2e5cb133b44699421cb0967c1a6e5798d1b864c531a43b4072884f2502f91b2a"
+  },
+  {
+    "module": "garns_state_findings_review_f12",
+    "path": "capture/findings/review_f12.gyld.py",
+    "fingerprint": "994949cc87ddb0eb8ee9e91340d9fdbd71ceee679c3fc94e6db95517b9b59c58",
+    "sha256": "f7d49edd138479682ce83243cc2af3683a1055d03fd17b496cba3058f2c2b35e"
+  },
+  {
+    "module": "garns_state_findings_review_f13",
+    "path": "capture/findings/review_f13.gyld.py",
+    "fingerprint": "2ad28ee799141716ef7350de166013c8d37e2326d3c58c8c1a95159227667b24",
+    "sha256": "69f8387dbe7a0a4a15bc52c734b395810ec7573ee8632385db31bcc9c6c9fac5"
+  },
+  {
+    "module": "garns_state_findings_review_f14",
+    "path": "capture/findings/review_f14.gyld.py",
+    "fingerprint": "bda9bedbdf65416d14aacd11fa5d04bdd3b2e8df53213c26746447dc01684513",
+    "sha256": "dd2508066f8bc4f1abf6d4d5f0c5a91a1235aa3c617c9b659178a2bc8ac8a6a4"
+  }
+]

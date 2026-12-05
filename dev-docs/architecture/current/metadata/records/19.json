@@ -1,0 +1,134 @@
+[
+  {
+    "record": "SelectionFactsRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/selectionfactsrepair.gyld.py",
+    "topic": "delivery/selectionfactsrepair"
+  },
+  {
+    "record": "ScalarActualRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/scalaractualrepair.gyld.py",
+    "topic": "delivery/scalaractualrepair"
+  },
+  {
+    "record": "LibraryOwnerRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/libraryownerrepair.gyld.py",
+    "topic": "delivery/libraryownerrepair"
+  },
+  {
+    "record": "IdentityRolePublication",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/identityrolepublication.gyld.py",
+    "topic": "delivery/identityrolepublication"
+  },
+  {
+    "record": "PublisherGrowth",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/publishergrowth.gyld.py",
+    "topic": "delivery/publishergrowth"
+  },
+  {
+    "record": "LiveValidation",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/livevalidation.gyld.py",
+    "topic": "delivery/livevalidation"
+  },
+  {
+    "record": "LexicalErrors",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/lexicalerrors.gyld.py",
+    "topic": "delivery/lexicalerrors"
+  },
+  {
+    "record": "GoldenMigration",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/goldenmigration.gyld.py",
+    "topic": "delivery/goldenmigration"
+  },
+  {
+    "record": "NativeAcceptance",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/nativeacceptance.gyld.py",
+    "topic": "delivery/nativeacceptance"
+  },
+  {
+    "record": "ConsumerSwitch",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/consumerswitch.gyld.py",
+    "topic": "delivery/consumerswitch"
+  },
+  {
+    "record": "ConsolidatedReview",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/consolidatedreview.gyld.py",
+    "topic": "delivery/consolidatedreview"
+  },
+  {
+    "record": "AcceptanceContract",
+    "kind": "Contract",
+    "file": "capture/delivery/acceptance.gyld.py",
+    "topic": "delivery/acceptance"
+  },
+  {
+    "record": "DependencyCoverage",
+    "kind": "Claim",
+    "file": "capture/delivery/dependency_limits.gyld.py",
+    "topic": "delivery/dependency_limits"
+  },
+  {
+    "record": "GoldenDefinitionLesson",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/lessons.gyld.py",
+    "topic": "retrospective/lessons"
+  },
+  {
+    "record": "IntegrationLesson",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/lessons.gyld.py",
+    "topic": "retrospective/lessons"
+  },
+  {
+    "record": "EvidenceScopeLesson",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/lessons.gyld.py",
+    "topic": "retrospective/lessons"
+  },
+  {
+    "record": "ParallelismLesson",
+    "kind": "RetrospectiveRequirement",
+    "file": "capture/retrospective/lessons.gyld.py",
+    "topic": "retrospective/lessons"
+  },
+  {
+    "record": "CaptureLimits",
+    "kind": "Finding",
+    "file": "capture/risks/limits.gyld.py",
+    "topic": "risks/limits"
+  },
+  {
+    "record": "FreshEvidenceQuestion",
+    "kind": "Question",
+    "file": "capture/risks/limits.gyld.py",
+    "topic": "risks/limits"
+  },
+  {
+    "record": "RepairEstimate",
+    "kind": "Assumption",
+    "file": "capture/risks/assumptions.gyld.py",
+    "topic": "risks/assumptions"
+  },
+  {
+    "record": "SchemaAdequacy",
+    "kind": "Assumption",
+    "file": "capture/risks/assumptions.gyld.py",
+    "topic": "risks/assumptions"
+  },
+  {
+    "record": "KeepOccurrenceDeclarations",
+    "kind": "Alternative",
+    "file": "capture/decisions/alternatives.gyld.py",
+    "topic": "decisions/alternatives"
+  }
+]

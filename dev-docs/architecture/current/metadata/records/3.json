@@ -1,0 +1,134 @@
+[
+  {
+    "record": "LanguageD1Part1",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_d1.gyld.py",
+    "topic": "requirements/language_d1"
+  },
+  {
+    "record": "LanguageD1Part2",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_d1.gyld.py",
+    "topic": "requirements/language_d1"
+  },
+  {
+    "record": "LanguageD2",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d2.gyld.py",
+    "topic": "requirements/language_d2"
+  },
+  {
+    "record": "LanguageD3",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d3.gyld.py",
+    "topic": "requirements/language_d3"
+  },
+  {
+    "record": "LanguageD4",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d4.gyld.py",
+    "topic": "requirements/language_d4"
+  },
+  {
+    "record": "LanguageD4Part1",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_d4.gyld.py",
+    "topic": "requirements/language_d4"
+  },
+  {
+    "record": "LanguageD4Part2",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_d4_2.gyld.py",
+    "topic": "requirements/language_d4"
+  },
+  {
+    "record": "LanguageD5",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d5.gyld.py",
+    "topic": "requirements/language_d5"
+  },
+  {
+    "record": "LanguageD6",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d6.gyld.py",
+    "topic": "requirements/language_d6"
+  },
+  {
+    "record": "LanguageD7",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d7.gyld.py",
+    "topic": "requirements/language_d7"
+  },
+  {
+    "record": "LanguageD8",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_d8.gyld.py",
+    "topic": "requirements/language_d8"
+  },
+  {
+    "record": "LanguageH1",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h1.gyld.py",
+    "topic": "requirements/language_h1"
+  },
+  {
+    "record": "LanguageH2",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h2.gyld.py",
+    "topic": "requirements/language_h2"
+  },
+  {
+    "record": "LanguageH2Part1",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_h2.gyld.py",
+    "topic": "requirements/language_h2"
+  },
+  {
+    "record": "LanguageH2Part2",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/language_h2_2.gyld.py",
+    "topic": "requirements/language_h2"
+  },
+  {
+    "record": "LanguageH3",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h3.gyld.py",
+    "topic": "requirements/language_h3"
+  },
+  {
+    "record": "LanguageH4",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h4.gyld.py",
+    "topic": "requirements/language_h4"
+  },
+  {
+    "record": "LanguageH5",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h5.gyld.py",
+    "topic": "requirements/language_h5"
+  },
+  {
+    "record": "LanguageH6",
+    "kind": "Requirement",
+    "file": "capture/requirements/language_h6.gyld.py",
+    "topic": "requirements/language_h6"
+  },
+  {
+    "record": "PackDiagnostics",
+    "kind": "Requirement",
+    "file": "capture/requirements/packdiagnostics.gyld.py",
+    "topic": "requirements/packdiagnostics"
+  },
+  {
+    "record": "VariadicAcceptance",
+    "kind": "Requirement",
+    "file": "capture/requirements/variadicacceptance.gyld.py",
+    "topic": "requirements/variadicacceptance"
+  },
+  {
+    "record": "VariadicAcceptancePart1",
+    "kind": "SourcePassage",
+    "file": "capture/requirements/variadicacceptance.gyld.py",
+    "topic": "requirements/variadicacceptance"
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_PhaseThree:PhaseThree.sha256",
+    "annotation": {
+      "key": "garns_state_sources_PhaseThree:PhaseThree.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_PhaseThree:PhaseThree.source_status",
+    "annotation": {
+      "key": "garns_state_sources_PhaseThree:PhaseThree.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_ResolverPlan:ResolverPlan",
+    "annotation": {
+      "key": "garns_state_sources_ResolverPlan:ResolverPlan"
+    }
+  },
+  {
+    "id": "garns_state_sources_ResolverPlan:ResolverPlan.path",
+    "annotation": {
+      "key": "garns_state_sources_ResolverPlan:ResolverPlan.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_ResolverPlan:ResolverPlan.sha256",
+    "annotation": {
+      "key": "garns_state_sources_ResolverPlan:ResolverPlan.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_ResolverPlan:ResolverPlan.source_status",
+    "annotation": {
+      "key": "garns_state_sources_ResolverPlan:ResolverPlan.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_VariadicRules:VariadicRules",
+    "annotation": {
+      "key": "garns_state_sources_VariadicRules:VariadicRules"
+    }
+  },
+  {
+    "id": "garns_state_sources_VariadicRules:VariadicRules.path",
+    "annotation": {
+      "key": "garns_state_sources_VariadicRules:VariadicRules.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_VariadicRules:VariadicRules.sha256",
+    "annotation": {
+      "key": "garns_state_sources_VariadicRules:VariadicRules.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_VariadicRules:VariadicRules.source_status",
+    "annotation": {
+      "key": "garns_state_sources_VariadicRules:VariadicRules.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalContract:CausalContract",
+    "annotation": {
+      "key": "garns_state_sources_CausalContract:CausalContract"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalContract:CausalContract.path",
+    "annotation": {
+      "key": "garns_state_sources_CausalContract:CausalContract.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalContract:CausalContract.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CausalContract:CausalContract.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalContract:CausalContract.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CausalContract:CausalContract.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalCells:CausalCells",
+    "annotation": {
+      "key": "garns_state_sources_CausalCells:CausalCells"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalCells:CausalCells.path",
+    "annotation": {
+      "key": "garns_state_sources_CausalCells:CausalCells.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalCells:CausalCells.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CausalCells:CausalCells.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CausalCells:CausalCells.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CausalCells:CausalCells.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_OperatorDecisions:OperatorDecisions",
+    "annotation": {
+      "key": "garns_state_sources_OperatorDecisions:OperatorDecisions"
+    }
+  },
+  {
+    "id": "garns_state_sources_OperatorDecisions:OperatorDecisions.path",
+    "annotation": {
+      "key": "garns_state_sources_OperatorDecisions:OperatorDecisions.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_OperatorDecisions:OperatorDecisions.sha256",
+    "annotation": {
+      "key": "garns_state_sources_OperatorDecisions:OperatorDecisions.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_OperatorDecisions:OperatorDecisions.source_status",
+    "annotation": {
+      "key": "garns_state_sources_OperatorDecisions:OperatorDecisions.source_status"
+    }
+  }
+]

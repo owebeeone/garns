@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.source_heading",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.source_heading"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.status",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.implementation_status",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.implementation_status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.cites",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.cites"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.constrains",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11.constrains"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.part",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.part"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.status",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.partof",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.partof"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.cites",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part1.cites"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.part",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.part"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.status",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.partof",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.partof"
+    }
+  },
+  {
+    "id": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.cites",
+    "annotation": {
+      "key": "garns_state_contracts_supersession_and_required_review_package:TransportSection11Part2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage6",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage6"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage6.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage6.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage6.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage6.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage6.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage6.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage7",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage7"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage7.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage7.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage7.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage7.status"
+    }
+  }
+]

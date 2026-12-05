@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_index_18:StateIndex18.apicoverage25",
+    "annotation": {
+      "key": "garns_state_index_18:StateIndex18.apicoverage25"
+    }
+  },
+  {
+    "id": "garns_state_index_18:StateIndex18.declarationanduse",
+    "annotation": {
+      "key": "garns_state_index_18:StateIndex18.declarationanduse"
+    }
+  },
+  {
+    "id": "garns_state_index_18:StateIndex18.ownerkinds",
+    "annotation": {
+      "key": "garns_state_index_18:StateIndex18.ownerkinds"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.namespaceoutcomes",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.namespaceoutcomes"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.literalobservation",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.literalobservation"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.snapshottrust",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.snapshottrust"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.syntaxandlinking",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.syntaxandlinking"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.schedulerauthority",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.schedulerauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.checkerauthority",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.checkerauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.publisherauthority",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.publisherauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.importerauthority",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.importerauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.consumerauthority",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.consumerauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.singleschedulerdecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.singleschedulerdecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.graphcontractdecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.graphcontractdecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.singlegraphformatdecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.singlegraphformatdecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.releasedtautdecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.releasedtautdecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.exactjsonfeaturedecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.exactjsonfeaturedecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.phasetwocloseddecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.phasetwocloseddecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.transportdesigncloseddecision",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.transportdesigncloseddecision"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.supersession",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.supersession"
+    }
+  },
+  {
+    "id": "garns_state_index_19:StateIndex19.useencoding",
+    "annotation": {
+      "key": "garns_state_index_19:StateIndex19.useencoding"
+    }
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "reviewer_directory_concepts:Subject",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Subject"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Proposal",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Proposal"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Evidence",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Evidence"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Requirement",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Requirement"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Option",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Option"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Contract",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Contract"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Acceptance",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Acceptance"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Question",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Question"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Cites",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Cites",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "reviewer_directory_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "reviewer_directory_concepts:Addresses",
+    "annotation": {
+      "key": "reviewer_directory_concepts:Addresses",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "reviewer_directory_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  }
+]

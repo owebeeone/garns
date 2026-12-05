@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/resolved_graph/build/query_views.rs",
+    "sha256": "be8571869fbb0577b922482a3b3348e406918a236f94d15645fffd88b4496222",
+    "bytes": 3594
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/relation_views.rs",
+    "sha256": "1e9fa63a0342fb8b8bdf516f609abd8a82aa47a0d8740a0fade2e848b29b9be9",
+    "bytes": 3156
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/build/type_views.rs",
+    "sha256": "ea325100c5d1f45d4add6972a196e93abac7366de6d6df813d2730ef15a93079",
+    "bytes": 15066
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components.rs",
+    "sha256": "3b6a1e1d47c46e668f7c94d06534e3a7c2d8908aeecf099a0628d94a058046bd",
+    "bytes": 3063
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/domain.rs",
+    "sha256": "a61ae628d8704743c885e5d7446e16f053d5b3b6038ff7342f28c6ac69298c47",
+    "bytes": 6242
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/inventory.rs",
+    "sha256": "6de9f972ccc100d687510dfeb043b1da6c96aa60b52d39e732a0315d3e7f6005",
+    "bytes": 3513
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/locals.rs",
+    "sha256": "10a1ba691f7e1e812f82392e5af5c094446e169726abdbf25c70e0e983cb49e9",
+    "bytes": 9725
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/lookup.rs",
+    "sha256": "03ce74ecede8a72cc8417e1f4aed0bcc7da0e80616a93af679ea19136c07fe15",
+    "bytes": 7487
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/lookup_validation.rs",
+    "sha256": "42d3f6717b3cfcde0ab360c8b4807496fdb8313922c3f8aebac4e611e0647a35",
+    "bytes": 7695
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/projections.rs",
+    "sha256": "ca4fb944a7fa070777f0f8a98a118c21c42013b58b2730b23faa8892cee7a1ed",
+    "bytes": 11509
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/relationships.rs",
+    "sha256": "4b1ac87d480920c035d0ed6995042cc3ed41ef0d2b4c085770c1be107d68f5b0",
+    "bytes": 13905
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/bases.rs",
+    "sha256": "e534f36072b50ec2a5a5a364e208ed4787b574110bfa7645383996fe3ccaafa7",
+    "bytes": 12083
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/defaults.rs",
+    "sha256": "bed87ad0aaa57faa372a757f4f31282424248a6254628cf41a1200ea9560e6fc",
+    "bytes": 3144
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/inventory.rs",
+    "sha256": "3253e93def0d1dd117a308c6601bdc5c33a882c82987881456b32661fc078601",
+    "bytes": 4262
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/lookup.rs",
+    "sha256": "b0e4c4d79cdff5efa7eb952849de3d12eb1f484d5e4722437b64341dd1391eab",
+    "bytes": 6843
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/namespaces.rs",
+    "sha256": "d24c8e485cc4efe980b6b0d7a9eadc7eb4c5fa2b652613c012cb709412512ad0",
+    "bytes": 9336
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/ownership.rs",
+    "sha256": "50e4d515ff876b3b6902e52fbd904cb40e8ab2b3246ce3bcc8cd296f31156e75",
+    "bytes": 1946
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/specialized.rs",
+    "sha256": "06ae7e36cc83a21c289a50e375b115ca585c4b44614e6defa0176a8852e0e405",
+    "bytes": 8080
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/tests/support.rs",
+    "sha256": "04746a98ea0dec7cf4b1f5c99c5ab4dda098b7ef73b3cffd254770ba4e0d0066",
+    "bytes": 3678
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/components/validation.rs",
+    "sha256": "c1db8ea38539cf20a94e865b42d34ca86a9aa70746d86351893523eee69f223b",
+    "bytes": 15275
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/expression.rs",
+    "sha256": "61a148bfa5c5af051a4d1f575f86c2765316b3d1b70c10db443408c77ee04a75",
+    "bytes": 9120
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/generated/api.rs",
+    "sha256": "aaa062a9a6ae81300d4e506a03879729b842d1cb27e0cb09c4f8a84380da361e",
+    "bytes": 273316
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/generated/cbor.rs",
+    "sha256": "a159c6c15f5f48fbd8ecef7db5256be8f8dbbb6c283b88fba49a036e92f3f467",
+    "bytes": 26857
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/generated/descriptors.rs",
+    "sha256": "02f07c0118ca3bc163af80a4f99d65d0147edef4a885a39a59a91b0d7523192e",
+    "bytes": 13948
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/generated/ext.rs",
+    "sha256": "63dce2584dd35332f647b614e12823ea1cfb02766d9bfbb692e2c59675864504",
+    "bytes": 2674
+  },
+  {
+    "path": "native/resolver/src/resolved_graph/generated/mod.rs",
+    "sha256": "78f5a98f476f4ba8f789b27fb3ef7a94e760b6d5216a1bb36837a25aeca7e910",
+    "bytes": 234
+  }
+]

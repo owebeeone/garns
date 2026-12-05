@@ -1,0 +1,134 @@
+[
+  {
+    "record": "PublisherAuthority",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  },
+  {
+    "record": "ImporterAuthority",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  },
+  {
+    "record": "ConsumerAuthority",
+    "kind": "Contract",
+    "file": "capture/architecture/responsibilities.gyld.py",
+    "topic": "architecture/responsibilities"
+  },
+  {
+    "record": "SingleSchedulerDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "GraphContractDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "SingleGraphFormatDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "ReleasedTautDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "ExactJsonFeatureDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "PhaseTwoClosedDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "TransportDesignClosedDecision",
+    "kind": "Decision",
+    "file": "capture/decisions/adopted.gyld.py",
+    "topic": "decisions/adopted"
+  },
+  {
+    "record": "Supersession",
+    "kind": "Ruling",
+    "file": "capture/decisions/supersession.gyld.py",
+    "topic": "decisions/supersession"
+  },
+  {
+    "record": "UseEncoding",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "ReceiptResults",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "BoundaryOutcomes",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "SurfaceStatus",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "AdmissionBySyntax",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "PendingRoots",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "WidenedLibraryShapes",
+    "kind": "Question",
+    "file": "capture/decisions/open.gyld.py",
+    "topic": "decisions/open"
+  },
+  {
+    "record": "ReviewF1",
+    "kind": "Finding",
+    "file": "capture/findings/review_f1.gyld.py",
+    "topic": "findings/review_f1"
+  },
+  {
+    "record": "ReviewF2",
+    "kind": "Finding",
+    "file": "capture/findings/review_f2.gyld.py",
+    "topic": "findings/review_f2"
+  },
+  {
+    "record": "ReviewF3",
+    "kind": "Finding",
+    "file": "capture/findings/review_f3.gyld.py",
+    "topic": "findings/review_f3"
+  },
+  {
+    "record": "ReviewF4",
+    "kind": "Finding",
+    "file": "capture/findings/review_f4.gyld.py",
+    "topic": "findings/review_f4"
+  }
+]

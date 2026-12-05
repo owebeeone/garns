@@ -1,0 +1,74 @@
+[
+  {
+    "module": "draft_analysis_NativeParserDependency",
+    "path": "analysis/NativeParserDependency.gyld.py",
+    "sha256": "615c2f0f1f0f10856054727334b5c74305e75d9afa82f741dc6c458fa3fa1d52",
+    "fingerprint": "9af65c3a2c455161e98a189083cf82972599f68fcd61899a716968453a9d6480"
+  },
+  {
+    "module": "draft_analysis_ReviewResponse",
+    "path": "analysis/ReviewResponse.gyld.py",
+    "sha256": "a5b112e8a63c637de6972fee3c1d85864df385c988db5fc34bee0e294e674e84",
+    "fingerprint": "2437cd79955f01039db5a95df920a32d9dfc2decfe616470619aac1e7c9ce428"
+  },
+  {
+    "module": "draft_analysis_TautDependency",
+    "path": "analysis/TautDependency.gyld.py",
+    "sha256": "3a21996360b773d4fbf4e8c59d42b6b1f54bff05a7fa3e26d7c76e8ab1d0d027",
+    "fingerprint": "8ba0c5c73151d28868d5b3c43d25d3e0d23682eedd2e6f83c007b850cb0a4414"
+  },
+  {
+    "module": "draft_index_1",
+    "path": "assembly/1.py",
+    "sha256": "1c29ea49e899427a4523e7a0998d38467954db9ef77cfd23dc4abec6d315204c",
+    "fingerprint": "a1cc1aa5c4f298e694bca4011a70b145d6d1336bd1437f0b1f94116d1743c22a"
+  },
+  {
+    "module": "draft_index_2",
+    "path": "assembly/2.py",
+    "sha256": "868b37c1fdbc3aaef266299c5c14b91f4fcc20aaf76d4f8b1b7897b370991750",
+    "fingerprint": "714692c24805922728f409aa705ac7fef29507d721bc77f9770e586e40af5eb2"
+  },
+  {
+    "module": "draft_index_3",
+    "path": "assembly/3.py",
+    "sha256": "9de36ce0fe9d3cf5f2b6c1598a0fa397c0e0118062d17022d1214c709f468d36",
+    "fingerprint": "3d5a0f516b7686d2012213191ab6f2e8518ab230cab31cc91f90060bc67facde"
+  },
+  {
+    "module": "draft_index_4",
+    "path": "assembly/4.py",
+    "sha256": "6bb9b864a7a7b2a93172f2c07974accf60dc2b03446ca0262cd85dc9bbe1c420",
+    "fingerprint": "2a59385ce4964d95257e36aac85e55d5e1670fb552f7238057972b7b05215133"
+  },
+  {
+    "module": "draft_index_5",
+    "path": "assembly/5.py",
+    "sha256": "bf3c34f76c2855dd3489d59725cd1e93dc6c0b1bb5aa69c1c232788b553ab6f0",
+    "fingerprint": "0457d760dbe8f453a2c8ff99a7449dec4302e96225b42edebab66740a6f21f00"
+  },
+  {
+    "module": "draft_index_6",
+    "path": "assembly/6.py",
+    "sha256": "99b82009fa2135b3481e94ab13a81f9fec52e96c880ff02610b5b1d4e37c8a84",
+    "fingerprint": "d08680d92538b2fa06a776a488a8cc96a178026eac11ffba9c845caff0961d21"
+  },
+  {
+    "module": "draft_index_7",
+    "path": "assembly/7.py",
+    "sha256": "c05db8e5d7b073271852a6407aaefcac167e7055f0d4e66f69c74cffea376307",
+    "fingerprint": "fc206ba98fceb57818c1b562d09c2f049c4e479e2a3b055d9f154628cc6a0b2f"
+  },
+  {
+    "module": "draft_index_8",
+    "path": "assembly/8.py",
+    "sha256": "5882b9246e8891e3967d20092de93710ef7ea34ab0696cefc69acacb62f3bbad",
+    "fingerprint": "86ea925ad1c585aaf6a45a38da481cbb2b2617b5dda17b949b11f3199f9df225"
+  },
+  {
+    "module": "draft_architecture_one",
+    "path": "architecture.gyld.py",
+    "sha256": "5196ac5a234b3810056d282f0476afdbe4d48fac5eccbc1fe2365b4be35d1274",
+    "fingerprint": "9690ef511ae6099a851bfb463a20ce09fbd5e73c1f2ea2d93f7fa9e6a3024209"
+  }
+]

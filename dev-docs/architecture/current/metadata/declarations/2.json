@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_relations:Cites.targets",
+    "annotation": {
+      "key": "garns_state_relations:Cites.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Supports",
+    "annotation": {
+      "key": "garns_state_relations:Supports",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Supports.targets",
+    "annotation": {
+      "key": "garns_state_relations:Supports.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Contradicts",
+    "annotation": {
+      "key": "garns_state_relations:Contradicts",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Contradicts.targets",
+    "annotation": {
+      "key": "garns_state_relations:Contradicts.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Affects",
+    "annotation": {
+      "key": "garns_state_relations:Affects",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Affects.targets",
+    "annotation": {
+      "key": "garns_state_relations:Affects.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Constrains",
+    "annotation": {
+      "key": "garns_state_relations:Constrains",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Constrains.targets",
+    "annotation": {
+      "key": "garns_state_relations:Constrains.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Serves",
+    "annotation": {
+      "key": "garns_state_relations:Serves",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "garns_state_relations:Serves.targets",
+    "annotation": {
+      "key": "garns_state_relations:Serves.targets"
+    }
+  },
+  {
+    "id": "garns_state_relations:Produces",
+    "annotation": {
+      "key": "garns_state_relations:Produces",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "garns_state_types:StateSubject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  }
+]

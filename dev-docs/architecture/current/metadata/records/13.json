@@ -1,0 +1,134 @@
+[
+  {
+    "record": "ExactValues",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "CompleteVsPassed",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "Privacy",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "Identity",
+    "kind": "Requirement",
+    "file": "capture/requirements/application_2.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "TransportSection1",
+    "kind": "Contract",
+    "file": "capture/contracts/scope_provenance_and_acceptance_boundary.gyld.py",
+    "topic": "contracts/scope_provenance_and_acceptance_boundary"
+  },
+  {
+    "record": "TransportSection2",
+    "kind": "Contract",
+    "file": "capture/contracts/confirmed_probes_and_requirements.gyld.py",
+    "topic": "contracts/confirmed_probes_and_requirements"
+  },
+  {
+    "record": "TransportSection2Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/confirmed_probes_and_requirements.gyld.py",
+    "topic": "contracts/confirmed_probes_and_requirements"
+  },
+  {
+    "record": "TransportSection2Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/confirmed_probes_and_requirements_2.gyld.py",
+    "topic": "contracts/confirmed_probes_and_requirements"
+  },
+  {
+    "record": "TransportSection3",
+    "kind": "Contract",
+    "file": "capture/contracts/one_wire_proposal_and_unchanged_existing_routes.gyld.py",
+    "topic": "contracts/one_wire_proposal_and_unchanged_existing_routes"
+  },
+  {
+    "record": "TransportSection3Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/one_wire_proposal_and_unchanged_existing_routes.gyld.py",
+    "topic": "contracts/one_wire_proposal_and_unchanged_existing_routes"
+  },
+  {
+    "record": "TransportSection3Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/one_wire_proposal_and_unchanged_existing_routes.gyld.py",
+    "topic": "contracts/one_wire_proposal_and_unchanged_existing_routes"
+  },
+  {
+    "record": "TransportSection4",
+    "kind": "Contract",
+    "file": "capture/contracts/ownership_canonical_members_and_contextual_reference.gyld.py",
+    "topic": "contracts/ownership_canonical_members_and_contextual_reference"
+  },
+  {
+    "record": "TransportSection4Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/ownership_canonical_members_and_contextual_reference.gyld.py",
+    "topic": "contracts/ownership_canonical_members_and_contextual_reference"
+  },
+  {
+    "record": "TransportSection4Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/ownership_canonical_members_and_contextual_reference_2.gyld.py",
+    "topic": "contracts/ownership_canonical_members_and_contextual_reference"
+  },
+  {
+    "record": "TransportSection5",
+    "kind": "Contract",
+    "file": "capture/contracts/namespace_domains_lookup_rows_and_pending_inspection.gyld.py",
+    "topic": "contracts/namespace_domains_lookup_rows_and_pending_inspection"
+  },
+  {
+    "record": "TransportSection5Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/namespace_domains_lookup_rows_and_pending_inspection.gyld.py",
+    "topic": "contracts/namespace_domains_lookup_rows_and_pending_inspection"
+  },
+  {
+    "record": "TransportSection5Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/namespace_domains_lookup_rows_and_pending_inspection_2.gyld.py",
+    "topic": "contracts/namespace_domains_lookup_rows_and_pending_inspection"
+  },
+  {
+    "record": "TransportSection6",
+    "kind": "Contract",
+    "file": "capture/contracts/surface_projection_with_one_complete_rule_set.gyld.py",
+    "topic": "contracts/surface_projection_with_one_complete_rule_set"
+  },
+  {
+    "record": "TransportSection6Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/surface_projection_with_one_complete_rule_set.gyld.py",
+    "topic": "contracts/surface_projection_with_one_complete_rule_set"
+  },
+  {
+    "record": "TransportSection6Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/surface_projection_with_one_complete_rule_set_2.gyld.py",
+    "topic": "contracts/surface_projection_with_one_complete_rule_set"
+  },
+  {
+    "record": "TransportSection7",
+    "kind": "Contract",
+    "file": "capture/contracts/expressions_constants_and_occurrence_observations.gyld.py",
+    "topic": "contracts/expressions_constants_and_occurrence_observations"
+  },
+  {
+    "record": "TransportSection7Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/expressions_constants_and_occurrence_observations.gyld.py",
+    "topic": "contracts/expressions_constants_and_occurrence_observations"
+  }
+]

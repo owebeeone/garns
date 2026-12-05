@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_checks_consumer:SchemaAcceptanceCheck",
+    "annotation": {
+      "key": "garns_state_checks_consumer:SchemaAcceptanceCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_consumer:ConsumerRoutingCheck",
+    "annotation": {
+      "key": "garns_state_checks_consumer:ConsumerRoutingCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_consumer:SnapshotIntegrityCheck",
+    "annotation": {
+      "key": "garns_state_checks_consumer:SnapshotIntegrityCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_goldens:GoldenSemanticsCheck",
+    "annotation": {
+      "key": "garns_state_checks_goldens:GoldenSemanticsCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_goldens:LanguageParityCheck",
+    "annotation": {
+      "key": "garns_state_checks_goldens:LanguageParityCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_semantic:PublicationGrowthCheck",
+    "annotation": {
+      "key": "garns_state_checks_semantic:PublicationGrowthCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_semantic:UseProvenanceCheck",
+    "annotation": {
+      "key": "garns_state_checks_semantic:UseProvenanceCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_semantic:PendingTransportCheck",
+    "annotation": {
+      "key": "garns_state_checks_semantic:PendingTransportCheck"
+    }
+  },
+  {
+    "id": "garns_state_checks_semantic:SemanticBoundaryCheck",
+    "annotation": {
+      "key": "garns_state_checks_semantic:SemanticBoundaryCheck"
+    }
+  },
+  {
+    "id": "garns_state_delivery_checkedresultboundary:CheckedResultBoundary",
+    "annotation": {
+      "key": "garns_state_delivery_checkedresultboundary:CheckedResultBoundary"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureNavigationGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureNavigationGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureDeliverableGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureDeliverableGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureTraceabilityGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureTraceabilityGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureComparisonGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureComparisonGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureIndexValidationGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureIndexValidationGap"
+    }
+  },
+  {
+    "id": "garns_state_findings_capture_review:CaptureProcessDetailGap",
+    "annotation": {
+      "key": "garns_state_findings_capture_review:CaptureProcessDetailGap"
+    }
+  },
+  {
+    "id": "garns_state_products_consumers:PythonConsumerProduct",
+    "annotation": {
+      "key": "garns_state_products_consumers:PythonConsumerProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_consumers:SchemaAcceptanceEvidence",
+    "annotation": {
+      "key": "garns_state_products_consumers:SchemaAcceptanceEvidence"
+    }
+  },
+  {
+    "id": "garns_state_products_publication:PublishedSnapshotProduct",
+    "annotation": {
+      "key": "garns_state_products_publication:PublishedSnapshotProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_publication:IdentityRoleProduct",
+    "annotation": {
+      "key": "garns_state_products_publication:IdentityRoleProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_publication:BoundedPublicationProduct",
+    "annotation": {
+      "key": "garns_state_products_publication:BoundedPublicationProduct"
+    }
+  },
+  {
+    "id": "garns_state_products_publication:FrozenGoldenProduct",
+    "annotation": {
+      "key": "garns_state_products_publication:FrozenGoldenProduct"
+    }
+  }
+]

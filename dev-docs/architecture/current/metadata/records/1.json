@@ -1,0 +1,134 @@
+[
+  {
+    "record": "PhaseThree",
+    "kind": "Artifact",
+    "file": "capture/sources/PhaseThree.gyld.py",
+    "topic": "sources/PhaseThree"
+  },
+  {
+    "record": "ResolverPlan",
+    "kind": "Artifact",
+    "file": "capture/sources/ResolverPlan.gyld.py",
+    "topic": "sources/ResolverPlan"
+  },
+  {
+    "record": "VariadicRules",
+    "kind": "Artifact",
+    "file": "capture/sources/VariadicRules.gyld.py",
+    "topic": "sources/VariadicRules"
+  },
+  {
+    "record": "CausalContract",
+    "kind": "Artifact",
+    "file": "capture/sources/CausalContract.gyld.py",
+    "topic": "sources/CausalContract"
+  },
+  {
+    "record": "CausalCells",
+    "kind": "Artifact",
+    "file": "capture/sources/CausalCells.gyld.py",
+    "topic": "sources/CausalCells"
+  },
+  {
+    "record": "OperatorDecisions",
+    "kind": "Artifact",
+    "file": "capture/sources/OperatorDecisions.gyld.py",
+    "topic": "sources/OperatorDecisions"
+  },
+  {
+    "record": "SchedulerPhaseTwo",
+    "kind": "Artifact",
+    "file": "capture/sources/SchedulerPhaseTwo.gyld.py",
+    "topic": "sources/SchedulerPhaseTwo"
+  },
+  {
+    "record": "ZipAcceptance",
+    "kind": "Artifact",
+    "file": "capture/sources/ZipAcceptance.gyld.py",
+    "topic": "sources/ZipAcceptance"
+  },
+  {
+    "record": "TransportContract",
+    "kind": "Artifact",
+    "file": "capture/sources/TransportContract.gyld.py",
+    "topic": "sources/TransportContract"
+  },
+  {
+    "record": "TransportAuthority",
+    "kind": "Artifact",
+    "file": "capture/sources/TransportAuthority.gyld.py",
+    "topic": "sources/TransportAuthority"
+  },
+  {
+    "record": "TransportAcceptance",
+    "kind": "Artifact",
+    "file": "capture/sources/TransportAcceptance.gyld.py",
+    "topic": "sources/TransportAcceptance"
+  },
+  {
+    "record": "ArchitectureReview",
+    "kind": "Artifact",
+    "file": "capture/sources/ArchitectureReview.gyld.py",
+    "topic": "sources/ArchitectureReview"
+  },
+  {
+    "record": "ArchitectureComparison",
+    "kind": "Artifact",
+    "file": "capture/sources/ArchitectureComparison.gyld.py",
+    "topic": "sources/ArchitectureComparison"
+  },
+  {
+    "record": "GreenfieldProposal",
+    "kind": "Artifact",
+    "file": "capture/sources/GreenfieldProposal.gyld.py",
+    "topic": "sources/GreenfieldProposal"
+  },
+  {
+    "record": "TautReleaseSwitch",
+    "kind": "Artifact",
+    "file": "capture/sources/TautReleaseSwitch.gyld.py",
+    "topic": "sources/TautReleaseSwitch"
+  },
+  {
+    "record": "ExactNumbers",
+    "kind": "Artifact",
+    "file": "capture/sources/ExactNumbers.gyld.py",
+    "topic": "sources/ExactNumbers"
+  },
+  {
+    "record": "EnumHintFinding",
+    "kind": "Artifact",
+    "file": "capture/sources/EnumHintFinding.gyld.py",
+    "topic": "sources/EnumHintFinding"
+  },
+  {
+    "record": "ProductReadme",
+    "kind": "Artifact",
+    "file": "capture/sources/ProductReadme.gyld.py",
+    "topic": "sources/ProductReadme"
+  },
+  {
+    "record": "GraphApiDocument",
+    "kind": "Artifact",
+    "file": "capture/sources/GraphApiDocument.gyld.py",
+    "topic": "sources/GraphApiDocument"
+  },
+  {
+    "record": "TemplateReference",
+    "kind": "Artifact",
+    "file": "capture/sources/TemplateReference.gyld.py",
+    "topic": "sources/TemplateReference"
+  },
+  {
+    "record": "FrontendRevision",
+    "kind": "Artifact",
+    "file": "capture/sources/FrontendRevision.gyld.py",
+    "topic": "sources/FrontendRevision"
+  },
+  {
+    "record": "CstContract",
+    "kind": "Artifact",
+    "file": "capture/sources/CstContract.gyld.py",
+    "topic": "sources/CstContract"
+  }
+]

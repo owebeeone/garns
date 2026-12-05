@@ -1,0 +1,15 @@
+{
+  "codec": 1,
+  "descriptor": 1,
+  "files": {
+    "__init__.py": "75356c72ae5dd979ba0bb699bb565964c001beb6dec5edb4aa0adef7d2eace4e",
+    "api.py": "a5b2099ebcf45ffa88ec917b1feee9e7b0e25aafcae452f2c449852564bb03f7"
+  },
+  "generator": "python-oneof-reference.1",
+  "kind": "python-schema",
+  "mode": "source",
+  "owner": "taut.python.foundation",
+  "source_root": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python",
+  "users": {},
+  "validation": false
+}

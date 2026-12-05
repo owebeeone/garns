@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_ArchitectureReview:ArchitectureReview.sha256",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureReview:ArchitectureReview.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_ArchitectureReview:ArchitectureReview.source_status",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureReview:ArchitectureReview.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_ArchitectureComparison:ArchitectureComparison",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureComparison:ArchitectureComparison"
+    }
+  },
+  {
+    "id": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.path",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.sha256",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.source_status",
+    "annotation": {
+      "key": "garns_state_sources_ArchitectureComparison:ArchitectureComparison.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_GreenfieldProposal:GreenfieldProposal",
+    "annotation": {
+      "key": "garns_state_sources_GreenfieldProposal:GreenfieldProposal"
+    }
+  },
+  {
+    "id": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.path",
+    "annotation": {
+      "key": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.sha256",
+    "annotation": {
+      "key": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.source_status",
+    "annotation": {
+      "key": "garns_state_sources_GreenfieldProposal:GreenfieldProposal.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch",
+    "annotation": {
+      "key": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch"
+    }
+  },
+  {
+    "id": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.path",
+    "annotation": {
+      "key": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.sha256",
+    "annotation": {
+      "key": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.source_status",
+    "annotation": {
+      "key": "garns_state_sources_TautReleaseSwitch:TautReleaseSwitch.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_ExactNumbers:ExactNumbers",
+    "annotation": {
+      "key": "garns_state_sources_ExactNumbers:ExactNumbers"
+    }
+  },
+  {
+    "id": "garns_state_sources_ExactNumbers:ExactNumbers.path",
+    "annotation": {
+      "key": "garns_state_sources_ExactNumbers:ExactNumbers.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_ExactNumbers:ExactNumbers.sha256",
+    "annotation": {
+      "key": "garns_state_sources_ExactNumbers:ExactNumbers.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_ExactNumbers:ExactNumbers.source_status",
+    "annotation": {
+      "key": "garns_state_sources_ExactNumbers:ExactNumbers.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_EnumHintFinding:EnumHintFinding",
+    "annotation": {
+      "key": "garns_state_sources_EnumHintFinding:EnumHintFinding"
+    }
+  },
+  {
+    "id": "garns_state_sources_EnumHintFinding:EnumHintFinding.path",
+    "annotation": {
+      "key": "garns_state_sources_EnumHintFinding:EnumHintFinding.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_EnumHintFinding:EnumHintFinding.sha256",
+    "annotation": {
+      "key": "garns_state_sources_EnumHintFinding:EnumHintFinding.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_EnumHintFinding:EnumHintFinding.source_status",
+    "annotation": {
+      "key": "garns_state_sources_EnumHintFinding:EnumHintFinding.source_status"
+    }
+  }
+]

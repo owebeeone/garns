@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_surfacerepair:SurfaceRepair.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_surfacerepair:SurfaceRepair.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair.serves",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_admissionrepair:AdmissionRepair.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_admissionrepair:AdmissionRepair.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication.status",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication.effort",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication.serves",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_pendingpublication:PendingPublication.requiresdecision",
+    "annotation": {
+      "key": "garns_state_delivery_pendingpublication:PendingPublication.requiresdecision"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.status",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.effort",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_libraryshaperepair:LibraryShapeRepair.addresses"
+    }
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "record": "RuleH4",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH4",
+    "file": "allocations/RuleH4.gyld.py"
+  },
+  {
+    "record": "RuleH5",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH5",
+    "file": "allocations/RuleH5.gyld.py"
+  },
+  {
+    "record": "RuleH6",
+    "kind": "RuleAllocation",
+    "module": "draft_rule_RuleH6",
+    "file": "allocations/RuleH6.gyld.py"
+  },
+  {
+    "record": "FrozenHandleProtocol",
+    "kind": "DesignAnalysis",
+    "module": "draft_analysis_FrozenHandleProtocol",
+    "file": "analysis/FrozenHandleProtocol.gyld.py"
+  },
+  {
+    "record": "IndependentAcceptance",
+    "kind": "DesignAnalysis",
+    "module": "draft_analysis_IndependentAcceptance",
+    "file": "analysis/IndependentAcceptance.gyld.py"
+  },
+  {
+    "record": "NativeParserDependency",
+    "kind": "DesignAnalysis",
+    "module": "draft_analysis_NativeParserDependency",
+    "file": "analysis/NativeParserDependency.gyld.py"
+  },
+  {
+    "record": "ReviewResponse",
+    "kind": "DesignAnalysis",
+    "module": "draft_analysis_ReviewResponse",
+    "file": "analysis/ReviewResponse.gyld.py"
+  },
+  {
+    "record": "TautDependency",
+    "kind": "DesignAnalysis",
+    "module": "draft_analysis_TautDependency",
+    "file": "analysis/TautDependency.gyld.py"
+  }
+]

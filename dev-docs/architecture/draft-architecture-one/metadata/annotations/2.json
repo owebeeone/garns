@@ -1,0 +1,130 @@
+[
+  {
+    "id": "draft_concepts:Consumer",
+    "annotation": {
+      "key": "draft_concepts:Consumer",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:HasQuestion",
+    "annotation": {
+      "key": "draft_concepts:HasQuestion",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:Assesses",
+    "annotation": {
+      "key": "draft_concepts:Assesses",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:RuleAllocation",
+    "annotation": {
+      "key": "draft_concepts:RuleAllocation"
+    }
+  },
+  {
+    "id": "draft_concepts:DesignAnalysis",
+    "annotation": {
+      "key": "draft_concepts:DesignAnalysis"
+    }
+  },
+  {
+    "id": "draft_concepts:OwnsRules",
+    "annotation": {
+      "key": "draft_concepts:OwnsRules",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_concepts:TestsRules",
+    "annotation": {
+      "key": "draft_concepts:TestsRules",
+      "owner": {
+        "sort": "occurrence",
+        "accepts": "draft_concepts:Subject"
+      },
+      "roles": {
+        "targets": {
+          "sort": "occurrence"
+        }
+      },
+      "mode": "observed"
+    }
+  },
+  {
+    "id": "draft_proposal:OwnerBrief",
+    "annotation": {
+      "key": "draft_proposal:OwnerBrief"
+    }
+  },
+  {
+    "id": "draft_proposal:OwnerClarification",
+    "annotation": {
+      "key": "draft_proposal:OwnerClarification"
+    }
+  },
+  {
+    "id": "draft_proposal:DraftArchitectureOne",
+    "annotation": {
+      "key": "draft_proposal:DraftArchitectureOne"
+    }
+  },
+  {
+    "id": "draft_sources:QualitySource",
+    "annotation": {
+      "key": "draft_sources:QualitySource"
+    }
+  },
+  {
+    "id": "draft_sources:ApplicationSource",
+    "annotation": {
+      "key": "draft_sources:ApplicationSource"
+    }
+  },
+  {
+    "id": "draft_sources:LanguageSource",
+    "annotation": {
+      "key": "draft_sources:LanguageSource"
+    }
+  }
+]

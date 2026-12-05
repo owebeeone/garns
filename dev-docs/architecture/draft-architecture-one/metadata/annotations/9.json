@@ -1,0 +1,68 @@
+[
+  {
+    "id": "draft_analysis_ReviewResponse:ReviewResponse",
+    "annotation": {
+      "key": "draft_analysis_ReviewResponse:ReviewResponse"
+    }
+  },
+  {
+    "id": "draft_analysis_TautDependency:TautDependency",
+    "annotation": {
+      "key": "draft_analysis_TautDependency:TautDependency"
+    }
+  },
+  {
+    "id": "draft_index_1:Index1",
+    "annotation": {
+      "key": "draft_index_1:Index1"
+    }
+  },
+  {
+    "id": "draft_index_2:Index2",
+    "annotation": {
+      "key": "draft_index_2:Index2"
+    }
+  },
+  {
+    "id": "draft_index_3:Index3",
+    "annotation": {
+      "key": "draft_index_3:Index3"
+    }
+  },
+  {
+    "id": "draft_index_4:Index4",
+    "annotation": {
+      "key": "draft_index_4:Index4"
+    }
+  },
+  {
+    "id": "draft_index_5:Index5",
+    "annotation": {
+      "key": "draft_index_5:Index5"
+    }
+  },
+  {
+    "id": "draft_index_6:Index6",
+    "annotation": {
+      "key": "draft_index_6:Index6"
+    }
+  },
+  {
+    "id": "draft_index_7:Index7",
+    "annotation": {
+      "key": "draft_index_7:Index7"
+    }
+  },
+  {
+    "id": "draft_index_8:Index8",
+    "annotation": {
+      "key": "draft_index_8:Index8"
+    }
+  },
+  {
+    "id": "draft_architecture_one:ArchitectureOne",
+    "annotation": {
+      "key": "draft_architecture_one:ArchitectureOne"
+    }
+  }
+]

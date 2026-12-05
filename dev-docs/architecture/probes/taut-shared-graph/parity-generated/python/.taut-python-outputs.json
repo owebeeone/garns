@@ -1,0 +1,15 @@
+{
+  "codec": 1,
+  "descriptor": 1,
+  "files": {
+    "__init__.py": "75356c72ae5dd979ba0bb699bb565964c001beb6dec5edb4aa0adef7d2eace4e",
+    "api.py": "2427d472df7ecfc02d40f824179950484daa5e3e1d4304609cc346df3d978dcc"
+  },
+  "generator": "python-oneof-reference.1",
+  "kind": "python-schema",
+  "mode": "source",
+  "owner": "taut.python.foundation",
+  "source_root": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/python",
+  "users": {},
+  "validation": false
+}

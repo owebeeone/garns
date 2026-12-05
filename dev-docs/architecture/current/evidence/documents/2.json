@@ -1,0 +1,128 @@
+[
+  {
+    "id": "TemplateReference",
+    "path": "TEMPLATES.md",
+    "sha256": "1eac2bc1a2e70a47b4bf6d624d8e508aa910711f1cb926543477f9c0d9f7c724",
+    "bytes": 14343,
+    "scope": "Template language reference; selected normative rules captured from their controlling variadic/causal sources."
+  },
+  {
+    "id": "FrontendRevision",
+    "path": "FRONTEND_REVISION.md",
+    "sha256": "db1373f01784729b4f836873d850dc36cf6f32d8debe0a8d02c6fd3978ae36ac",
+    "bytes": 8003,
+    "scope": "Accepted composition/create revision; not evidence that native producers have parity."
+  },
+  {
+    "id": "CstContract",
+    "path": "dev-docs/LALR-CST-Contract.md",
+    "sha256": "e8dd4210ce6d1c28bcba38f1917ed393a894e7d717a23c65feb4fd94fd537663",
+    "bytes": 6219,
+    "scope": "Supplied CST v3 contract; canonical grammar remains reference-only."
+  },
+  {
+    "id": "FrontEndStructure",
+    "path": "FRONTEND_STRUCTURE.md",
+    "sha256": "f58a6dc5ef24384fecdb52c5f0cef104f090d8bbcd23ab72b0263be85293221c",
+    "bytes": 10403,
+    "scope": "Scopes/symbols/reference context and Python service responsibilities; distinguish target native architecture."
+  },
+  {
+    "id": "MigrationBacklog",
+    "path": "dev-docs/RustResolver-MigrationBacklog.md",
+    "sha256": "a18bb9234024ac5296b759380a5703d171b8a155a87592c02c56ee313463c67e",
+    "bytes": 52870,
+    "scope": "D-31 backlog with dated amendments and historical inventories. Do not revive retired routes from old headline text."
+  },
+  {
+    "id": "SchemaAcceptance",
+    "path": "tests/test_native_schema_acceptance.py",
+    "sha256": "ce42440bf0a646e4aaf0e783926777ce14ea66a10964432dab3d168ad8694a3e",
+    "bytes": 8231,
+    "scope": "Prepared synthetic source-to-native-to-import consumer acceptance fixture; existence is not a passing execution."
+  },
+  {
+    "id": "PublicGraphAbcs",
+    "path": "garns/resolved_graph/api.py",
+    "sha256": "bffde962ee8ca092ed793040045225514e616292cac741ee871384d44c1e6ea3",
+    "bytes": 8942,
+    "scope": "Existing public view classes and contracts, distinct from private Taut transport records."
+  },
+  {
+    "id": "CanonicalGrammar",
+    "path": "garns/grammar.lark",
+    "sha256": "b4c4ef0066a3db453a762342b2f86f10b17eba9142a5a29f0c56844dccc45b5a",
+    "bytes": 39833,
+    "scope": "Canonical syntax authority, not editable within this capture task."
+  },
+  {
+    "id": "CapturePractice",
+    "path": "dev-docs/architecture/capture/garns.gyld.py",
+    "sha256": "26057091055ad6beb2039ca95e847386b70a91a8dc6daac41a0ca72aaf1a5e16",
+    "bytes": 34179,
+    "scope": "Preserved first-phase capture practice, owner adoption and provenance; not itself the current GARNS inventory."
+  },
+  {
+    "id": "CurrentSource1",
+    "path": "garns/validator.py",
+    "sha256": "57898cda62ec92352218c2375f8fa7948790aa80fccd55120a14ac263009839d",
+    "bytes": 3909,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource2",
+    "path": "garns/analyzer.py",
+    "sha256": "1f32c669b9cfebf068673c27239fede124e120f804677e529ec1ed7b3c17a135",
+    "bytes": 4284,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource3",
+    "path": "garns/resolved_graph/__init__.py",
+    "sha256": "498fc6998b91dcf60dbc7065dcb0bc28c7e6c3d7b3615d4a7b2c46b3ff676704",
+    "bytes": 1376,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource4",
+    "path": "native/resolver/src/resolved_graph/build/occurrences.rs",
+    "sha256": "6e039b31cfca511743286c63490296f684c49c7ceaa8ec91f34349bb3b6cb511",
+    "bytes": 1812,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource5",
+    "path": "native/resolver/src/application_report.rs",
+    "sha256": "38438a2e05ad62fecef10b27118938ae1086f6a44ee55e9b49b78f7841d97de8",
+    "bytes": 30389,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource6",
+    "path": "native/resolver/src/resolved_graph/build/application_v2.rs",
+    "sha256": "180f6c3ab328cbbe113dc0090e20195c37e545dd6376c8b0153b004aaf5c91bc",
+    "bytes": 53667,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource7",
+    "path": "native/resolver/src/templates/retained_selection/source_task.rs",
+    "sha256": "4aeda2ed78d600996e26724e5d0c5fdfdf57c6d86e26f2aab1df386e9b536245",
+    "bytes": 58084,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource8",
+    "path": "native/resolver/Cargo.toml",
+    "sha256": "c502951eb311a4143c1a2f3a128467f8cd894cc4fbe4e71503f88e16bc4a2b8b",
+    "bytes": 439,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  },
+  {
+    "id": "CurrentSource9",
+    "path": "tools/requirements-resolved-graph-codegen.txt",
+    "sha256": "1d33f2c279376b24dc73723fd6577455ca2d99c619abb9626f6828c8c4da54f7",
+    "bytes": 323,
+    "scope": "Fresh source inspected for the named static observation; no runtime execution or overall conformance claim."
+  }
+]

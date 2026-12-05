@@ -1,0 +1,26 @@
+[
+  {
+    "record": "TypedViewContextCheck",
+    "kind": "CheckSpecification",
+    "file": "capture/checks/semantic.gyld.py",
+    "topic": "checks/semantic"
+  },
+  {
+    "record": "CaptureUnlinkedFindingGap",
+    "kind": "Finding",
+    "file": "capture/findings/capture_review.gyld.py",
+    "topic": "findings/capture_review"
+  },
+  {
+    "record": "TypedViewEnumContext",
+    "kind": "Finding",
+    "file": "capture/findings/remaining_integration.gyld.py",
+    "topic": "findings/remaining_integration"
+  },
+  {
+    "record": "ReportedGetterIntegration",
+    "kind": "Observation",
+    "file": "capture/findings/remaining_integration.gyld.py",
+    "topic": "findings/remaining_integration"
+  }
+]

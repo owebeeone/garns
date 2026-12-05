@@ -1,0 +1,134 @@
+[
+  {
+    "record": "PublicationBoundary",
+    "kind": "Observation",
+    "file": "capture/observations/publication.gyld.py",
+    "topic": "observations/publication"
+  },
+  {
+    "record": "FeatureEnabled",
+    "kind": "Observation",
+    "file": "capture/observations/tooling.gyld.py",
+    "topic": "observations/tooling"
+  },
+  {
+    "record": "CompilerPin",
+    "kind": "Observation",
+    "file": "capture/observations/tooling.gyld.py",
+    "topic": "observations/tooling"
+  },
+  {
+    "record": "GoldenState",
+    "kind": "Observation",
+    "file": "capture/observations/goldens.gyld.py",
+    "topic": "observations/goldens"
+  },
+  {
+    "record": "ReviewTest1",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest2",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest3",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest4",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest5",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest6",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest7",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest8",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests_2.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "ReviewTest9",
+    "kind": "Evidence",
+    "file": "capture/evidence/review_tests_2.gyld.py",
+    "topic": "evidence/review_tests"
+  },
+  {
+    "record": "PythonAcceptanceUnverified",
+    "kind": "Evidence",
+    "file": "capture/evidence/acceptance_limits.gyld.py",
+    "topic": "evidence/acceptance_limits"
+  },
+  {
+    "record": "PhaseTwoEvidence",
+    "kind": "Evidence",
+    "file": "capture/evidence/acceptance_limits.gyld.py",
+    "topic": "evidence/acceptance_limits"
+  },
+  {
+    "record": "OccurrenceProducer",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/occurrenceproducer.gyld.py",
+    "topic": "delivery/occurrenceproducer"
+  },
+  {
+    "record": "ProvenanceRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/provenancerepair.gyld.py",
+    "topic": "delivery/provenancerepair"
+  },
+  {
+    "record": "LookupRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/lookuprepair.gyld.py",
+    "topic": "delivery/lookuprepair"
+  },
+  {
+    "record": "SurfaceRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/surfacerepair.gyld.py",
+    "topic": "delivery/surfacerepair"
+  },
+  {
+    "record": "AdmissionRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/admissionrepair.gyld.py",
+    "topic": "delivery/admissionrepair"
+  },
+  {
+    "record": "PendingPublication",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/pendingpublication.gyld.py",
+    "topic": "delivery/pendingpublication"
+  },
+  {
+    "record": "LibraryShapeRepair",
+    "kind": "WorkPackage",
+    "file": "capture/delivery/libraryshaperepair.gyld.py",
+    "topic": "delivery/libraryshaperepair"
+  }
+]

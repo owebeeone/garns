@@ -1,0 +1,62 @@
+[
+  {
+    "id": "reviewer_directory_proposal:OwnerRequest",
+    "annotation": {
+      "key": "reviewer_directory_proposal:OwnerRequest"
+    }
+  },
+  {
+    "id": "reviewer_directory_proposal:ExistingCapture",
+    "annotation": {
+      "key": "reviewer_directory_proposal:ExistingCapture"
+    }
+  },
+  {
+    "id": "reviewer_directory_proposal:ExistingCommands",
+    "annotation": {
+      "key": "reviewer_directory_proposal:ExistingCommands"
+    }
+  },
+  {
+    "id": "reviewer_directory_proposal:ReviewContext",
+    "annotation": {
+      "key": "reviewer_directory_proposal:ReviewContext"
+    }
+  },
+  {
+    "id": "reviewer_directory_proposal:ReviewerDirectoryProposal",
+    "annotation": {
+      "key": "reviewer_directory_proposal:ReviewerDirectoryProposal"
+    }
+  },
+  {
+    "id": "reviewer_directory_requirements:DirectoryInputs",
+    "annotation": {
+      "key": "reviewer_directory_requirements:DirectoryInputs"
+    }
+  },
+  {
+    "id": "reviewer_directory_requirements:ReviewIntegrity",
+    "annotation": {
+      "key": "reviewer_directory_requirements:ReviewIntegrity"
+    }
+  },
+  {
+    "id": "reviewer_directory_requirements:SafeRepeatability",
+    "annotation": {
+      "key": "reviewer_directory_requirements:SafeRepeatability"
+    }
+  },
+  {
+    "id": "reviewer_directory_options:ProjectHarness",
+    "annotation": {
+      "key": "reviewer_directory_options:ProjectHarness"
+    }
+  },
+  {
+    "id": "reviewer_directory_options:ReviewSpecificEngine",
+    "annotation": {
+      "key": "reviewer_directory_options:ReviewSpecificEngine"
+    }
+  }
+]

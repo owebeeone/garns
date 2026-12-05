@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage13.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage13.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage13.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage13.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage13.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage13.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage14",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage14"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage14.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage14.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage14.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage14.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage14.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage14.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage15",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage15"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage15.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage15.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage15.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage15.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage:ApiCoverage15.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage:ApiCoverage15.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage16",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage16"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage16.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage16.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage16.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage16.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage16.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage16.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage17",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage17"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage17.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage17.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage17.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage17.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage17.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage17.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage18",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage18"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage18.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage18.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage18.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage18.status"
+    }
+  }
+]

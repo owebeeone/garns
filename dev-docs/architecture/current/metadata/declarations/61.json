@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_application:CompleteVsPassed.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:CompleteVsPassed.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:CompleteVsPassed.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:CompleteVsPassed.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:Privacy",
+    "annotation": {
+      "key": "garns_state_requirements_application:Privacy"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:Privacy.status",
+    "annotation": {
+      "key": "garns_state_requirements_application:Privacy.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:Privacy.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application:Privacy.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application:Privacy.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application:Privacy.supports"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application_2:Identity",
+    "annotation": {
+      "key": "garns_state_requirements_application_2:Identity"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application_2:Identity.status",
+    "annotation": {
+      "key": "garns_state_requirements_application_2:Identity.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application_2:Identity.cites",
+    "annotation": {
+      "key": "garns_state_requirements_application_2:Identity.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_application_2:Identity.supports",
+    "annotation": {
+      "key": "garns_state_requirements_application_2:Identity.supports"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.source_heading",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.source_heading"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.status",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.implementation_status",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.implementation_status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.cites",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.cites"
+    }
+  },
+  {
+    "id": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.constrains",
+    "annotation": {
+      "key": "garns_state_contracts_scope_provenance_and_acceptance_boundary:TransportSection1.constrains"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.source_heading",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.source_heading"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.status",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.implementation_status",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.implementation_status"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.cites",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.cites"
+    }
+  },
+  {
+    "id": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.constrains",
+    "annotation": {
+      "key": "garns_state_contracts_confirmed_probes_and_requirements:TransportSection2.constrains"
+    }
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_risks_assumptions:SchemaAdequacy",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:SchemaAdequacy"
+    }
+  },
+  {
+    "id": "garns_state_risks_assumptions:SchemaAdequacy.status",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:SchemaAdequacy.status"
+    }
+  },
+  {
+    "id": "garns_state_risks_assumptions:SchemaAdequacy.cites",
+    "annotation": {
+      "key": "garns_state_risks_assumptions:SchemaAdequacy.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.selection",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.selection"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.answers",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.answers"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.cites",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:KeepOccurrenceDeclarations.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:AdoptUseRecords",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:AdoptUseRecords"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:AdoptUseRecords.selection",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:AdoptUseRecords.selection"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:AdoptUseRecords.answers",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:AdoptUseRecords.answers"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:AdoptUseRecords.cites",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:AdoptUseRecords.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:ReturnReceipts",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:ReturnReceipts"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:ReturnReceipts.selection",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:ReturnReceipts.selection"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:ReturnReceipts.answers",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:ReturnReceipts.answers"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:ReturnReceipts.cites",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:ReturnReceipts.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:RetainReceiptHooks",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:RetainReceiptHooks"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:RetainReceiptHooks.selection",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:RetainReceiptHooks.selection"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:RetainReceiptHooks.answers",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:RetainReceiptHooks.answers"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:RetainReceiptHooks.cites",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:RetainReceiptHooks.cites"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying.selection",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying.selection"
+    }
+  },
+  {
+    "id": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying.answers",
+    "annotation": {
+      "key": "garns_state_decisions_alternatives:SurfaceMatchesUnderlying.answers"
+    }
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "module": "garns_state_index_4",
+    "path": "capture/index/4.py",
+    "fingerprint": "c0ddd3684dd1b86de720de4ebe690f96088a72324301bbc3bd8250ffd984f59d",
+    "sha256": "00d66eafe94e49dfcc289851900a16510b9dfbc5b442012009ac70e18f677aeb"
+  },
+  {
+    "module": "garns_state_index_5",
+    "path": "capture/index/5.py",
+    "fingerprint": "0ca6147009bf1316a7782b23241d4fe5f850d153cf1a9548a87dcd31cf746ed9",
+    "sha256": "8a2b37ffcd12168ea0cdf407f94f1b1d471be89f908a2dd9379fb44c5f345dba"
+  },
+  {
+    "module": "garns_state_index_6",
+    "path": "capture/index/6.py",
+    "fingerprint": "fcf98e0e395a48e5841bddc3e07befd1056ec62f286d929e5560566247fbbf1c",
+    "sha256": "aab3475df91e1f71b4ff58194927ebc7190d29d213c6ce3db5baf0c12516ae5a"
+  },
+  {
+    "module": "garns_state_index_7",
+    "path": "capture/index/7.py",
+    "fingerprint": "1340fa04624bf5eba00ef653c2dde268f152e32d7e0c4b67d604da05816384c7",
+    "sha256": "9dfe757f9efb4991b869935161c2e64c6cb6e7cbce3b976e3ccf84ba004e9d52"
+  },
+  {
+    "module": "garns_state_index_8",
+    "path": "capture/index/8.py",
+    "fingerprint": "581ffa82dd2ebd44c99fef58a204f74dadbc06fcec4c300f0463ecde8ce18496",
+    "sha256": "a482f1ff880a825503b057b0391955876afa7e0bdf27cb9dfbb31f1a9993f008"
+  },
+  {
+    "module": "garns_state_index_9",
+    "path": "capture/index/9.py",
+    "fingerprint": "83bf195c8275f09392115784a6960df417ae39da9f272d7b6038d865f96d32cb",
+    "sha256": "f9d79b97888022d249791a98112b60215f8ce740e5510e637869e647918d7291"
+  },
+  {
+    "module": "garns_state_index_10",
+    "path": "capture/index/10.py",
+    "fingerprint": "a1be2601fa10f1f5e14907192507f53e2a9dfd53d159dc0e63a8492b5a3c0cce",
+    "sha256": "85069f55a14694d92bfd63b9ca100c785862e2764add0be3464143d6fb71fe91"
+  },
+  {
+    "module": "garns_state_index_11",
+    "path": "capture/index/11.py",
+    "fingerprint": "c8ebe26d86c7f79af16a29359547796113be2e87b4cdaf27ea520990bdc18d92",
+    "sha256": "838d7719dacf81f4a05c2c0a78582444cfbe6e6203725910f9dcf26c65ad6553"
+  },
+  {
+    "module": "garns_state_index_12",
+    "path": "capture/index/12.py",
+    "fingerprint": "36e1e30a59e61f466329672ce2d005da4a8505c6c894340adc4f01bc2c35052c",
+    "sha256": "664a357fc540bf42a69ed8d1d6fedd749866d00c3f6ba91ce3ffe7a3399688ab"
+  },
+  {
+    "module": "garns_state_index_13",
+    "path": "capture/index/13.py",
+    "fingerprint": "e627e820389d38c2db5a368c31d28e5179cf76b28515269591bf1792959d453a",
+    "sha256": "116764a6a1426e1c00880a3332e7002d06ebda7eaf60b46051dfd58c62342d16"
+  },
+  {
+    "module": "garns_state_index_14",
+    "path": "capture/index/14.py",
+    "fingerprint": "9aa6427e0889f076474a3f7a4b59ab5a4f88f7ea28ed7d239ccc86c449e7c4e7",
+    "sha256": "4fe8960074846640169fae243f2285e565e5fcccd904b174be9c9de00f5b73da"
+  },
+  {
+    "module": "garns_state_index_15",
+    "path": "capture/index/15.py",
+    "fingerprint": "3f86e6886dadfd77c1fd24281953e3c77398b44fde5b8ad29bc01e042fa9fc02",
+    "sha256": "f527d715f1c944ee0400afa5eb074587c6b6c211d24534b2a5472f51bbd7923c"
+  },
+  {
+    "module": "garns_state_index_16",
+    "path": "capture/index/16.py",
+    "fingerprint": "2490d326eab8d16a9da6a84b402243ef3969c28e2ca022040b120a3678ec2fc6",
+    "sha256": "64d4ead4da85b0ec7ee5b8ab2752e36ebfdc4edf70ba5712090322ec8bd27499"
+  },
+  {
+    "module": "garns_state_index_17",
+    "path": "capture/index/17.py",
+    "fingerprint": "2207aad52d7757bf3e54de05a02ab54c4cab29e31d2ffc612beb718d478ea470",
+    "sha256": "6fef3c7fdffba9ee304b7a6ef54138fad571e0acfd46fd1ea2df5654b39130ea"
+  },
+  {
+    "module": "garns_state_index_18",
+    "path": "capture/index/18.py",
+    "fingerprint": "d4815f32e287536789841c3101b7a59a02049452a3a812900621e1783a09e4c6",
+    "sha256": "b490b3d699274334e96fab69ec2749ab9792b9e72edc3a2bbad92b6ffaa3a1aa"
+  },
+  {
+    "module": "garns_state_index_19",
+    "path": "capture/index/19.py",
+    "fingerprint": "116cad1cbf4db2981373d2790f0ebc7a093448d2f38faccad62201e1eb38f5fb",
+    "sha256": "d1c45f8ddd0792b10f1710136e88083361d97808168060c1c914e167ce66dc8c"
+  },
+  {
+    "module": "garns_state_index_20",
+    "path": "capture/index/20.py",
+    "fingerprint": "5a6a52a7d40a5063aad9e764443c4ba8736176c868a749da577a1284fe3f4f6b",
+    "sha256": "9171e8fba786124cfa3d72914a1a13bfddd18d7ec20a676577d6b0f3e0096b82"
+  },
+  {
+    "module": "garns_state_index_21",
+    "path": "capture/index/21.py",
+    "fingerprint": "4faffe01a4281801769a3686487efa3d4a82bebdeb621d7b2d91b3f69efb216f",
+    "sha256": "7a4937d1c50327857ad3cee65e91f791db1fe376f1ef856245b3195abdcc8d85"
+  },
+  {
+    "module": "garns_state_index_22",
+    "path": "capture/index/22.py",
+    "fingerprint": "f70974a42a97a0b6a65c1ebe2305225afe73d1b5767edb17de49dec69341bc68",
+    "sha256": "30e98bb1ed864d45691ce94581f146dda9e2852487d3c101f017f0c88dd6356c"
+  },
+  {
+    "module": "garns_state_index_23",
+    "path": "capture/index/23.py",
+    "fingerprint": "02b44a5f2b92ed95fbaf61e12e546df5d9aeb9b96d3105828fd824db56529204",
+    "sha256": "58ef5baed27968d3ac86bb4028e302a03ca84587beed46de468360e559957968"
+  },
+  {
+    "module": "garns_state_index_24",
+    "path": "capture/index/24.py",
+    "fingerprint": "d17af2c4bba16f577566b7dd4383611b2ac40cf9d74b89b1937c4d67eb05ec21",
+    "sha256": "f90d6e89e50891abd247fc2afb867c74dcb23b758051bf1f6ffa01ac301deba0"
+  },
+  {
+    "module": "garns_current_state",
+    "path": "capture/current.gyld.py",
+    "fingerprint": "742dff97d07564fc62053b1846bfa159b0f85226b44873411559738d60c14bf0",
+    "sha256": "ec945209b6ad47db687dbba4e1f0f047de5d993bfd2678d52e4c058f3f1ad800"
+  }
+]

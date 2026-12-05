@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_sources_ProductReadme:ProductReadme",
+    "annotation": {
+      "key": "garns_state_sources_ProductReadme:ProductReadme"
+    }
+  },
+  {
+    "id": "garns_state_sources_ProductReadme:ProductReadme.path",
+    "annotation": {
+      "key": "garns_state_sources_ProductReadme:ProductReadme.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_ProductReadme:ProductReadme.sha256",
+    "annotation": {
+      "key": "garns_state_sources_ProductReadme:ProductReadme.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_ProductReadme:ProductReadme.source_status",
+    "annotation": {
+      "key": "garns_state_sources_ProductReadme:ProductReadme.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_GraphApiDocument:GraphApiDocument",
+    "annotation": {
+      "key": "garns_state_sources_GraphApiDocument:GraphApiDocument"
+    }
+  },
+  {
+    "id": "garns_state_sources_GraphApiDocument:GraphApiDocument.path",
+    "annotation": {
+      "key": "garns_state_sources_GraphApiDocument:GraphApiDocument.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_GraphApiDocument:GraphApiDocument.sha256",
+    "annotation": {
+      "key": "garns_state_sources_GraphApiDocument:GraphApiDocument.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_GraphApiDocument:GraphApiDocument.source_status",
+    "annotation": {
+      "key": "garns_state_sources_GraphApiDocument:GraphApiDocument.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_TemplateReference:TemplateReference",
+    "annotation": {
+      "key": "garns_state_sources_TemplateReference:TemplateReference"
+    }
+  },
+  {
+    "id": "garns_state_sources_TemplateReference:TemplateReference.path",
+    "annotation": {
+      "key": "garns_state_sources_TemplateReference:TemplateReference.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_TemplateReference:TemplateReference.sha256",
+    "annotation": {
+      "key": "garns_state_sources_TemplateReference:TemplateReference.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_TemplateReference:TemplateReference.source_status",
+    "annotation": {
+      "key": "garns_state_sources_TemplateReference:TemplateReference.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontendRevision:FrontendRevision",
+    "annotation": {
+      "key": "garns_state_sources_FrontendRevision:FrontendRevision"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontendRevision:FrontendRevision.path",
+    "annotation": {
+      "key": "garns_state_sources_FrontendRevision:FrontendRevision.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontendRevision:FrontendRevision.sha256",
+    "annotation": {
+      "key": "garns_state_sources_FrontendRevision:FrontendRevision.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontendRevision:FrontendRevision.source_status",
+    "annotation": {
+      "key": "garns_state_sources_FrontendRevision:FrontendRevision.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_CstContract:CstContract",
+    "annotation": {
+      "key": "garns_state_sources_CstContract:CstContract"
+    }
+  },
+  {
+    "id": "garns_state_sources_CstContract:CstContract.path",
+    "annotation": {
+      "key": "garns_state_sources_CstContract:CstContract.path"
+    }
+  },
+  {
+    "id": "garns_state_sources_CstContract:CstContract.sha256",
+    "annotation": {
+      "key": "garns_state_sources_CstContract:CstContract.sha256"
+    }
+  },
+  {
+    "id": "garns_state_sources_CstContract:CstContract.source_status",
+    "annotation": {
+      "key": "garns_state_sources_CstContract:CstContract.source_status"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontEndStructure:FrontEndStructure",
+    "annotation": {
+      "key": "garns_state_sources_FrontEndStructure:FrontEndStructure"
+    }
+  },
+  {
+    "id": "garns_state_sources_FrontEndStructure:FrontEndStructure.path",
+    "annotation": {
+      "key": "garns_state_sources_FrontEndStructure:FrontEndStructure.path"
+    }
+  }
+]

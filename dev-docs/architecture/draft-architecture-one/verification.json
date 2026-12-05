@@ -1,0 +1,40 @@
+{
+  "format": "garns.draft-architecture-verification.v1",
+  "revision": "2",
+  "lifecycle": "draft",
+  "approval": "none",
+  "implementation_authority": "none",
+  "manifest_sha256": "a7607c4dd8d3f5e12f61b09c4c7d66cc5f410da36a66af978771931284140da0",
+  "verification_helper_sha256": "a0ddac32ba20ca0588448899f1d67fd246cddf3f6b2b6428b84b444a5b05582e",
+  "snapshot_sha256": "6f6b690200c1e0ae31358d4a78f93df9cd639026a1ed11842f3870817b75e984",
+  "counts": {
+    "domain_records": 140,
+    "occurrences": 141,
+    "assertions": 455,
+    "proposed_files": 69,
+    "boundary_contracts": 19,
+    "obligations": 15,
+    "open_questions": 8,
+    "rule_allocations": 16
+  },
+  "checks": {
+    "typed_capture": "pass",
+    "repeat_encoding": "identical",
+    "source_pins": "match",
+    "proposed_dependencies": "acyclic",
+    "every_rule_group_has_one_owner_and_acceptance_case": "pass",
+    "every_boundary_has_proposed_acceptance_case": "pass",
+    "Rust_core_independent_of_Python_implementation": "pass",
+    "required_Python_access": "recorded",
+    "standalone_Rust_CLI": "absent",
+    "generated_document": "matches compiled Gyld",
+    "negative_authoring_cases": "rejected"
+  },
+  "limits": [
+    "no architecture approval",
+    "no Rust implementation or runtime tests",
+    "187 causal rows not individually adjudicated",
+    "exact Rust signatures/arena layout and wire shape remain open"
+  ],
+  "previous_revision": "revisions/revision-1.tar.gz"
+}

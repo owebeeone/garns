@@ -1,0 +1,46 @@
+{
+  "format": "garns.architecture-proposal.v1",
+  "entry": "draft_architecture_one",
+  "root": "ArchitectureOne",
+  "lineage": "garns-draft-architecture-one",
+  "revision": "2",
+  "context": {
+    "semantics": "GY-IC@0.2",
+    "title": "Draft Architecture One",
+    "lifecycle": "draft",
+    "approval": "none",
+    "implementation_authority": "none",
+    "scope": "Rust library with required Python access; no Python evaluator, fallback or oracle tests",
+    "completeness": "revised semantic/lifetime/dependency/acceptance candidate; full row-level coverage and exact interfaces remain open",
+    "source_root": "unselected future Rust project; no files created at proposed implementation paths"
+  },
+  "modules": {
+    "directory": "metadata/modules",
+    "count": 7
+  },
+  "annotations": {
+    "directory": "metadata/annotations",
+    "count": 9
+  },
+  "records": {
+    "directory": "metadata/records",
+    "count": 7
+  },
+  "counts": {
+    "domain_records": 140,
+    "occurrences": 141,
+    "assertions": 455,
+    "proposed_files": 69,
+    "boundary_contracts": 19,
+    "obligations": 15,
+    "open_questions": 8,
+    "rule_allocations": 16
+  },
+  "snapshot_sha256": "6f6b690200c1e0ae31358d4a78f93df9cd639026a1ed11842f3870817b75e984",
+  "reference_sources": {
+    "directory": "metadata/reference-pins",
+    "count": 2
+  },
+  "reference_inventory_sha256": "dc519de96931e7347cc117963fd9b80a8fe94f0ff7f7278b39f97e1f9967f953",
+  "previous_snapshot_sha256": "646cadd7c44a78c5a899a398dc432ddd55950c08471c84d8bbe8d5f57b7d353c"
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/tests/g6au_retained_requirement_growth.rs",
+    "sha256": "76a2e121bc1fa446161d3540836fbf1a11fb1f693aa8c4962f3558aceddc0a14",
+    "bytes": 5101
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_requirements.rs",
+    "sha256": "b449004e3a45f41c59037ebe3536ad467caf501f5727417e79b2d0445a69759e",
+    "bytes": 23289
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_selection.rs",
+    "sha256": "09126fbcce2e4a82bc49c96603347b9310f77b0a73bac3ada99a2f74d0f945f3",
+    "bytes": 21390
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_supports.rs",
+    "sha256": "fe96a78d86c812ba415875db23ff16c140dc7dc32a7d61e5ff10e616a5cdbc21",
+    "bytes": 14953
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_supports_edges.rs",
+    "sha256": "9a8eaf309c96adecd5ae30a4caed19a89b2f6781f6f0809a32e7bd02fb4ac6b1",
+    "bytes": 10851
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_supports_growth.rs",
+    "sha256": "8289cca2e658cc8c715c3bd30c4bc1910ae9fa4f7b57f18486b03f7047733dbe",
+    "bytes": 11421
+  },
+  {
+    "path": "native/resolver/tests/import_paths.rs",
+    "sha256": "73700d7fe77c2e96e50d4b8eb75b957745b73c4b1b141e9e3f889394a27a2ee7",
+    "bytes": 1620
+  },
+  {
+    "path": "native/resolver/tests/library_entry.rs",
+    "sha256": "4ca486b17d05cf2fee5c277fa20f87ebf13548cb3922a577f2949db9e5d02efa",
+    "bytes": 3712
+  },
+  {
+    "path": "native/resolver/tests/name_lookup.rs",
+    "sha256": "b30f541f9cb23da7e771c938b245c08279a6b871d8ebb4c9243dd0fd1e3aaea2",
+    "bytes": 12636
+  },
+  {
+    "path": "native/resolver/tests/packs.rs",
+    "sha256": "f6be7fe6f36556920963b6924affe9c66d9196f9e61d78b64a9be2f6a46b742a",
+    "bytes": 7777
+  },
+  {
+    "path": "native/resolver/tests/probe_sources.rs",
+    "sha256": "10f5b68fa83d7f2fcf0ecb8e5894f62b8d823642ad561b7da1b33a1ec2a4da82",
+    "bytes": 32832
+  },
+  {
+    "path": "native/resolver/tests/prototype.rs",
+    "sha256": "ae756aec66923c27d85c9efe5986c5c191705badbec0ca3804d4399d14362355",
+    "bytes": 7524
+  },
+  {
+    "path": "native/resolver/tests/reproductions.rs",
+    "sha256": "2597856ad7392991ed6bddd406810a156f3904f4414e0d969486b51b57be3540",
+    "bytes": 12422
+  },
+  {
+    "path": "native/resolver/tests/resolved_graph.rs",
+    "sha256": "25b3fbc3ddbff4ea25faac98674adb75d260571350d1386b23e274609e3e6968",
+    "bytes": 29064
+  },
+  {
+    "path": "native/resolver/tests/resolved_graph_direct_rules_probe.rs",
+    "sha256": "e0af63631093ce7585556bb1755a4b7ab3c9d48b1f0c926cec101b78f675ea17",
+    "bytes": 7167
+  },
+  {
+    "path": "native/resolver/tests/resolved_graph_oneof.rs",
+    "sha256": "f5eed8413bb50a163eb325a18271d79248e3115f6a62bd7e0d7b316f8733ea82",
+    "bytes": 4708
+  },
+  {
+    "path": "native/resolver/tests/resolved_graph_rules_probe.rs",
+    "sha256": "3f8490fd52fb5adbd3e4627cd3fd0e4d91cddb67ab025cf2103daf4deb896490",
+    "bytes": 7468
+  },
+  {
+    "path": "native/resolver/tests/resolved_graph_v2_profile.rs",
+    "sha256": "3910a3184f12bb85e6c5ce698eb067ddc5a566d95e3e822ab6d0fd728aaf06cc",
+    "bytes": 15135
+  },
+  {
+    "path": "native/resolver/tests/retained_argument_values.rs",
+    "sha256": "99fb6614ab1f4fce780e4709132780a3c7a809ca22d01040b78b7dfde3b45bcd",
+    "bytes": 10688
+  },
+  {
+    "path": "native/resolver/tests/retained_formal_members.rs",
+    "sha256": "1f6268ce282fbec769e9af6a1a3a9f067b76171be9ac42fc6eed6fe88812dad4",
+    "bytes": 16246
+  },
+  {
+    "path": "native/resolver/tests/retained_member_values.rs",
+    "sha256": "b9ec20639f6feb85a49f051a11471d19d67b1acf416785ab927a2898873d2fdc",
+    "bytes": 14254
+  },
+  {
+    "path": "native/resolver/tests/retained_pack_expressions.rs",
+    "sha256": "b1320f74a281445204232bb723d624ed314dfb4e5f6f4ac0aa96f75a69b63502",
+    "bytes": 21730
+  },
+  {
+    "path": "native/resolver/tests/retained_signature_defaults.rs",
+    "sha256": "d480b137278bae774c8a9ca090992ea2f20f800bc14a728bafc8135c3c082322",
+    "bytes": 4961
+  },
+  {
+    "path": "native/resolver/tests/retained_structural_paths.rs",
+    "sha256": "67f652e02b949e7bee204aea76a549f2ff9e612c19f8589821941bd583be6a3b",
+    "bytes": 30668
+  },
+  {
+    "path": "native/resolver/tests/retained_written_constructors.rs",
+    "sha256": "77ed8fb98d34d7960369aed69b9018f080008e07626eb6b401384f5c4ef742c0",
+    "bytes": 8981
+  },
+  {
+    "path": "native/resolver/tests/review_closeout.rs",
+    "sha256": "3ccce67275d7daf24ea3730d41678dbf15de4e5ddb1dc9356e3424c1ed472e24",
+    "bytes": 10205
+  }
+]

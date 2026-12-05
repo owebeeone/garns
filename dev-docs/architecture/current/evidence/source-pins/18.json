@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/values/src/evaluate.rs",
+    "sha256": "bea08903383ea2e73e35ee693aa28bd5e9c0920cbda0c32e4291bbd4b9fac53a",
+    "bytes": 24176
+  },
+  {
+    "path": "native/values/src/lib.rs",
+    "sha256": "0b54d61629bf7279302791af4c6c23a1d3dc13cdfe63a8f9d0b9d88c48333cbe",
+    "bytes": 327
+  },
+  {
+    "path": "native/values/src/nfc.rs",
+    "sha256": "0fd2a096d9d715e2e1817874ea86e01ca917a78fe767398c3a7e3e0d92f8e17f",
+    "bytes": 8220
+  },
+  {
+    "path": "native/values/src/nfc_tables.rs",
+    "sha256": "803754fe43d6ef774825ac8476d64c662eff5919be33efed6a8555d54638864b",
+    "bytes": 63749
+  },
+  {
+    "path": "native/values/src/syntax.rs",
+    "sha256": "87414f80dbf8181bb02762730f84b9693f0ea810facf5deaa486e6180940e3c9",
+    "bytes": 12404
+  },
+  {
+    "path": "native/values/src/validity.rs",
+    "sha256": "f3e9c2d8069b45d2b033a351c73df30f6f11b516cb73297b370d14f0b82e393e",
+    "bytes": 14457
+  },
+  {
+    "path": "native/values/src/value.rs",
+    "sha256": "3c795caac82b50082caa5f33b9bdc5aa9e497eb45e6b53a9e499ab2558335120",
+    "bytes": 5035
+  },
+  {
+    "path": "native/values/tests/evaluation.rs",
+    "sha256": "4d87f5caac6e5d8d2f35c23c9e60b5a05e8b6d12350eb8e96fd016264a3a6c98",
+    "bytes": 5670
+  },
+  {
+    "path": "tools/check_public_inventory.py",
+    "sha256": "2d6831d887be46689f7e4b33bc774df5048f39df5ed5aae456c76729c12b592e",
+    "bytes": 49980
+  },
+  {
+    "path": "tools/core_parity.py",
+    "sha256": "bee1089b024c5b4f8f52e7e8c5e6c3ba8f44970ced3491df586c6f1597c8cdb1",
+    "bytes": 8046
+  },
+  {
+    "path": "tools/generate_native_parser.py",
+    "sha256": "188e760f1de53ba64a585f29926f93cd6f9a519a2cb64fd7276a31ea0f21b251",
+    "bytes": 8101
+  },
+  {
+    "path": "tools/generate_nfc_tables.py",
+    "sha256": "dafb2e0c531bf6199464d3b4d0ae9de62937a18e0cee4de186ff0c6fe84e8e7f",
+    "bytes": 5629
+  },
+  {
+    "path": "tools/generate_resolved_graph.py",
+    "sha256": "a6f3ac4c0d8d9c2a12ca1149cde9e28a67d9fe910d2d13a7fa1924222d69dee8",
+    "bytes": 4236
+  },
+  {
+    "path": "tools/migrate_lalr_documentation.py",
+    "sha256": "8ff7a7d933386a736fb0db661c9cc53d8c87b40ef8e051529a382c579fdbeeee",
+    "bytes": 1064
+  },
+  {
+    "path": "tools/migrate_lalr_python_fixtures.py",
+    "sha256": "add9c77cd0e3c51bd447c7e542a10c3745442658b552aece4f93cb1c974472a2",
+    "bytes": 2255
+  },
+  {
+    "path": "tools/migrate_lalr_source.py",
+    "sha256": "6a49c07f6df3c4887f7839c4b74f8ff3d4648f6a2f76c4b6d6521981ff5d9bc6",
+    "bytes": 2542
+  },
+  {
+    "path": "tools/migrate_square_brackets.py",
+    "sha256": "5baeb978a4b8fe915da8e43134554e3fa998ee1b6aa5ae5debf88564701b0eee",
+    "bytes": 5536
+  },
+  {
+    "path": "tools/probes/explicit_graph_contract.py",
+    "sha256": "d9f4104ff41d5e92fe4278f52ca6df78308599c3fc37e8561dddd893967d3246",
+    "bytes": 4674
+  },
+  {
+    "path": "tools/probes/field_local_graph_rules.py",
+    "sha256": "c07777d37fa6d13849440d3495ef2701e7a0a4114f1f5ca3979f36b83ea3e259",
+    "bytes": 3598
+  },
+  {
+    "path": "tools/probes/gate0_handoff.py",
+    "sha256": "b0c53783b38ead31bb2c95599ed38471fc641a4d99ae47a01c743c1dc77b5991",
+    "bytes": 12209
+  },
+  {
+    "path": "tools/probes/record_composition.py",
+    "sha256": "112f692f270712e260a157b5bd99ee8a99d8ca1595c2ba0287e4626e83e96167",
+    "bytes": 5025
+  },
+  {
+    "path": "tools/probes/resolved_graph_rules.py",
+    "sha256": "0badd02a0a2520f97a91a6fec56606307a6dd22a824f0589762768bd21184a7e",
+    "bytes": 6173
+  },
+  {
+    "path": "tools/probes/square_bracket_templates.py",
+    "sha256": "da2174e92863abfeb43cdbcf6906775611e7abfc9350328950a8244cc4f83d0a",
+    "bytes": 5716
+  },
+  {
+    "path": "tools/probes/template_angle_lookahead.py",
+    "sha256": "8ecb520280c62a1dc022d5abe83ddb89f1408a516e10dddc7208a04fac5f77c7",
+    "bytes": 5176
+  },
+  {
+    "path": "tools/probes/test_resolved_graph_rules.py",
+    "sha256": "5ef14592dbb6a28cf781944f0dbcea0f804f286648e086defa9e991f072920ec",
+    "bytes": 2615
+  },
+  {
+    "path": "tools/report_harness.py",
+    "sha256": "2b8354ca4bef8663420dae26e00bb03c79d14d214bed3f21b7ce7107ca508d66",
+    "bytes": 30129
+  }
+]

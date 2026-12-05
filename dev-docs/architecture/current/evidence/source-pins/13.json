@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/templates/retained_selection/value_types.rs",
+    "sha256": "649cb561c5b75c4a1d823866dcdccd030c2a3c9035e1a35d0475f6ddf90cc25b",
+    "bytes": 940
+  },
+  {
+    "path": "native/resolver/src/templates/retained_support.rs",
+    "sha256": "198457fd54fbc0f48ccb9850ad834165426fba9edb112fa501b43e86e6e7e63d",
+    "bytes": 17330
+  },
+  {
+    "path": "native/resolver/src/templates/retained_support/tests.rs",
+    "sha256": "7fd4dcf634da377e91d17c6d42e4f4c67c5f21958a91c1dbdf515bdf1d65cde2",
+    "bytes": 4724
+  },
+  {
+    "path": "native/resolver/src/templates/retained_support_composition.rs",
+    "sha256": "47a84e1ee992148871ce72aa6963b1b2652ee6c3a260a93e90acc1f397b5c869",
+    "bytes": 21709
+  },
+  {
+    "path": "native/resolver/src/templates/retained_support_composition/exact.rs",
+    "sha256": "946eb709e5cd2604349ce4735b19e24465e310ea5944f6f633c77aae394de7e2",
+    "bytes": 25508
+  },
+  {
+    "path": "native/resolver/src/templates/retained_support_records.rs",
+    "sha256": "3323e5cb323eed49e15dae6b365378d3b7f64eb11a5e935096a2862d64dac3c0",
+    "bytes": 1786
+  },
+  {
+    "path": "native/resolver/src/templates/retained_value_eval.rs",
+    "sha256": "a232b63a6c88d7f47b25067ee1e687e1aaf0b04b601cf8e45dbb3e66cba9e367",
+    "bytes": 24470
+  },
+  {
+    "path": "native/resolver/src/templates/retained_value_frames.rs",
+    "sha256": "d7647485d0e4eddb54d72057e2a36560694c0074d6aa075a0ad21b37a5578a75",
+    "bytes": 9366
+  },
+  {
+    "path": "native/resolver/src/templates/retained_value_operator.rs",
+    "sha256": "cc8a49b0eea7bad6e5b54a9177cd27e1323fe1fbe6e19113f8fcd37cd798a8bf",
+    "bytes": 19659
+  },
+  {
+    "path": "native/resolver/src/templates/retained_values.rs",
+    "sha256": "6b19790935d4ef552c0c8bd56621776d51b38d727e1ccb4417a880f7561b9e4a",
+    "bytes": 2331
+  },
+  {
+    "path": "native/resolver/src/templates/rules.rs",
+    "sha256": "44787aac3fc5caafd057f90e7138c69bd8e1244a5e17a478ed40fba4b2d9fce0",
+    "bytes": 17803
+  },
+  {
+    "path": "native/resolver/src/templates/semantic.rs",
+    "sha256": "b1f2eeecd659e6f5ae492ec292c0d35752d7231b7eb3f4f698107ded188e54c1",
+    "bytes": 3834
+  },
+  {
+    "path": "native/resolver/src/templates/source_attachments.rs",
+    "sha256": "379fe560b69fc772ce7f5a89513e55b6059a55675f35e885181b6d107df55d6d",
+    "bytes": 3202
+  },
+  {
+    "path": "native/resolver/src/templates/source_binding.rs",
+    "sha256": "24fbb779a417d3c5065df7aee8f20517a1641e1f53de9541edb76e11dfb98234",
+    "bytes": 45771
+  },
+  {
+    "path": "native/resolver/src/templates/source_namespaces.rs",
+    "sha256": "8b66c9e921df08049bbc358818c5aae9ec5815741c3731351954753dcc5dd636",
+    "bytes": 4169
+  },
+  {
+    "path": "native/resolver/src/templates/specializations.rs",
+    "sha256": "1b5204ca72279b5117f4460756ab4ae5ba48dd73b7febc36d1a8635c791bb76e",
+    "bytes": 10432
+  },
+  {
+    "path": "native/resolver/src/templates/uses.rs",
+    "sha256": "bd8b50596281be5f0d18b0a4f006da47fa59ca323737d447e2d62d516d13d897",
+    "bytes": 44711
+  },
+  {
+    "path": "native/resolver/src/templates/value_uses.rs",
+    "sha256": "fd97f9ea98a8a2e0c285beddefeb548995a41f4810f8aca2eb17cd8342d95663",
+    "bytes": 7347
+  },
+  {
+    "path": "native/resolver/src/templates/zip_failures.rs",
+    "sha256": "fc8e70541c18a6eb0b384353c4e5b5308e9e3576b842110387550a358afaf319",
+    "bytes": 10329
+  },
+  {
+    "path": "native/resolver/src/templates/zip_failures/required.rs",
+    "sha256": "59f25f35b27dc6136a92881e5dac22b2e049358f09c673e36a09378a1f0b20ae",
+    "bytes": 5810
+  },
+  {
+    "path": "native/resolver/src/templates/zip_failures/tests.rs",
+    "sha256": "23fb4dc4392734d6e5ab51701cc0c5e725b05fe418f7ce6ccdc3f0f330d4ec67",
+    "bytes": 13607
+  },
+  {
+    "path": "native/resolver/tests/application_attachments.rs",
+    "sha256": "ea0447056cfd88361249dcfac453db93f92a4cc44752174cc939243975000b71",
+    "bytes": 1489
+  },
+  {
+    "path": "native/resolver/tests/application_callables.rs",
+    "sha256": "a23db31ebc8cd5d2f2c03fbb4237b5cef025c0ae02335c0844a46477e3e3e473",
+    "bytes": 15114
+  },
+  {
+    "path": "native/resolver/tests/application_checked_views.rs",
+    "sha256": "71b5741a8b423bd2a373bee5ff6539f3530971be70b3db488668af04a24e718e",
+    "bytes": 27216
+  },
+  {
+    "path": "native/resolver/tests/application_components_v2.rs",
+    "sha256": "d4cbd9a3a1a50deff2eb9b7f99fa8608fc1beeb24085a977a1bcb96cef1c844d",
+    "bytes": 9830
+  },
+  {
+    "path": "native/resolver/tests/application_concepts.rs",
+    "sha256": "5290996a420320f91d2342876e37c81d57d510b20c8ce1e179461c9720bdf904",
+    "bytes": 3572
+  }
+]

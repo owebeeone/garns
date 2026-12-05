@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_index_1:StateIndex1.transportcontract",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.transportcontract"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.transportauthority",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.transportauthority"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.transportacceptance",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.transportacceptance"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.architecturereview",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.architecturereview"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.architecturecomparison",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.architecturecomparison"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.greenfieldproposal",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.greenfieldproposal"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.tautreleaseswitch",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.tautreleaseswitch"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.exactnumbers",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.exactnumbers"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.enumhintfinding",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.enumhintfinding"
+    }
+  },
+  {
+    "id": "garns_state_index_1:StateIndex1.productreadme",
+    "annotation": {
+      "key": "garns_state_index_1:StateIndex1.productreadme"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.graphapidocument",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.graphapidocument"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.templatereference",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.templatereference"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.frontendrevision",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.frontendrevision"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.cstcontract",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.cstcontract"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.frontendstructure",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.frontendstructure"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.migrationbacklog",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.migrationbacklog"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.schemaacceptance",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.schemaacceptance"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.publicgraphabcs",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.publicgraphabcs"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.canonicalgrammar",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.canonicalgrammar"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.capturepractice",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.capturepractice"
+    }
+  },
+  {
+    "id": "garns_state_index_2:StateIndex2.nativecompletion",
+    "annotation": {
+      "key": "garns_state_index_2:StateIndex2.nativecompletion"
+    }
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "record": "CausalTL107",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL108",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL109",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL110",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL111",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL112",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_16.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL113",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL114",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL115",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL116",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL117",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL118",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL119",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_17.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL120",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL121",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL122",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL123",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL124",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL125",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL126",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_18.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL127",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_19.gyld.py",
+    "topic": "requirements/causal_l"
+  },
+  {
+    "record": "CausalTL128",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_l_19.gyld.py",
+    "topic": "requirements/causal_l"
+  }
+]

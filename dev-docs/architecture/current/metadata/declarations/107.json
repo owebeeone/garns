@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_index_15:StateIndex15.nativeconsumers",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.nativeconsumers"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.outputandpending",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.outputandpending"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.loadedcst",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.loadedcst"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.oneformat",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.oneformat"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.goldenproduct",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.goldenproduct"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.nativefacts",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.nativefacts"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.exactvalues",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.exactvalues"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.completevspassed",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.completevspassed"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.privacy",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.privacy"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.identity",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.identity"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.transportsection1",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.transportsection1"
+    }
+  },
+  {
+    "id": "garns_state_index_15:StateIndex15.transportsection2",
+    "annotation": {
+      "key": "garns_state_index_15:StateIndex15.transportsection2"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection2part1",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection2part1"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection2part2",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection2part2"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection3",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection3"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection3part1",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection3part1"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection3part2",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection3part2"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection4",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection4"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection4part1",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection4part1"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection4part2",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection4part2"
+    }
+  },
+  {
+    "id": "garns_state_index_16:StateIndex16.transportsection5",
+    "annotation": {
+      "key": "garns_state_index_16:StateIndex16.transportsection5"
+    }
+  }
+]

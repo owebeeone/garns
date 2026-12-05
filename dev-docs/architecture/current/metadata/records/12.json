@@ -1,0 +1,134 @@
+[
+  {
+    "record": "CausalTC19",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_3.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC20",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_3.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC21",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_3.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC22",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC23",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC24",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC25",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC26",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC27",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC28",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_4.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC29",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_5.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC30",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_5.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC31",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_5.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC32",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_5.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalTC33",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_c_5.gyld.py",
+    "topic": "requirements/causal_c"
+  },
+  {
+    "record": "CausalPrinciple",
+    "kind": "Requirement",
+    "file": "capture/requirements/causal_principle.gyld.py",
+    "topic": "requirements/causal_principle"
+  },
+  {
+    "record": "NativeConsumers",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "OutputAndPending",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "LoadedCst",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "OneFormat",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "GoldenProduct",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  },
+  {
+    "record": "NativeFacts",
+    "kind": "Requirement",
+    "file": "capture/requirements/application.gyld.py",
+    "topic": "requirements/application"
+  }
+]

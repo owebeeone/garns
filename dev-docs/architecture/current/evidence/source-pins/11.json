@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/templates/resolve.rs",
+    "sha256": "feb5405447e465ea68c4f44176fe692db0d2a3c4fddfb0194387838a1f347e1f",
+    "bytes": 30139
+  },
+  {
+    "path": "native/resolver/src/templates/retained_candidate.rs",
+    "sha256": "ff1fa020db4058415fb55983e23ff41305a6d9c02cbe04830c7384faff7e89a9",
+    "bytes": 33083
+  },
+  {
+    "path": "native/resolver/src/templates/retained_eligibility.rs",
+    "sha256": "23902764d0811032a94af20dc1686066b656b41ebfc9ee6d5237bbe1b827a940",
+    "bytes": 16224
+  },
+  {
+    "path": "native/resolver/src/templates/retained_expression_plan.rs",
+    "sha256": "cfdec596d588ef2f93afd518310b926ab24aede45f2d8928fa571f57df689e6a",
+    "bytes": 28935
+  },
+  {
+    "path": "native/resolver/src/templates/retained_projection.rs",
+    "sha256": "aed694a244c8065b9434ecb0a98b25a7535d9e7d1f2be3d68e54313642cac3f9",
+    "bytes": 11155
+  },
+  {
+    "path": "native/resolver/src/templates/retained_requirements.rs",
+    "sha256": "c6edfa1c6699986740b2290d8ad69a806a221c911843130f60942a67b89514a6",
+    "bytes": 4713
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection.rs",
+    "sha256": "064283fba8b326fbe7ff46bc52f5e5df3d7804ee1fe703b39617c8e65cd9d386",
+    "bytes": 31982
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/argument_task.rs",
+    "sha256": "942a892c07639e061a9ee6f24d6333fce6c16a0d404b43ca312e118ecb356eee",
+    "bytes": 6973
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/call_task.rs",
+    "sha256": "f1806429a53816b8b9cd1382258f1e740d1596160cdd121ab196721f5820b0d6",
+    "bytes": 20436
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/completion.rs",
+    "sha256": "a7ca39f910768d7f7059217cb89e482afef47a564a64d09d8cf09583c833fa81",
+    "bytes": 20577
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/cycle_projection.rs",
+    "sha256": "4b5ab78b62d919e850e7d9ace991eda7599690324537d3ff9e822e276d56f4da",
+    "bytes": 7257
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/definition_condition.rs",
+    "sha256": "18d767a27808b752d8e385b62fa47f5ef05ab3edf769ef718dfa9b81654aadc9",
+    "bytes": 14330
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/member_task.rs",
+    "sha256": "50f4e94a1c19babc6ebc9ef053f670f15901dad36738643f0a4a75f94e92633b",
+    "bytes": 26120
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/scalar_task.rs",
+    "sha256": "010d466ba2522a84ee7003655cdc33245f650a530d0b1f4eec5869fd3031b135",
+    "bytes": 11366
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_alias.rs",
+    "sha256": "072810167be1f7569f06817dd1e9f8f860ab597ddc3afd399f0494a4f708aca8",
+    "bytes": 20334
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_binding_task.rs",
+    "sha256": "f6c17437460b7484a1a0b284a54a3a62d0f41c94bb3bd26a7b6345420a177e63",
+    "bytes": 3130
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition.rs",
+    "sha256": "84aec0abe193eb417d446bb2f3d77b05cc32e5c7759ff748dfb6ab804d5f1637",
+    "bytes": 19554
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/collection_contract.rs",
+    "sha256": "766152d1167fc07b90af7b96b47ca5e7cbc0c1048c20a38081afb6122a784c1b",
+    "bytes": 6133
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/contracts.rs",
+    "sha256": "5e467a73a43d93fd78becef08cf60a8bc85fd3dafdc128f65c21cb6cd6cb389c",
+    "bytes": 9043
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/edges.rs",
+    "sha256": "8a3caadc542ba500a10920d98ea0c60fe05b98140c19e6a0d0ffcaa2db471540",
+    "bytes": 14713
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/lexical.rs",
+    "sha256": "03d3fb9e59d69812cce5edcaf6e1e4c410626da6a41a5fc5e43b7cbabebb4a2e",
+    "bytes": 4941
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/lookup.rs",
+    "sha256": "fb75466592967900b4a558f7008ce3d49bfc2f7c0d825a86668de71159506bf5",
+    "bytes": 13683
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/storage.rs",
+    "sha256": "85d6fd8f68b1caf6b924eb7348d7cfeb9ce410a27f3ae03ac28900b40f8e71fe",
+    "bytes": 8917
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/tests/contract_cases.rs",
+    "sha256": "68a01876d9de6dbeabf34bc70b75f716109248230d7df24a8395c70d7dba3acf",
+    "bytes": 5984
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_composition/validate.rs",
+    "sha256": "d2fd57790f4dec30cdb95761497835b25da4adb567d80b6f869e3bdf3a35c854",
+    "bytes": 4572
+  },
+  {
+    "path": "native/resolver/src/templates/retained_selection/source_contract.rs",
+    "sha256": "1c0672fbd0f16490458250f78e88a2569241cada7ee893d986ec4dee987deea7",
+    "bytes": 14921
+  }
+]

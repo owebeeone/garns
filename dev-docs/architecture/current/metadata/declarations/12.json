@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1.cites",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part1",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part1"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part1.part",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part1.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part1.status",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part1.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part1.partof",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part1.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part1.cites",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part1.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part2",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part2"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part2.part",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part2.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part2.status",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part2.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part2.partof",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part2.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d1:LanguageD1Part2.cites",
+    "annotation": {
+      "key": "garns_state_requirements_language_d1:LanguageD1Part2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d2:LanguageD2",
+    "annotation": {
+      "key": "garns_state_requirements_language_d2:LanguageD2"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d2:LanguageD2.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_language_d2:LanguageD2.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d2:LanguageD2.authority_note",
+    "annotation": {
+      "key": "garns_state_requirements_language_d2:LanguageD2.authority_note"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d2:LanguageD2.cites",
+    "annotation": {
+      "key": "garns_state_requirements_language_d2:LanguageD2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d3:LanguageD3",
+    "annotation": {
+      "key": "garns_state_requirements_language_d3:LanguageD3"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d3:LanguageD3.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_language_d3:LanguageD3.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d3:LanguageD3.authority_note",
+    "annotation": {
+      "key": "garns_state_requirements_language_d3:LanguageD3.authority_note"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d3:LanguageD3.cites",
+    "annotation": {
+      "key": "garns_state_requirements_language_d3:LanguageD3.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d4:LanguageD4",
+    "annotation": {
+      "key": "garns_state_requirements_language_d4:LanguageD4"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d4:LanguageD4.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_language_d4:LanguageD4.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_language_d4:LanguageD4.authority_note",
+    "annotation": {
+      "key": "garns_state_requirements_language_d4:LanguageD4.authority_note"
+    }
+  }
+]

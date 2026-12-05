@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/tests/data/templates/index_probes.resolved.garns.json",
+    "sha256": "91b592e05d1885845420a7cdb33177de5d01430dafbfce066679aed36c38c44a",
+    "bytes": 12590
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_alias_replay_does_not_hide_later_independent_comparison_failures.resolved.garns.json",
+    "sha256": "2701698490091a0138b69a472618aa62ab05656a874adf7a5eeb85f38819523b",
+    "bytes": 3549
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_constructed_replay_and_nested_family_forwarding_preserve_causes.resolved.garns.json",
+    "sha256": "6371f43561a9bce343d148b0e1122eec1952901a8bcb196227d134753b0cc13c",
+    "bytes": 12205
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_failed_prefix_formation_precedes_tail_construction.resolved.garns.json",
+    "sha256": "eb66dbbc276546b4ca86a0f600729308a01e209028950c364ed468fb11fe0e49",
+    "bytes": 4628
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_forwarding_alias_templates_and_public_formals_keep_identity.resolved.garns.json",
+    "sha256": "f9057f9e51dc15fe9da54203efd5a225c090f99bb570cb43188fadf07d33c3f6",
+    "bytes": 8465
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_independent_written_arguments_survive_a_soft_earlier_failure.resolved.garns.json",
+    "sha256": "6f34dcdbe489285c36e4f3b42ea91a87c5308a3d4ecfb8a4a7d5f4863e82df82",
+    "bytes": 2848
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_member_support_preserves_missing_member_and_body_failure_boundaries.resolved.garns.json",
+    "sha256": "08e285f35cb57f9535e70dfee82bac6f31a5765f144a612d51c65437e7e8deba",
+    "bytes": 5277
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_pack_builtins_indices_and_type_defaults_are_scheduler_dependencies.resolved.garns.json",
+    "sha256": "1db740ab0a26e11b626aea2dc63ad27ffe920aad66f6c73058c494c78b218bc3",
+    "bytes": 15121
+  },
+  {
+    "path": "native/resolver/tests/data/templates/inline_written_module_families_auto_apply_but_captured_families_do_not.resolved.garns.json",
+    "sha256": "332256b2d511073d00082195f1c8f4eeac268551404edf2d25d64fca42ed0bac",
+    "bytes": 18599
+  },
+  {
+    "path": "native/resolver/tests/data/templates/member_values.resolved.garns.json",
+    "sha256": "396a0df1c80cea860c7f38677af1ea0c4b4ee2bc9260ee22b802935f5f4b328a",
+    "bytes": 5605
+  },
+  {
+    "path": "native/resolver/tests/data/templates/nested_probes.resolved.garns.json",
+    "sha256": "517a9b11ef4208a33b2a18ae9a4653a5c3f4b8de8a143a6df2ca3aa939037756",
+    "bytes": 65200
+  },
+  {
+    "path": "native/resolver/tests/data/templates/peeling.resolved.garns.json",
+    "sha256": "1ba60fe561a59cf66a0eddead7b9c37cd1128873be5565f7c131a4a4d22b91ad",
+    "bytes": 3226
+  },
+  {
+    "path": "native/resolver/tests/data/templates/recursive_written_constructors.resolved.garns.json",
+    "sha256": "de1820ffc1b6cdfaa1b1fe4c279622d5fd94c50737c1662edd2f21818a9fee6e",
+    "bytes": 2775
+  },
+  {
+    "path": "native/resolver/tests/declarations.rs",
+    "sha256": "a83059f91491146d1101807c88725a93f113a907490812a37dc22dadaf9a2cf3",
+    "bytes": 6382
+  },
+  {
+    "path": "native/resolver/tests/environments.rs",
+    "sha256": "f87c153c9b37673a8d5d33b67f5e3b0327ca02c2d391828af8032fe2409bd45e",
+    "bytes": 35900
+  },
+  {
+    "path": "native/resolver/tests/g6au_admission.rs",
+    "sha256": "4a9d6b7dc324a931e83496d774977397f1378b2f1b823b7d44883482f280dc33",
+    "bytes": 6122
+  },
+  {
+    "path": "native/resolver/tests/g6au_decisions.rs",
+    "sha256": "be9a3751c27d8389a253d38f54e1a282236167b8e1a94ccbc9c13667e37b0aec",
+    "bytes": 14735
+  },
+  {
+    "path": "native/resolver/tests/g6au_nested_supports.rs",
+    "sha256": "9dfccd4bf3dffe86459f65b8bf21749934b571d6651eb4255788e77321a45c59",
+    "bytes": 14312
+  },
+  {
+    "path": "native/resolver/tests/g6au_nested_supports_growth.rs",
+    "sha256": "2dca1f8c00469d4a524f65438cc5d1aa0539a5c84f6513fde358f61869ec15be",
+    "bytes": 15035
+  },
+  {
+    "path": "native/resolver/tests/g6au_nested_supports_resources.rs",
+    "sha256": "fcc00bd60a714fb354bc214d495b79ef0ea1b6699874455b7ec7986fc2ab847f",
+    "bytes": 13294
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_boundaries.rs",
+    "sha256": "0f256482ed038dcdf338965a229f0b505a4a727a3d8699c573a1bcfef4182b51",
+    "bytes": 9823
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_concept_growth.rs",
+    "sha256": "343196810a8f68ef4dcce1c86f378c53eb403dd1b5c0f34d6101403ce812a9c6",
+    "bytes": 15021
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_concept_permissions.rs",
+    "sha256": "d62665c17cef3ff53858e9270d15df2e614388229c8a3d28c331c2a19c97fa3b",
+    "bytes": 11224
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_concept_resources.rs",
+    "sha256": "327dccd5c09173f9f1f8930066c173409a15b22f86a25df88332257acbb14b8e",
+    "bytes": 28083
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_concepts.rs",
+    "sha256": "aa68f935249fd283b59496e3701be88782b76516568f2806181d0b75622c3cc4",
+    "bytes": 22151
+  },
+  {
+    "path": "native/resolver/tests/g6au_retained_packs.rs",
+    "sha256": "91f7c9259b7ab5de44e5297d0d8e9b687206265dd62806c365b1541a38ced433",
+    "bytes": 16404
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_purpose_outcomes:NativeCompletion",
+    "annotation": {
+      "key": "garns_state_purpose_outcomes:NativeCompletion"
+    }
+  },
+  {
+    "id": "garns_state_purpose_outcomes:NativeCompletion.cites",
+    "annotation": {
+      "key": "garns_state_purpose_outcomes:NativeCompletion.cites"
+    }
+  },
+  {
+    "id": "garns_state_purpose_outcomes:SchemaUsability",
+    "annotation": {
+      "key": "garns_state_purpose_outcomes:SchemaUsability"
+    }
+  },
+  {
+    "id": "garns_state_purpose_outcomes:SchemaUsability.cites",
+    "annotation": {
+      "key": "garns_state_purpose_outcomes:SchemaUsability.cites"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CaptureBoundary",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CaptureBoundary"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CaptureBoundary.file_max_lines",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CaptureBoundary.file_max_lines"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CaptureBoundary.scope_basis",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CaptureBoundary.scope_basis"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:ProductionBoundary",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:ProductionBoundary"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:ProductionBoundary.cites",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:ProductionBoundary.cites"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CoverageDeclaration",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CoverageDeclaration"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CoverageDeclaration.coverage",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CoverageDeclaration.coverage"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CoverageDeclaration.completion",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CoverageDeclaration.completion"
+    }
+  },
+  {
+    "id": "garns_state_purpose_boundaries:CoverageDeclaration.cites",
+    "annotation": {
+      "key": "garns_state_purpose_boundaries:CoverageDeclaration.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r1:QualityR1",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r1:QualityR1"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r1:QualityR1.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r1:QualityR1.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r1:QualityR1.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r1:QualityR1.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r1:QualityR1.acceptance_status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r1:QualityR1.acceptance_status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r1:QualityR1.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r1:QualityR1.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r2:QualityR2",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r2:QualityR2"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r2:QualityR2.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r2:QualityR2.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r2:QualityR2.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r2:QualityR2.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r2:QualityR2.acceptance_status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r2:QualityR2.acceptance_status"
+    }
+  }
+]

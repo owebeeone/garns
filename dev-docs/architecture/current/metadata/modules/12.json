@@ -1,0 +1,32 @@
+[
+  {
+    "module": "garns_state_analysis_necessity_basis",
+    "path": "capture/analysis/necessity_basis.gyld.py",
+    "sha256": "20e9bdc9d6d7d7893554d3cd97bab916affee909a0de2798579d25c426c86196",
+    "fingerprint": "25560067a1c1433ee5bdc10fd5f3e3338a1ac87a9e5312fb119f2324a2b00dbe"
+  },
+  {
+    "module": "garns_state_analysis_publication_work",
+    "path": "capture/analysis/publication_work.gyld.py",
+    "sha256": "8a6204c95671d95ab7fa8469acc479668d0d10c6a94dbda7cb6450c5ce30e31d",
+    "fingerprint": "b26774753da3031906875dbb50b27945fe74f57bd7d81ca924561cf40c7f5483"
+  },
+  {
+    "module": "garns_state_analysis_receipt_retrieval",
+    "path": "capture/analysis/receipt_retrieval.gyld.py",
+    "sha256": "8abf6e774e6da14005b214ebbf216bcc7a7deea8642755d0dc678f5c225a073a",
+    "fingerprint": "bf146eb10598a79eb7377e747fbf9dc936da92b7e50923165b00d8ff57bf1f7a"
+  },
+  {
+    "module": "garns_state_analysis_use_representation",
+    "path": "capture/analysis/use_representation.gyld.py",
+    "sha256": "ab4afc0e9aa9e0239c1fcb000e95d8d70b8138b7ed1a1487f764165596b55584",
+    "fingerprint": "f33e9cc3d65ad574f326cdb1916b862b950c897c2e4dc0359e4b82a0de082193"
+  },
+  {
+    "module": "garns_state_index_29",
+    "path": "capture/index/29.py",
+    "sha256": "735b4835bf50d30bcdd6c08998a9f3205cdb444191e9e5d4420d2874449a8638",
+    "fingerprint": "18a64f99036c41c736dfe2f3d4c9bbe7f82488372405064d1d8436cc9bf92220"
+  }
+]

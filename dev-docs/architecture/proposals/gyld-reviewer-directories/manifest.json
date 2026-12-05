@@ -1,0 +1,81 @@
+{
+  "format": "garns.gyld-enhancement-proposal.v1",
+  "entry": "reviewer_directory_root",
+  "root": "ReviewerDirectoryEnhancement",
+  "lineage": "gyld-reviewer-directories-proposal",
+  "revision": "1",
+  "context": {
+    "semantics": "GY-IC@0.2",
+    "lifecycle": "draft",
+    "approval": "none",
+    "implementation_authority": "none",
+    "scope": "Gyld reviewer-directory enhancement proposal only"
+  },
+  "modules": [
+    {
+      "module": "reviewer_directory_concepts",
+      "path": "concepts.py",
+      "sha256": "a42d4a37a58d2da43a6b90bd8297db0b830e08624f2d2183049bd4d5c7d59969"
+    },
+    {
+      "module": "reviewer_directory_proposal",
+      "path": "proposal.gyld.py",
+      "sha256": "ac46a73b3fe7df97b81bf0bb2d9d54571512bdc39215bf16b1028185f3a29b6d"
+    },
+    {
+      "module": "reviewer_directory_requirements",
+      "path": "requirements.gyld.py",
+      "sha256": "ade1e61a7723fb570e473a40ab557dd90dd9a538e59e33a0a1416e5e42244cf0"
+    },
+    {
+      "module": "reviewer_directory_options",
+      "path": "options.gyld.py",
+      "sha256": "3ef6cc0e67cdcf413e76b82fb3ea53fa1d8cb05b70ed0fbe36136d42b0b02429"
+    },
+    {
+      "module": "reviewer_directory_loading",
+      "path": "loading.gyld.py",
+      "sha256": "20d631aa339465a9fd7aa74e418e5fb149113f254d2b96fba9a6d98c85444cc2"
+    },
+    {
+      "module": "reviewer_directory_composition",
+      "path": "composition.gyld.py",
+      "sha256": "903dc5200bf8bc414ef2344c0ed900bfc105249b1b77262bb1fc2f8856fb4b9f"
+    },
+    {
+      "module": "reviewer_directory_acceptance",
+      "path": "acceptance.gyld.py",
+      "sha256": "d648548ffc99f5699d4b8f947f162dc45909aa20531296990ff8c5cfa0151562"
+    },
+    {
+      "module": "reviewer_directory_root",
+      "path": "proposal_root.gyld.py",
+      "sha256": "694f8b03aa847b21dd59bfd6c39417e149251cdfbe9e537034b1b0976a58cb2c"
+    }
+  ],
+  "annotations": [
+    "annotations/1.json",
+    "annotations/2.json",
+    "annotations/3.json",
+    "annotations/4.json"
+  ],
+  "evidence": [
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/src/gyld/authoring/capture.py",
+      "sha256": "4bc0775533f8b37bb0c4d449af788a19bd492e6407488809678c383d27a1e3ed"
+    },
+    {
+      "path": "/Volumes/projects/limbo/gyld-wz/gyld/src/gyld/composition/__init__.py",
+      "sha256": "43967bc9d66946b21c82eda888789de5f2aa2920668948ed23a3d3e5a8599e82"
+    },
+    {
+      "path": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/draft-architecture-one/reviews/DraftArchitectureOne-ReviewBrief.md",
+      "sha256": "138b8e0fc6a029c92e8703881a657007e3f483e3e15ef0f251495abd73a3723a"
+    }
+  ],
+  "snapshot_sha256": "712eaec1b52c388ae5ded4b46eff7c808b93b1d139cbd4326d5053b6021da202",
+  "counts": {
+    "occurrences": 22,
+    "assertions": 19
+  }
+}

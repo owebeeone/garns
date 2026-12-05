@@ -1,0 +1,134 @@
+[
+  {
+    "module": "draft_unit_UseRecords",
+    "path": "units/UseRecords.gyld.py",
+    "sha256": "56cdcda9641301901104df834e8501ce23f020c1affec7df6c0c49f66cc28207",
+    "fingerprint": "d12aef6054e46a30e3d3764ec7b6c63b943405d1376ac23176825e531864174d"
+  },
+  {
+    "module": "draft_unit_Values",
+    "path": "units/Values.gyld.py",
+    "sha256": "aa972d4856345b2b893e8dbdad1e81b5b2148a98bd77b28dc5dd3884328cf0cc",
+    "fingerprint": "3ecc90f2707ad5ab3392596564205d0326e25f05fd3538c8d4e69b8d44db56ec"
+  },
+  {
+    "module": "draft_unit_VariadicRelationTests",
+    "path": "units/VariadicRelationTests.gyld.py",
+    "sha256": "735561a897621f59724a2d35c08b906e2bb5dddedb7c7bca8ed28a47603b8648",
+    "fingerprint": "3852161e74e1b0f2f096658bdba791e946e2d274596103e8fa0fdae2d18a615c"
+  },
+  {
+    "module": "draft_unit_WireRecords",
+    "path": "units/WireRecords.gyld.py",
+    "sha256": "571e64af0021297e2f8c653b62881be3dd1e3c2965eba46948e69d2a0d6fac7d",
+    "fingerprint": "535775e7d8fb09ec9931219bd7ca984f710f227f3c930a04571d5ba3a033d321"
+  },
+  {
+    "module": "draft_unit_WireSchema",
+    "path": "units/WireSchema.gyld.py",
+    "sha256": "bef89e439aadf2eeb38f3cfca6b4e8f900eda0b6e4229d7838a506ad1c7691bc",
+    "fingerprint": "cd9d7de747e5fada1d3c519b9a9ca51ec4b3baf5d8c94b8d208d04ee44b14821"
+  },
+  {
+    "module": "draft_unit_WireValidate",
+    "path": "units/WireValidate.gyld.py",
+    "sha256": "9ddb955c58c18f62da048c20ff9b8fe5ad9dd2dfbab16dc62d3a6dcccf570436",
+    "fingerprint": "916a74c9980b1f1d709f33e7970d6d7f802df4db483e696348f58596501e2cb5"
+  },
+  {
+    "module": "draft_unit_WorkCounters",
+    "path": "units/WorkCounters.gyld.py",
+    "sha256": "14d307f41cf9332e23c5c05ec589e2e79c274411eb9588403d343725beeb40d7",
+    "fingerprint": "d2847a28eab1f9b9e98fcb0669239c053a7d20196c4b59167521b72734b60319"
+  },
+  {
+    "module": "draft_boundary_AdmittedInput",
+    "path": "boundaries/AdmittedInput.gyld.py",
+    "sha256": "9e30608a5da4d29d97d27ef373933d11a72d9c9b06f4ca783c31d6e25455c666",
+    "fingerprint": "187dee27c2f3bfacf3e39f6482ef4a5f32dc007862ea6265fded798bf48a3e3c"
+  },
+  {
+    "module": "draft_boundary_BindingAndUses",
+    "path": "boundaries/BindingAndUses.gyld.py",
+    "sha256": "227cc4400d65fbeefcfbeb8e1d0d4f1c7e66f65c1e2ac038a2a987abe2788a30",
+    "fingerprint": "7f70ba4c68a4cffd1c64b14e2a5275e1415abad85927ec5d2954f2d599408e08"
+  },
+  {
+    "module": "draft_boundary_CausalFailure",
+    "path": "boundaries/CausalFailure.gyld.py",
+    "sha256": "ca10d87a2e5315973358c4970f1154374830da660b5a5c987d9e27f71afb6010",
+    "fingerprint": "cc931ac99bdec44e061dd5580b4b41bdbf6f1d5f8dfd9e869c1674a3055f6f72"
+  },
+  {
+    "module": "draft_boundary_CheckedRuntime",
+    "path": "boundaries/CheckedRuntime.gyld.py",
+    "sha256": "34f805c291fe98262748f94b95b83a4682a9cdcc9ecf310cbfeee254552bd25b",
+    "fingerprint": "97c4746727998c13315f8953978ff28f393d4856660a6efb1efc81784261b556"
+  },
+  {
+    "module": "draft_boundary_DefinitionInventory",
+    "path": "boundaries/DefinitionInventory.gyld.py",
+    "sha256": "d6ce3b3ca5a17880ad081a967fec1d6428b5cb98c88b268ff6dfede5e73ab09e",
+    "fingerprint": "fdeb9c4c0a77e3a70c1ec712596485d26666ed6a98a2ca2dc5bd2a96c8453a74"
+  },
+  {
+    "module": "draft_boundary_DemandedProduct",
+    "path": "boundaries/DemandedProduct.gyld.py",
+    "sha256": "e40ba6ab4b0fe671f441596aed9d8cf7f9b3266e949288737673d3c7d80b0878",
+    "fingerprint": "66cb1d3f59048d2f83ea061840130531f250c512ef325c461e9a456eaa95f26a"
+  },
+  {
+    "module": "draft_boundary_EndToEndWork",
+    "path": "boundaries/EndToEndWork.gyld.py",
+    "sha256": "d1e821844bb71140517b07a30db7a73c4123abff69905124791cb1f6d97ac6c2",
+    "fingerprint": "0d43c636e6a40c9cc4d2ca5e0851e73af63602c09122f0e78075e519c9fa3180"
+  },
+  {
+    "module": "draft_boundary_FamilyCompletion",
+    "path": "boundaries/FamilyCompletion.gyld.py",
+    "sha256": "401b5dd83e5afcaa73595415d9d96054c95a7220e1f8c20b48a4b7bec0831b35",
+    "fingerprint": "6591008a2e8730d97e419c0aa53f41933e8720d6de3e57c55e0c8c01833b215e"
+  },
+  {
+    "module": "draft_boundary_FreezeAndShare",
+    "path": "boundaries/FreezeAndShare.gyld.py",
+    "sha256": "e6a181aba351d78ad5bfd026e6064d282a26c4fca300ad0eafb1aeb97e11ac56",
+    "fingerprint": "437a4a2f731b19d7731adf14c181d0d391872abb12dbaa18da753d4c071cfc77"
+  },
+  {
+    "module": "draft_boundary_IndexResult",
+    "path": "boundaries/IndexResult.gyld.py",
+    "sha256": "a97b1285fd89df010179bd230a28d8875f5fd593af5dfe3a490685749063d6d1",
+    "fingerprint": "b508a9742c74e0c685fbcee266230ba328ae8a6d75e5f2e800babe010dc09959"
+  },
+  {
+    "module": "draft_boundary_PatternEvidence",
+    "path": "boundaries/PatternEvidence.gyld.py",
+    "sha256": "86868e84658dcee396f63459b5f0c3759009da9af3192113610916c4f362fe1a",
+    "fingerprint": "24c0e2bdccf31fb535290c6f0460ecfbda64babfc109a4bd02fe8e48ffa819a1"
+  },
+  {
+    "module": "draft_boundary_PortableProjection",
+    "path": "boundaries/PortableProjection.gyld.py",
+    "sha256": "a16941dd8a02f122b141aa890955437037e3cc68cd1082043999370bbb5ab72d",
+    "fingerprint": "c97f34455e6ddb60c37a0687cbff8274c70c68aeb8ac8cb53b5ef8f2d7920fd9"
+  },
+  {
+    "module": "draft_boundary_PublicReports",
+    "path": "boundaries/PublicReports.gyld.py",
+    "sha256": "f6bf9ef6bc0eb724bbc483320c660047aa472ba006d6b4e51548bf02b4905d53",
+    "fingerprint": "987524050e71e1ac1b8a24fb747fa8095d4bf7db4f52f6c6e94e4020921c1825"
+  },
+  {
+    "module": "draft_boundary_PythonAccess",
+    "path": "boundaries/PythonAccess.gyld.py",
+    "sha256": "01d25a5b32625693c108b78f8bd6c674a5ee2eccf262bb8a5258af30d875888e",
+    "fingerprint": "389177238b243549118bf115aeb3dafef76ad225450432663cc90a445eaa9553"
+  },
+  {
+    "module": "draft_boundary_ResolvedNamespace",
+    "path": "boundaries/ResolvedNamespace.gyld.py",
+    "sha256": "b805dd1f2d66b740f843e66214fa9df672feb038fbba4e18844ee79c1ca95a84",
+    "fingerprint": "fb8ada909bc7aaeaf9054a527d65694be345bfef5fbd8f7dded02b19fab24573"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "codec": 1,
+  "descriptor": 1,
+  "files": {
+    "cbor.rs": "a159c6c15f5f48fbd8ecef7db5256be8f8dbbb6c283b88fba49a036e92f3f467",
+    "descriptors.rs": "02f07c0118ca3bc163af80a4f99d65d0147edef4a885a39a59a91b0d7523192e",
+    "ext.rs": "63dce2584dd35332f647b614e12823ea1cfb02766d9bfbb692e2c59675864504"
+  },
+  "generator": "rust-oneof-reference.1",
+  "kind": "rust-runtime",
+  "owner": "taut.rust.foundation",
+  "users": {
+    "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/rust/.taut-rust-outputs.json": {
+      "validation": false
+    }
+  }
+}

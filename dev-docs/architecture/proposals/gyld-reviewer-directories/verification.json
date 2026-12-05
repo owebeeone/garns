@@ -1,0 +1,26 @@
+{
+  "status": "passed proposal structural checks only",
+  "manifest_sha256": "ac8970d627a3b7cc55794d620dccb0bdd47d55ff40fd44707af4f3bec31ad55f",
+  "verifier_sha256": "7434b9d9dd20fa96c3f6af27db5be126583c122a70db3ebf54ad4a6b6c39bf77",
+  "command": "PYTHONPATH=/Volumes/projects/limbo/gyld-wz/gyld/src python3 -B garns/dev-docs/architecture/proposals/gyld-reviewer-directories/verify.py",
+  "checks": [
+    "restricted capture and typed links",
+    "deterministic repeat encoding",
+    "source/evidence identities",
+    "negative stale source rejection",
+    "all authored Python/JSON files at most 150 lines"
+  ],
+  "counts": {
+    "occurrences": 22,
+    "assertions": 19
+  },
+  "not_proven": [
+    "generic directory loader",
+    "multi-root composition feasibility",
+    "proposed enhancement acceptance cases",
+    "architectural approval"
+  ],
+  "production_changes": false,
+  "review_dispatch": false,
+  "model_assignment": "inherited parent model and reasoning; exact runtime model identity unavailable"
+}

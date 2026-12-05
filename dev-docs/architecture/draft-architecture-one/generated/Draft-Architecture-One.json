@@ -1,0 +1,14 @@
+{
+  "format": "garns.generated-architecture-view.v1",
+  "draft_snapshot_sha256": "6f6b690200c1e0ae31358d4a78f93df9cd639026a1ed11842f3870817b75e984",
+  "current_capture_snapshot_sha256": "87d3f337f2966f15e25b23ee15b6f4a7e2b91178a3890e5ecc8298bbc26ad426",
+  "captured_requirements": 244,
+  "source_passages": 34,
+  "capture_practice_requirements": 9,
+  "draft_files": 69,
+  "boundary_contracts": 19,
+  "draft_obligations": 15,
+  "requirements_complete": "not established",
+  "row_level_allocation": "not adjudicated",
+  "output_sha256": "5ed91c3850d64c866ccd5c5e4826266e35c803a1bdf72371335f460a9db10f4c"
+}

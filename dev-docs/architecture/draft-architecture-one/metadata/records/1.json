@@ -1,0 +1,134 @@
+[
+  {
+    "record": "OwnerBrief",
+    "kind": "SourceArtifact",
+    "module": "draft_proposal",
+    "file": "proposal.gyld.py"
+  },
+  {
+    "record": "OwnerClarification",
+    "kind": "SourceArtifact",
+    "module": "draft_proposal",
+    "file": "proposal.gyld.py"
+  },
+  {
+    "record": "DraftArchitectureOne",
+    "kind": "Proposal",
+    "module": "draft_proposal",
+    "file": "proposal.gyld.py"
+  },
+  {
+    "record": "QualitySource",
+    "kind": "SourceArtifact",
+    "module": "draft_sources",
+    "file": "sources.gyld.py"
+  },
+  {
+    "record": "ApplicationSource",
+    "kind": "SourceArtifact",
+    "module": "draft_sources",
+    "file": "sources.gyld.py"
+  },
+  {
+    "record": "LanguageSource",
+    "kind": "SourceArtifact",
+    "module": "draft_sources",
+    "file": "sources.gyld.py"
+  },
+  {
+    "record": "LessonSource",
+    "kind": "SourceArtifact",
+    "module": "draft_sources",
+    "file": "sources.gyld.py"
+  },
+  {
+    "record": "MeaningSource",
+    "kind": "SourceArtifact",
+    "module": "draft_sources",
+    "file": "sources.gyld.py"
+  },
+  {
+    "record": "AcceptanceBeforeCompletion",
+    "kind": "Obligation",
+    "module": "draft_req_AcceptanceBeforeCompletion",
+    "file": "obligations/AcceptanceBeforeCompletion.gyld.py"
+  },
+  {
+    "record": "BoundedWork",
+    "kind": "Obligation",
+    "module": "draft_req_BoundedWork",
+    "file": "obligations/BoundedWork.gyld.py"
+  },
+  {
+    "record": "ConsumerContract",
+    "kind": "Obligation",
+    "module": "draft_req_ConsumerContract",
+    "file": "obligations/ConsumerContract.gyld.py"
+  },
+  {
+    "record": "DepthAndRecovery",
+    "kind": "Obligation",
+    "module": "draft_req_DepthAndRecovery",
+    "file": "obligations/DepthAndRecovery.gyld.py"
+  },
+  {
+    "record": "DeterministicIdentity",
+    "kind": "Obligation",
+    "module": "draft_req_DeterministicIdentity",
+    "file": "obligations/DeterministicIdentity.gyld.py"
+  },
+  {
+    "record": "ExactValues",
+    "kind": "Obligation",
+    "module": "draft_req_ExactValues",
+    "file": "obligations/ExactValues.gyld.py"
+  },
+  {
+    "record": "FrozenSharing",
+    "kind": "Obligation",
+    "module": "draft_req_FrozenSharing",
+    "file": "obligations/FrozenSharing.gyld.py"
+  },
+  {
+    "record": "HonestOutcomes",
+    "kind": "Obligation",
+    "module": "draft_req_HonestOutcomes",
+    "file": "obligations/HonestOutcomes.gyld.py"
+  },
+  {
+    "record": "InputOnce",
+    "kind": "Obligation",
+    "module": "draft_req_InputOnce",
+    "file": "obligations/InputOnce.gyld.py"
+  },
+  {
+    "record": "LanguageContract",
+    "kind": "Obligation",
+    "module": "draft_req_LanguageContract",
+    "file": "obligations/LanguageContract.gyld.py"
+  },
+  {
+    "record": "OwnerSeparation",
+    "kind": "Obligation",
+    "module": "draft_req_OwnerSeparation",
+    "file": "obligations/OwnerSeparation.gyld.py"
+  },
+  {
+    "record": "RustOnlyEvaluation",
+    "kind": "Obligation",
+    "module": "draft_req_RustOnlyEvaluation",
+    "file": "obligations/RustOnlyEvaluation.gyld.py"
+  },
+  {
+    "record": "SingleAuthority",
+    "kind": "Obligation",
+    "module": "draft_req_SingleAuthority",
+    "file": "obligations/SingleAuthority.gyld.py"
+  },
+  {
+    "record": "UseProvenance",
+    "kind": "Obligation",
+    "module": "draft_req_UseProvenance",
+    "file": "obligations/UseProvenance.gyld.py"
+  }
+]

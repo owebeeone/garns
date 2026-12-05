@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_quality_r2:QualityR2.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r2:QualityR2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3.acceptance_status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3.acceptance_status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3Part1",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3Part1"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3Part1.part",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3Part1.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3Part1.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3Part1.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3Part1.partof",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3Part1.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3:QualityR3Part1.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3:QualityR3Part1.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3_2:QualityR3Part2",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3_2:QualityR3Part2"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3_2:QualityR3Part2.part",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3_2:QualityR3Part2.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3_2:QualityR3Part2.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3_2:QualityR3Part2.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3_2:QualityR3Part2.partof",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3_2:QualityR3Part2.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r3_2:QualityR3Part2.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r3_2:QualityR3Part2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r4:QualityR4",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r4:QualityR4"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r4:QualityR4.source_id",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r4:QualityR4.source_id"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r4:QualityR4.status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r4:QualityR4.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r4:QualityR4.acceptance_status",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r4:QualityR4.acceptance_status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r4:QualityR4.cites",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r4:QualityR4.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_quality_r5:QualityR5",
+    "annotation": {
+      "key": "garns_state_requirements_quality_r5:QualityR5"
+    }
+  }
+]

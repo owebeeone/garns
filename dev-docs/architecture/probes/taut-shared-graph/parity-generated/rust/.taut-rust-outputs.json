@@ -1,0 +1,14 @@
+{
+  "codec": 1,
+  "descriptor": 1,
+  "files": {
+    "api.rs": "cb1146ca4b3de4c47164fa5cf046fda81022f4ea4d430b331d7a203e4cbae40d"
+  },
+  "generator": "rust-oneof-reference.1",
+  "kind": "rust-schema",
+  "mode": "source",
+  "owner": "taut.rust.foundation",
+  "source_root": "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/parity-generated/rust",
+  "users": {},
+  "validation": false
+}

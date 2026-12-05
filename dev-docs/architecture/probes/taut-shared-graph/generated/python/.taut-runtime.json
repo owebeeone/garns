@@ -1,0 +1,25 @@
+{
+  "codec": 1,
+  "descriptor": 1,
+  "files": {
+    "taut/__init__.py": "ad2bb0a2ddb372ab77e5e7d19873f44804c487c63a22d0c7b99852329b4944af",
+    "taut/_runtime_version.py": "e21299bef0b04c86bff376cf6a678f7b8720dc067438d551ffef54b9a95964fe",
+    "taut/contracts.py": "69766dfeca243099e7bf7c54f088069f271fa60f61e03d4d916d893d6d38416c",
+    "taut/descriptors.py": "e473c8532d5840e6f374dca4ead4c3e28726f23ed7c058e84a79f052418cb9fa",
+    "taut/ext.py": "99e5fab316640eb0527e905b194610557d8301210ca61cd72358002d7d10a8fb",
+    "taut/facts.py": "586616da9e7eefc011793902a66636c32f2a44b44388750dacc2279ee25dfaca",
+    "taut/rules.py": "153026e825045eb67883ac9b66b6ac9d4ffd6fbc64c2bc010fa9e973a2271f9e",
+    "taut/wire/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "taut/wire/cbor.py": "8cde71892ed7882b869bd299c13be37223e77e679ce04a59e9994b82dc9bec42",
+    "taut/wire/codec.py": "7577578775f99603032555479e843056a12d8465b5aa439fe7371f4fb76b7347",
+    "taut/wire/jsoncodec.py": "bd3d5e2e3d18980a19e4519477c84ad78084f5d2c25af4c5ccca6e8477779022"
+  },
+  "generator": "python-oneof-reference.1",
+  "kind": "python-runtime",
+  "owner": "taut.python.foundation",
+  "users": {
+    "/Volumes/projects/limbo/garns-wz/garns/dev-docs/architecture/probes/taut-shared-graph/generated/python/.taut-python-outputs.json": {
+      "validation": false
+    }
+  }
+}

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptance.cites",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptance.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.part",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.status",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.partof",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.cites",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance:VariadicAcceptancePart1.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.part",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.status",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.partof",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.cites",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart2.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.part",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.part"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.status",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.partof",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.partof"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.cites",
+    "annotation": {
+      "key": "garns_state_requirements_variadicacceptance_2:VariadicAcceptancePart3.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicexclusions:VariadicExclusions",
+    "annotation": {
+      "key": "garns_state_requirements_variadicexclusions:VariadicExclusions"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicexclusions:VariadicExclusions.status",
+    "annotation": {
+      "key": "garns_state_requirements_variadicexclusions:VariadicExclusions.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_variadicexclusions:VariadicExclusions.cites",
+    "annotation": {
+      "key": "garns_state_requirements_variadicexclusions:VariadicExclusions.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_unchanged_variadic:UnchangedVariadic",
+    "annotation": {
+      "key": "garns_state_requirements_unchanged_variadic:UnchangedVariadic"
+    }
+  },
+  {
+    "id": "garns_state_requirements_unchanged_variadic:UnchangedVariadic.status",
+    "annotation": {
+      "key": "garns_state_requirements_unchanged_variadic:UnchangedVariadic.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_unchanged_variadic:UnchangedVariadic.cites",
+    "annotation": {
+      "key": "garns_state_requirements_unchanged_variadic:UnchangedVariadic.cites"
+    }
+  }
+]

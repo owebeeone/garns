@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage24.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage24.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage24.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage24.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage24.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage24.cites"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage25",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage25"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage25.api_family",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage25.api_family"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage25.status",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage25.status"
+    }
+  },
+  {
+    "id": "garns_state_requirements_api_coverage_2:ApiCoverage25.cites",
+    "annotation": {
+      "key": "garns_state_requirements_api_coverage_2:ApiCoverage25.cites"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:DeclarationAndUse",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:DeclarationAndUse"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:DeclarationAndUse.cites",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:DeclarationAndUse.cites"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:OwnerKinds",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:OwnerKinds"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:OwnerKinds.cites",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:OwnerKinds.cites"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:NamespaceOutcomes",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:NamespaceOutcomes"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:NamespaceOutcomes.cites",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:NamespaceOutcomes.cites"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:LiteralObservation",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:LiteralObservation"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:LiteralObservation.cites",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:LiteralObservation.cites"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:SnapshotTrust",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:SnapshotTrust"
+    }
+  },
+  {
+    "id": "garns_state_meaning_distinctions:SnapshotTrust.cites",
+    "annotation": {
+      "key": "garns_state_meaning_distinctions:SnapshotTrust.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:SyntaxAndLinking",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:SyntaxAndLinking"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:SyntaxAndLinking.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:SyntaxAndLinking.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:SchedulerAuthority",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:SchedulerAuthority"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:SchedulerAuthority.cites",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:SchedulerAuthority.cites"
+    }
+  },
+  {
+    "id": "garns_state_architecture_responsibilities:CheckerAuthority",
+    "annotation": {
+      "key": "garns_state_architecture_responsibilities:CheckerAuthority"
+    }
+  }
+]

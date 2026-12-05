@@ -1,0 +1,130 @@
+[
+  {
+    "path": "../current/capture/requirements/language_d1.gyld.py",
+    "sha256": "3b61167d948ec6e138154de3a084e54981cfc816ae4ca69af80c92450b1b838f"
+  },
+  {
+    "path": "../current/capture/requirements/language_d2.gyld.py",
+    "sha256": "9db5fad02298fd6a1fd283e14b0f47e78a4a170a5670814507026e2f0a58cdc4"
+  },
+  {
+    "path": "../current/capture/requirements/language_d3.gyld.py",
+    "sha256": "25f8a41f1f3402f34e80155e1aad3cbb48a963e2110eac2c00bab2f61548de95"
+  },
+  {
+    "path": "../current/capture/requirements/language_d4.gyld.py",
+    "sha256": "3c18849ff772f1244d097da5cca39fd04c6b73d325142aa9076ce74750df359a"
+  },
+  {
+    "path": "../current/capture/requirements/language_d4_2.gyld.py",
+    "sha256": "a3ea6b6265fbcc94b4841fbd030766631e6d9b576f987a4e858f12e9cf27dbe8"
+  },
+  {
+    "path": "../current/capture/requirements/language_d5.gyld.py",
+    "sha256": "18267001df61c2baa3214ca001d921337f9057f34038322ec389e861a42e45c2"
+  },
+  {
+    "path": "../current/capture/requirements/language_d6.gyld.py",
+    "sha256": "2fc2b8fcd7eaea8814a52dc26c957b7c3a7375dce5855b7a65f3da7f4e7a9772"
+  },
+  {
+    "path": "../current/capture/requirements/language_d7.gyld.py",
+    "sha256": "cbce406bb2668ae1439f0e398fd0195f6dca9523410fb95721a5c57463e425c3"
+  },
+  {
+    "path": "../current/capture/requirements/language_d8.gyld.py",
+    "sha256": "8c0b6941c5412642675d73623aed9868f09f20f369b2a9c7ad24b47369ab086f"
+  },
+  {
+    "path": "../current/capture/requirements/language_h1.gyld.py",
+    "sha256": "da53f8ebb9dd1a5355767e3633d938750cb2dc3c30174c2b0498f922010aa6b5"
+  },
+  {
+    "path": "../current/capture/requirements/language_h2.gyld.py",
+    "sha256": "f923e12b95571638580ed4c09c1355607aeb71b46671bd12f1e931b65c0d4b85"
+  },
+  {
+    "path": "../current/capture/requirements/language_h2_2.gyld.py",
+    "sha256": "135e5735efb45c92d047badaf0a40f9efa8a216862098228a6634c1c9573ff9a"
+  },
+  {
+    "path": "../current/capture/requirements/language_h3.gyld.py",
+    "sha256": "242361e0b9694dd0b0143afd6a7a46bf813b47aa16228c0c8b67a511c7f12ca1"
+  },
+  {
+    "path": "../current/capture/requirements/language_h4.gyld.py",
+    "sha256": "268203d7d79e509cac9ba10491f355d60fc3f3c0d36e7d68d52762ef148558c4"
+  },
+  {
+    "path": "../current/capture/requirements/language_h5.gyld.py",
+    "sha256": "70f63aafefcdbfe62a828516e9989246bddad143d1b4c3721f620e4fe07cc1a5"
+  },
+  {
+    "path": "../current/capture/requirements/language_h6.gyld.py",
+    "sha256": "03949720ad9a38303b955b55c85f0450268312c2c272c5eace429a9ffdfeeccc"
+  },
+  {
+    "path": "../current/capture/requirements/packdiagnostics.gyld.py",
+    "sha256": "98e49afaab3efd06d81f0f7df20ce3bc75bd1fd0ae8ee00362b97ea634eaeaa0"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r1.gyld.py",
+    "sha256": "dd7db2c1f9bc192d860bb17433ab09b0dfe6b40e99a43a119ac3b523f57a54c4"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r2.gyld.py",
+    "sha256": "b399b634e3f0815f99186e0d333ff017cf55d9eaba01baaf8c3732d05b178dfa"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r3.gyld.py",
+    "sha256": "1f668946d428475e58c28f4b8ad6ef493735d22d587f01a2dd898c098ad92b9f"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r3_2.gyld.py",
+    "sha256": "5daa962cb87d45550cf0b281a8d6a169d4c87359474216bf934640eed47fb388"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r4.gyld.py",
+    "sha256": "fe52008a224598f47391b9f4811400ed2240610afff2e829108ebd351a3f79f0"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r5.gyld.py",
+    "sha256": "c6609ced04a11d6500e093cbb6377f2307fe0283413fea7fbf306979de3177c2"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r6.gyld.py",
+    "sha256": "5f65e47cb6d4580cadd556974c639ff32384702ac02e2323b5bc2a5aa8c9863f"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r7.gyld.py",
+    "sha256": "3a8f93a14a4341fbf7e7708e35b02f5241b9f12dacb8b6fa075532840bbe6ab7"
+  },
+  {
+    "path": "../current/capture/requirements/quality_r8.gyld.py",
+    "sha256": "edb876d8489665bfae29cde2bc186cbe56ba0b8a9913d8b2237df47993b5f5c2"
+  },
+  {
+    "path": "../current/capture/requirements/unchanged_variadic.gyld.py",
+    "sha256": "5db1efc2f0561beb2170677b4dac46c3e6a7440aaf4a92cfa6af65cb08612727"
+  },
+  {
+    "path": "../current/capture/requirements/variadicacceptance.gyld.py",
+    "sha256": "23c76f17c938ca465f4f7c7fa6e64260ce7b8ea493b178ee54e347fb02c9d9ad"
+  },
+  {
+    "path": "../current/capture/requirements/variadicacceptance_2.gyld.py",
+    "sha256": "c47aba6277ae2406e89263ebee364aab8bab101245d9bf5d512009f0bcaaa392"
+  },
+  {
+    "path": "../current/capture/requirements/variadicexclusions.gyld.py",
+    "sha256": "ab5eba68cb41d3ccd1aded427064c7dbb7afed0788b417c81f453a67857fa2c1"
+  },
+  {
+    "path": "../current/capture/retrospective/cost_controls.gyld.py",
+    "sha256": "9a19badfd74c77a311be93573b1e01f1f34c70cc7dc621c4abef8a29df696683"
+  },
+  {
+    "path": "../current/capture/retrospective/lessons.gyld.py",
+    "sha256": "0a9f7bacba0713170458443023db1fdf5291f7f0e1c499d63590bc21eb17bd07"
+  }
+]

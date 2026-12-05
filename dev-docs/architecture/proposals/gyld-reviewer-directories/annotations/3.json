@@ -1,0 +1,62 @@
+[
+  {
+    "id": "reviewer_directory_options:DeclaredBundles",
+    "annotation": {
+      "key": "reviewer_directory_options:DeclaredBundles"
+    }
+  },
+  {
+    "id": "reviewer_directory_loading:BundleDescriptor",
+    "annotation": {
+      "key": "reviewer_directory_loading:BundleDescriptor"
+    }
+  },
+  {
+    "id": "reviewer_directory_loading:ClosureResolution",
+    "annotation": {
+      "key": "reviewer_directory_loading:ClosureResolution"
+    }
+  },
+  {
+    "id": "reviewer_directory_loading:DirectoryDiagnostics",
+    "annotation": {
+      "key": "reviewer_directory_loading:DirectoryDiagnostics"
+    }
+  },
+  {
+    "id": "reviewer_directory_composition:ReviewRootContract",
+    "annotation": {
+      "key": "reviewer_directory_composition:ReviewRootContract"
+    }
+  },
+  {
+    "id": "reviewer_directory_composition:CombinedRootContract",
+    "annotation": {
+      "key": "reviewer_directory_composition:CombinedRootContract"
+    }
+  },
+  {
+    "id": "reviewer_directory_composition:InterfaceIntent",
+    "annotation": {
+      "key": "reviewer_directory_composition:InterfaceIntent"
+    }
+  },
+  {
+    "id": "reviewer_directory_acceptance:DirectoryAcceptance",
+    "annotation": {
+      "key": "reviewer_directory_acceptance:DirectoryAcceptance"
+    }
+  },
+  {
+    "id": "reviewer_directory_acceptance:CompositionAcceptance",
+    "annotation": {
+      "key": "reviewer_directory_acceptance:CompositionAcceptance"
+    }
+  },
+  {
+    "id": "reviewer_directory_acceptance:BoundaryAcceptance",
+    "annotation": {
+      "key": "reviewer_directory_acceptance:BoundaryAcceptance"
+    }
+  }
+]

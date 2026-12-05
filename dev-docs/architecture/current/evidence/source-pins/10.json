@@ -1,0 +1,132 @@
+[
+  {
+    "path": "native/resolver/src/templates/execution.rs",
+    "sha256": "21dca7ce1afb239e2dfe79df767ee3014fe0a05ee802be98e856dcf6493a0f91",
+    "bytes": 20110
+  },
+  {
+    "path": "native/resolver/src/templates/execution/graph.rs",
+    "sha256": "73bb9557b18182a76f3edcefb766f65de26ea616ba44030f6e7226c29ba866c7",
+    "bytes": 7604
+  },
+  {
+    "path": "native/resolver/src/templates/execution/tests.rs",
+    "sha256": "a6bd60ff599d2496913a9aacf3c24f086cab5e6119a08be44cfafabe2060c43e",
+    "bytes": 25543
+  },
+  {
+    "path": "native/resolver/src/templates/expansion_uses.rs",
+    "sha256": "2a14ce8a4b4186ef35aaf73dcc46d39afc20333e904f27a01af4ef9847b94b2a",
+    "bytes": 4251
+  },
+  {
+    "path": "native/resolver/src/templates/failed_uses.rs",
+    "sha256": "791633f2625bca2a7d135f945233fb2c5cc737063448d2f1ce115a42f68f4418",
+    "bytes": 1053
+  },
+  {
+    "path": "native/resolver/src/templates/family_uses.rs",
+    "sha256": "2231ab649a265b850e817f02751a67344af2b48419ecb530e27710cf60cddd9f",
+    "bytes": 195
+  },
+  {
+    "path": "native/resolver/src/templates/guard_pack_projection.rs",
+    "sha256": "5c212ee44fd1f5a1698a9062a2d26800a376af73045aae44927de69b8287821e",
+    "bytes": 10158
+  },
+  {
+    "path": "native/resolver/src/templates/guard_projection.rs",
+    "sha256": "3b218676a967f0557989a99b563475fb92bc91567bf71899e403562d7794ca19",
+    "bytes": 19932
+  },
+  {
+    "path": "native/resolver/src/templates/guard_proofs.rs",
+    "sha256": "8174b8399f24164bd34312e1c0cfcba43fb6c1d09a61d802d0f3001fbe46b18e",
+    "bytes": 33344
+  },
+  {
+    "path": "native/resolver/src/templates/index_uses.rs",
+    "sha256": "e9e4b33433f3bf281bd3a098dc1f5ad37fefb887a1002aae11a28f925ef7eeb4",
+    "bytes": 6553
+  },
+  {
+    "path": "native/resolver/src/templates/indexing.rs",
+    "sha256": "b648b005c42daa8473ffe6bb5d393c024fba9f2f358691cdb70554a67e860822",
+    "bytes": 3625
+  },
+  {
+    "path": "native/resolver/src/templates/matching.rs",
+    "sha256": "98ef5b69268287b16d88edbf33e57b3c4834a4a228bbe72660120dae9be858f4",
+    "bytes": 40113
+  },
+  {
+    "path": "native/resolver/src/templates/member_selections.rs",
+    "sha256": "ae209d578fc48b1b2f1fd1bf17a53a410cd357d63c2535fa0940565ed646fc5f",
+    "bytes": 6192
+  },
+  {
+    "path": "native/resolver/src/templates/mod.rs",
+    "sha256": "d830baa5ecc745d0973184fbe8f96f8657699c7ad432e7485a842619d2cb5e60",
+    "bytes": 2327
+  },
+  {
+    "path": "native/resolver/src/templates/model.rs",
+    "sha256": "1fe4ab47f8333f440137cb6039b0816bdd27e6c49a78b3db242a207802b6319b",
+    "bytes": 38235
+  },
+  {
+    "path": "native/resolver/src/templates/pack_builtin_uses.rs",
+    "sha256": "98393e0e3de55e1152086cb7066bb3011084fa910f8a75d0279250289356f7d0",
+    "bytes": 4525
+  },
+  {
+    "path": "native/resolver/src/templates/parity.rs",
+    "sha256": "49b407cf036fe848066d3fe89fb2d836344e28872d663f20b10ae48e9178fe37",
+    "bytes": 25786
+  },
+  {
+    "path": "native/resolver/src/templates/parity/historical.rs",
+    "sha256": "9c5e7ba91ebf11d0c85635336ae56007b61a7877933946af8c2938326ea1498e",
+    "bytes": 13951
+  },
+  {
+    "path": "native/resolver/src/templates/parity/retained.rs",
+    "sha256": "a23565900374b568576c947d18dbb4d48b19152b75c7e65b3b3939171c7f3fa9",
+    "bytes": 19988
+  },
+  {
+    "path": "native/resolver/src/templates/parity/retained/concepts.rs",
+    "sha256": "b1691b3aa7fc333ae0d7d4d251bb84bb17ff479aeb50aa91e4ef3638deab9459",
+    "bytes": 5831
+  },
+  {
+    "path": "native/resolver/src/templates/parity/retained/metrics.rs",
+    "sha256": "42ed7c219067ec5ac7c7f960a5dbc96eb0e163b825ce96017ab431aec45bb626",
+    "bytes": 4243
+  },
+  {
+    "path": "native/resolver/src/templates/parity/retained/recipes.rs",
+    "sha256": "ab22a618da2e0b6aea08433b14357b21865b2b8c7c82767cd5d17d493f124665",
+    "bytes": 6721
+  },
+  {
+    "path": "native/resolver/src/templates/parity/retained/supports.rs",
+    "sha256": "8f148ec0ad6dedad78615c0e3cfe7b422797b28cf5deeb4c3b42060e864b826d",
+    "bytes": 2298
+  },
+  {
+    "path": "native/resolver/src/templates/recipe_sets.rs",
+    "sha256": "1b75538c61b65f111f1d46e5cb4a3667239ff210ac4008711326d32d931ec4a3",
+    "bytes": 6916
+  },
+  {
+    "path": "native/resolver/src/templates/reference_uses.rs",
+    "sha256": "7a445c9eafae4a11b5455d853c86cbdb938f4e07a5f1555fcf7f4cac3373770f",
+    "bytes": 1446
+  },
+  {
+    "path": "native/resolver/src/templates/report_events.rs",
+    "sha256": "54e6ab9e64695207ba171a5b53231b64f3e0f01d64deaea8ac38e0892935d2cf",
+    "bytes": 31821
+  }
+]

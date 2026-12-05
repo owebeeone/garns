@@ -1,0 +1,134 @@
+[
+  {
+    "record": "TransportSection7Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/expressions_constants_and_occurrence_observations_2.gyld.py",
+    "topic": "contracts/expressions_constants_and_occurrence_observations"
+  },
+  {
+    "record": "TransportSection7Part3",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/expressions_constants_and_occurrence_observations_3.gyld.py",
+    "topic": "contracts/expressions_constants_and_occurrence_observations"
+  },
+  {
+    "record": "TransportSection7Part4",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/expressions_constants_and_occurrence_observations_3.gyld.py",
+    "topic": "contracts/expressions_constants_and_occurrence_observations"
+  },
+  {
+    "record": "TransportSection8",
+    "kind": "Contract",
+    "file": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair.gyld.py",
+    "topic": "contracts/native_facts_are_prerequisites_not_serializer_repair"
+  },
+  {
+    "record": "TransportSection8Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair.gyld.py",
+    "topic": "contracts/native_facts_are_prerequisites_not_serializer_repair"
+  },
+  {
+    "record": "TransportSection8Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair_2.gyld.py",
+    "topic": "contracts/native_facts_are_prerequisites_not_serializer_repair"
+  },
+  {
+    "record": "TransportSection8Part3",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/native_facts_are_prerequisites_not_serializer_repair_2.gyld.py",
+    "topic": "contracts/native_facts_are_prerequisites_not_serializer_repair"
+  },
+  {
+    "record": "TransportSection9",
+    "kind": "Contract",
+    "file": "capture/contracts/complete_api_declaration_coverage_ledger.gyld.py",
+    "topic": "contracts/complete_api_declaration_coverage_ledger"
+  },
+  {
+    "record": "TransportSection9Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/complete_api_declaration_coverage_ledger.gyld.py",
+    "topic": "contracts/complete_api_declaration_coverage_ledger"
+  },
+  {
+    "record": "TransportSection9Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/complete_api_declaration_coverage_ledger_2.gyld.py",
+    "topic": "contracts/complete_api_declaration_coverage_ledger"
+  },
+  {
+    "record": "TransportSection10",
+    "kind": "Contract",
+    "file": "capture/contracts/import_integrity_identity_and_compatibility.gyld.py",
+    "topic": "contracts/import_integrity_identity_and_compatibility"
+  },
+  {
+    "record": "TransportSection10Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/import_integrity_identity_and_compatibility.gyld.py",
+    "topic": "contracts/import_integrity_identity_and_compatibility"
+  },
+  {
+    "record": "TransportSection10Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/import_integrity_identity_and_compatibility.gyld.py",
+    "topic": "contracts/import_integrity_identity_and_compatibility"
+  },
+  {
+    "record": "TransportSection11",
+    "kind": "Contract",
+    "file": "capture/contracts/supersession_and_required_review_package.gyld.py",
+    "topic": "contracts/supersession_and_required_review_package"
+  },
+  {
+    "record": "TransportSection11Part1",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/supersession_and_required_review_package.gyld.py",
+    "topic": "contracts/supersession_and_required_review_package"
+  },
+  {
+    "record": "TransportSection11Part2",
+    "kind": "SourcePassage",
+    "file": "capture/contracts/supersession_and_required_review_package.gyld.py",
+    "topic": "contracts/supersession_and_required_review_package"
+  },
+  {
+    "record": "ApiCoverage6",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage7",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage8",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage9",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage10",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  },
+  {
+    "record": "ApiCoverage11",
+    "kind": "Requirement",
+    "file": "capture/requirements/api_coverage.gyld.py",
+    "topic": "requirements/api_coverage"
+  }
+]

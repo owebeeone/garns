@@ -1,0 +1,134 @@
+[
+  {
+    "id": "draft_unit_Values:Values",
+    "annotation": {
+      "key": "draft_unit_Values:Values"
+    }
+  },
+  {
+    "id": "draft_unit_VariadicRelationTests:VariadicRelationTests",
+    "annotation": {
+      "key": "draft_unit_VariadicRelationTests:VariadicRelationTests"
+    }
+  },
+  {
+    "id": "draft_unit_WireRecords:WireRecords",
+    "annotation": {
+      "key": "draft_unit_WireRecords:WireRecords"
+    }
+  },
+  {
+    "id": "draft_unit_WireSchema:WireSchema",
+    "annotation": {
+      "key": "draft_unit_WireSchema:WireSchema"
+    }
+  },
+  {
+    "id": "draft_unit_WireValidate:WireValidate",
+    "annotation": {
+      "key": "draft_unit_WireValidate:WireValidate"
+    }
+  },
+  {
+    "id": "draft_unit_WorkCounters:WorkCounters",
+    "annotation": {
+      "key": "draft_unit_WorkCounters:WorkCounters"
+    }
+  },
+  {
+    "id": "draft_boundary_AdmittedInput:AdmittedInput",
+    "annotation": {
+      "key": "draft_boundary_AdmittedInput:AdmittedInput"
+    }
+  },
+  {
+    "id": "draft_boundary_BindingAndUses:BindingAndUses",
+    "annotation": {
+      "key": "draft_boundary_BindingAndUses:BindingAndUses"
+    }
+  },
+  {
+    "id": "draft_boundary_CausalFailure:CausalFailure",
+    "annotation": {
+      "key": "draft_boundary_CausalFailure:CausalFailure"
+    }
+  },
+  {
+    "id": "draft_boundary_CheckedRuntime:CheckedRuntime",
+    "annotation": {
+      "key": "draft_boundary_CheckedRuntime:CheckedRuntime"
+    }
+  },
+  {
+    "id": "draft_boundary_DefinitionInventory:DefinitionInventory",
+    "annotation": {
+      "key": "draft_boundary_DefinitionInventory:DefinitionInventory"
+    }
+  },
+  {
+    "id": "draft_boundary_DemandedProduct:DemandedProduct",
+    "annotation": {
+      "key": "draft_boundary_DemandedProduct:DemandedProduct"
+    }
+  },
+  {
+    "id": "draft_boundary_EndToEndWork:EndToEndWork",
+    "annotation": {
+      "key": "draft_boundary_EndToEndWork:EndToEndWork"
+    }
+  },
+  {
+    "id": "draft_boundary_FamilyCompletion:FamilyCompletion",
+    "annotation": {
+      "key": "draft_boundary_FamilyCompletion:FamilyCompletion"
+    }
+  },
+  {
+    "id": "draft_boundary_FreezeAndShare:FreezeAndShare",
+    "annotation": {
+      "key": "draft_boundary_FreezeAndShare:FreezeAndShare"
+    }
+  },
+  {
+    "id": "draft_boundary_IndexResult:IndexResult",
+    "annotation": {
+      "key": "draft_boundary_IndexResult:IndexResult"
+    }
+  },
+  {
+    "id": "draft_boundary_PatternEvidence:PatternEvidence",
+    "annotation": {
+      "key": "draft_boundary_PatternEvidence:PatternEvidence"
+    }
+  },
+  {
+    "id": "draft_boundary_PortableProjection:PortableProjection",
+    "annotation": {
+      "key": "draft_boundary_PortableProjection:PortableProjection"
+    }
+  },
+  {
+    "id": "draft_boundary_PublicReports:PublicReports",
+    "annotation": {
+      "key": "draft_boundary_PublicReports:PublicReports"
+    }
+  },
+  {
+    "id": "draft_boundary_PythonAccess:PythonAccess",
+    "annotation": {
+      "key": "draft_boundary_PythonAccess:PythonAccess"
+    }
+  },
+  {
+    "id": "draft_boundary_ResolvedNamespace:ResolvedNamespace",
+    "annotation": {
+      "key": "draft_boundary_ResolvedNamespace:ResolvedNamespace"
+    }
+  },
+  {
+    "id": "draft_boundary_ResourceMeaning:ResourceMeaning",
+    "annotation": {
+      "key": "draft_boundary_ResourceMeaning:ResourceMeaning"
+    }
+  }
+]

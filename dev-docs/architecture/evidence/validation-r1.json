@@ -1,0 +1,51 @@
+{
+  "format": "garns.gyld-capture-verification.v1",
+  "date": "2026-11-03",
+  "scope": "structural capture only; no prevention or requirement satisfaction claim",
+  "counts": {
+    "domain_records": 74,
+    "occurrences_including_root": 75,
+    "assertions": 110
+  },
+  "input_sha256": {
+    "capture/garns.gyld.py": "26057091055ad6beb2039ca95e847386b70a91a8dc6daac41a0ca72aaf1a5e16",
+    "capture/garns_concepts.py": "29714e60380b88223868d8455f214ba74fa6517fa7282ca6b9b96757ac6245cf",
+    "capture/annotations.json": "5bf0c541710fb28a6cf6354396c2319b34b05ef961c69c44f592b6bd1edecf1d",
+    "evidence/sources.json": "f5c5ec7f4a27b74c76d73e38f8f6796f755fe819abfff89d636e5d938b06da65",
+    "evidence/capture-r1.snapshot.json": "5900a69519317a2785f11642cac94d647307b1aa52f7a87efc1dc0d87c4ee530"
+  },
+  "checks": [
+    {
+      "name": "existing Gyld restricted capture accepts declarations",
+      "result": "pass"
+    },
+    {
+      "name": "saved snapshot matches fresh capture",
+      "result": "pass"
+    },
+    {
+      "name": "repeat capture has identical encoded bytes",
+      "result": "pass"
+    },
+    {
+      "name": "stale annotation source pin rejected",
+      "result": "pass"
+    },
+    {
+      "name": "unresolved provenance reference rejected with updated source pin",
+      "result": "pass"
+    },
+    {
+      "name": "four document and five tool/vocabulary reference content pins match",
+      "result": "pass"
+    }
+  ],
+  "unperformed": [
+    "independent capture review",
+    "semantic completeness verification",
+    "proposed warning execution",
+    "document recipe generation",
+    "actual GARNS architecture capture",
+    "production tests"
+  ]
+}

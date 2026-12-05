@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garns_state_delivery_publishergrowth:PublisherGrowth",
+    "annotation": {
+      "key": "garns_state_delivery_publishergrowth:PublisherGrowth"
+    }
+  },
+  {
+    "id": "garns_state_delivery_publishergrowth:PublisherGrowth.status",
+    "annotation": {
+      "key": "garns_state_delivery_publishergrowth:PublisherGrowth.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_publishergrowth:PublisherGrowth.effort",
+    "annotation": {
+      "key": "garns_state_delivery_publishergrowth:PublisherGrowth.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_publishergrowth:PublisherGrowth.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_publishergrowth:PublisherGrowth.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_publishergrowth:PublisherGrowth.serves",
+    "annotation": {
+      "key": "garns_state_delivery_publishergrowth:PublisherGrowth.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_livevalidation:LiveValidation",
+    "annotation": {
+      "key": "garns_state_delivery_livevalidation:LiveValidation"
+    }
+  },
+  {
+    "id": "garns_state_delivery_livevalidation:LiveValidation.status",
+    "annotation": {
+      "key": "garns_state_delivery_livevalidation:LiveValidation.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_livevalidation:LiveValidation.effort",
+    "annotation": {
+      "key": "garns_state_delivery_livevalidation:LiveValidation.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_livevalidation:LiveValidation.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_livevalidation:LiveValidation.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_livevalidation:LiveValidation.serves",
+    "annotation": {
+      "key": "garns_state_delivery_livevalidation:LiveValidation.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lexicalerrors:LexicalErrors",
+    "annotation": {
+      "key": "garns_state_delivery_lexicalerrors:LexicalErrors"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lexicalerrors:LexicalErrors.status",
+    "annotation": {
+      "key": "garns_state_delivery_lexicalerrors:LexicalErrors.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lexicalerrors:LexicalErrors.effort",
+    "annotation": {
+      "key": "garns_state_delivery_lexicalerrors:LexicalErrors.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lexicalerrors:LexicalErrors.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_lexicalerrors:LexicalErrors.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_lexicalerrors:LexicalErrors.serves",
+    "annotation": {
+      "key": "garns_state_delivery_lexicalerrors:LexicalErrors.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration.status",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration.status"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration.effort",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration.effort"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration.addresses",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration.addresses"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration.serves",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration.serves"
+    }
+  },
+  {
+    "id": "garns_state_delivery_goldenmigration:GoldenMigration.dependson",
+    "annotation": {
+      "key": "garns_state_delivery_goldenmigration:GoldenMigration.dependson"
+    }
+  },
+  {
+    "id": "garns_state_delivery_nativeacceptance:NativeAcceptance",
+    "annotation": {
+      "key": "garns_state_delivery_nativeacceptance:NativeAcceptance"
+    }
+  }
+]
