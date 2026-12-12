@@ -102,6 +102,13 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
             let answer = cx.read(q::Reference { mode: q::ReferenceMode::Ordinary, ..k }, k.site).await;
             Answer::new(k, db.encode(answer), false)
         }
+        Key::Reference(k) => Answer::new(k, db.encode(crate::reference::reference(&cx, k).await), false),
+        Key::Member(k) => Answer::new(k, db.encode(crate::reference::member(&cx, k).await), false),
+        Key::AliasBody(k) => Answer::new(
+            k,
+            db.encode(cx.expr(k.instance.body, db.eid(k.instance.declaration.environment)).await),
+            false,
+        ),
         _ => db.error(key, FaultKind::SchedulerUnsupported, q::Site(0)),
     })
 }

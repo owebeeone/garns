@@ -1,0 +1,300 @@
+//! Linked lexical and member references. Environment and scope are part of identity.
+use crate::{
+    catalogue as q,
+    db::{Cx, Db, Eval, Fact, Stop, Uses},
+};
+use garns_decl::cst::{after_token, descendant_tokens};
+use garns_kernel as k;
+use k::declarations::{
+    kinds::{Kind, ParameterKind as P},
+    model::{Entity, FormalRole, Id, ScopeRole, SymbolId},
+    references::{Step, spine},
+};
+use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, dependence::Dep};
+fn category(kind: Kind) -> Category {
+    match kind {
+        Kind::Module | Kind::World | Kind::Package => Category::Module,
+        Kind::Concept => Category::Concept,
+        Kind::Intent => Category::Intent,
+        Kind::Value | Kind::Member | Kind::Function => Category::Value,
+        Kind::Target => Category::Target,
+        Kind::Policy => Category::Policy,
+        _ => Category::Type,
+    }
+}
+pub(crate) fn domain(db: &Db<'_>, id: SymbolId) -> Domain {
+    let Entity::Formal(f) = &db.symbol(id).entity else { return Domain::ANY };
+    Domain::only(match f.role {
+        FormalRole::Pack => return Domain::ANY,
+        FormalRole::Module => Category::Module,
+        FormalRole::Family { .. } => Category::Family,
+        FormalRole::Tagged(tag) => match tag {
+            P::Type => Category::Type,
+            P::Value => Category::Value,
+            P::Intent => Category::Intent,
+            P::Record => Category::Record,
+            P::Component => Category::Component,
+            P::Policy => Category::Policy,
+            P::Target => Category::Target,
+            P::Order => Category::Order,
+            P::Projection => Category::Projection,
+            P::Role => Category::Role,
+            P::Assignments => Category::Assignments,
+            P::Fields => Category::Fields,
+        },
+    })
+}
+pub(crate) fn signature(db: &Db<'_>, id: SymbolId, env: EnvironmentId) -> Eval<k::SignatureId> {
+    let mut formals = Vec::new();
+    for &symbol in &db.symbol(id).formals {
+        let Entity::Formal(f) = &db.symbol(symbol).entity else {
+            return Err(db.fail(FaultKind::Internal, q::Site(0), Dep::default()));
+        };
+        let site = |node| {
+            db.intern(Term::PendingValue { syntax: db.site(node, f.constraint_scope).0, environment: env })
+        };
+        let slot = match f.role {
+            FormalRole::Pack => k::Slot::Pack,
+            _ => k::Slot::Fixed {
+                domain: domain(db, symbol),
+                constraint: f.constraint.map(site),
+                default: f.default.map(site),
+                family: if matches!(f.role, FormalRole::Family { .. }) {
+                    Some(signature(db, symbol, env)?)
+                } else {
+                    None
+                },
+            },
+        };
+        let constraint_spelling = f.constraint.map(|at| {
+            db.store().constraint_spelling(descendant_tokens(at).map(|t| (t.kind, t.text.clone())).collect())
+        });
+        formals.push(k::Formal { symbol, slot, constraint_spelling });
+    }
+    Ok(db.store().signature(k::Signature { formals }))
+}
+fn lexical(db: &Db<'_>, id: SymbolId, mut env: EnvironmentId) -> EnvironmentId {
+    let ScopeRole::Owned(owner) = db.core.scope(db.symbol(id).scope).role else { return db.empty() };
+    let store = db.store();
+    loop {
+        if store.environment_owner(env) == Some(owner) {
+            return env;
+        }
+        let Some(parent) = store.parent_environment(env) else { return env };
+        env = parent;
+    }
+}
+pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, site: q::Site) -> Eval<Fact> {
+    let db = cx.db();
+    let s = db.symbol(id);
+    if let Entity::Formal(f) = &s.entity {
+        let supplied = db.store().binding(env, id);
+        let mut term = match supplied {
+            Some(t) => t,
+            None if matches!(f.role, FormalRole::Pack) => db.intern(Term::DependentPack(id)),
+            None => db.intern(Term::Variable { symbol: id, domain: domain(db, id) }),
+        };
+        if matches!(f.role, FormalRole::Family { .. }) && supplied.is_some() {
+            term = db.intern(Term::FamilyView {
+                family: term,
+                formal: id,
+                signature: signature(db, id, env)?,
+                environment: env,
+            });
+        }
+        let mut uses = db.root(id);
+        if !matches!(f.role, FormalRole::Pack) {
+            uses[Facet::Kind] = Dep::default();
+        }
+        if !matches!(f.role, FormalRole::Tagged(P::Value)) || f.constraint.is_some() {
+            uses[Facet::Type] = Dep::default();
+        } else {
+            uses[Facet::Type] = uses[Facet::Value];
+        }
+        return Ok(Fact::new(term, uses));
+    }
+    let env = lexical(db, id, env);
+    if !s.formals.is_empty() {
+        return Ok(Fact::closed(db.intern(Term::Family {
+            symbol: id,
+            environment: env,
+            signature: signature(db, id, env)?,
+        })));
+    }
+    let category = category(s.kind());
+    let term = if env == db.empty() {
+        Term::Nominal { symbol: id, category }
+    } else {
+        Term::Bound { symbol: id, environment: env, category }
+    };
+    let fact = Fact::closed(db.intern(term));
+    definition(cx, id, env, site, fact).await
+}
+async fn definition(
+    cx: &Cx<'_, '_>,
+    id: SymbolId,
+    env: EnvironmentId,
+    site: q::Site,
+    reference: Fact,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let s = db.symbol(id);
+    if !matches!(s.kind(), Kind::NameAlias | Kind::Type | Kind::ValueType) {
+        return Ok(reference);
+    }
+    let Some(body) = s.origin.node().and_then(|node| after_token(node, "=")) else { return Ok(reference) };
+    let at = db.site(body, s.members().unwrap_or(s.scope));
+    let instance = q::AliasInstance {
+        declaration: q::Family { symbol: db.sym(id), environment: db.env(env) },
+        body: at,
+    };
+    let result = cx.read(q::AliasBody { instance, effects: false }, site).await;
+    if s.kind() == Kind::NameAlias {
+        let mut f = result?;
+        f.term = db.intern(Term::Alias { reference: reference.term, target: f.term });
+        Ok(f)
+    } else {
+        let f = result.map_err(|e| db.close(e))?;
+        Ok(Fact::closed(db.intern(Term::Declared {
+            reference: reference.term,
+            target: f.term,
+            transparent: true,
+        })))
+    }
+}
+pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> {
+    let db = cx.db();
+    let env = db.eid(key.environment);
+    let site = key.site;
+    if let q::ReferenceMode::Symbol(id) = key.mode {
+        return symbol(cx, db.sid(id), env, site).await;
+    }
+    let loc = db.loc(site);
+    let Some(path) = spine(db.g(), loc.at).map_err(|_| db.fail(FaultKind::Name, site, Dep::default()))?
+    else {
+        return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
+    };
+    let mut result = if let Some(name) = path.name {
+        let id =
+            db.core.lookup(name, loc.scope).ok_or_else(|| db.fail(FaultKind::Name, site, Dep::default()))?;
+        symbol(cx, id, env, site).await
+    } else {
+        cx.expr(db.site(path.root, loc.scope), env).await
+    };
+    for part in path.steps {
+        let receiver = result?;
+        let t = db.unalias(receiver.term);
+        result = match part {
+            Step::Member { at, name } => {
+                let at = db.site(at, loc.scope);
+                let member = q::Member {
+                    receiver: db.term(t),
+                    name: db.name(name),
+                    scope: q::Scope(loc.scope.index() as u32),
+                    probe: key.mode == q::ReferenceMode::Probe,
+                    effects: key.effects,
+                };
+                let answer = cx.read(member, at).await;
+                db.access(receiver, answer, at)
+            }
+            Step::Bracket { at, .. } => {
+                let at = db.site(at, loc.scope);
+                cx.read(
+                    q::Apply {
+                        receiver: db.term(t),
+                        site: at,
+                        environment: key.environment,
+                        formed: None,
+                        effects: key.effects,
+                    },
+                    at,
+                )
+                .await
+            }
+            _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
+        };
+    }
+    result
+}
+pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
+    let db = cx.db();
+    let t = db.tid(key.receiver);
+    let name = db.text(key.name);
+    let at = q::Site(0);
+    if name == "Surface" {
+        return Ok(Fact::closed(db.intern(Term::Surface(t))));
+    }
+    let (owner, env) = match db.node(t) {
+        Term::Bound { symbol, environment, .. } => (symbol, environment),
+        Term::Nominal { symbol, .. } => (symbol, db.empty()),
+        Term::Family { symbol, environment, .. } => (symbol, environment),
+        Term::Variable { .. } | Term::Member { .. } => return Err(db.pending()),
+        _ => return Err(db.fail(FaultKind::Member, at, Dep::default())),
+    };
+    let Some(child) = db.symbol(owner).members().and_then(|scope| db.core.names(scope).get(&name)) else {
+        return Err(db.fail(FaultKind::Member, at, Dep::default()));
+    };
+    let s = db.symbol(child);
+    let site = s
+        .origin
+        .node()
+        .map(|v| db.site(v, s.scope))
+        .ok_or_else(|| db.fail(FaultKind::Member, at, Dep::default()))?;
+    cx.read(
+        q::Reference {
+            site,
+            environment: db.env(env),
+            mode: q::ReferenceMode::Symbol(db.sym(child)),
+            effects: key.effects,
+        },
+        site,
+    )
+    .await
+}
+impl Db<'_> {
+    pub(crate) fn root(&self, id: SymbolId) -> Uses {
+        let mut store = self.store();
+        let path = store.db.path(k::InputPath::Root(self.sym(id).0));
+        let mut uses = Uses::default();
+        for facet in [Facet::Value, Facet::Kind, Facet::Type, Facet::Member, Facet::Shape, Facet::Validity] {
+            uses[facet] = store.db.atom(path, facet);
+        }
+        uses
+    }
+    pub(crate) fn owner(&self, env: EnvironmentId) -> Vec<u32> {
+        let store = self.store();
+        let mut out = Vec::new();
+        let mut current = Some(env);
+        while let Some(e) = current {
+            out.extend(store.bindings(e).iter().map(|(id, _)| self.sym(*id).0));
+            current = store.parent_environment(e);
+        }
+        out
+    }
+    fn close(&self, error: Stop) -> Stop {
+        match error {
+            Stop::Failed(mut f) => {
+                f.reasons = self.store().db.close(&f.reasons);
+                Stop::Failed(f)
+            }
+            e => e,
+        }
+    }
+    fn access(&self, r: Fact, result: Eval<Fact>, at: q::Site) -> Eval<Fact> {
+        let cause = r.deps[Facet::Member];
+        match result {
+            Err(Stop::Failed(f)) if self.issue(&f.reported).1.0 == 0 => {
+                Err(self.fail(self.fault(&f.reported), at, cause))
+            }
+            Ok(mut f) => {
+                for facet in
+                    [Facet::Value, Facet::Kind, Facet::Type, Facet::Member, Facet::Shape, Facet::Validity]
+                {
+                    f.deps[facet] = self.union(f.deps[facet], cause);
+                }
+                Ok(f)
+            }
+            e => e,
+        }
+    }
+}
