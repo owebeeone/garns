@@ -149,17 +149,61 @@ impl Db<'_> {
         }
     }
     pub(crate) fn through(&self, f: Fact, v: Eval<Fact>) -> Eval<Fact> {
-        if let Some(Children::Bindings(bindings)) = self.children(f.children).as_deref() {
-            self.substitute(v, bindings)
+        let children = self.children(f.children);
+        let mut inherited = Vec::new();
+        let bindings = if let Some(Children::Bindings(values)) = children.as_deref() {
+            values
         } else {
-            v
+            // A formal can carry an instance. Its enclosing bindings are
+            // paths inside that formal, not ambient roots of this use.
+            let garns_kernel::Term::Application { family, arguments, .. } = self.node(self.unalias(f.term))
+            else {
+                return v;
+            };
+            let garns_kernel::Term::Family { symbol, .. } = self.node(family) else { return v };
+            for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
+                let term = self.store().element(arguments, i);
+                if let Some(term) = term {
+                    let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0));
+                    inherited.push((s, Fact::new(term, d)));
+                }
+            }
+            &inherited
+        };
+        let mut value = self.substitute(v, bindings)?;
+        if matches!(
+            self.node(self.unalias(value.term)),
+            garns_kernel::Term::Family { .. }
+                | garns_kernel::Term::Application { .. }
+                | garns_kernel::Term::Bound { .. }
+        ) {
+            let nested = self.children(value.children);
+            let mut combined = match nested.as_deref() {
+                Some(Children::Bindings(v)) => v.clone(),
+                _ => vec![],
+            };
+            for pair in bindings {
+                if !combined.iter().any(|v| v.0 == pair.0) {
+                    combined.push(*pair);
+                }
+            }
+            if !combined.is_empty() {
+                value.children = self.children_id(Children::Bindings(combined));
+            }
         }
+        Ok(value)
     }
     pub(crate) fn anchor(&self, v: Eval<Fact>, site: q::Site) -> Eval<Fact> {
         match v {
             Err(Stop::Failed(mut f)) if self.issue(&f.reported).1.0 == 0 => {
                 let kind = self.fault(&f.reported);
                 if let Stop::Failed(replacement) = self.fail(kind, site, Dep::default()) {
+                    if let [condition] = f.reasons.conditions()
+                        && condition.fault == f.reported
+                        && let garns_kernel::dependence::ConditionKind::AnyOf(dep) = condition.kind
+                    {
+                        f.reasons = q::Failure::one(replacement.reported.clone(), dep);
+                    }
                     f.reported = replacement.reported;
                 }
                 Err(Stop::Failed(f))

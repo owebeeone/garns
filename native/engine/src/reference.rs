@@ -13,7 +13,7 @@ use k::declarations::{
 use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, TermId, dependence::Dep};
 fn category(kind: Kind) -> Category {
     match kind {
-        Kind::Module | Kind::World | Kind::Package => Category::Module,
+        Kind::Module | Kind::NameAlias | Kind::World | Kind::Package => Category::Module,
         Kind::Concept => Category::Concept,
         Kind::Intent => Category::Intent,
         Kind::Value | Kind::Member | Kind::Function => Category::Value,
@@ -151,7 +151,7 @@ async fn definition(
     let result = cx.read(q::AliasBody { instance, effects: false }, site).await;
     if s.kind() == Kind::NameAlias {
         let mut f = result?;
-        f.term = db.intern(Term::Alias { reference: reference.term, target: f.term });
+        f.term = db.intern(Term::Alias { reference: reference.term, target: db.unalias(f.term) });
         Ok(f)
     } else {
         let f = result.map_err(|e| db.close(e))?;
@@ -199,17 +199,19 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
             }
             Step::Bracket { at, .. } => {
                 let at = db.site(at, loc.scope);
-                cx.read(
-                    q::Apply {
-                        receiver: db.term(t),
-                        site: at,
-                        environment: key.environment,
-                        formed: None,
-                        effects: key.effects,
-                    },
-                    at,
-                )
-                .await
+                let applied = cx
+                    .read(
+                        q::Apply {
+                            receiver: db.term(t),
+                            site: at,
+                            environment: key.environment,
+                            formed: None,
+                            effects: key.effects,
+                        },
+                        at,
+                    )
+                    .await;
+                db.through(receiver, applied)
             }
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
@@ -250,7 +252,9 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         }
         Term::Bound { symbol, environment, .. } => (symbol, environment),
         Term::Nominal { symbol, .. } => (symbol, db.empty()),
-        Term::Family { symbol, environment, .. } => (symbol, environment),
+        Term::Family { symbol, environment, .. } => {
+            (symbol, db.store().owned_environment(environment, symbol, vec![]))
+        }
         Term::Variable { .. } | Term::Member { .. } => return Err(db.pending()),
         _ => return Err(db.fail(FaultKind::Member, at, Dep::default())),
     };

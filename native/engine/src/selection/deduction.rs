@@ -238,6 +238,8 @@ pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(
     if let Some(error) = problems.into_iter().reduce(|a, b| db.merge(a, b)) {
         return Err(error);
     }
-    let environment = db.store().owned_environment(call.outer, id, frame.values);
+    let pairs = db.symbol(call.primary).formals.iter().copied().zip(db.store().elements(call.args)).collect();
+    let primary = db.store().owned_environment(call.outer, call.primary, pairs);
+    let environment = db.store().owned_environment(primary, id, frame.values);
     Ok((environment, frame.data, frame.cause))
 }
