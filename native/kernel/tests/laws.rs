@@ -1,0 +1,302 @@
+//! §2.5 laws over synthetic bindings. No resolver or diagnostic renderer.
+use garns_kernel::dependence::{
+    Boolean::{And, Implies, Or},
+    ConditionKind::{AnyOf, Zip},
+    Db, Dep,
+    Facet::{Kind, Member, Shape, Type, Validity, Value},
+    Facets, Failure, Fault,
+    InputPath::*,
+    Operand::{self, Failed, Known, Pending},
+    Path,
+};
+use std::hash::{Hash, Hasher};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Cause {
+    Missing(u32),
+    Length,
+    Exhausted,
+    Limit,
+}
+
+use Cause::*;
+
+// Force collisions between faults, including different anchors. Equality
+// must still be structural when collecting mandatory operands.
+impl Hash for Cause {
+    fn hash<H: Hasher>(&self, _: &mut H) {}
+}
+
+impl Fault for Cause {
+    fn permits_rejection(&self) -> bool {
+        *self != Limit
+    }
+}
+
+fn inputs(db: &mut Db, p: Path) -> Facets<Dep> {
+    let mut facts = Facets::default();
+    for facet in [Value, Kind, Type, Validity, Shape, Member] {
+        facts[facet] = db.atom(p, facet);
+    }
+    facts
+}
+
+#[test]
+fn join_is_a_semilattice_in_each_facet() {
+    let mut db = Db::default();
+    let [p, q, r] = [0, 1 << 31, u32::MAX].map(|i| db.path(Root(i)));
+    let [a, b, c] = [p, q, r].map(|p| inputs(&mut db, p));
+    let ab = db.join(a, b);
+    let bc = db.join(b, c);
+    assert_eq!(db.join(a, a), a);
+    assert_eq!(db.join(a, Facets::default()), a);
+    assert_eq!(db.join(b, a), ab);
+    assert_eq!(db.join(ab, c), db.join(a, bc));
+    for facet in [Value, Kind, Type, Validity, Shape, Member] {
+        let atoms = db.atoms(ab[facet]);
+        assert_eq!(atoms.len(), 2);
+        assert!(atoms.contains(&(p, facet)) && atoms.contains(&(q, facet)));
+    }
+    let site = db.site([(p, c), (q, a)]);
+    assert_eq!(db.project(site, &ab), db.join(c, a));
+    assert_eq!(db.project(site, &a), c);
+    assert_eq!(db.project(site, &b), a);
+}
+
+#[test]
+fn substitute_exact_paths_once_and_compose_at_the_next_site() {
+    let mut db = Db::default();
+    let [p, q, ambient] = [0, 1, 2].map(|i| db.path(Root(i)));
+    let view = db.path(Slice(p, 2, 7));
+    let suffix = db.path(Slice(view, 1, 4));
+    assert_eq!(suffix, db.path(Slice(p, 3, 6)));
+    assert_eq!(db.path(Element(suffix, 1)), db.path(Element(p, 4)));
+    let paths = [
+        p,
+        db.path(Element(p, 0)),
+        db.path(Element(p, 1)),
+        suffix,
+        db.path(Binding(p, 1)),
+        db.path(Argument(p, 1)),
+        db.path(Family(p)),
+        db.path(Target(p)),
+        db.path(Reference(p)),
+        db.path(Surface(p)),
+    ];
+    let bindings = paths
+        .into_iter()
+        .enumerate()
+        .map(|(i, x)| {
+            let arg = db.path(Argument(q, i));
+            let mut usage = Facets::default();
+            usage[Member] = db.atom(arg, Type);
+            (x, usage)
+        })
+        .collect::<Vec<_>>();
+    let site = db.site(bindings.clone());
+    let closed = db.site(paths.map(|x| (x, Facets::default())));
+    let inherited = db.atom(ambient, Validity);
+    for (path, usage) in bindings {
+        let producer = inputs(&mut db, path);
+        assert_eq!(db.project(site, &producer), usage);
+        assert_eq!(db.project(closed, &producer), Facets::default());
+        let combined = db.union(producer[Member], inherited);
+        let expected = db.union(usage[Member], inherited);
+        assert_eq!(db.project(site, &combined), expected);
+        assert_eq!(db.project(closed, &combined), inherited);
+        let next = db.site([(db.atoms(usage[Member])[0].0, Facets::default())]);
+        assert_eq!(db.project(next, &expected), inherited);
+        let misses = db.metrics().projection_misses;
+        assert_eq!(db.project(site, &combined), expected);
+        assert_eq!(db.metrics().projection_misses, misses);
+    }
+}
+
+#[test]
+#[should_panic(expected = "missing bound input path")]
+fn an_incomplete_binding_cannot_be_treated_as_ambient_or_closed() {
+    let mut db = Db::default();
+    let p = db.path(Root(0));
+    let element = db.path(Element(p, 0));
+    let member = db.atom(element, Member);
+    let site = db.site([(p, Facets::default())]);
+    db.project(site, &member);
+}
+
+#[test]
+#[should_panic(expected = "missing mandatory failure")]
+fn conjunction_cannot_publish_an_empty_failure() {
+    Db::default().and_all::<Cause>([]);
+}
+
+#[test]
+#[should_panic(expected = "zip requires a length mismatch")]
+fn equal_lengths_do_not_form_a_failure() {
+    Db::default().zip(Length, [(0, Dep::default()), (0, Dep::default())]);
+}
+
+#[test]
+fn conjunction_is_associative_and_deduplicates_exact_conditions_in_order() {
+    let mut db = Db::default();
+    let p = db.path(Root(1));
+    let x = db.atom(p, Type);
+    let y = db.atom(p, Value);
+    let a = Failure::one(Missing(3), x);
+    let b = Failure::one(Missing(4), x);
+    let c = Failure::one(Missing(3), y);
+    let ab = db.and(&a, &b);
+    let bc = db.and(&b, &c);
+    let combined = db.and_all([&a, &b, &c, &a, &bc]);
+    assert_eq!(db.and(&ab, &c), combined);
+    assert_eq!(db.and(&a, &bc), combined);
+    assert_eq!(db.and(&combined, &combined), combined);
+    assert_ne!(db.and(&b, &a), ab);
+    let conditions = combined.conditions();
+    assert_eq!(conditions.len(), 3);
+    assert_eq!(conditions[0], a.conditions()[0]);
+    assert_eq!(conditions[1], b.conditions()[0]);
+    assert_eq!(conditions[2], c.conditions()[0]);
+    let barrier = db.close(&combined);
+    assert_eq!(db.close(&barrier), barrier);
+    let site = db.site([(p, Facets::default())]);
+    assert_eq!(db.project(site, &combined), barrier);
+    assert_eq!(db.project(site, &barrier), barrier);
+    assert_eq!(barrier.conditions().len(), 3);
+    for (before, after) in conditions.iter().zip(barrier.conditions()) {
+        assert_eq!(before.fault, after.fault);
+        assert_eq!(after.kind, AnyOf(Dep::default()));
+    }
+    let remap = db.site([(p, inputs_for_both(x))]);
+    let projected = db.project(remap, &combined);
+    assert_eq!(projected.conditions().len(), 3);
+    let operands = [Failed(projected.clone()), Pending];
+    assert_eq!(db.decisive(And, operands), Failed(projected));
+}
+
+fn inputs_for_both(dep: Dep) -> Facets<Dep> {
+    let mut usage = Facets::default();
+    usage[Type] = dep;
+    usage[Value] = dep;
+    usage
+}
+
+#[test]
+fn classification_is_local_and_reports_first_unsatisfied_condition() {
+    let mut db = Db::default();
+    let [p, q] = [4, u32::MAX].map(|i| db.path(Root(i)));
+    let a = Failure::one(Missing(1), db.atom(p, Member));
+    let b = Failure::one(Missing(2), db.atom(q, Member));
+    let f = db.and(&a, &b);
+    for (owners, soft, fault) in [
+        (&[4, u32::MAX][..], true, Missing(1)),
+        (&[4], false, Missing(2)),
+        (&[u32::MAX], false, Missing(1)),
+        (&[], false, Missing(1)),
+    ] {
+        let result = db.classify(&f, owners);
+        assert_eq!((result.soft, result.fault), (soft, fault));
+    }
+    let never = Failure::one(Limit, db.atom(p, Value));
+    let mixed = db.and(&a, &never);
+    let result = db.classify(&mixed, &[4]);
+    assert_eq!((result.soft, result.fault), (false, Limit));
+    let fixed = db.close(&f);
+    assert!(!db.classify(&fixed, &[4, u32::MAX]).soft);
+}
+
+#[test]
+fn zip_keeps_lengths_and_only_shape_atoms_until_exhaustion() {
+    let mut db = Db::default();
+    let [p, q, r] = [0, 1, 2].map(|i| db.path(Root(i)));
+    let [x, y, z] = [p, q, r].map(|p| db.atom(p, Shape));
+    let value = db.atom(q, Value);
+    let zip = db.zip(Length, [(0, x), (1, y), (1, Dep::default())]);
+    let mut usage = Facets::default();
+    usage[Shape] = db.union(value, z);
+    usage[Value] = value;
+    let site = db.site([(p, usage)]);
+    let result = db.project(site, &zip);
+    let entries = [(0, z), (1, y), (1, Dep::default())];
+    assert_eq!(result.conditions()[0].kind, Zip(entries.into()));
+    assert!(!db.classify(&result, &[1]).soft);
+    assert!(db.classify(&result, &[2]).soft);
+    let blocked = db.zip(Limit, entries);
+    assert!(!db.classify(&blocked, &[1, 2]).soft);
+    let other = Failure::one(Missing(7), value);
+    let all = db.and(&result, &other);
+    let shapes = db.union(y, z);
+    let expected = db.union(shapes, value);
+    assert_eq!(db.causes(&all), expected);
+    let exhausted = db.any(Exhausted, &[result, other]);
+    assert_eq!(exhausted, Failure::one(Exhausted, expected));
+    assert!(db.classify(&exhausted, &[1]).soft);
+    assert!(!db.classify(&all, &[1]).soft);
+    let closed = db.close(&all);
+    assert_eq!(db.causes(&closed), Dep::default());
+}
+
+#[test]
+#[should_panic(expected = "zip requires shape atoms")]
+fn value_cannot_substitute_for_shape() {
+    let mut db = Db::default();
+    let p = db.path(Root(0));
+    let value = db.atom(p, Value);
+    db.zip(Length, [(2, value), (1, Dep::default())]);
+}
+
+#[test]
+fn boolean_values_use_only_decisive_inputs_and_validity_uses_all_visited() {
+    let mut db = Db::default();
+    let [p, q] = [1, 2].map(|i| db.path(Root(i)));
+    let [a, b] = [p, q].map(|p| inputs(&mut db, p));
+    let both = db.join(a, b);
+    for (op, lhs, rhs, answer, decisive) in [
+        (And, true, true, true, both),
+        (And, true, false, false, b),
+        (Or, false, true, true, b),
+        (Or, false, false, false, both),
+        (Implies, true, true, true, b),
+        (Implies, true, false, false, both),
+    ] {
+        let mut expected = Facets::default();
+        expected[Value] = decisive[Value];
+        expected[Validity] = both[Validity];
+        let result = db.decisive::<Cause>(op, [Known(lhs, a), Known(rhs, b)]);
+        assert_eq!(result, Known(answer, expected));
+    }
+    for (op, lhs, answer) in [
+        (And, false, false),
+        (Or, true, true),
+        (Implies, false, true),
+    ] {
+        let mut expected = Facets::default();
+        expected[Value] = a[Value];
+        expected[Validity] = a[Validity];
+        let operands =
+            std::iter::once(Known(lhs, a)).chain(std::iter::from_fn(|| panic!("short circuit")));
+        assert_eq!(db.decisive::<Cause>(op, operands), Known(answer, expected));
+    }
+}
+
+#[test]
+fn boolean_validation_continues_after_a_failure_unless_every_condition_is_fixed() {
+    let mut db = Db::default();
+    let p = db.path(Root(0));
+    let a = Failure::one(Missing(1), db.atom(p, Member));
+    let b = Failure::one(Missing(2), Dep::default());
+    let c = Failure::one(Limit, db.atom(p, Kind));
+    let mixed = db.and(&b, &a);
+    let all = db.and(&mixed, &c);
+    let operands = [
+        Failed(mixed),
+        Pending,
+        Known(false, Facets::default()),
+        Failed(c.clone()),
+    ];
+    assert_eq!(db.decisive(And, operands), Failed(all));
+    assert_eq!(db.decisive(Or, [Pending, Failed(a)]), Pending);
+    let fixed = db.and(&b, &c);
+    let first = Operand::Failed(fixed.clone());
+    let operands = std::iter::once(first).chain(std::iter::from_fn(|| panic!("fixed")));
+    assert_eq!(db.decisive(Or, operands), Failed(fixed));
+}
