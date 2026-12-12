@@ -105,6 +105,7 @@ pub struct Work {
 #[derive(Default)]
 pub struct Db {
     serial: u64,
+    mappings: composition::Mappings,
     paths: Vec<InputPath>,
     ids: HashMap<InputPath, Path>,
     shapes: HashMap<Dep, Dep>,

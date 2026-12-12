@@ -13,7 +13,7 @@ use std::rc::Rc;
 pub struct Failure<F>(Rc<Group<F>>);
 
 struct Group<F> {
-    id: Option<u64>,
+    id: OnceCell<u64>,
     has_limit: bool,
     support: Support,
     chain: Option<Chain<F>>,
@@ -32,12 +32,12 @@ impl<F: Fault> Failure<F> {
             active,
             ..Support::default()
         };
-        Self::single(fault, ConditionKind::AnyOf(dep), support, None)
+        Self::single(fault, ConditionKind::AnyOf(dep), support)
     }
 
-    fn single(fault: F, kind: ConditionKind, support: Support, id: Option<u64>) -> Self {
+    fn single(fault: F, kind: ConditionKind, support: Support) -> Self {
         Self(Rc::new(Group {
-            id,
+            id: OnceCell::new(),
             has_limit: fault.is_limit(),
             support,
             chain: None,
@@ -45,17 +45,26 @@ impl<F: Fault> Failure<F> {
         }))
     }
 
+    // A standalone failure may be created without a Db. Assign its
+    // local identity on first use. Equality still compares exact rows.
+    fn id(&self, db: &mut Db) -> u64 {
+        *self.0.id.get_or_init(|| db.next_group_id())
+    }
+
     fn weight(&self) -> usize {
-        match &self.0.chain {
-            Some(chain) => chain.weight,
-            None => self.rows().len(),
+        match self.0.view.get() {
+            Some(rows) => rows.len(),
+            None => self.0.chain.as_ref().expect("deferred failure").weight,
         }
     }
 
     fn compose(&self, db: &Db) -> Chain<F> {
-        match &self.0.chain {
-            Some(chain) => chain.clone(),
-            None => Chain::new(db, self.rows().clone(), self.0.support),
+        // An inner boundary may already have inspected this failure.
+        // Continue from those exact rows, including any duplicates created
+        // by the last projection. Never replay an observed prefix.
+        match self.0.view.get() {
+            Some(rows) => Chain::new(db, rows.clone(), self.0.support),
+            None => self.0.chain.as_ref().expect("deferred failure").clone(),
         }
     }
 
@@ -95,14 +104,14 @@ impl<F: Fault> Hash for Failure<F> {
 }
 
 impl Db {
-    fn next_group_id(&mut self) -> Option<u64> {
+    pub(super) fn next_group_id(&mut self) -> u64 {
         self.serial += 1;
-        Some(self.serial)
+        self.serial
     }
 
-    fn composed<F>(&mut self, chain: Chain<F>, has_limit: bool) -> Failure<F> {
+    fn composed<F>(&self, id: u64, chain: Chain<F>, has_limit: bool) -> Failure<F> {
         Failure(Rc::new(Group {
-            id: self.next_group_id(),
+            id: OnceCell::from(id),
             has_limit,
             support: chain.support,
             chain: Some(chain),
@@ -133,12 +142,7 @@ impl Db {
             active_zip: fault.permits_rejection(),
             ..Support::default()
         };
-        Failure::single(
-            fault,
-            ConditionKind::Zip(entries.into()),
-            support,
-            self.next_group_id(),
-        )
+        Failure::single(fault, ConditionKind::Zip(entries.into()), support)
     }
 
     /// The first full observation charges the shared work record, whether
@@ -161,27 +165,30 @@ impl Db {
         for failure in failures {
             self.work().node_visits += 1;
             has_limit |= failure.has_limit();
-            if failure.0.id.is_none_or(|id| seen.insert(id)) {
+            if seen.insert(failure.id(self)) {
                 groups.push(failure);
             }
         }
         // Keep the largest chain shared. Appending and prepending a small
         // failure both avoid walking the growing group.
+        let parts = super::composition::partials(self, groups.iter().map(|g| g.0.chain.as_ref()));
         let (i, base) = groups
             .iter()
             .copied()
             .enumerate()
+            .filter(|(index, _)| parts[*index].is_none())
             .max_by_key(|(_, g)| g.weight())
             .expect("missing mandatory failure");
         let mut chain = base.compose(self);
         let mut extra = Vec::new();
-        for (j, g) in groups.iter().enumerate() {
+        for (j, (g, part)) in groups.iter().zip(parts).enumerate() {
             if i != j {
-                extra.push((g.rows().clone(), g.0.support));
+                extra.push((part.unwrap_or_else(|| g.rows().clone()), g.0.support));
             }
         }
         chain.join(self, extra, i);
-        self.composed(chain, has_limit)
+        let id = self.next_group_id();
+        self.composed(id, chain, has_limit)
     }
 
     pub fn close<F: Fault>(&mut self, failure: &Failure<F>) -> Failure<F> {
@@ -199,7 +206,7 @@ impl Db {
             })
             .collect();
         Failure(Rc::new(Group {
-            id: self.next_group_id(),
+            id: OnceCell::new(),
             has_limit: failure.has_limit(),
             support: Support::default(),
             chain: None,
@@ -265,8 +272,9 @@ impl Db {
 impl<F: Fault> Project for Failure<F> {
     fn projected(&self, db: &mut Db, site: Site) -> Self {
         let mut chain = self.compose(db);
-        if chain.project(db, site) {
-            db.composed(chain, self.has_limit())
+        let parent = self.id(db);
+        if let Some(id) = chain.project(db, site, parent) {
+            db.composed(id, chain, self.has_limit())
         } else {
             self.clone()
         }

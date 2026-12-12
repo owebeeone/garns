@@ -499,3 +499,49 @@ fn delayed_projection_deduplicates_at_the_last_conjunction_only() {
     assert!(rows.iter().all(|row| row.kind == AnyOf(d)));
     assert_eq!(db.and_all([&outer]).conditions().len(), 2);
 }
+
+#[test]
+fn joining_sibling_projections_keeps_each_first_occurrence_in_call_order() {
+    let mut db = Db::default();
+    let [p, q, r, s] = [0, 1, 2, 3].map(|v| db.path(Root(v)));
+    let [x, y, a, b] = [p, q, r, s].map(|path| db.atom(path, Shape));
+    let joined = db.union(x, y);
+    let zip = db.zip(Length, [(1, x), (2, y)]);
+    let shared = Failure::one(Missing(1), joined);
+    let left = Failure::one(Missing(2), x);
+    let right = Failure::one(Missing(3), y);
+    let original = db.and_all([&zip, &shared, &left, &right]);
+    let mut use_a = Facets::default();
+    use_a[Shape] = a;
+    let mut use_b = Facets::default();
+    use_b[Shape] = b;
+    let first = db.site([(p, use_a)]);
+    let equivalent = db.site([(p, use_a), (s, Facets::default())]);
+    let second = db.site([(q, use_b)]);
+    let third = db.site([(p, use_b)]);
+    let swap = db.site([(p, use_b), (q, use_a)]);
+    let rev = db.site([(p, use_a), (q, use_b)]);
+    let extra = Failure::one(Missing(4), a);
+    let mut siblings = Vec::new();
+    for site in [first, second, equivalent, third, swap, rev] {
+        siblings.push(db.project(site, &original));
+    }
+    // One sibling is already observed. The two last siblings have
+    // equal aggregate supports but different ordered zip positions.
+    assert_eq!(db.ordered(&siblings[1]).len(), 4);
+    siblings.insert(2, extra);
+    let combined = db.and_all(&siblings);
+    let mut expected = Vec::new();
+    for view in &siblings {
+        for row in db.ordered(view) {
+            if !expected.contains(row) {
+                expected.push(row.clone());
+            }
+        }
+    }
+    assert_eq!(db.ordered(&combined), expected);
+    let soft = db.classify(&combined, &[0, 1, 2, 3]);
+    assert_eq!((soft.soft, soft.fault), (true, Length));
+    let hard = db.classify(&combined, &[2, 3]);
+    assert_eq!((hard.soft, hard.fault), (false, Missing(3)));
+}

@@ -7,6 +7,8 @@ use garns_kernel::dependence::{
 };
 use std::collections::HashSet;
 
+#[path = "growth/reuse.rs"]
+mod reuse;
 #[path = "growth/wide.rs"]
 mod wide;
 #[path = "growth/zip.rs"]

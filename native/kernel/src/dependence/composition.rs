@@ -6,8 +6,21 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+mod fan;
+pub(super) use fan::partials;
+
 pub(super) type Rows<F> = Rc<[Condition<F>]>;
-type Substitution = Vec<(Atom, Dep)>;
+type Substitution = Rc<[(Atom, Dep)]>;
+
+// A site may bind irrelevant inputs. Intern just the substitutions read
+// by the producer, in deterministic trie order. The site cache also
+// prevents hashing the same wide map at each of many uses.
+#[derive(Default)]
+pub(super) struct Mappings {
+    interned: HashMap<Substitution, usize>,
+    sites: HashMap<(Site, Dep, bool), (usize, Substitution)>,
+    groups: HashMap<(u64, usize, usize), u64>,
+}
 
 struct Changes {
     ordinary: Substitution,
@@ -34,7 +47,7 @@ impl Support {
 }
 
 enum Action<F> {
-    Map(Changes),
+    Map(u64, Changes),
     And {
         before: Vec<Rows<F>>,
         after: Vec<Rows<F>>,
@@ -87,12 +100,12 @@ impl<F: Fault> Chain<F> {
         }));
     }
 
-    pub fn project(&mut self, db: &mut Db, site: Site) -> bool {
+    pub fn project(&mut self, db: &mut Db, site: Site, parent: u64) -> Option<u64> {
         let previous = self.support;
-        let ordinary = db.changes(site, previous.ordinary, false);
-        let shapes = db.changes(site, previous.shapes, true);
+        let (plain_id, ordinary) = db.changes(site, previous.ordinary, false);
+        let (zip_id, shapes) = db.changes(site, previous.shapes, true);
         if ordinary.is_empty() && shapes.is_empty() {
-            return false;
+            return None;
         }
         if !ordinary.is_empty() {
             self.support.ordinary = db.project(site, &previous.ordinary);
@@ -106,8 +119,16 @@ impl<F: Fault> Chain<F> {
             let projected = db.project(site, &previous.shapes);
             self.support.shapes = db.shape_only(projected);
         }
-        self.push(Action::Map(Changes { ordinary, shapes }));
-        true
+        self.push(Action::Map(parent, Changes { ordinary, shapes }));
+        // Only an identical producer and both identical maps can share
+        // a conjunction ID. Classification is always caller-specific.
+        let key = (parent, plain_id, zip_id);
+        if let Some(&id) = db.mappings.groups.get(&key) {
+            return Some(id);
+        }
+        let id = db.next_group_id();
+        db.mappings.groups.insert(key, id);
+        Some(id)
     }
 
     pub fn join(&mut self, db: &mut Db, groups: Vec<(Rows<F>, Support)>, split: usize) {
@@ -139,7 +160,7 @@ impl<F: Fault> Chain<F> {
         while let Some(step) = cursor {
             self.sets.borrow_mut().work.node_visits += 1;
             match &step.action {
-                Action::Map(changes) => maps.compose(&mut self.sets.borrow_mut(), changes),
+                Action::Map(_, changes) => maps.compose(&mut self.sets.borrow_mut(), changes),
                 Action::And {
                     before: front,
                     after: back,
@@ -304,7 +325,32 @@ impl Db {
     // Record only changed atoms read by this producer. Shape-only uses
     // must filter each site's replacements before composition. An
     // intermediate value atom cannot reintroduce a shape at a later site.
-    fn changes(&mut self, site: Site, input: Dep, shapes: bool) -> Substitution {
+    fn changes(&mut self, site: Site, input: Dep, shapes: bool) -> (usize, Substitution) {
+        let key = (site, input, shapes);
+        self.work().node_visits += 1;
+        if let Some(hit) = self.mappings.sites.get(&key) {
+            return hit.clone();
+        }
+        let substitutions = self.collect_changes(site, input, shapes);
+        self.work().node_visits += substitutions.len() as u64;
+        let next = self.mappings.interned.len();
+        let (id, shared) = match self
+            .mappings
+            .interned
+            .get_key_value(substitutions.as_slice())
+        {
+            Some((items, id)) => (*id, items.clone()),
+            None => {
+                let shared: Substitution = substitutions.into();
+                self.mappings.interned.insert(shared.clone(), next);
+                (next, shared)
+            }
+        };
+        self.mappings.sites.insert(key, (id, shared.clone()));
+        (id, shared)
+    }
+
+    fn collect_changes(&mut self, site: Site, input: Dep, shapes: bool) -> Vec<(Atom, Dep)> {
         if input == Dep::default() {
             return Vec::new();
         }
