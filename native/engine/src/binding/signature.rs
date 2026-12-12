@@ -1,0 +1,140 @@
+//! Header requests have no effects. Slots read their own declaration prefix,
+//! and nested family contracts go back through the same scheduler.
+use crate::{
+    catalogue as q,
+    db::{Cx, Db, Eval, Stop, Uses},
+    reference,
+};
+use garns_decl::cst::descendant_tokens;
+use garns_kernel::{
+    self as k, EnvironmentId, FaultKind, Slot, Term,
+    declarations::model::{Entity, FormalRole, SymbolId},
+};
+
+fn output<T>(result: Eval<(T, Uses)>) -> q::Outcome<T> {
+    match result {
+        Ok((value, deps)) => q::Outcome::Known { value, deps },
+        Err(Stop::Pending(id)) => q::Outcome::Pending(id),
+        Err(Stop::Failed(f)) => q::Outcome::Failed(f),
+    }
+}
+
+fn read<T: Copy>(outcome: &q::Outcome<T>) -> Eval<(T, Uses)> {
+    match outcome {
+        q::Outcome::Known { value, deps } => Ok((*value, *deps)),
+        q::Outcome::Pending(id) => Err(Stop::Pending(*id)),
+        q::Outcome::Failed(f) => Err(Stop::Failed(f.clone())),
+    }
+}
+
+pub(crate) async fn signature_for(
+    cx: &Cx<'_, '_>,
+    id: SymbolId,
+    env: EnvironmentId,
+    at: q::Site,
+) -> Eval<k::SignatureId> {
+    let db = cx.db();
+    let family = q::Family { symbol: db.sym(id), environment: db.env(env) };
+    let answer = cx.get(q::Signature { family }, cx.label(at, q::Phase::Source)).await;
+    Ok(db.signature(read(answer.as_ref())?.0))
+}
+
+pub(crate) async fn slot_for(
+    cx: &Cx<'_, '_>,
+    id: SymbolId,
+    env: EnvironmentId,
+    at: q::Site,
+) -> Eval<(Slot, Uses)> {
+    let db = cx.db();
+    let key = q::Slot { formal: db.sym(id), environment: db.env(env) };
+    let answer = cx.get(key, cx.label(at, q::Phase::Source)).await;
+    let (value, deps) = read(answer.as_ref())?;
+    Ok((db.slot(value), deps))
+}
+
+pub(crate) async fn signature(cx: &Cx<'_, '_>, key: q::Signature) -> q::Outcome<q::SignatureId> {
+    output(header(cx, key.family).await)
+}
+
+pub(crate) async fn slot(cx: &Cx<'_, '_>, key: q::Slot) -> q::Outcome<q::SlotId> {
+    let db = cx.db();
+    let result = contract(cx, db.sid(key.formal), db.eid(key.environment)).await;
+    output(result.map(|(slot, deps)| (db.slot_id(slot), deps)))
+}
+
+fn malformed(db: &Db<'_>) -> Stop {
+    db.fail(FaultKind::Internal, q::Site(0), Default::default())
+}
+
+async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Slot, Uses)> {
+    let db = cx.db();
+    let decl = db.symbol(id);
+    let Entity::Formal(f) = &decl.entity else { return Err(malformed(db)) };
+    if f.role == FormalRole::Pack {
+        return Ok((Slot::Pack, Uses::default()));
+    }
+    let domain = reference::domain(db, id);
+    let mut deps = Uses::default();
+    let constraint = if let Some(node) = f.constraint {
+        let at = db.site(node, f.constraint_scope);
+        let deferred = || db.intern(Term::PendingValue { syntax: at.0, environment: env });
+        Some(match cx.expr(at, env).await {
+            Ok(value) => {
+                deps = value.deps;
+                if db.store().contains_dependent(value.term) { deferred() } else { value.term }
+            }
+            Err(Stop::Pending(_)) => deferred(),
+            Err(error) => return Err(error),
+        })
+    } else {
+        None
+    };
+    let family = if matches!(f.role, FormalRole::Family { .. }) {
+        let site = db.site(decl.origin.node().ok_or_else(|| malformed(db))?, decl.scope);
+        Some(signature_for(cx, id, env, site).await?)
+    } else {
+        None
+    };
+    Ok((Slot::Fixed { domain, constraint, default: None, family }, deps))
+}
+
+async fn header(cx: &Cx<'_, '_>, key: q::Family) -> Eval<(q::SignatureId, Uses)> {
+    let db = cx.db();
+    let env = db.eid(key.environment);
+    let owner = db.symbol(db.sid(key.symbol));
+    let mut formals = Vec::with_capacity(owner.formals.len());
+    let mut deps = Uses::default();
+    for &symbol in &owner.formals {
+        let decl = db.symbol(symbol);
+        let Entity::Formal(f) = &decl.entity else { return Err(malformed(db)) };
+        let (mut slot, use_site) = if let Some(node) = decl.origin.node() {
+            slot_for(cx, symbol, env, db.site(node, decl.scope)).await?
+        } else {
+            // Intrinsic parameters have no authored sites or expressions.
+            contract(cx, symbol, env).await?
+        };
+        deps = db.join(deps, use_site);
+        if let Slot::Fixed { ref mut default, .. } = slot
+            && let Some(node) = f.default
+        {
+            let at = db.site(node, f.constraint_scope);
+            *default = Some(db.intern(Term::PendingValue { syntax: at.0, environment: env }));
+        }
+        let constraint_spelling = f.constraint.map(|node| {
+            db.store()
+                .constraint_spelling(descendant_tokens(node).map(|t| (t.kind, t.text.clone())).collect())
+        });
+        formals.push(k::Formal { symbol, slot, constraint_spelling });
+    }
+    let signature = k::Signature { formals };
+    // Specialization captures may include several independent pack tails.
+    if let Some(node) = owner.origin.node()
+        && !db.g().is(node, "specialization_decl")
+    {
+        signature
+            .validate()
+            .map_err(|error| db.fail(error.kind, db.site(node, owner.scope), Default::default()))?;
+    }
+    let id = db.store().signature(signature);
+    Ok((db.signature_id(id), deps))
+}

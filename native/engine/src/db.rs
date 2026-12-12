@@ -63,6 +63,8 @@ struct Ids<'a> {
     data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
+    signatures: Interner<k::SignatureId>,
+    slots: Interner<k::Slot>,
     faults: Interner<(FaultKind, q::Site)>,
 }
 pub struct Db<'a> {
@@ -199,6 +201,18 @@ impl<'a> Db<'a> {
     }
     pub fn unalias(&self, t: TermId) -> TermId {
         self.store().unalias(t)
+    }
+    pub(crate) fn signature_id(&self, id: k::SignatureId) -> q::SignatureId {
+        q::SignatureId(self.ids.borrow_mut().signatures.intern(id).0)
+    }
+    pub(crate) fn signature(&self, id: q::SignatureId) -> k::SignatureId {
+        *self.ids.borrow().signatures.get(id.0)
+    }
+    pub(crate) fn slot_id(&self, slot: k::Slot) -> q::SlotId {
+        q::SlotId(self.ids.borrow_mut().slots.intern(slot).0)
+    }
+    pub(crate) fn slot(&self, id: q::SlotId) -> k::Slot {
+        self.ids.borrow().slots.get(id.0).clone()
     }
     pub fn pid(&self, p: q::Pack) -> k::PackId {
         *self.ids.borrow().packs.get(p.0)

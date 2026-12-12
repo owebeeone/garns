@@ -3,7 +3,7 @@ use crate::{
     catalogue as q,
     db::{Cx, Db, Eval, Fact, Stop, Uses},
 };
-use garns_decl::cst::{after_token, descendant_tokens};
+use garns_decl::cst::after_token;
 use garns_kernel as k;
 use k::declarations::{
     kinds::{Kind, ParameterKind as P},
@@ -13,12 +13,25 @@ use k::declarations::{
 use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, TermId, dependence::Dep};
 fn category(kind: Kind) -> Category {
     match kind {
-        Kind::Module | Kind::NameAlias | Kind::World | Kind::Package => Category::Module,
+        Kind::Module
+        | Kind::NameAlias
+        | Kind::World
+        | Kind::Package
+        | Kind::Build
+        | Kind::Recipe
+        | Kind::Deployment
+        | Kind::Profile => Category::Module,
         Kind::Concept => Category::Concept,
         Kind::Intent => Category::Intent,
-        Kind::Value | Kind::Member | Kind::Function => Category::Value,
-        Kind::Target => Category::Target,
-        Kind::Policy => Category::Policy,
+        Kind::Value | Kind::EnumVariant | Kind::Member | Kind::Function => Category::Value,
+        Kind::Target | Kind::ResourceKind => Category::Target,
+        Kind::Record => Category::Record,
+        Kind::Field => Category::Role,
+        Kind::Instance => Category::Component,
+        Kind::Projection => Category::Projection,
+        Kind::Order => Category::Order,
+        Kind::Fields => Category::Fields,
+        Kind::Policy | Kind::Predicate => Category::Policy,
         _ => Category::Type,
     }
 }
@@ -29,7 +42,11 @@ pub(crate) fn domain(db: &Db<'_>, id: SymbolId) -> Domain {
         FormalRole::Module => Category::Module,
         FormalRole::Family { .. } => Category::Family,
         FormalRole::Tagged(tag) => match tag {
-            P::Type => Category::Type,
+            P::Type => {
+                return Domain::only(Category::Type)
+                    .union(Domain::only(Category::Intent))
+                    .union(Domain::only(Category::Record));
+            }
             P::Value => Category::Value,
             P::Intent => Category::Intent,
             P::Record => Category::Record,
@@ -43,35 +60,6 @@ pub(crate) fn domain(db: &Db<'_>, id: SymbolId) -> Domain {
             P::Fields => Category::Fields,
         },
     })
-}
-pub(crate) fn signature(db: &Db<'_>, id: SymbolId, env: EnvironmentId) -> Eval<k::SignatureId> {
-    let mut formals = Vec::new();
-    for &symbol in &db.symbol(id).formals {
-        let Entity::Formal(f) = &db.symbol(symbol).entity else {
-            return Err(db.fail(FaultKind::Internal, q::Site(0), Dep::default()));
-        };
-        let site = |node| {
-            db.intern(Term::PendingValue { syntax: db.site(node, f.constraint_scope).0, environment: env })
-        };
-        let slot = match f.role {
-            FormalRole::Pack => k::Slot::Pack,
-            _ => k::Slot::Fixed {
-                domain: domain(db, symbol),
-                constraint: f.constraint.map(site),
-                default: f.default.map(site),
-                family: if matches!(f.role, FormalRole::Family { .. }) {
-                    Some(signature(db, symbol, env)?)
-                } else {
-                    None
-                },
-            },
-        };
-        let constraint_spelling = f.constraint.map(|at| {
-            db.store().constraint_spelling(descendant_tokens(at).map(|t| (t.kind, t.text.clone())).collect())
-        });
-        formals.push(k::Formal { symbol, slot, constraint_spelling });
-    }
-    Ok(db.store().signature(k::Signature { formals }))
 }
 fn lexical(db: &Db<'_>, id: SymbolId, mut env: EnvironmentId) -> EnvironmentId {
     let ScopeRole::Owned(owner) = db.core.scope(db.symbol(id).scope).role else { return db.empty() };
@@ -91,14 +79,21 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
         let supplied = db.store().binding(env, id);
         let mut term = match supplied {
             Some(t) => t,
+            None if matches!(f.role, FormalRole::Family { .. }) => db.intern(Term::FamilyVariable {
+                symbol: id,
+                signature: crate::binding::signature_for(cx, id, env, site).await?,
+            }),
             None if matches!(f.role, FormalRole::Pack) => db.intern(Term::DependentPack(id)),
             None => db.intern(Term::Variable { symbol: id, domain: domain(db, id) }),
         };
-        if matches!(f.role, FormalRole::Family { .. }) && supplied.is_some() {
+        if matches!(f.role, FormalRole::Family { .. })
+            && supplied.is_some()
+            && !matches!(db.node(term), Term::FamilyVariable { .. })
+        {
             term = db.intern(Term::FamilyView {
                 family: term,
                 formal: id,
-                signature: signature(db, id, env)?,
+                signature: crate::binding::signature_for(cx, id, env, site).await?,
                 environment: env,
             });
         }
@@ -118,7 +113,7 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
         return Ok(Fact::closed(db.intern(Term::Family {
             symbol: id,
             environment: env,
-            signature: signature(db, id, env)?,
+            signature: crate::binding::signature_for(cx, id, env, site).await?,
         })));
     }
     let category = category(s.kind());

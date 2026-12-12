@@ -12,6 +12,9 @@ use garns_kernel::{
     Slot, Term, TermId, declarations::model::SymbolId, dependence::Dep,
 };
 
+mod signature;
+pub(crate) use signature::{signature, signature_for, slot, slot_for};
+
 struct Input {
     at: q::Site,
     kind: BindInput,
@@ -78,6 +81,7 @@ async fn drive(
     mut errors: Vec<(usize, Stop)>,
 ) -> Eval<Fact> {
     let db = cx.db();
+    let mut contracts = Vec::new();
     loop {
         let (symbol, outer, signature) = match db.node(family) {
             Term::Family { symbol, environment, signature } => (symbol, environment, signature),
@@ -131,11 +135,29 @@ async fn drive(
             frame.assigned.push((formal.symbol, tail_use(db, tail, &inputs, sig.fixed_len(), shape)));
         }
         if let Term::FamilyView { family: next, .. } = db.node(family) {
+            if let k::declarations::model::Entity::Formal(f) = &db.symbol(symbol).entity
+                && let Some(node) = f.constraint
+            {
+                contracts.push((db.site(node, f.constraint_scope), env));
+            }
             family = db.unalias(next);
             inputs = forward(db, site, &frame.assigned, sig.fixed_len());
             continue;
         }
-        return reference::complete(cx, family, arguments, env, frame.assigned, site).await;
+        let result = reference::complete(cx, family, arguments, env, frame.assigned, site).await?;
+        // The actual family must finish selection before its completed result
+        // is checked against each enclosing formal's bound surface.
+        for (at, env) in contracts.into_iter().rev() {
+            let expected = cx.expr(at, env).await?;
+            let checked = check(cx, result, expected, k::Domain::only(k::Category::Module), site).await;
+            if let Err(Stop::Failed(report)) = &checked
+                && db.issue(&report.reported) == (FaultKind::Constraint, site)
+            {
+                return Err(db.fail(FaultKind::FamilyResultSurface, site, Dep::default()));
+            }
+            checked?;
+        }
+        return Ok(result);
     }
 }
 
@@ -186,7 +208,19 @@ impl Frame {
                     BindOrigin::Default => self.default.take().expect("supplied default"),
                 };
                 value.term = actual;
+                let at = match origin {
+                    BindOrigin::Written(i) if matches!(formal.slot,Slot::Fixed{domain,..} if domain==k::Domain::only(k::Category::Value)) => {
+                        inputs[i].at
+                    }
+                    _ => self.site,
+                };
                 if let Err(error) = admit(cx, &formal.slot, value, self.prefix, self.site).await {
+                    if let Stop::Failed(report) = &error
+                        && db.issue(&report.reported) == (FaultKind::ConstantOperandType, self.site)
+                        && at != self.site
+                    {
+                        return Err(db.fail(FaultKind::ConstantOperandType, at, value.deps[Facet::Type]));
+                    }
                     return self.project(db, Err(error)).map(|_| ());
                 }
                 progress.accept(&mut db.store()).map_err(internal)?;
@@ -198,8 +232,7 @@ impl Frame {
     }
 
     fn project(&self, db: &Db<'_>, value: Eval<Fact>) -> Eval<Fact> {
-        let uses: Vec<_> = self.assigned.iter().map(|(symbol, value)| (*symbol, value.deps)).collect();
-        db.project(value, &uses)
+        db.substitute(value, &self.assigned)
     }
 }
 

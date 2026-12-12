@@ -109,6 +109,8 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
             db.encode(cx.expr(k.instance.body, db.eid(k.instance.declaration.environment)).await),
             false,
         ),
+        Key::Signature(k) => Answer::new(k, crate::binding::signature(&cx, k).await, false),
+        Key::Slot(k) => Answer::new(k, crate::binding::slot(&cx, k).await, false),
         Key::Apply(k) => Answer::new(k, db.encode(crate::binding::apply(&cx, k).await), false),
         Key::Compatible(k) => {
             let value = match crate::compatible::compatible(&cx, k).await {
@@ -134,6 +136,10 @@ fn internal(db: &Db<'_>, answer: &Answer) -> bool {
     let report = if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::Term>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::BoundFrame>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::SlotId>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::SignatureId>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<()>>() {
         Some(f)

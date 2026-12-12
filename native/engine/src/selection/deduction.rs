@@ -4,7 +4,6 @@ use super::{Call, Data, failure, site};
 use crate::{
     binding, catalogue as q,
     db::{Cx, Db, Eval, Fact, Stop, Uses},
-    reference,
 };
 use garns_decl::cst::nodes;
 use garns_kernel::{
@@ -78,7 +77,7 @@ async fn pattern(cx: &Cx<'_, '_>, call: Call, id: SymbolId, env: EnvironmentId) 
     let Some(Step::Bracket { arguments, .. }) = path.steps.pop() else {
         return Err(invalid());
     };
-    let primary = reference::signature(db, call.primary, call.outer)?;
+    let primary = binding::signature_for(cx, call.primary, call.outer, site(db, id)).await?;
     let fixed = db.store().signature_of(primary).fixed_len();
     let variadic = db.store().signature_of(primary).has_pack();
     let mut slots = Vec::new();
@@ -201,7 +200,7 @@ impl Frame {
 
 pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(EnvironmentId, Data, Dep)> {
     let db = cx.db();
-    let sig = reference::signature(db, id, call.outer)?;
+    let sig = binding::signature_for(cx, id, call.outer, site(db, id)).await?;
     let formals = db.store().signature_of(sig).formals.clone();
     let env = variables(db, call.outer, &formals);
     let pattern = pattern(cx, call, id, env).await?;
