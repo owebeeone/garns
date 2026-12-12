@@ -5,7 +5,6 @@ use super::{Action, Chain, Changes, Maps, Rows};
 use crate::dependence::{Atom, ConditionKind, Db, Dep, Fault, Node};
 use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
-use std::rc::Rc;
 
 // A partition groups calls by what they substitute on a set of atoms.
 // Missing entries are identity uses. Keep the sparse form so that n
@@ -16,7 +15,9 @@ struct Partition {
     representatives: Vec<usize>,
 }
 
-type Classes = Rc<Partition>;
+// Local to a single index. Zero is the one-class partition.
+#[derive(Clone, Copy, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+struct Id(usize);
 
 impl Partition {
     // The input arrives in call order. Assign nonzero labels for explicit
@@ -25,7 +26,7 @@ impl Partition {
         db: &mut Db,
         count: usize,
         changes: impl IntoIterator<Item = (usize, T)>,
-    ) -> Classes {
+    ) -> Self {
         let mut classes = HashMap::new();
         let mut result = Self::default();
         let mut first_identity = 0;
@@ -46,19 +47,13 @@ impl Partition {
         // A shared explicit replacement is as constant across calls as
         // an unchanged ambient dependency. Neither distinguishes a row.
         if result.representatives.len() <= 1 {
-            return Classes::default();
+            return Self::default();
         }
         result.representatives.retain(|&i| i != 0);
-        Rc::new(result)
+        result
     }
 
-    fn refine(db: &mut Db, count: usize, a: Classes, b: Classes) -> Classes {
-        if a.calls.is_empty() {
-            return b;
-        }
-        if b.calls.is_empty() || Rc::ptr_eq(&a, &b) {
-            return a;
-        }
+    fn refine(db: &mut Db, count: usize, a: &Self, b: &Self) -> Self {
         let mut pairs = BTreeMap::<usize, (usize, usize)>::new();
         db.work().node_visits += (a.calls.len() + b.calls.len()) as u64;
         for &(call, label) in &a.calls {
@@ -75,8 +70,10 @@ impl Partition {
 // containing it. Ordinary and zip projections filter their uses differently.
 struct Index {
     count: usize,
-    atoms: HashMap<Atom, Classes>,
-    memo: HashMap<Dep, Classes>,
+    atoms: HashMap<Atom, Id>,
+    memo: HashMap<Dep, Id>,
+    partitions: Vec<Partition>,
+    refinements: HashMap<(Id, Id), Id>,
 }
 
 impl Index {
@@ -94,34 +91,64 @@ impl Index {
             }
         }
         let count = calls.len();
-        let atoms = inputs
-            .into_iter()
-            .map(|(atom, changes)| (atom, Partition::build(db, count, changes)))
-            .collect();
-        Self {
+        let mut index = Self {
             count,
-            atoms,
+            atoms: HashMap::new(),
             memo: HashMap::new(),
+            partitions: vec![Partition::default()],
+            refinements: HashMap::new(),
+        };
+        for (atom, changes) in inputs {
+            let id = index.store(Partition::build(db, count, changes));
+            index.atoms.insert(atom, id);
         }
+        index
     }
 
-    fn classes(&mut self, db: &mut Db, dep: Dep) -> Classes {
+    fn store(&mut self, partition: Partition) -> Id {
+        if partition.calls.is_empty() {
+            return Id::default();
+        }
+        let id = Id(self.partitions.len());
+        self.partitions.push(partition);
+        id
+    }
+
+    // A pair of caller partitions can recur even when different ambient
+    // atoms keep the input subtrees distinct. Refine that pair only once,
+    // independently of the numeric ordering of the producer's symbols.
+    fn refine(&mut self, db: &mut Db, a: Id, b: Id) -> Id {
+        db.work().node_visits += 1;
+        let pair = (a.min(b), a.max(b));
+        if pair.0 == Id::default() || a == b {
+            return pair.1;
+        }
+        if let Some(&known) = self.refinements.get(&pair) {
+            return known;
+        }
+        let value = Partition::refine(db, self.count, &self.partitions[a.0], &self.partitions[b.0]);
+        let id = self.store(value);
+        self.refinements.insert(pair, id);
+        id
+    }
+
+    fn classes(&mut self, db: &mut Db, dep: Dep) -> Id {
         db.work().node_visits += 1;
         if dep == Dep::default() || self.atoms.is_empty() {
-            return Classes::default();
+            return Id::default();
         }
         if let Some(answer) = self.memo.get(&dep) {
-            return answer.clone();
+            return *answer;
         }
         let result = match db.node(dep) {
-            Node::Leaf(atom) => self.atoms.get(&atom).cloned().unwrap_or_default(),
+            Node::Leaf(atom) => self.atoms.get(&atom).copied().unwrap_or_default(),
             Node::Fork(a, b) => {
                 let left = self.classes(db, a);
                 let right = self.classes(db, b);
-                Partition::refine(db, self.count, left, right)
+                self.refine(db, left, right)
             }
         };
-        self.memo.insert(dep, result.clone());
+        self.memo.insert(dep, result);
         result
     }
 }
@@ -132,14 +159,17 @@ fn select<F>(db: &mut Db, rows: &Rows<F>, calls: &[&Changes]) -> Vec<Vec<usize>>
     let mut shapes = Index::new(db, calls, true);
     for (position, row) in rows.iter().enumerate() {
         let classes = match &row.kind {
-            ConditionKind::AnyOf(dep) => ordinary.classes(db, *dep),
+            ConditionKind::AnyOf(dep) => {
+                let id = ordinary.classes(db, *dep);
+                &ordinary.partitions[id.0]
+            }
             ConditionKind::Zip(entries) => {
-                let mut result = Classes::default();
+                let mut result = Id::default();
                 for &(_, dep) in &**entries {
                     let entry = shapes.classes(db, dep);
-                    result = Partition::refine(db, calls.len(), result, entry);
+                    result = shapes.refine(db, result, entry);
                 }
-                result
+                &shapes.partitions[result.0]
             }
         };
         db.work().node_visits += classes.representatives.len() as u64;

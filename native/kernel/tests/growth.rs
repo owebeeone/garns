@@ -9,6 +9,8 @@ use std::collections::HashSet;
 
 #[path = "growth/overlap.rs"]
 mod overlap;
+#[path = "growth/paired.rs"]
+mod paired;
 #[path = "growth/reuse.rs"]
 mod reuse;
 #[path = "growth/wide.rs"]
