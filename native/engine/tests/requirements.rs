@@ -137,6 +137,42 @@ fn exhausted_requirement_combines_rejections_and_false_fallback() {
 }
 
 #[test]
+fn condition_modes_are_checked_even_on_the_short_circuited_side() {
+    let program = "module Filter[type T] requires evaluate(true) or false {}
+        module Test {public alias Invalid=Filter[Text]}";
+    check(program, &[("Invalid", Expected::Error(FaultKind::ConstantInvalidValue))]);
+}
+
+#[test]
+fn nested_modes_cannot_act_as_scalar_expressions() {
+    let program = "module Inner[type T] {}
+        module Twice[type T] requires evaluate(evaluate(true)) {}
+        module Nested[type T] requires evaluate(supports(Inner[T])) {}
+        module Test {public alias First=Twice[Integer]; public alias Second=Nested[Integer]}";
+    check(
+        program,
+        &[
+            ("First", Expected::Error(FaultKind::ConstantUnsupported)),
+            ("Second", Expected::Error(FaultKind::ConstantUnsupported)),
+        ],
+    );
+}
+
+#[test]
+fn pending_truth_precedes_a_later_deciding_operand() {
+    use Expected::{Error, Pending};
+    let program = "module Outer[value Flag:Boolean] {
+            public module Filter[type T] requires evaluate(Flag) and evaluate(false) {}
+            public alias Instance=Filter[Text]
+        }
+        module Test {
+            public alias Open=Outer.Instance
+            public alias Bound=Outer[true].Instance
+        }";
+    check(program, &[("Open", Pending), ("Bound", Error(FaultKind::TemplateRequirement))]);
+}
+
+#[test]
 fn projecting_an_ordinary_failure_onto_literals_does_not_close_it() {
     let source = "module Empty {}
 module Inner[module X,module Y] {}
