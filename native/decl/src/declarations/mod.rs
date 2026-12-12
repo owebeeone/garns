@@ -20,7 +20,7 @@ mod collect;
 mod link;
 mod packs;
 mod parity;
-pub(crate) mod references;
+pub mod references;
 mod syntax;
 mod specializations;
 
@@ -110,15 +110,15 @@ impl<'a> Core<'a> {
         self.symbols.iter()
     }
 
-    pub(crate) fn grammar(&self) -> Grammar<'a> {
+    pub fn grammar(&self) -> Grammar<'a> {
         self.grammar
     }
 
-    pub(crate) fn parser(&self) -> &'a garns_syntax::Parser {
+    pub fn parser(&self) -> &'a garns_syntax::Parser {
         self.grammar.parser()
     }
 
-    pub(crate) fn intrinsic(&self, name: &str) -> Option<SymbolId> {
+    pub fn intrinsic(&self, name: &str) -> Option<SymbolId> {
         self.names(self.builtins).get(name)
     }
 
@@ -290,7 +290,7 @@ impl<'a> Core<'a> {
     }
 
     /// The file a scope belongs to (`Resolver.scope_file`), from its role in one step.
-    pub(crate) fn scope_file(&self, scope: ScopeId) -> &str {
+    pub fn scope_file(&self, scope: ScopeId) -> &str {
         self.counters.provenance.bump();
         match self.scopes[scope].role {
             ScopeRole::Builtins => "<input>",
@@ -299,7 +299,7 @@ impl<'a> Core<'a> {
         }
     }
 
-    pub(crate) fn note(&self, symbol: SymbolId) -> Note {
+    pub fn note(&self, symbol: SymbolId) -> Note {
         let s = &self.symbols[symbol];
         let (line, column) = s.origin.position();
         Note { file: self.origin_file(s.origin).to_owned(), line, column, declaration: s.name.clone() }

@@ -115,6 +115,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "garns_decl"
+version = "0.1.0"
+dependencies = [
+ "garns_syntax",
+ "serde_json",
+]
+
+[[package]]
 name = "garns_engine"
 version = "0.1.0"
 dependencies = [
@@ -129,6 +137,7 @@ version = "0.1.0"
 name = "garns_resolver"
 version = "0.1.0"
 dependencies = [
+ "garns_decl",
  "garns_syntax",
  "garns_values",
  "serde",

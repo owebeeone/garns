@@ -6,6 +6,7 @@ rust-version = "1.96"
 description = "GARNS resolver with variadic templates (pure Rust)"
 
 [dependencies]
+garns_decl = { path = "../decl" }
 garns_syntax = { path = "../syntax" }
 garns_values = { path = "../values" }
 serde_json = "1"

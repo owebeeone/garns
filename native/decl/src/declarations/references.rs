@@ -7,7 +7,7 @@ use garns_syntax::Value;
 use crate::cst::{children, first_text, nodes, Grammar};
 
 /// A reference shape the reference rejects with `CSTError`.
-pub(crate) struct ShapeError<'a> {
+pub struct ShapeError<'a> {
     pub message: &'static str,
     pub at: &'a Value,
 }
@@ -60,14 +60,14 @@ fn scalar<'a>(g: Grammar<'a>, mut value: &'a Value) -> &'a Value {
 }
 
 /// A semantic reference suffix; all forms retain their authored syntax.
-pub(crate) enum Step<'a> {
+pub enum Step<'a> {
     Member { at: &'a Value, name: &'a str },
     Bracket { at: &'a Value, arguments: Vec<&'a Value> },
     PackIndex { at: &'a Value, index: &'a Value },
     Runtime { at: &'a Value },
 }
 
-pub(crate) struct Spine<'a> {
+pub struct Spine<'a> {
     pub root: &'a Value,
     pub name: Option<&'a str>,
     pub steps: Vec<Step<'a>>,
@@ -75,7 +75,7 @@ pub(crate) struct Spine<'a> {
 
 /// The production resolver's shared reference view. It does not classify a bracket
 /// receiver: dispatch belongs to semantic resolution, after lexical lookup.
-pub(crate) fn spine<'a>(g: Grammar<'a>, value: &'a Value) -> Result<Option<Spine<'a>>, ShapeError<'a>> {
+pub fn spine<'a>(g: Grammar<'a>, value: &'a Value) -> Result<Option<Spine<'a>>, ShapeError<'a>> {
     let mut value = scalar(g, value);
     loop {
         let parts: Vec<_> = nodes(value).collect();

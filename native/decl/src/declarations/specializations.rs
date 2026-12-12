@@ -9,7 +9,7 @@ use garns_syntax::Value;
 
 impl<'a> Core<'a> {
     /// One scope-aware walk; declaration ownership is indexed once by node identity.
-    pub(crate) fn specialization_sources(&self) -> Vec<(&'a Value, ScopeId, FileId)> {
+    pub fn specialization_sources(&self) -> Vec<(&'a Value, ScopeId, FileId)> {
         let owners: crate::intern::Map<usize, ScopeId> = self
             .declared
             .iter()
@@ -56,7 +56,7 @@ impl<'a> Core<'a> {
         found
     }
 
-    pub(crate) fn collect_specialization(
+    pub fn collect_specialization(
         &mut self,
         node: &'a Value,
         scope: ScopeId,
