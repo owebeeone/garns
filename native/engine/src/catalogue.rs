@@ -102,6 +102,10 @@ pub enum Issue {
 }
 
 impl Fault for Issue {
+    fn is_limit(&self) -> bool {
+        matches!(self, Self::Limit(_))
+    }
+
     fn permits_rejection(&self) -> bool {
         matches!(self, Self::Rejectable(_))
     }
@@ -385,12 +389,7 @@ pub fn lifetime<'a>(
     cycle: Option<Cycle>,
     reads: &[Lifetime],
 ) -> Lifetime {
-    let limited = failures.into_iter().any(|failure| {
-        failure
-            .conditions()
-            .iter()
-            .any(|c| matches!(c.fault, Issue::Limit(_)))
-    });
+    let limited = failures.into_iter().any(Failure::has_limit);
     if limited || cycle == Some(Cycle::ProjectedConcept) || reads.contains(&Lifetime::Run) {
         Lifetime::Run
     } else {

@@ -1,9 +1,9 @@
 //! Step 1.2c. Measure standalone cause algebra work, including formation.
 //! Both sizes must return the expected projected atoms and boundary outcomes.
 use garns_kernel::dependence::{
-    Boolean, ConditionKind, Db, Dep,
+    Boolean, ConditionKind, Db, Dep, Facet,
     Facet::{Kind, Member, Shape, Type, Validity, Value},
-    Facets, Failure, Fault, InputPath, Operand, Path, Work,
+    Facets, Failure, Fault, InputPath, Operand, Path, Site, Work,
 };
 use std::collections::HashSet;
 
@@ -181,6 +181,159 @@ fn ambient_flags_across_distinct_sites() {
     assert!(over.is_empty(), "{over:?}");
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Rebind {
+    First,
+    All,
+    Pairs,
+}
+
+const AMBIENT: u32 = 9999;
+
+fn next_site(db: &mut Db, i: usize, facet: Facet, extra: Option<Path>) -> (Site, Dep) {
+    let previous = db.path(InputPath::Root(i as u32 - 1));
+    let next = db.path(InputPath::Root(i as u32));
+    let mut binding = Facets::default();
+    binding[facet] = db.atom(next, facet);
+    let paths = [previous].into_iter().chain(extra);
+    (db.site(paths.map(|path| (path, binding))), binding[facet])
+}
+
+// Carry a conjunction through n distinct calls. The formal changes at
+// each site. Siblings either keep their ambient cause or follow the formal.
+fn forwarded(n: usize, growing: bool, rebind: Rebind) -> Work {
+    let mut db = Db::default();
+    let other = db.path(InputPath::Root(AMBIENT));
+    let ambient = db.atom(other, Member);
+    let sibling = |formal| {
+        if rebind == Rebind::First {
+            ambient
+        } else {
+            formal
+        }
+    };
+    let first = db.path(InputPath::Root(0));
+    let mut current = db.atom(first, Member);
+    let mut group = Failure::one(At(0), current);
+    if !growing {
+        let mut inputs = vec![group];
+        inputs.extend((1..=n).map(|i| Failure::one(At(i), sibling(current))));
+        if rebind == Rebind::Pairs {
+            inputs.extend((0..=n).map(|i| Failure::one(At(i), ambient)));
+        }
+        group = db.and_all(&inputs);
+    }
+    let mut paired = (rebind == Rebind::Pairs).then_some(other);
+    for i in 1..=n {
+        let (site, next) = next_site(&mut db, i, Member, paired.take());
+        current = next;
+        group = db.project(site, &group);
+        if growing {
+            group = db.and(&group, &Failure::one(At(i), sibling(current)));
+        }
+    }
+    let full = db.classify(&group, &[n as u32, AMBIENT]);
+    assert_eq!((full.soft, full.fault), (true, At(0)));
+    let local = db.classify(&group, &[n as u32]);
+    let local_result = if rebind == Rebind::First {
+        (false, At(1))
+    } else {
+        (true, At(0))
+    };
+    assert_eq!((local.soft, local.fault), local_result);
+    let stale = db.classify(&group, &[n as u32 - 1, AMBIENT]);
+    assert_eq!((stale.soft, stale.fault), (false, At(0)));
+
+    let check = |db: &mut Db, result: &Failure<At>, copies| {
+        let conditions = db.ordered(result);
+        assert_eq!(conditions.len(), copies * (n + 1));
+        for (index, condition) in conditions.iter().enumerate() {
+            let position = index % (n + 1);
+            let cause = if position == 0 {
+                current
+            } else {
+                sibling(current)
+            };
+            assert_eq!(condition.fault, At(position));
+            assert_eq!(condition.kind, ConditionKind::AnyOf(cause));
+        }
+    };
+    if rebind == Rebind::Pairs {
+        // Projection can make two conditions equal. Only a later conjunction
+        // drops exact duplicates, keeping the first authored occurrence.
+        check(&mut db, &group, 2);
+        group = db.and(&group, &Failure::one(At(0), current));
+    }
+    check(&mut db, &group, 1);
+    db.metrics()
+}
+
+#[test]
+fn preformed_group_across_distinct_sites() {
+    let over = excess("preformed", 256, |n| forwarded(n, false, Rebind::First));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn growing_group_across_distinct_sites() {
+    let over = excess("growing", 256, |n| forwarded(n, true, Rebind::First));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn preformed_group_rebinding_every_condition() {
+    let over = excess("preformed all", 256, |n| forwarded(n, false, Rebind::All));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn growing_group_rebinding_every_condition() {
+    let over = excess("growing all", 256, |n| forwarded(n, true, Rebind::All));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn projection_merges_causes_without_dropping_conditions() {
+    let over = excess("equal pairs", 256, |n| forwarded(n, false, Rebind::Pairs));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+// The same chain carries a single wide Zip. Its n inherited shape
+// witnesses stay distinct and only the final entry changes at each site.
+fn forwarded_zip(n: usize) -> Work {
+    let mut db = Db::default();
+    let ambient = db.path(InputPath::Root(AMBIENT));
+    let first = db.path(InputPath::Root(0));
+    let mut facts = Vec::new();
+    for i in 0..n {
+        let pack = db.path(InputPath::Element(ambient, i));
+        facts.push((1, db.atom(pack, Shape)));
+    }
+    let mut current = db.atom(first, Shape);
+    let mut zip = db.zip(At(0), facts.iter().copied().chain([(2, current)]));
+    for i in 1..=n {
+        let (site, next) = next_site(&mut db, i, Shape, None);
+        current = next;
+        zip = db.project(site, &zip);
+    }
+    let local = db.classify(&zip, &[n as u32]);
+    let stale = db.classify(&zip, &[n as u32 - 1]);
+    assert_eq!((local.soft, local.fault), (true, At(0)));
+    assert_eq!((stale.soft, stale.fault), (false, At(0)));
+    facts.push((2, current));
+    let conditions = db.ordered(&zip);
+    assert_eq!(conditions.len(), 1);
+    assert_eq!(conditions[0].fault, At(0));
+    assert_eq!(conditions[0].kind, ConditionKind::Zip(facts.into()));
+    db.metrics()
+}
+
+#[test]
+fn wide_zip_across_distinct_sites() {
+    let over = excess("forwarded zip", 64, forwarded_zip);
+    assert!(over.is_empty(), "{over:?}");
+}
+
 fn repeated(n: usize) -> Work {
     let mut db = Db::default();
     let formal = db.path(InputPath::Root(0));
@@ -189,13 +342,14 @@ fn repeated(n: usize) -> Work {
     let zip = db.zip(At(0), (0..n as u32).map(|i| (i, atom)));
     let singles: Vec<_> = (0..n).map(|i| Failure::one(At(i), atom)).collect();
     let group = db.and_all(&singles);
-    assert_eq!(group.conditions().len(), n);
+    assert_eq!(db.ordered(&group).len(), n);
     let mut binding = Facets::default();
     binding[Shape] = db.atom(actual, Shape);
     let site = db.site([(formal, binding)]);
     for original in [zip, group] {
         let copies = vec![original.clone(); n];
-        assert_eq!(db.and_all(&copies), original);
+        let conjunction = db.and_all(&copies);
+        assert_eq!(db.ordered(&conjunction), db.ordered(&original));
         let exhausted = db.any(At(n), &copies);
         assert_eq!(exhausted, Failure::one(At(n), atom));
         let projected = db.project(site, &exhausted);
@@ -267,9 +421,7 @@ fn shared(n: usize) -> Work {
     assert_eq!((conflict.soft, conflict.fault), (false, At(0)));
     let fixed = db.classify(&projected, &[3]);
     assert_eq!((fixed.soft, fixed.fault), (false, At(n + 1)));
-    let work = db.metrics();
-
-    let conditions = projected.conditions();
+    let conditions = db.ordered(&projected);
     assert_eq!(conditions.len(), n + 2);
     for (i, condition) in conditions.iter().enumerate() {
         assert_eq!(condition.fault, At(i));
@@ -286,11 +438,55 @@ fn shared(n: usize) -> Work {
     let atoms = db.atoms(common);
     assert_eq!(atoms.len(), 2 * n);
     assert_eq!(atoms.into_iter().collect::<HashSet<_>>(), expected_atoms);
-    work
+    db.metrics()
 }
 
 #[test]
 fn nested_paths_shared_across_facets_zip_and_mandatory_operands() {
     let over = excess("shared", 1024, shared);
+    assert!(over.is_empty(), "{over:?}");
+}
+
+// A single forwarded root changes at each layer. Each new sibling depends
+// on two ambient roots with no common leading bit. Neither gets rebound.
+fn split_roots(n: usize) -> Work {
+    let mut db = Db::default();
+    let first = db.path(InputPath::Root(0));
+    let mut condition = db.atom(first, Member);
+    let mut group = Failure::one(At(0), condition);
+    let mut owners = vec![n as u32];
+    let mut siblings = Vec::new();
+    for i in 1..=n {
+        let left = 0x0080_0000 | i as u32;
+        let right = u32::MAX - i as u32;
+        let [a, b] = [left, right].map(|root| {
+            let path = db.path(InputPath::Root(root));
+            db.atom(path, Member)
+        });
+        owners.push(left);
+        siblings.push(db.union(a, b));
+    }
+    for (i, &dep) in siblings.iter().enumerate() {
+        let (site, next) = next_site(&mut db, i + 1, Member, None);
+        condition = next;
+        let forwarded = db.project(site, &group);
+        group = db.and(&forwarded, &Failure::one(At(i + 1), dep));
+    }
+    let all = db.classify(&group, &owners);
+    assert_eq!((all.soft, all.fault), (true, At(0)));
+    let local = db.classify(&group, &[n as u32]);
+    assert_eq!((local.soft, local.fault), (false, At(1)));
+    let observed = db.ordered(&group);
+    assert_eq!(observed.len(), n + 1);
+    for (index, dep) in std::iter::once(condition).chain(siblings).enumerate() {
+        assert_eq!(observed[index].fault, At(index));
+        assert_eq!(observed[index].kind, ConditionKind::AnyOf(dep));
+    }
+    db.metrics()
+}
+
+#[test]
+fn growing_group_with_two_distant_ambient_roots_per_sibling() {
+    let over = excess("split", 64, split_roots);
     assert!(over.is_empty(), "{over:?}");
 }

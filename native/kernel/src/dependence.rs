@@ -4,9 +4,14 @@
 //! The caller supplies bound uses, ownership at each boundary, and fault policy.
 
 use std::collections::{HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::Hash;
 use std::ops::{Index, IndexMut};
 use std::rc::Rc;
+
+mod groups;
+mod index;
+mod kinds;
+pub use groups::Failure;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum InputPath {
@@ -92,6 +97,9 @@ pub struct Work {
 
 #[derive(Default)]
 pub struct Db {
+    serial: u64,
+    root_tags: HashMap<Dep, u64>,
+    zips: HashMap<u64, Vec<Rc<kinds::Zip>>>,
     paths: Vec<InputPath>,
     ids: HashMap<InputPath, Path>,
     nodes: Vec<Node>,
@@ -345,6 +353,12 @@ impl Project for Facets<Dep> {
 /// including the anchor and details when present.
 pub trait Fault: Clone + Eq + Hash {
     fn permits_rejection(&self) -> bool;
+
+    /// A limit makes the entire answer run-scoped, even when a different
+    /// fault wins classification. Other synthetic faults are stable by default.
+    fn is_limit(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -359,59 +373,6 @@ pub struct Condition<F> {
     pub kind: ConditionKind,
 }
 
-impl<F> Condition<F> {
-    fn width(&self) -> u64 {
-        match &self.kind {
-            ConditionKind::AnyOf(_) => 1,
-            ConditionKind::Zip(entries) => 1 + entries.len() as u64,
-        }
-    }
-}
-
-/// A nonempty conjunction in authored order.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Failure<F>(Rc<Group<F>>);
-
-// The sized allocation lets Rc compare clones of even very wide groups
-// without a second walk over their conditions.
-#[derive(Debug, Eq, PartialEq)]
-struct Group<F> {
-    digest: u64,
-    conditions: Box<[Condition<F>]>,
-}
-
-// Sharing a failure must also share the work of hashing a wide conjunction
-// or zip. Equality still compares the actual conditions on hash collisions.
-impl<F> Hash for Failure<F> {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.0.digest.hash(state);
-    }
-}
-
-impl<F: Hash> Failure<F> {
-    fn new(conditions: Box<[Condition<F>]>) -> Self {
-        let mut hash = DefaultHasher::new();
-        conditions.hash(&mut hash);
-        Self(Rc::new(Group {
-            digest: hash.finish(),
-            conditions,
-        }))
-    }
-
-    pub fn one(fault: F, dep: Dep) -> Self {
-        Self::new(Box::new([Condition {
-            fault,
-            kind: ConditionKind::AnyOf(dep),
-        }]))
-    }
-}
-
-impl<F> Failure<F> {
-    pub fn conditions(&self) -> &[Condition<F>] {
-        &self.0.conditions
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Classification<F> {
     pub soft: bool,
@@ -419,141 +380,6 @@ pub struct Classification<F> {
 }
 
 impl Db {
-    fn failure<F: Hash>(&mut self, conditions: Box<[Condition<F>]>) -> Failure<F> {
-        assert!(!conditions.is_empty(), "missing mandatory failure");
-        for condition in &*conditions {
-            self.work.node_visits += condition.width();
-        }
-        Failure::new(conditions)
-    }
-
-    pub fn zip<F: Hash>(
-        &mut self,
-        fault: F,
-        facts: impl IntoIterator<Item = (u32, Dep)>,
-    ) -> Failure<F> {
-        let entries: Rc<[_]> = facts.into_iter().collect();
-        let mut mismatch = false;
-        for &(length, dep) in &*entries {
-            self.work.node_visits += 1;
-            assert_eq!(dep, self.shape_only(dep), "zip requires shape atoms");
-            mismatch |= length != entries[0].0;
-        }
-        assert!(mismatch, "zip requires a length mismatch");
-        self.failure(Box::new([Condition {
-            fault,
-            kind: ConditionKind::Zip(entries),
-        }]))
-    }
-
-    pub fn and<F: Fault>(&mut self, a: &Failure<F>, b: &Failure<F>) -> Failure<F> {
-        self.and_all([a, b])
-    }
-
-    /// Collect many mandatory operands in one pass. Only this operation
-    /// drops duplicate conditions, including exact fault and site identity.
-    pub fn and_all<'a, F: Fault + 'a>(
-        &mut self,
-        failures: impl IntoIterator<Item = &'a Failure<F>>,
-    ) -> Failure<F> {
-        let mut groups = HashSet::new();
-        let mut seen = HashSet::new();
-        let mut conditions = Vec::new();
-        for failure in failures {
-            self.work.node_visits += 1;
-            if !groups.insert(failure) {
-                continue;
-            }
-            for condition in failure.conditions() {
-                self.work.node_visits += condition.width();
-                if seen.insert(condition) {
-                    conditions.push(condition.clone());
-                }
-            }
-        }
-        self.failure(conditions.into())
-    }
-
-    pub fn close<F: Fault>(&mut self, failure: &Failure<F>) -> Failure<F> {
-        self.work.node_visits += failure.conditions().len() as u64;
-        self.failure(
-            failure
-                .conditions()
-                .iter()
-                .map(|c| Condition {
-                    fault: c.fault.clone(),
-                    kind: ConditionKind::AnyOf(Dep::default()),
-                })
-                .collect(),
-        )
-    }
-
-    pub fn causes<F>(&mut self, failure: &Failure<F>) -> Dep {
-        let mut deps = Dep::default();
-        for condition in failure.conditions() {
-            self.work.node_visits += 1;
-            match &condition.kind {
-                ConditionKind::AnyOf(dep) => deps = self.union(deps, *dep),
-                ConditionKind::Zip(entries) => {
-                    for &(_, dep) in &**entries {
-                        self.work.node_visits += 1;
-                        deps = self.union(deps, dep);
-                    }
-                }
-            }
-        }
-        deps
-    }
-
-    /// Exhaustion deliberately collapses the candidates' individual faults.
-    pub fn any<F: Fault>(&mut self, fault: F, candidates: &[Failure<F>]) -> Failure<F> {
-        let mut deps = Dep::default();
-        let mut seen = HashSet::new();
-        for candidate in candidates {
-            self.work.node_visits += 1;
-            if seen.insert(candidate) {
-                let cause = self.causes(candidate);
-                deps = self.union(deps, cause);
-            }
-        }
-        Failure::one(fault, deps)
-    }
-
-    /// The caller selects the roots in scope for this boundary (§2.6).
-    /// A memo belongs to this call alone, never to the shared failure.
-    pub fn classify<F: Fault>(&mut self, failure: &Failure<F>, roots: &[u32]) -> Classification<F> {
-        self.work.classification_steps += roots.len() as u64;
-        let mut owned = HashSet::new();
-        for &symbol in roots {
-            self.add_root(&mut owned, symbol);
-        }
-        let mut memo = HashMap::new();
-        let hard = failure.conditions().iter().find(|condition| {
-            self.work.classification_steps += 1;
-            let mut eligible = |dep| self.has_owned(dep, 1, &owned, &mut memo);
-            if !condition.fault.permits_rejection() {
-                return true;
-            }
-            match &condition.kind {
-                ConditionKind::AnyOf(dep) => !eligible(*dep),
-                ConditionKind::Zip(entries) => {
-                    // Some common length is possible iff all fixed entries agree.
-                    let mut fixed = None;
-                    for &(length, dep) in &**entries {
-                        if !eligible(dep) && *fixed.get_or_insert(length) != length {
-                            return true;
-                        }
-                    }
-                    false
-                }
-            }
-        });
-        Classification {
-            soft: hard.is_none(),
-            fault: hard.unwrap_or(&failure.conditions()[0]).fault.clone(),
-        }
-    }
-
     fn has_owned(
         &mut self,
         dep: Dep,
@@ -583,32 +409,6 @@ impl Db {
             || self.has_owned(b, prefix * 2 + 1, roots, memo);
         memo.insert(dep, answer);
         answer
-    }
-}
-
-impl<F: Fault> Project for Failure<F> {
-    fn projected(&self, db: &mut Db, site: Site) -> Self {
-        let mut conditions = Vec::with_capacity(self.conditions().len());
-        for condition in self.conditions() {
-            db.work.node_visits += 1;
-            let kind = match &condition.kind {
-                ConditionKind::AnyOf(d) => ConditionKind::AnyOf(db.project(site, d)),
-                ConditionKind::Zip(entries) => {
-                    let mut facts = Vec::with_capacity(entries.len());
-                    for &(length, dep) in &**entries {
-                        db.work.node_visits += 1;
-                        let projected = db.project(site, &dep);
-                        facts.push((length, db.shape_only(projected)));
-                    }
-                    ConditionKind::Zip(facts.into())
-                }
-            };
-            conditions.push(Condition {
-                fault: condition.fault.clone(),
-                kind,
-            });
-        }
-        db.failure(conditions.into())
     }
 }
 
@@ -703,12 +503,5 @@ impl Db {
         } else {
             Known(op == Boolean::And, deps)
         }
-    }
-
-    fn fixed<F: Fault>(&mut self, failure: &Failure<F>) -> bool {
-        failure.conditions().iter().all(|c| {
-            self.work.node_visits += 1;
-            !c.fault.permits_rejection() || c.kind == ConditionKind::AnyOf(Dep::default())
-        })
     }
 }

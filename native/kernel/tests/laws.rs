@@ -353,3 +353,53 @@ fn pending_guard_can_defer_only_caller_dependent_validation() {
     let result = db.classify(&owned, &[2]);
     assert_eq!((result.soft, result.fault), (false, Missing(2)));
 }
+
+#[test]
+fn sparse_projection_can_exchange_or_merge_causes_without_reordering_faults() {
+    let mut db = Db::default();
+    let [p, q, r, s] = [0, 1, u32::MAX, 1 << 31].map(|i| db.path(Root(i)));
+    let [x, y, a, b] = [p, q, r, s].map(|path| db.atom(path, Member));
+    let ambient = db.union(a, b);
+    let first = Failure::one(Missing(1), x);
+    let second = Failure::one(Missing(2), ambient);
+    let third = Failure::one(Missing(1), y);
+    let table = db.and_all([&first, &second, &third]);
+    let [left, right] = [p, q].map(|path| inputs(&mut db, path));
+    let swap = db.site([(p, right), (q, left)]);
+    let swapped = db.project(swap, &table);
+    assert_eq!(swapped, db.and_all([&third, &second, &first]));
+    let merge = db.site([(p, right)]);
+    let merged = db.project(merge, &swapped);
+    assert_eq!(db.ordered(&merged).len(), 3);
+    assert_eq!(merged.conditions()[0], merged.conditions()[2]);
+    let prepended = db.and(&second, &merged);
+    assert_eq!(prepended, db.and(&second, &third));
+    let hard = db.classify(&prepended, &[1]);
+    assert_eq!((hard.soft, hard.fault), (false, Missing(2)));
+    assert!(db.classify(&prepended, &[1, u32::MAX]).soft);
+    let barrier = db.close(&table);
+    assert_eq!(barrier.conditions().len(), 3);
+    assert_eq!(db.and_all([&barrier]).conditions().len(), 2);
+}
+
+#[test]
+fn zip_identity_includes_repeated_lengths_and_positions_after_a_round_trip() {
+    let mut db = Db::default();
+    let [p, q, r] = [0, 1, 2].map(|i| db.path(Root(i)));
+    let [x, y, z] = [p, q, r].map(|path| db.atom(path, Shape));
+    let original = db.zip(Length, [(1, x), (2, z), (3, x)]);
+    let reversed = db.zip(Length, [(3, x), (2, z), (1, x)]);
+    let forwarded = db.zip(Length, [(1, y), (2, z), (3, y)]);
+    let [left, right] = [p, q].map(|path| inputs(&mut db, path));
+    let go = db.site([(p, right)]);
+    let back = db.site([(q, left)]);
+    let projected = db.project(go, &original);
+    assert_eq!(projected, forwarded);
+    let restored = db.project(back, &projected);
+    assert_eq!(restored, original);
+    let joined = db.and_all([&original, &restored, &reversed]);
+    assert_eq!(db.ordered(&joined).len(), 2);
+    assert_eq!(joined.conditions()[1], reversed.conditions()[0]);
+    assert!(!db.classify(&joined, &[2]).soft);
+    assert!(db.classify(&joined, &[0]).soft);
+}

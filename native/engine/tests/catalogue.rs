@@ -282,7 +282,13 @@ fn any_limit_condition_and_all_read_lifetimes_count() {
     use Lifetime::{Run, Stable};
     let first = Failure::one(Issue::Fixed(FaultId(1)), Dep::default());
     let second = Failure::one(Issue::Limit(FaultId(2)), Dep::default());
-    let both = Db::default().and(&first, &second);
+    let mut db = Db::default();
+    let both = db.and(&first, &second);
+    let site = db.site([]);
+    let projected = db.project(site, &both);
+    let barrier = db.close(&projected);
+    assert_eq!(lifetime([&barrier], None, &[]), Run);
+    assert_eq!(lifetime([&db.close(&first)], None, &[]), Stable);
     assert_eq!(lifetime([&first], None, &[Stable]), Stable);
     assert_eq!(lifetime([&both], None, &[]), Run);
     assert_eq!(lifetime([], None, &[Stable, Run]), Run);
