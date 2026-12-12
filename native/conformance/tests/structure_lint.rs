@@ -143,7 +143,33 @@ fn delimited(code: &str, from: usize) -> Option<(usize, usize)> {
     None
 }
 
-/// The argument spans of comparing macros and of `.eq(`/`.ne(` calls, in blanked code.
+/// Offset of the argument list after a method or path separator in blanked code.
+fn comparison_call(tail: &str) -> Option<usize> {
+    for method in ["eq", "ne", "contains"] {
+        if let Some(args) = tail.trim_start().strip_prefix(method) {
+            let args = args.trim_start();
+            if args.starts_with('(') {
+                return Some(tail.len() - args.len());
+            }
+        }
+    }
+    None
+}
+
+/// Stop before the arms. A closure or block inside the scrutinee can have its own braces.
+fn match_body(code: &str, from: usize) -> Option<usize> {
+    let mut pos = from;
+    while let Some(offset) = code[pos..].find(['(', '[', '{']) {
+        let open = pos + offset;
+        if code.as_bytes()[open] == b'{' && !code[from..open].trim().is_empty() {
+            return Some(open);
+        }
+        pos = delimited(code, open)?.1 + 1;
+    }
+    None
+}
+
+/// Arguments of comparing macros and calls, and scrutinees of match expressions.
 fn comparison_spans(code: &str) -> Vec<(usize, usize)> {
     let b = code.as_bytes();
     let mut spans = Vec::new();
@@ -152,8 +178,18 @@ fn comparison_spans(code: &str) -> Vec<(usize, usize)> {
             spans.extend(delimited(code, at + name.len()));
         }
     }
-    for name in [".eq(", ".ne("] {
-        spans.extend(occurrences(code, name).filter_map(|at| delimited(code, at + name.len() - 1)));
+    for separator in [".", "::"] {
+        for at in occurrences(code, separator) {
+            let start = at + separator.len();
+            if let Some(offset) = comparison_call(&code[start..]) {
+                spans.extend(delimited(code, start + offset));
+            }
+        }
+    }
+    for at in occurrences(code, "match").filter(|&at| is_word_at(code, at, 5) && !code[..at].ends_with("r#")) {
+        if let Some(body) = match_body(code, at + 5) {
+            spans.push((at, body));
+        }
     }
     spans
 }
@@ -169,8 +205,8 @@ fn expression_start(code: &str, at: usize) -> usize {
 }
 
 /// True when the operand at `at..end` of blanked `code` is compared: beside `==` or
-/// `!=` (after conversions such as `.as_str()`), the receiver of `.eq(`/`.ne(`, or
-/// inside the arguments of a comparing macro or of `.eq(`/`.ne(`.
+/// `!=` (after conversions such as `.as_str()`), an equality receiver or inside a span.
+/// Membership checks inspect the argument. A message can be searched for rendering tests.
 fn compared(code: &str, at: usize, end: usize, spans: &[(usize, usize)]) -> bool {
     let mut after = code[end..].trim_start();
     while let Some(conversion) = CONVERSIONS.iter().find(|c| after.starts_with(*c)) {
@@ -246,8 +282,8 @@ fn code_rules(krate: &str, rel: &str, text: &str, exempt_compare: bool, out: &mu
     let code = blank(text);
     let spans = comparison_spans(&code);
     let mut push = |rule: &'static str, at: usize| out.push(Violation { rule, line: line_of(&code, at) });
-    for field in [".code", ".message"] {
-        for at in occurrences(&code, field).filter(|&at| code.as_bytes().get(at + field.len()).is_none_or(|&c| !is_ident(c))) {
+    for field in ["code", "message"] {
+        for at in occurrences(&code, field).filter(|&at| is_word_at(&code, at, field.len()) && code[..at].trim_end().ends_with('.')) {
             if !exempt_compare && compared(&code, at, at + field.len(), &spans) {
                 push("code comparison", at);
             }
@@ -450,6 +486,35 @@ fn comparisons_through_macros_methods_names_and_spans_fire() {
             assert!(rules("cases", "src/compare.rs", text).is_empty(), "{text}");
         }
         assert!(rules("engine", "src/a.rs", &format!("let n = d.{field}.len();\nlet s = d.{field}.clone();\n")).is_empty());
+    }
+}
+
+#[test]
+fn diagnostic_patterns_membership_and_qualified_equality_fire() {
+    let code = e_code("X");
+    for field in ["code", "message"] {
+        for text in [
+            format!("match d.{field}.as_str() {{ \"{code}\" => true, _ => false }}"),
+            format!("match (read(|| {{ d.\n{field} }})) {{ x => x }}"),
+            format!("[\"{code}\"].contains(&d.{field}.as_str())"),
+            format!("set. /* membership */ contains (\n &d.{field}\n)"),
+            format!("std::cmp::PartialEq::eq(&d.{field}, \"{code}\")"),
+            format!("<String as PartialEq>::ne (other, &d.{field})"),
+        ] {
+            assert!(rules("engine", "src/a.rs", &text).contains(&"code comparison"), "{text}");
+            assert!(rules("cases", "src/compare.rs", &text).is_empty(), "{text}");
+        }
+    }
+    for text in [format!("set.contains(&\"{code}\")"), format!("PartialEq::eq(x, &\"{code}\")")] {
+        assert!(rules("engine", "src/a.rs", &text).contains(&"code literal comparison"), "{text}");
+    }
+    for text in [
+        "match kind { X => emit(d.code), _ => emit(d.message) }",
+        "assert!(failure.message.contains(\"F[]\"));",
+        "let rematch = f(d.code); let x = contains_extra(&d.message);",
+        "// match d.code {\nlet x = \"set.contains(&d.message)\";",
+    ] {
+        assert!(rules("engine", "src/a.rs", text).is_empty(), "{text}");
     }
 }
 
