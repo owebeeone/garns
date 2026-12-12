@@ -127,8 +127,21 @@ impl Db<'_> {
     // to this simultaneous substitution and contains no query answers.
     pub(crate) fn substitute(&self, value: Eval<Fact>, bindings: &[(SymbolId, Fact)]) -> Eval<Fact> {
         let indexed = self.roots(bindings);
-        let mut root = self.immediate(value, &indexed)?;
-        if root.children == 0 || bindings.is_empty() {
+        // Forwarded formals have no local children. Their exact root proof
+        // identifies the caller view, including fixed and owned elements
+        // with identical terms. Never substitute that caller view again.
+        let forwarded: Map<Fact, Fact> = bindings
+            .iter()
+            .filter(|(_, v)| v.children != 0)
+            .map(|&(s, v)| (Fact::new(v.term, self.root(s)), v))
+            .collect();
+        let project = |v: Eval<Fact>| match &v {
+            Ok(f) if forwarded.contains_key(f) => Ok(forwarded[f]),
+            _ => self.immediate(v, &indexed),
+        };
+        let leaf = matches!(&value, Ok(f) if f.children == 0);
+        let mut root = project(value)?;
+        if leaf || bindings.is_empty() {
             return Ok(root);
         }
         let mut rewritten: Map<u32, u32> = map();
@@ -149,8 +162,10 @@ impl Db<'_> {
             }
             let mut output = (*view).clone();
             let apply = |item: &mut Fact| -> Eval<()> {
-                let mut projected = self.immediate(Ok(*item), &indexed)?;
-                projected.children = rewritten[&item.children];
+                let mut projected = project(Ok(*item))?;
+                if item.children != 0 {
+                    projected.children = rewritten[&item.children];
+                }
                 *item = projected;
                 Ok(())
             };

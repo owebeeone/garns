@@ -65,6 +65,14 @@ fn wrapped_bindings_preserve_their_owner() {
     specialize[...Xs] module Pick[Xs...] requires supports(Names.Wrap[Xs...].Inner[Xs...].Broken) {public alias Result=Integer}
     module Test {public alias A=Pick[Empty].Result}";
     assert_eq!(twice(program, "A"), Ok("Text".into()));
+    for actual in ["Empty, Xs...", "Xs..., Empty"] {
+        let mixed = program.replace("Wrap[Xs...]", &format!("Wrap[{actual}]"));
+        assert_eq!(twice(&mixed, "A"), Err(FaultKind::Member));
+        assert_eq!(
+            twice(&mixed.replace("Names.Wrap", "Outer"), "A"),
+            Err(FaultKind::Member)
+        );
+    }
     let fixed = program.replace("Inner[Xs...]", "Inner[Empty]");
     assert_eq!(twice(&fixed, "A"), Err(FaultKind::Member));
 }
