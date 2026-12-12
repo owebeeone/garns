@@ -132,6 +132,9 @@ dependencies = [
 [[package]]
 name = "garns_kernel"
 version = "0.1.0"
+dependencies = [
+ "garns_decl",
+]
 
 [[package]]
 name = "garns_resolver"

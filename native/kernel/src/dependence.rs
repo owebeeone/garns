@@ -10,6 +10,9 @@ use std::ops::{Index, IndexMut};
 use std::rc::Rc;
 
 mod composition;
+#[path = "recipe_sets.rs"]
+mod recipe_sets;
+pub use recipe_sets::{Cursor, SetMetrics};
 mod groups;
 pub use groups::Failure;
 
@@ -100,6 +103,13 @@ pub struct Work {
     pub projection_misses: u64,
     pub path_steps: u64,
     pub classification_steps: u64,
+    pub matcher_steps: u64,
+    pub ordering_pairs: u64,
+    pub environment_steps: u64,
+    pub bindings: u64,
+    pub pack_elements: u64,
+    pub instances: u64,
+    pub frames: u64,
 }
 
 #[derive(Default)]
@@ -119,6 +129,8 @@ pub struct Db {
 #[derive(Default)]
 struct Sets {
     nodes: Vec<Node>,
+    sizes: Vec<usize>,
+    observations: SetMetrics,
     sets: HashMap<Node, Dep>,
     unions: HashMap<(Dep, Dep), Dep>,
     singletons: HashMap<Atom, Dep>,
@@ -129,6 +141,17 @@ impl Sets {
     fn intern(&mut self, node: Node) -> Dep {
         self.work.node_visits += 1;
         *self.sets.entry(node).or_insert_with(|| {
+            let len = |d: Dep| {
+                if d.0 == 0 {
+                    0
+                } else {
+                    self.sizes[d.0 as usize - 1]
+                }
+            };
+            self.sizes.push(match node {
+                Node::Leaf(_) => 1,
+                Node::Fork(a, b) => len(a) + len(b),
+            });
             self.nodes.push(node);
             Dep(self.nodes.len().try_into().expect("dependence store full"))
         })
@@ -201,12 +224,20 @@ impl Sets {
     }
 }
 impl Db {
-    fn work(&self) -> RefMut<'_, Work> {
+    pub(crate) fn work(&self) -> RefMut<'_, Work> {
         RefMut::map(self.shared.borrow_mut(), |s| &mut s.work)
     }
 
     pub fn metrics(&self) -> Work {
         self.shared.borrow().work
+    }
+
+    pub fn input(&self, path: Path) -> InputPath {
+        self.paths[path.id as usize]
+    }
+
+    pub fn path_count(&self) -> usize {
+        self.paths.len()
     }
 
     /// Normalise indices through a view once, when interning the path. A

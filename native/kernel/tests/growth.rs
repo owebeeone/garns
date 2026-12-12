@@ -35,7 +35,27 @@ fn counters(work: Work) -> [(&'static str, u64); 5] {
         projection_misses,
         path_steps,
         classification_steps,
+        matcher_steps,
+        ordering_pairs,
+        environment_steps,
+        bindings,
+        pack_elements,
+        instances,
+        frames,
     } = work;
+    // Standalone algebra performs no term, matching or binding work.
+    assert_eq!(
+        [
+            matcher_steps,
+            ordering_pairs,
+            environment_steps,
+            bindings,
+            pack_elements,
+            instances,
+            frames
+        ],
+        [0; 7]
+    );
     [
         ("unions", unions),
         ("node_visits", node_visits),

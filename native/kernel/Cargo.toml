@@ -3,5 +3,8 @@ name = "garns_kernel"
 version.workspace = true
 edition.workspace = true
 rust-version = "1.96"
-description = "Executable dependence model for the GARNS resolver"
+description = "Shared resolution kernel for the GARNS resolver"
 publish = false
+
+[dependencies]
+garns_decl = { path = "../decl" }
