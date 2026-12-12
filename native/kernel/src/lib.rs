@@ -15,3 +15,4 @@ mod terms;
 pub use signature::{ArgumentList, Binding, Formal, Segment, Signature, Slot};
 pub use store::{Store, StoreMetrics};
 pub use terms::*;
+pub mod execution;
