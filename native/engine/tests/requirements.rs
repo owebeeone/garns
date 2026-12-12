@@ -159,6 +159,21 @@ fn nested_modes_cannot_act_as_scalar_expressions() {
 }
 
 #[test]
+fn declared_constructor_projects_only_the_selected_argument() {
+    use Expected::{Error, Named};
+    let program = "module Types {public type Wrapped[type T,module Other]=list[T]}
+        module Missing {}
+        module Unlist[type T] {}
+        specialize[type X] module Unlist[list[X]] {public alias Element=X}
+        module Choose[type T,module M] {public alias Result=Integer}
+        specialize[type T,module M] module Choose[T,M] requires supports(Unlist[Types.Wrapped[T,M]].Element.Key) {public alias Result=Text}
+        module Test {public alias Pick=Choose[Integer,Missing].Result}";
+    check(program, &[("Pick", Named("Integer"))]);
+    let fixed = program.replace("Wrapped[T,M]", "Wrapped[Integer,M]");
+    check(&fixed, &[("Pick", Error(FaultKind::Member))]);
+}
+
+#[test]
 fn pending_truth_precedes_a_later_deciding_operand() {
     use Expected::{Error, Pending};
     let program = "module Outer[value Flag:Boolean] {
@@ -170,6 +185,91 @@ fn pending_truth_precedes_a_later_deciding_operand() {
             public alias Bound=Outer[true].Instance
         }";
     check(program, &[("Open", Pending), ("Bound", Error(FaultKind::TemplateRequirement))]);
+}
+
+#[test]
+fn forwarded_lists_read_only_the_queried_element() {
+    use Expected::{Error, Named};
+    for argument in ["VALUE", "Identity[VALUE]", "Box[VALUE].Item"] {
+        let source = "alias Identity[value T:list[Integer]]=T
+            module Box[value T:list[Integer]] {public alias Item=T}
+            module Zero {public alias N=(0)}
+            module Need[value Items:list[Integer]] requires evaluate(Items[0] > 0) {}
+            module Choose[module M] {public alias Result=Integer}
+            specialize[module M] module Choose[M] requires supports(Need[ARG]) {public alias Result=Text}
+            module Test {public alias Check=Choose[Zero].Result}";
+        let source = source.replace("ARG", argument);
+        check(&source.replace("VALUE", "[0,M.N]"), &[("Check", Error(FaultKind::TemplateRequirement))]);
+        check(&source.replace("VALUE", "[M.N,0]"), &[("Check", Named("Integer"))]);
+    }
+}
+
+#[test]
+fn forwarded_modules_read_only_the_queried_binding() {
+    use Expected::{Error, Named};
+    for argument in ["VALUE", "Identity[VALUE]", "Box[VALUE].Item"] {
+        let source = "alias Identity[module T]=T
+            module Box[module T] {public alias Item=T}
+            module Missing {}
+            module Pair[module X,module Y] {public alias Key=Y.Key}
+            module Need[module Item] requires supports(Item.Key) {}
+            module Choose[module M] {public alias Result=Integer}
+            specialize[module M] module Choose[M] requires supports(Need[ARG]) {public alias Result=Text}
+            module Test {public alias Check=Choose[Missing].Result}";
+        let source = source.replace("ARG", argument);
+        check(
+            &source.replace("VALUE", "Pair[M,Missing]"),
+            &[("Check", Error(FaultKind::TemplateRequirement))],
+        );
+        check(&source.replace("VALUE", "Pair[Missing,M]"), &[("Check", Named("Integer"))]);
+    }
+}
+
+#[test]
+fn alias_of_an_application_keeps_the_written_family_closed() {
+    let source = "alias Identity[module T]=T
+        module Present {}
+        module Holder[module V] {}
+        module Selected[module T] {}
+        specialize[module V] module Selected[Holder[V]] {}
+        module Need[module T] requires supports(Selected[T].Key) {}
+        module Choose[module M] {}
+        specialize[module M] module Choose[M] requires supports(Need[Identity[Holder[M]]]) {}
+        module Test {public alias Check=Choose[Present]}";
+    check(source, &[("Check", Expected::Error(FaultKind::TemplateRequirement))]);
+}
+
+#[test]
+fn an_inner_probe_keeps_the_diagnostic_it_selected() {
+    use Expected::ErrorAt;
+    let program = "module Empty {}
+module Pair[...Items] {}
+module Inner[module X] {}
+specialize[module X] module Inner[X] requires supports(Pair[X.Missing, FAULT]) {}
+module Outer[module M] {}
+specialize[module M] module Outer[M] requires supports(Pair[M.Other, Inner[M]]) {}
+module Reverse[module M] {}
+specialize[module M] module Reverse[M] requires supports(Pair[Inner[M], M.Other]) {}
+module Mixed[module M] {}
+specialize[module M] module Mixed[M] requires evaluate(M.Other) and supports(Inner[M]) {}
+module Test {
+    public alias Direct=Inner[Empty]
+    public alias Later=Outer[Empty]
+    public alias Earlier=Reverse[Empty]
+    public alias BooleanGuard=Mixed[Empty]
+}";
+    for (fault, kind, column) in [("Empty.Bad", FaultKind::Member, 77), ("UnknownName", FaultKind::Name, 72)]
+    {
+        check(
+            &program.replace("FAULT", fault),
+            &[
+                ("Direct", ErrorAt(kind, 4, column)),
+                ("Later", ErrorAt(kind, 4, column)),
+                ("Earlier", ErrorAt(kind, 4, column)),
+                ("BooleanGuard", ErrorAt(kind, 4, column)),
+            ],
+        );
+    }
 }
 
 #[test]
