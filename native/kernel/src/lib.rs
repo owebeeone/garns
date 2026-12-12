@@ -16,3 +16,7 @@ pub use signature::{ArgumentList, Binding, Formal, Segment, Signature, Slot};
 pub use store::{Store, StoreMetrics};
 pub use terms::*;
 pub mod execution;
+pub mod matching;
+pub use matching::{
+    Candidate, Captures, Deduction, MatchReason, MatchRecord, PatternKey, Registry, Selection,
+};
