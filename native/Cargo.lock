@@ -133,6 +133,7 @@ dependencies = [
  "garns_decl",
  "garns_kernel",
  "garns_syntax",
+ "garns_values",
 ]
 
 [[package]]

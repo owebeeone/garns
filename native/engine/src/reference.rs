@@ -172,7 +172,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     let loc = db.loc(site);
     let Some(path) = spine(db.g(), loc.at).map_err(|_| db.fail(FaultKind::Name, site, Dep::default()))?
     else {
-        return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
+        return crate::scalar::expression(cx, site, env).await;
     };
     let mut result = if let Some(name) = path.name {
         let id =
@@ -224,14 +224,30 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     if name == "Surface" {
         return Ok(Fact::closed(db.intern(Term::Surface(t))));
     }
+    let mut selected = None;
     let (owner, env) = match db.node(t) {
-        Term::Application { family, arguments, .. } => {
-            let Term::Family { symbol, environment, .. } = db.node(family) else { return Err(db.pending()) };
-            let mut store = db.store();
-            let pairs = db.symbol(symbol).formals.iter().copied().zip(store.elements(arguments)).collect();
-            (symbol, store.owned_environment(environment, symbol, pairs))
+        Term::Application { family, .. } => {
+            let Term::Family { symbol, .. } = db.node(family) else { return Err(db.pending()) };
+            let s = db.symbol(symbol);
+            let site = db.site(
+                s.origin.node().ok_or_else(|| db.fail(FaultKind::Member, at, Dep::default()))?,
+                s.scope,
+            );
+            let record = cx
+                .get(
+                    q::Selection { application: db.term(t) },
+                    cx.label(site, q::Phase::Member { probe: key.probe, name: key.name }),
+                )
+                .await;
+            match &record.choice {
+                q::Outcome::Known { value: (id, frame), .. } => {
+                    selected = Some(frame.clone());
+                    (db.sid(*id), db.eid(frame.environment))
+                }
+                q::Outcome::Failed(f) => return Err(Stop::Failed(f.clone())),
+                q::Outcome::Pending(p) => return Err(Stop::Pending(*p)),
+            }
         }
-
         Term::Bound { symbol, environment, .. } => (symbol, environment),
         Term::Nominal { symbol, .. } => (symbol, db.empty()),
         Term::Family { symbol, environment, .. } => (symbol, environment),
@@ -247,16 +263,18 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         .node()
         .map(|v| db.site(v, s.scope))
         .ok_or_else(|| db.fail(FaultKind::Member, at, Dep::default()))?;
-    cx.read(
-        q::Reference {
+    let result = cx
+        .read(
+            q::Reference {
+                site,
+                environment: db.env(env),
+                mode: q::ReferenceMode::Symbol(db.sym(child)),
+                effects: key.effects,
+            },
             site,
-            environment: db.env(env),
-            mode: q::ReferenceMode::Symbol(db.sym(child)),
-            effects: key.effects,
-        },
-        site,
-    )
-    .await
+        )
+        .await;
+    if let Some(frame) = selected { crate::selection::project(db, &frame, result) } else { result }
 }
 impl Db<'_> {
     pub(crate) fn root(&self, id: SymbolId) -> Uses {
@@ -319,6 +337,22 @@ pub(crate) async fn complete(
     let app = db.intern(Term::Application { family, arguments, category });
     let mut f = Fact::closed(app);
     f.children = db.children_id(crate::projection::Children::Bindings(uses.clone()));
+    if db.symbol(id).kind() == Kind::Module && !db.store().contains_dependent(app) {
+        let result =
+            cx.get(q::Selection { application: db.term(app) }, cx.label(site, q::Phase::Source)).await;
+        match &result.choice {
+            q::Outcome::Known { deps, .. } => {
+                f.deps = *deps;
+                if db.symbol(id).declaration().is_some_and(|d| d.declaration_only) {
+                    f.deps[Facet::Validity] = deps[Facet::Member];
+                }
+            }
+            q::Outcome::Failed(error) => {
+                return db.anchor(db.substitute(Err(Stop::Failed(error.clone())), &uses), site);
+            }
+            q::Outcome::Pending(o) => return Err(Stop::Pending(*o)),
+        }
+    }
     let raw = definition(cx, id, env, site, f).await;
     db.anchor(db.substitute(raw, &uses), site)
 }

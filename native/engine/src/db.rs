@@ -60,6 +60,7 @@ struct Ids<'a> {
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
     numbers: Interner<Scalar>,
+    data: Vec<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
     faults: Interner<(FaultKind, q::Site)>,
@@ -79,9 +80,33 @@ impl<'a> Db<'a> {
             let Some(name) = core.grammar().first(node, "type_ref").and_then(first_text) else {
                 return Err("missing family".into());
             };
-            let Some(primary) = core.lookup(name, scope) else {
+            let Some(mut primary) = core.lookup(name, scope) else {
                 return Err(format!("unknown family {name}"));
             };
+            if let Some(header) = core.grammar().first(node, "type_ref")
+                && let Ok(Some(path)) = k::declarations::references::spine(core.grammar(), header)
+            {
+                for part in path.steps {
+                    let k::declarations::references::Step::Member { name, .. } = part else { break };
+                    primary = core
+                        .symbol(primary)
+                        .members()
+                        .and_then(|scope| core.names(scope).get(name))
+                        .ok_or("missing specialization receiver")?;
+                }
+            }
+            let target = core.symbol(primary);
+            if target.kind() == k::declarations::kinds::Kind::NameAlias
+                && target.formals.is_empty()
+                && let Some(rhs) = target
+                    .origin
+                    .node()
+                    .and_then(|n| garns_decl::cst::after_token(n, "="))
+                    .and_then(first_text)
+                && let Some(id) = core.lookup(rhs, target.scope)
+            {
+                primary = id;
+            }
             let (id, items) =
                 core.collect_specialization(node, scope, file, primary).map_err(|e| e.what.to_string())?;
             candidates.entry(primary).or_default().push(id);
@@ -370,5 +395,16 @@ impl Db<'_> {
     }
     pub(crate) fn children(&self, id: u32) -> Option<Rc<Children>> {
         id.checked_sub(1).map(|i| self.ids.borrow().trees.get(i).clone())
+    }
+}
+
+impl Db<'_> {
+    pub(crate) fn obligations(&self, data: crate::selection::Data) -> q::Obligations {
+        let mut ids = self.ids.borrow_mut();
+        ids.data.push(Rc::new(data));
+        q::Obligations(ids.data.len() as u32)
+    }
+    pub(crate) fn data(&self, id: q::Obligations) -> Rc<crate::selection::Data> {
+        self.ids.borrow().data[id.0 as usize - 1].clone()
     }
 }

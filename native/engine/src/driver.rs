@@ -118,6 +118,10 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
             };
             Answer::new(k, value, false)
         }
+        Key::Selection(k) => Answer::new(k, crate::selection::selection(&cx, k).await, false),
+        Key::Candidate(k) => Answer::new(k, crate::selection::candidate(&cx, k).await, false),
+        Key::Check(k) => Answer::new(k, crate::selection::check(&cx, k).await, false),
+        Key::Bound(k) => Answer::new(k, crate::selection::bound(&cx, k).await, false),
         _ => db.error(key, FaultKind::SchedulerUnsupported, q::Site(0)),
     })
 }

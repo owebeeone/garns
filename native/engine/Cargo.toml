@@ -10,3 +10,4 @@ publish = false
 garns_kernel = { path = "../kernel" }
 garns_decl = { path = "../decl" }
 garns_syntax = { path = "../syntax" }
+garns_values = { path = "../values" }
