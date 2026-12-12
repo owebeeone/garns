@@ -10,7 +10,7 @@ use k::declarations::{
     model::{Entity, FormalRole, Id, ScopeRole, SymbolId},
     references::{Step, spine},
 };
-use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, dependence::Dep};
+use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, TermId, dependence::Dep};
 fn category(kind: Kind) -> Category {
     match kind {
         Kind::Module | Kind::World | Kind::Package => Category::Module,
@@ -195,7 +195,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                     effects: key.effects,
                 };
                 let answer = cx.read(member, at).await;
-                db.access(receiver, answer, at)
+                db.access(receiver, db.through(receiver, answer), at)
             }
             Step::Bracket { at, .. } => {
                 let at = db.site(at, loc.scope);
@@ -225,6 +225,13 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         return Ok(Fact::closed(db.intern(Term::Surface(t))));
     }
     let (owner, env) = match db.node(t) {
+        Term::Application { family, arguments, .. } => {
+            let Term::Family { symbol, environment, .. } = db.node(family) else { return Err(db.pending()) };
+            let mut store = db.store();
+            let pairs = db.symbol(symbol).formals.iter().copied().zip(store.elements(arguments)).collect();
+            (symbol, store.owned_environment(environment, symbol, pairs))
+        }
+
         Term::Bound { symbol, environment, .. } => (symbol, environment),
         Term::Nominal { symbol, .. } => (symbol, db.empty()),
         Term::Family { symbol, environment, .. } => (symbol, environment),
@@ -297,4 +304,21 @@ impl Db<'_> {
             e => e,
         }
     }
+}
+pub(crate) async fn complete(
+    cx: &Cx<'_, '_>,
+    family: TermId,
+    arguments: k::PackId,
+    env: EnvironmentId,
+    uses: Vec<(SymbolId, Fact)>,
+    site: q::Site,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let Term::Family { symbol: id, .. } = db.node(family) else { return Err(db.pending()) };
+    let category = category(db.symbol(id).kind());
+    let app = db.intern(Term::Application { family, arguments, category });
+    let mut f = Fact::closed(app);
+    f.children = db.children_id(crate::projection::Children::Bindings(uses.clone()));
+    let raw = definition(cx, id, env, site, f).await;
+    db.anchor(db.substitute(raw, &uses), site)
 }

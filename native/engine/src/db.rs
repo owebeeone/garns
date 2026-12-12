@@ -1,4 +1,5 @@
-//! One linked program. The runtime is the sole owner of completed answers.
+use crate::projection::Children;
+// One linked program. The runtime is the sole owner of completed answers.
 use crate::{catalogue as q, driver::Answer};
 use garns_decl::cst::{Grammar, first_text, position};
 use garns_kernel as k;
@@ -59,6 +60,7 @@ struct Ids<'a> {
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
     numbers: Interner<Scalar>,
+    trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
     faults: Interner<(FaultKind, q::Site)>,
 }
@@ -359,5 +361,14 @@ impl<'r, 'a> Cx<'r, 'a> {
             site,
         )
         .await
+    }
+}
+
+impl Db<'_> {
+    pub(crate) fn children_id(&self, c: Children) -> u32 {
+        self.ids.borrow_mut().trees.intern(Rc::new(c)).0 + 1
+    }
+    pub(crate) fn children(&self, id: u32) -> Option<Rc<Children>> {
+        id.checked_sub(1).map(|i| self.ids.borrow().trees.get(i).clone())
     }
 }

@@ -109,6 +109,15 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
             db.encode(cx.expr(k.instance.body, db.eid(k.instance.declaration.environment)).await),
             false,
         ),
+        Key::Apply(k) => Answer::new(k, db.encode(crate::binding::apply(&cx, k).await), false),
+        Key::Compatible(k) => {
+            let value = match crate::compatible::compatible(&cx, k).await {
+                Ok(()) => q::Outcome::Known { value: (), deps: Default::default() },
+                Err(Stop::Failed(f)) => q::Outcome::Failed(f),
+                Err(Stop::Pending(p)) => q::Outcome::Pending(p),
+            };
+            Answer::new(k, value, false)
+        }
         _ => db.error(key, FaultKind::SchedulerUnsupported, q::Site(0)),
     })
 }

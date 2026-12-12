@@ -1,0 +1,170 @@
+//! Project only paths read by the producer. Child views belong to answers,
+//! never to the key of a member, selection or compatibility request.
+use crate::{
+    catalogue as q,
+    db::{Db, Eval, Fact, Scalar, Stop, Uses},
+};
+use garns_kernel::{
+    Facet, InputPath as I, Path, TermId,
+    declarations::model::SymbolId,
+    dependence::Dep,
+    intern::{Map, map},
+};
+const ALL: [Facet; 6] =
+    [Facet::Value, Facet::Kind, Facet::Type, Facet::Validity, Facet::Shape, Facet::Member];
+#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+pub(crate) enum Children {
+    Bindings(Vec<(SymbolId, Fact)>),
+    Elements(Vec<Fact>),
+}
+impl Db<'_> {
+    pub(crate) fn pack_fact(&self, term: TermId, deps: Uses, elements: Vec<Fact>) -> Fact {
+        let mut f = Fact::new(term, deps);
+        if !elements.is_empty() {
+            f.children = self.children_id(Children::Elements(elements));
+        }
+        f
+    }
+    pub(crate) fn list(&self, values: Vec<Fact>, deps: Uses) -> Eval<Fact> {
+        let id = self.constant(Scalar::List(values.iter().map(|v| v.term).collect()))?;
+        Ok(self.pack_fact(id, deps, values))
+    }
+    pub(crate) fn element(&self, f: Fact, i: usize) -> Uses {
+        if let Some(Children::Elements(items)) = self.children(f.children).as_deref() {
+            if let Some(child) = items.get(i) {
+                return child.deps;
+            }
+        }
+        self.descend(f.deps, I::Element(self.store_path(0), i))
+    }
+    fn store_path(&self, id: u32) -> Path {
+        self.store().db.path(I::Root(id))
+    }
+    fn descend(&self, parent: Uses, step: I) -> Uses {
+        let mut store = self.store();
+        let mut result = Uses::default();
+        for facet in ALL {
+            let atoms = store.db.atoms(parent[facet]);
+            for (base, source) in atoms {
+                let child = match step {
+                    I::Element(_, i) => I::Element(base, i),
+                    I::Argument(_, i) => I::Argument(base, i),
+                    I::Slice(_, i, j) => I::Slice(base, i, j),
+                    I::Binding(_, s) => I::Binding(base, s),
+                    I::Family(_) => I::Family(base),
+                    I::Reference(_) => I::Reference(base),
+                    I::Target(_) => I::Target(base),
+                    I::Surface(_) => I::Surface(base),
+                    I::Root(_) => continue,
+                };
+                let p = store.db.path(child);
+                let a = store.db.atom(p, source);
+                result[facet] = store.db.union(result[facet], a);
+            }
+        }
+        result
+    }
+    fn lookup(&self, p: Path, bindings: &[(SymbolId, Fact)]) -> Option<Fact> {
+        let step = self.store().db.input(p);
+        let parent = match step {
+            I::Root(id) => return bindings.iter().find(|(s, _)| self.sym(*s).0 == id).map(|v| v.1),
+            I::Element(r, _)
+            | I::Argument(r, _)
+            | I::Binding(r, _)
+            | I::Slice(r, _, _)
+            | I::Family(r)
+            | I::Target(r)
+            | I::Surface(r)
+            | I::Reference(r) => r,
+        };
+        let outer = self.lookup(parent, bindings)?;
+        let children = self.children(outer.children);
+        let value = match (children.as_deref(), step) {
+            (Some(Children::Elements(items)), I::Element(_, i)) => items.get(i).copied(),
+            (Some(Children::Bindings(items)), I::Argument(_, i)) => items.get(i).map(|v| v.1),
+            (Some(Children::Bindings(items)), I::Binding(_, s)) => {
+                items.iter().find(|v| self.sym(v.0).0 == s).map(|v| v.1)
+            }
+            _ => None,
+        };
+        Some(value.unwrap_or_else(|| Fact::new(outer.term, self.descend(outer.deps, step))))
+    }
+    pub(crate) fn project(&self, value: Eval<Fact>, uses: &[(SymbolId, Uses)]) -> Eval<Fact> {
+        if uses.is_empty() {
+            return value;
+        }
+        // Only the dependency coordinates are inspected on this route.
+        let term = match &value {
+            Ok(f) => f.term,
+            Err(_) => {
+                let pack = self.store().pack([]);
+                self.intern(garns_kernel::Term::Pack(pack))
+            }
+        };
+        let bindings: Vec<_> = uses.iter().map(|&(s, d)| (s, Fact::new(term, d))).collect();
+        self.substitute(value, &bindings)
+    }
+    pub(crate) fn substitute(&self, value: Eval<Fact>, bindings: &[(SymbolId, Fact)]) -> Eval<Fact> {
+        if bindings.is_empty() {
+            return value;
+        }
+        let mut paths: Map<Path, Uses> = map();
+        let mut read = |dep: Dep| {
+            let atoms = self.store().db.atoms(dep);
+            for (p, _) in atoms {
+                if !paths.contains_key(&p)
+                    && let Some(f) = self.lookup(p, bindings)
+                {
+                    paths.insert(p, f.deps);
+                }
+            }
+        };
+        match &value {
+            Ok(f) => {
+                for facet in ALL {
+                    read(f.deps[facet]);
+                }
+            }
+            Err(Stop::Failed(f)) => {
+                let d = self.store().db.causes(&f.reasons);
+                read(d);
+            }
+            Err(_) => return value,
+        }
+        if paths.is_empty() {
+            return value;
+        }
+        let mut store = self.store();
+        let site = store.db.site(paths);
+        match value {
+            Ok(mut f) => {
+                f.deps = store.db.project(site, &f.deps);
+                Ok(f)
+            }
+            Err(Stop::Failed(mut f)) => {
+                f.reasons = store.db.project(site, &f.reasons);
+                Err(Stop::Failed(f))
+            }
+            e => e,
+        }
+    }
+    pub(crate) fn through(&self, f: Fact, v: Eval<Fact>) -> Eval<Fact> {
+        if let Some(Children::Bindings(bindings)) = self.children(f.children).as_deref() {
+            self.substitute(v, bindings)
+        } else {
+            v
+        }
+    }
+    pub(crate) fn anchor(&self, v: Eval<Fact>, site: q::Site) -> Eval<Fact> {
+        match v {
+            Err(Stop::Failed(mut f)) if self.issue(&f.reported).1.0 == 0 => {
+                let kind = self.fault(&f.reported);
+                if let Stop::Failed(replacement) = self.fail(kind, site, Dep::default()) {
+                    f.reported = replacement.reported;
+                }
+                Err(Stop::Failed(f))
+            }
+            v => v,
+        }
+    }
+}
