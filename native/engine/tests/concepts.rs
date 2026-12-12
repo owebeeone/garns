@@ -70,6 +70,31 @@ fn false_specialization_is_valid_and_bare_use_applies_defaults() {
 }
 
 #[test]
+fn selection_failures_can_be_probed_but_body_failures_are_closed() {
+    use ResultView::{Error, Truth};
+    let source = "concept Need[value N:Integer] requires evaluate(N>0) = evaluate(MissingBody)
+        concept Probe[value N:Integer] = supports(Need[N])
+        concept Demand[value N:Integer] = evaluate(Need[N])
+        concept Broken[value N] = evaluate(N + 1 > 0)
+        concept TestBody[value N] = supports(Broken[N])
+        module Test {
+            public alias Absent=Probe[0]
+            public alias Required=Demand[0]
+            public alias Direct=Broken[false]
+            public alias Probed=TestBody[false]
+        }";
+    check(
+        source,
+        &[
+            ("Absent", Truth(false)),
+            ("Required", Error(FaultKind::TemplateRequirement, 3)),
+            ("Direct", Error(FaultKind::ConstantOperandType, 4)),
+            ("Probed", Error(FaultKind::ConstantOperandType, 4)),
+        ],
+    );
+}
+
+#[test]
 fn primary_entry_is_checked_before_a_matching_specialization() {
     use ResultView::{Error, Truth};
     let source = "concept Gate[value N:Integer] requires all evaluate(N>0) = evaluate(true)
@@ -77,6 +102,39 @@ fn primary_entry_is_checked_before_a_matching_specialization() {
         concept Check[value N:Integer] = supports(Gate[N])
         module Test {public alias Direct=Gate[0]; public alias Probed=Check[0]}";
     check(source, &[("Direct", Error(FaultKind::TemplateRequirement, 4)), ("Probed", Truth(false))]);
+}
+
+#[test]
+fn open_body_and_unresolved_choice_rebind_independently() {
+    use ResultView::{OpenChoice, OpenValue, Truth};
+    let source = "module Outer[value Flag:Boolean] {
+            public concept Body[type T] = evaluate(Flag)
+            public concept Pick[type T] = evaluate(false)
+            specialize[type U] concept Pick[U] requires evaluate(Flag) = evaluate(true)
+            specialize concept Pick[Integer] = evaluate(false)
+            public alias Read=Body[Text]
+            public alias Guarded=Pick[Text]
+            public alias Certain=Pick[Integer]
+        }
+        module Test {
+            public alias Open=Outer.Read
+            public alias Waiting=Outer.Guarded
+            public alias Dominated=Outer.Certain
+            public alias Yes=Outer[true].Guarded
+            public alias No=Outer[false].Guarded
+            public alias Resolved=Outer[true].Read
+        }";
+    check(
+        source,
+        &[
+            ("Open", OpenValue),
+            ("Waiting", OpenChoice),
+            ("Dominated", Truth(false)),
+            ("Yes", Truth(true)),
+            ("No", Truth(false)),
+            ("Resolved", Truth(true)),
+        ],
+    );
 }
 
 #[test]
@@ -92,4 +150,14 @@ fn only_a_probe_reads_the_successful_concept_admission() {
         );
         check(&source, &[("Check", expected)]);
     }
+}
+
+#[test]
+fn bare_generic_probe_checks_the_name_and_explicit_brackets_apply() {
+    use ResultView::{Error, Truth};
+    let source = "concept Required[value N:Integer] = evaluate(MissingBody)
+        concept Bare[type T] = supports(Required)
+        concept Empty[type T] = supports(Required[])
+        module Test {public alias Exists=Bare[Text]; public alias Call=Empty[Text]}";
+    check(source, &[("Exists", Truth(true)), ("Call", Error(FaultKind::Arity, 3))]);
 }
