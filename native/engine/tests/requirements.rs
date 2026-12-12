@@ -1,0 +1,119 @@
+//! R14, R18 and D-19. Exercise both consumers of the same shared answers.
+use garns_decl::{cst::after_token, declarations::Core};
+use garns_engine::db::Db;
+use garns_kernel::{FaultKind, Term};
+use garns_syntax::Parser;
+
+#[derive(Debug, Eq, PartialEq)]
+enum Expected {
+    Pending,
+    Error(FaultKind),
+    ErrorAt(FaultKind, usize, usize),
+    Named(&'static str),
+}
+
+fn check(source: &str, queries: &[(&str, Expected)]) {
+    let parser = Parser::embedded().unwrap();
+    let root = parser.parse(source).unwrap_or_else(|_| panic!("test syntax")).0;
+    let docs = vec![("/main.garns".into(), root)];
+    for reverse in [false, true] {
+        let mut core = Core::new(&parser, &docs).unwrap();
+        core.link_all();
+        let db = Db::new(core, 4096).unwrap();
+        let mut ordered = queries.iter().collect::<Vec<_>>();
+        if reverse {
+            ordered.reverse();
+        }
+        for _ in 0..2 {
+            for &(name, expected) in &ordered {
+                let symbol = db.core.symbols().find(|(_, s)| s.name == *name).unwrap().1;
+                let site = db.site(
+                    after_token(symbol.origin.node().unwrap(), "=").unwrap(),
+                    symbol.members().unwrap(),
+                );
+                let answer = db.resolve(site);
+                match (expected, answer) {
+                    (Expected::Error(want), Err((got, _))) => assert_eq!(*want, got, "{name}"),
+                    (Expected::ErrorAt(want, line, col), Err((got, at))) => {
+                        let position = garns_decl::cst::position(db.loc(at).at);
+                        assert_eq!((*want, (*line, *col)), (got, position), "{name}");
+                    }
+                    (Expected::Named(want), Ok(term)) => {
+                        let Term::Nominal { symbol, .. } = db.node(db.unalias(term)) else {
+                            panic!("expected nominal {want} for {name}")
+                        };
+                        assert_eq!(*want, db.symbol(symbol).name, "{name}");
+                    }
+                    (Expected::Pending, Ok(term)) => {
+                        assert!(db.store().contains_dependent(term), "{name}");
+                    }
+                    _ => panic!("{name}: expected {expected:?}, got {answer:?}"),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn pending_entry_checks_candidates_and_only_reached_fallbacks() {
+    use Expected::{Error, Pending};
+    let program = "module Outer[value Flag:Boolean] {
+        public module Pick[type T] requires all evaluate(Flag) requires evaluate(false) {}
+        specialize module Pick[Text] {public alias Item=IllFormedBody}
+        specialize[type T, value K:Integer=IllFormedDefault] module Pick[list[T]] {}
+        public alias Candidate=Pick[Text].Item
+        public alias Bad=Pick[list[Integer]]
+        public alias Fallback=Pick[Integer]
+    }
+    module Test {
+        public alias OpenCandidate=Outer.Candidate
+        public alias OpenBad=Outer.Bad
+        public alias OpenFallback=Outer.Fallback
+        public alias Closed=Outer[false].Bad
+    }";
+    check(
+        program,
+        &[
+            ("OpenCandidate", Pending),
+            ("OpenBad", Error(FaultKind::Name)),
+            ("OpenFallback", Error(FaultKind::NoSpecialization)),
+            ("Closed", Error(FaultKind::TemplateRequirement)),
+        ],
+    );
+}
+
+#[test]
+fn exhausted_requirement_combines_rejections_and_false_fallback() {
+    use Expected::{Error, Named};
+    let program = "module Need[value A:Integer,value B:Integer] requires evaluate(B > 0) {}
+        specialize[value X:Integer,value Y:Integer] module Need[X,Y] requires evaluate(X > 0) {}
+        module Choose[value A:Integer,value B:Integer] {public alias Result=Text}
+        specialize[value X:Integer,value Y:Integer] module Choose[X,Y] requires supports(Need[X,Y]) {public alias Result=Integer}
+        module Test {
+            public alias Closed=Need[0,0]
+            public alias Both=Choose[0,0].Result
+        }";
+    for arguments in ["X,0", "0,Y"] {
+        let source = program.replace("supports(Need[X,Y])", &format!("supports(Need[{arguments}])"));
+        check(&source, &[("Closed", Error(FaultKind::NoSpecialization)), ("Both", Named("Text"))]);
+    }
+}
+
+#[test]
+fn projecting_an_ordinary_failure_onto_literals_does_not_close_it() {
+    let source = "module Empty {}
+module Inner[module X,module Y] {}
+specialize[module X,module Y] module Inner[X,Y] requires evaluate(X.Missing==1) and evaluate(UnknownName==1) and evaluate(Y.Another==1) {}
+module Outer[module M] {}
+specialize[module M] module Outer[M] requires supports(Inner[Empty,Empty]) {}
+module Test {public alias A=Outer[Empty]}";
+    for args in ["Empty,Empty", "Empty,M", "M,Empty", "M,M"] {
+        let program = source.replace("Inner[Empty,Empty]", &format!("Inner[{args}]"));
+        let want = if args.starts_with("Empty") {
+            Expected::ErrorAt(FaultKind::Member, 3, 68)
+        } else {
+            Expected::ErrorAt(FaultKind::Name, 3, 94)
+        };
+        check(&program, &[("A", want)]);
+    }
+}
