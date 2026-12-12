@@ -1,0 +1,187 @@
+//! Product boundary for the query engine. The same store passes from graph
+//! construction to each entry and back, so all published IDs remain valid.
+use garns_decl::{
+    cst::position,
+    declarations::{
+        Core,
+        model::{Diagnostic, ScopeId},
+    },
+    intern::{Map, map},
+};
+use garns_engine::db::{self, Db, Detail, Frame};
+use garns_kernel::FaultKind;
+use garns_syntax::Value;
+use garns_values::Constant;
+use std::{
+    collections::BTreeMap,
+    ops::{Deref, DerefMut},
+};
+
+pub use garns_kernel::{Category, Domain, EnvironmentId, InstanceId, PackId, Segment, Store, Term, TermId};
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RouteAudit {
+    pub root: BTreeMap<&'static str, u64>,
+    pub in_task: BTreeMap<&'static str, u64>,
+    pub scheduler: BTreeMap<&'static str, u64>,
+    pub helpers: BTreeMap<&'static str, u64>,
+}
+
+#[derive(Debug)]
+pub struct Failure {
+    pub code: &'static str,
+    pub message: String,
+}
+
+pub struct Session<'a> {
+    frame: Option<Frame<'a>>,
+    pub route_audit: RouteAudit,
+    constants: Map<TermId, Constant>,
+}
+
+impl<'a> Deref for Session<'a> {
+    type Target = Frame<'a>;
+    fn deref(&self) -> &Self::Target {
+        self.frame.as_ref().expect("session accessed during an exclusive query")
+    }
+}
+impl DerefMut for Session<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.frame.as_mut().expect("session accessed during an exclusive query")
+    }
+}
+
+impl<'a> Session<'a> {
+    pub fn new(core: Core<'a>, max_depth: usize) -> Result<Self, Failure> {
+        let db = Db::new(core, max_depth).map_err(|message| Failure {
+            code: if max_depth == 0 { "E_USAGE" } else { "E_INTERNAL" },
+            message,
+        })?;
+        Ok(Self { frame: Some(db.suspend()), route_audit: RouteAudit::default(), constants: map() })
+    }
+
+    pub fn constant_value(&self, term: TermId) -> Option<&Constant> {
+        self.constants.get(&self.store.unalias(term))
+    }
+
+    pub fn resolve(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, Diagnostic> {
+        self.resolve_scheduled(at, scope, env)
+    }
+
+    pub fn resolve_scheduled(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.resolve_in(db.site(at, scope), env))
+    }
+
+    pub(crate) fn apply_scheduled(
+        &mut self,
+        receiver: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.apply_in(receiver, db.site(at, scope), env))
+    }
+
+    fn query(
+        &mut self,
+        execute: impl FnOnce(&Db<'a>) -> Result<TermId, db::Diagnostic>,
+    ) -> Result<TermId, Diagnostic> {
+        let db = self.frame.take().expect("one active entry per session").resume();
+        let before = db.metrics().1.unique_tasks;
+        db.track_constants();
+        let result = execute(&db).map_err(|error| report(&db, error));
+        if db.metrics().1.unique_tasks != before {
+            *self.route_audit.scheduler.entry("entry").or_default() += 1;
+        }
+        for term in db.take_constants() {
+            if let std::collections::hash_map::Entry::Vacant(entry) = self.constants.entry(term)
+                && let Some(value) = db.owned_constant(term)
+            {
+                entry.insert(value);
+            }
+        }
+        self.frame = Some(db.suspend());
+        result
+    }
+}
+
+fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
+    let site = db.loc(at);
+    let (line, column) = position(site.at);
+    let related = match detail {
+        Detail::Duplicate(symbols) => symbols.into_iter().map(|s| db.core.note(s)).collect(),
+        _ => Vec::new(),
+    };
+    Diagnostic {
+        code: if detail == Detail::ConceptLimit { "E_CONCEPT_LIMIT" } else { diagnostic(kind) },
+        message: db::explanation(kind).to_owned(),
+        file: db.core.scope_file(site.scope).to_owned(),
+        line,
+        column,
+        related,
+        source_node: Some(std::ptr::from_ref(site.at) as usize),
+        cycle_origin: None,
+    }
+}
+fn diagnostic(kind: FaultKind) -> &'static str {
+    match kind {
+        FaultKind::AliasCycle => "E_ALIAS_CYCLE",
+        FaultKind::ArgumentKind => "E_ARGUMENT_KIND",
+        FaultKind::Arity => "E_ARITY",
+        FaultKind::ConceptCycle => "E_CONCEPT_CYCLE",
+        FaultKind::ConfigurationKind => "E_CONFIGURATION_KIND",
+        FaultKind::ConstantInvalidValue => "E_CONSTANT_INVALID_VALUE",
+        FaultKind::ConstantOperandType => "E_CONSTANT_OPERAND_TYPE",
+        FaultKind::ConstantRuntime => "E_CONSTANT_RUNTIME",
+        FaultKind::ConstantUnsupported => "E_CONSTANT_UNSUPPORTED",
+        FaultKind::Constraint => "E_CONSTRAINT",
+        FaultKind::ConsumerCreation => "E_CONSUMER_CREATION",
+        FaultKind::CreateDefinition => "E_CREATE_DEFINITION",
+        FaultKind::Duplicate => "E_DUPLICATE",
+        FaultKind::DuplicateSpecialization => "E_DUPLICATE_SPECIALIZATION",
+        FaultKind::ExpansionNotPack => "E_EXPANSION_NOT_PACK",
+        FaultKind::FamilyArgumentKind => "E_FAMILY_ARGUMENT_KIND",
+        FaultKind::FamilyResultSurface => "E_FAMILY_RESULT_SURFACE",
+        FaultKind::FamilySignature => "E_FAMILY_SIGNATURE",
+        FaultKind::FamilySurface => "E_FAMILY_SURFACE",
+        FaultKind::IndexEmpty => "E_INDEX_EMPTY",
+        FaultKind::IndexType => "E_INDEX_TYPE",
+        FaultKind::InstanceCycle => "E_INSTANCE_CYCLE",
+        FaultKind::Internal => "E_INTERNAL",
+        FaultKind::Limit => "E_ALIAS_LIMIT",
+        FaultKind::Member => "E_MEMBER",
+        FaultKind::Name => "E_NAME",
+        FaultKind::NoSpecialization => "E_NO_SPECIALIZATION",
+        FaultKind::PackElementRuntime => "E_PACK_ELEMENT_RUNTIME",
+        FaultKind::PackElementUntyped => "E_PACK_ELEMENT_UNTYPED",
+        FaultKind::PackExpansionContext => "E_PACK_EXPANSION_CONTEXT",
+        FaultKind::PackIndex => "E_PACK_INDEX",
+        FaultKind::PackLengthMismatch => "E_PACK_LENGTH_MISMATCH",
+        FaultKind::PackMultiple => "E_PACK_MULTIPLE",
+        FaultKind::PackPattern => "E_PACK_PATTERN",
+        FaultKind::PackPosition => "E_PACK_POSITION",
+        FaultKind::PackUnexpanded => "E_PACK_UNEXPANDED",
+        FaultKind::SchedulerUnsupported => "E_SCHEDULER_UNSUPPORTED",
+        FaultKind::SpecializationAmbiguous => "E_SPECIALIZATION_AMBIGUOUS",
+        FaultKind::SpecializationArity => "E_SPECIALIZATION_ARITY",
+        FaultKind::SpecializationFamily => "E_SPECIALIZATION_FAMILY",
+        FaultKind::SpecializationKind => "E_SPECIALIZATION_KIND",
+        FaultKind::SpecializationOwner => "E_SPECIALIZATION_OWNER",
+        FaultKind::SpecializationPattern => "E_SPECIALIZATION_PATTERN",
+        FaultKind::TemplateRequirement => "E_TEMPLATE_REQUIREMENT",
+        FaultKind::UnboundSpecializationParameter => "E_UNBOUND_SPECIALIZATION_PARAMETER",
+        FaultKind::Usage => "E_USAGE",
+        FaultKind::Visibility => "E_VISIBILITY",
+        FaultKind::WorldDependency => "E_WORLD_DEPENDENCY",
+    }
+}

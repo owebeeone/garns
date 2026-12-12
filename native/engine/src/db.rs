@@ -1,5 +1,7 @@
+mod constant;
 mod lineage;
 mod messages;
+mod publication;
 pub use messages::explanation;
 mod diagnostics;
 pub use diagnostics::{Detail, Diagnostic};
@@ -70,6 +72,7 @@ struct Ids<'a> {
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
     numbers: Interner<Scalar>,
+    formed: Option<Vec<TermId>>,
     descriptions: Interner<(garns_values::validity::ValidType, bool)>,
     data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
@@ -143,6 +146,56 @@ fn discover_path<'a>(core: &Core<'a>, path: Spine<'a>, mut symbol: SymbolId) -> 
         }
         let Step::Member { name, .. } = steps.next()? else { return None };
         symbol = core.names(core.symbol(symbol).members()?).get(name)?;
+    }
+}
+
+/// Owned input tables between product requests. A graph consumer may extend
+/// the store before the next query. All runtime identities stay in this frame.
+pub struct Frame<'a> {
+    pub core: Core<'a>,
+    pub store: k::Store,
+    state: State<'a>,
+}
+
+struct State<'a> {
+    headers: Vec<Header<'a>>,
+    candidates: Map<SymbolId, Vec<SymbolId>>,
+    ids: RefCell<Ids<'a>>,
+    runtime: RefCell<Runtime<q::AnyKey, Answer>>,
+}
+
+impl<'a> Frame<'a> {
+    pub fn resume(self) -> Db<'a> {
+        let State { headers, candidates, ids, runtime } = self.state;
+        Db { core: self.core, inner: RefCell::new(self.store), headers, candidates, ids, runtime }
+    }
+    pub fn published_application(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+        self.state.published_application(term)
+    }
+    pub fn published_application_environment(&self, term: TermId) -> Option<EnvironmentId> {
+        self.state.published_application_environment(&self.store, term)
+    }
+    pub fn published_component(&self, instance: k::InstanceId) -> Option<TermId> {
+        self.state.published_component(&self.store, instance)
+    }
+    pub fn declaration_environment(&self, symbol: SymbolId, environment: EnvironmentId) -> EnvironmentId {
+        self.state.declaration_environment(&self.core, &self.store, symbol, environment)
+    }
+}
+
+impl<'a> Db<'a> {
+    pub fn suspend(self) -> Frame<'a> {
+        let Self { core, inner, headers, candidates, ids, runtime } = self;
+        let state = State { headers, candidates, ids, runtime };
+        Frame { core, store: inner.into_inner(), state }
+    }
+    // The facade exposes borrowed typed constants, including values in nested
+    // arguments. Record newly formed terms only while that view is requested.
+    pub fn track_constants(&self) {
+        self.ids.borrow_mut().formed = Some(Vec::new());
+    }
+    pub fn take_constants(&self) -> Vec<TermId> {
+        self.ids.borrow_mut().formed.take().unwrap_or_default()
     }
 }
 
@@ -256,7 +309,12 @@ impl<'a> Db<'a> {
         self.store().term(t).clone()
     }
     pub fn intern(&self, t: k::Term) -> TermId {
-        self.store().intern(t)
+        let constant = matches!(t, k::Term::Constant { .. });
+        let term = self.store().intern(t);
+        if constant && let Some(formed) = &mut self.ids.borrow_mut().formed {
+            formed.push(term);
+        }
+        term
     }
     pub fn unalias(&self, t: TermId) -> TermId {
         self.store().unalias(t)
@@ -371,10 +429,7 @@ impl<'a> Db<'a> {
         }
     }
     pub fn selected(&self, t: TermId) -> Option<SymbolId> {
-        let key = q::Selection { application: self.term(t) };
-        let runtime = self.runtime.borrow();
-        let record = runtime.published(&key.into())?.read(key)?;
-        if let q::Outcome::Known { value, .. } = &record.choice { Some(self.sid(value.0)) } else { None }
+        publication::selection(&mut self.ids.borrow_mut(), &self.runtime.borrow(), t).map(|choice| choice.0)
     }
     pub fn resolve(&self, site: q::Site) -> Result<TermId, (FaultKind, q::Site)> {
         self.resolve_in(site, self.empty()).map_err(|(kind, at, _)| (kind, at))

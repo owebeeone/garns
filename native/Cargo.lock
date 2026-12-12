@@ -148,6 +148,8 @@ name = "garns_resolver"
 version = "0.1.0"
 dependencies = [
  "garns_decl",
+ "garns_engine",
+ "garns_kernel",
  "garns_syntax",
  "garns_values",
  "serde",

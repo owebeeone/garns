@@ -198,7 +198,7 @@ impl Reader<'_, '_> {
                     self.eat(")")?;
                     let key =
                         InstanceKey { declaration, environment, creation, surface, role_owner: instance };
-                    instance = Some(self.db.new_instance(key).ok()?);
+                    instance = Some(self.db.new_instance(key, None).ok()?);
                 }
                 Next::Bind(owner) => {
                     let bindings = self.bindings()?;

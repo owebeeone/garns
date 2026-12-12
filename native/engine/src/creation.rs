@@ -121,7 +121,10 @@ pub(crate) async fn produce(cx: &Cx<'_, '_>, key: q::Creation) -> Eval<Fact> {
     let creation = store.creation(parent, symbol);
     drop(store);
     let instance = db
-        .new_instance(InstanceKey { declaration, environment, creation, surface: false, role_owner })
+        .new_instance(
+            InstanceKey { declaration, environment, creation, surface: false, role_owner },
+            Some(key),
+        )
         .map_err(failure)?;
     Ok(Fact::closed(db.intern(Term::Component { instance, definition })))
 }
