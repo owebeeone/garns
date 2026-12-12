@@ -7,6 +7,11 @@ use garns_kernel::dependence::{
 };
 use std::collections::HashSet;
 
+#[path = "growth/wide.rs"]
+mod wide;
+#[path = "growth/zip.rs"]
+mod zip;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct At(usize);
 
@@ -35,13 +40,25 @@ fn counters(work: Work) -> [(&'static str, u64); 5] {
 }
 
 fn excess(name: &str, n: usize, run: impl Fn(usize) -> Work) -> Vec<&'static str> {
+    measured(name, n, run, &[])
+}
+
+fn measured(
+    name: &str,
+    n: usize,
+    run: impl Fn(usize) -> Work,
+    can_be_zero: &[&str],
+) -> Vec<&'static str> {
     let a = run(n);
     let b = run(4 * n);
     println!("{name} {n} -> {}: {a:?} -> {b:?}", 4 * n);
     let mut failures = Vec::new();
     for ((metric, small), (_, large)) in counters(a).into_iter().zip(counters(b)) {
-        // Every generator exercises every counter, including the control.
-        assert!(small > 0 && large > 0, "{name}: missing work for {metric}");
+        // An unchanged use can avoid substitution. The bound still checks
+        // every counter, including a zero at either size.
+        if !can_be_zero.contains(&metric) {
+            assert!(small > 0 && large > 0, "{name}: missing work for {metric}");
+        }
         if 2 * u128::from(large) > 9 * u128::from(small.max(1)) {
             failures.push(metric);
         }
@@ -488,5 +505,251 @@ fn split_roots(n: usize) -> Work {
 #[test]
 fn growing_group_with_two_distant_ambient_roots_per_sibling() {
     let over = excess("split", 64, split_roots);
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Fanout {
+    EmptySite,
+    UnrelatedSites,
+    IdentityPerInput,
+}
+
+// One producer, n consumers, then one conjunction. Each view has the same
+// ordered conditions even when a different input is explicitly rebound.
+fn unchanged(n: usize, mode: Fanout) -> Work {
+    let mut db = Db::default();
+    let owners = if mode == Fanout::IdentityPerInput {
+        (0..n as u32).collect::<Vec<_>>()
+    } else {
+        vec![AMBIENT]
+    };
+    let inputs: Vec<_> = owners
+        .iter()
+        .map(|&symbol| {
+            let path = db.path(InputPath::Root(symbol));
+            (path, db.atom(path, Member))
+        })
+        .collect();
+    let slots = inputs.iter().copied().cycle().take(n);
+    let singles: Vec<_> = slots
+        .clone()
+        .enumerate()
+        .map(|(i, (_, atom))| Failure::one(At(i), atom))
+        .collect();
+    let producer = db.and_all(&singles);
+    let empty = db.site([]);
+    let mut views = Vec::new();
+    for (i, (path, atom)) in slots.clone().enumerate() {
+        let site = match mode {
+            Fanout::EmptySite => empty,
+            Fanout::UnrelatedSites => {
+                let path = db.path(InputPath::Root(i as u32));
+                db.site([(path, Facets::default())])
+            }
+            Fanout::IdentityPerInput => {
+                let mut binding = Facets::default();
+                binding[Member] = atom;
+                db.site([(path, binding)])
+            }
+        };
+        views.push(db.project(site, &producer));
+    }
+    let result = db.and_all(&views);
+    let owner = db.classify(&result, &owners);
+    assert_eq!((owner.soft, owner.fault), (true, At(0)));
+    let rows = db.ordered(&result);
+    assert_eq!(rows.len(), n);
+    for (i, (row, (_, atom))) in rows.iter().zip(slots).enumerate() {
+        assert_eq!(row.fault, At(i));
+        assert_eq!(row.kind, ConditionKind::AnyOf(atom));
+    }
+    db.metrics()
+}
+
+fn check_unchanged(name: &str, mode: Fanout) {
+    let over = measured(
+        name,
+        64,
+        |n| unchanged(n, mode),
+        &["unions", "projection_misses"],
+    );
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn unchanged_views_at_one_empty_site() {
+    check_unchanged("empty site", Fanout::EmptySite);
+}
+
+#[test]
+fn unchanged_views_at_distinct_unrelated_sites() {
+    check_unchanged("unrelated sites", Fanout::UnrelatedSites);
+}
+
+#[test]
+fn unchanged_views_explicitly_rebinding_each_input_to_itself() {
+    check_unchanged("identity per input", Fanout::IdentityPerInput);
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SharedInput {
+    Index,
+    Member,
+    Identity,
+}
+
+// R7 reads both the index Value and the list Shape. Every site forwards
+// one shared index, and each mandatory failure reads a different shape.
+// Also exercise Member witnesses on distinct elements of one ambient pack.
+fn combined_inputs(n: usize, mode: SharedInput) -> Work {
+    let mut db = Db::default();
+    let mut formal = db.path(InputPath::Root(0));
+    let facet = if mode == SharedInput::Index {
+        Value
+    } else {
+        Member
+    };
+    let mut first = db.atom(formal, facet);
+    let mut inherited = vec![None];
+    if mode == SharedInput::Index {
+        let list = db.path(InputPath::Root(65536));
+        let shape = db.atom(list, Shape);
+        first = db.union(first, shape);
+        inherited[0] = Some((list, Shape));
+    }
+    let mut group = Failure::one(At(0), first);
+    let mut symbol = 0;
+    for i in 1..=n {
+        if mode != SharedInput::Identity {
+            symbol = i as u32;
+        }
+        let caller = db.path(InputPath::Root(symbol));
+        let mut usage = Facets::default();
+        usage[facet] = db.atom(caller, facet);
+        let site = db.site([(formal, usage)]);
+        let forwarded = db.project(site, &group);
+        let extra = if mode == SharedInput::Index {
+            (db.path(InputPath::Root(65536 + i as u32)), Shape)
+        } else {
+            let pack = db.path(InputPath::Root(AMBIENT));
+            (db.path(InputPath::Element(pack, i)), Member)
+        };
+        inherited.push(Some(extra));
+        let ambient = db.atom(extra.0, extra.1);
+        let cause = db.union(usage[facet], ambient);
+        group = db.and(&forwarded, &Failure::one(At(i), cause));
+        formal = caller;
+    }
+    let owner = db.classify(&group, &[symbol]);
+    assert_eq!((owner.soft, owner.fault), (true, At(0)));
+    let rows = db.ordered(&group);
+    assert_eq!(rows.len(), n + 1);
+    for (i, (row, extra)) in rows.iter().zip(inherited).enumerate() {
+        assert_eq!(row.fault, At(i));
+        let ConditionKind::AnyOf(dep) = row.kind else {
+            panic!("expected an ordinary condition at {i}");
+        };
+        let atoms = db.atoms(dep);
+        assert_eq!(atoms.len(), 1 + usize::from(extra.is_some()));
+        assert!(atoms.contains(&(formal, facet)));
+        if let Some(atom) = extra {
+            assert!(atoms.contains(&atom), "missing ambient witness at {i}");
+        }
+    }
+    db.metrics()
+}
+
+#[test]
+fn moving_index_with_distinct_ambient_shapes() {
+    let over = excess("R7", 64, |n| combined_inputs(n, SharedInput::Index));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn moving_member_with_distinct_ambient_elements() {
+    let over = excess("mixed members", 64, |n| {
+        combined_inputs(n, SharedInput::Member)
+    });
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn identity_member_with_distinct_ambient_elements() {
+    let over = measured(
+        "identity member",
+        64,
+        |n| combined_inputs(n, SharedInput::Identity),
+        &["projection_misses"],
+    );
+    assert!(over.is_empty(), "{over:?}");
+}
+
+// At site i the old index reads two values. The new sibling reads only
+// the caller's index and its own shape. Later sites forward both failures.
+fn multi_value(n: usize, distinct: bool) -> Work {
+    let mut db = Db::default();
+    let mut formal = db.path(InputPath::Root(0));
+    let mut group = Failure::one(At(0), db.atom(formal, Value));
+    let mut uses = Vec::new();
+    for i in 1..=n {
+        let caller = db.path(InputPath::Root(i as u32));
+        let symbol = if distinct { 10000 + i as u32 } else { 10000 };
+        let parameter = db.path(InputPath::Root(symbol));
+        let other = db.atom(parameter, Value);
+        let index = db.atom(caller, Value);
+        let mut binding = Facets::default();
+        binding[Value] = db.union(index, other);
+        let site = db.site([(formal, binding)]);
+        let projected = db.project(site, &group);
+        let list = db.path(InputPath::Root(65536 + i as u32));
+        let shape = db.atom(list, Shape);
+        let sibling = Failure::one(At(i), db.union(index, shape));
+        group = db.and(&projected, &sibling);
+        uses.push((parameter, list));
+        formal = caller;
+    }
+    let rows = db.ordered(&group);
+    assert_eq!(rows.len(), n + 1);
+    let owner = db.classify(&group, &[n as u32]);
+    assert_eq!((owner.soft, owner.fault), (true, At(0)));
+    let work = db.metrics();
+
+    // Observe each answer independently. Sibling i must see exactly the
+    // parameters of sites i+1 through n, with repeated parameters collapsed.
+    let mut expected = HashSet::from([(formal, Value)]);
+    for (i, row) in rows.iter().enumerate().rev() {
+        if i > 0 {
+            expected.insert((uses[i - 1].1, Shape));
+        }
+        assert_eq!(row.fault, At(i));
+        let ConditionKind::AnyOf(dep) = row.kind else {
+            panic!("expected an ordinary condition at {i}");
+        };
+        let atoms = db.atoms(dep);
+        assert_eq!(atoms.len(), expected.len(), "condition {i}");
+        assert_eq!(
+            atoms.into_iter().collect::<HashSet<_>>(),
+            expected,
+            "condition {i}"
+        );
+        if i > 0 {
+            let (parameter, list) = uses[i - 1];
+            expected.remove(&(list, Shape));
+            expected.insert((parameter, Value));
+        }
+    }
+    work
+}
+
+#[test]
+fn multi_value_index_reuses_one_parameter() {
+    let over = excess("fixed parameter", 64, |n| multi_value(n, false));
+    assert!(over.is_empty(), "{over:?}");
+}
+
+#[test]
+fn multi_value_index_accumulates_distinct_parameters() {
+    let over = excess("distinct parameters", 64, |n| multi_value(n, true));
     assert!(over.is_empty(), "{over:?}");
 }

@@ -3,14 +3,14 @@
 //! Only store allocation, projection memoisation and work counts are mutable.
 //! The caller supplies bound uses, ownership at each boundary, and fault policy.
 
+use std::cell::{RefCell, RefMut};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::ops::{Index, IndexMut};
 use std::rc::Rc;
 
+mod composition;
 mod groups;
-mod index;
-mod kinds;
 pub use groups::Failure;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -61,6 +61,13 @@ impl<T> IndexMut<Facet> for Facets<T> {
 
 pub type Atom = (Path, Facet);
 
+// Fixed-width trie key and a leading one to distinguish prefixes.
+const ATOM_BITS: u32 = 32 + 32 + 3;
+
+fn atom_prefix((path, facet): Atom) -> u128 {
+    (1 << ATOM_BITS) | (u128::from(path.root) << 35) | (u128::from(path.id) << 3) | facet as u128
+}
+
 /// Canonical set handle. Zero denotes the empty set at every trie depth.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub struct Dep(u32);
@@ -98,63 +105,26 @@ pub struct Work {
 #[derive(Default)]
 pub struct Db {
     serial: u64,
-    root_tags: HashMap<Dep, u64>,
-    zips: HashMap<u64, Vec<Rc<kinds::Zip>>>,
     paths: Vec<InputPath>,
     ids: HashMap<InputPath, Path>,
-    nodes: Vec<Node>,
-    sets: HashMap<Node, Dep>,
-    unions: HashMap<(Dep, Dep), Dep>,
     shapes: HashMap<Dep, Dep>,
     sites: Vec<Bindings>,
     projections: HashMap<(Site, Dep), (Dep, Dep)>,
+    shared: Rc<RefCell<Sets>>,
+}
+
+// Deferred conditions and their Db share canonical set identities and
+// the same counters. Neither declarations nor query results live here.
+#[derive(Default)]
+struct Sets {
+    nodes: Vec<Node>,
+    sets: HashMap<Node, Dep>,
+    unions: HashMap<(Dep, Dep), Dep>,
+    singletons: HashMap<Atom, Dep>,
     work: Work,
 }
 
-impl Db {
-    pub fn metrics(&self) -> Work {
-        self.work
-    }
-
-    /// Normalise indices through a view once, when interning the path. A
-    /// previously interned slice already has a non-slice parent.
-    pub fn path(&mut self, input: InputPath) -> Path {
-        use InputPath::*;
-        self.work.path_steps += 1;
-        let input = match input {
-            Element(p, i) | Slice(p, i, _) => {
-                self.work.path_steps += 1;
-                if let Slice(base, offset, _) = self.paths[p.id as usize] {
-                    let shift = |i| offset.checked_add(i).expect("path offset overflow");
-                    if let Slice(_, _, end) = input {
-                        Slice(base, shift(i), shift(end))
-                    } else {
-                        Element(base, shift(i))
-                    }
-                } else {
-                    input
-                }
-            }
-            _ => input,
-        };
-        *self.ids.entry(input).or_insert_with(|| {
-            let root = match input {
-                Root(symbol) => symbol,
-                Binding(p, _)
-                | Element(p, _)
-                | Slice(p, _, _)
-                | Argument(p, _)
-                | Family(p)
-                | Target(p)
-                | Reference(p)
-                | Surface(p) => p.root,
-            };
-            let id = self.paths.len().try_into().expect("path store full");
-            self.paths.push(input);
-            Path { id, root }
-        })
-    }
-
+impl Sets {
     fn intern(&mut self, node: Node) -> Dep {
         self.work.node_visits += 1;
         *self.sets.entry(node).or_insert_with(|| {
@@ -177,15 +147,16 @@ impl Db {
     /// Fixed 32 root, 32 path and three facet bits. Leading with the root
     /// lets projection share entire untouched ambient subtrees.
     pub fn atom(&mut self, path: Path, facet: Facet) -> Dep {
-        let key = (u128::from(path.root) << 35) | (u128::from(path.id) << 3) | facet as u128;
+        let key = atom_prefix((path, facet));
         let mut dep = self.intern(Node::Leaf((path, facet)));
-        for bit in 0..67 {
+        for bit in 0..ATOM_BITS {
             dep = if key & (1 << bit) == 0 {
                 self.intern(Node::Fork(dep, Dep::default()))
             } else {
                 self.intern(Node::Fork(Dep::default(), dep))
             };
         }
+        self.singletons.insert((path, facet), dep);
         dep
     }
 
@@ -227,6 +198,72 @@ impl Db {
         self.unions.insert(pair, answer);
         answer
     }
+}
+impl Db {
+    fn work(&self) -> RefMut<'_, Work> {
+        RefMut::map(self.shared.borrow_mut(), |s| &mut s.work)
+    }
+
+    pub fn metrics(&self) -> Work {
+        self.shared.borrow().work
+    }
+
+    /// Normalise indices through a view once, when interning the path. A
+    /// previously interned slice already has a non-slice parent.
+    pub fn path(&mut self, input: InputPath) -> Path {
+        use InputPath::*;
+        self.work().path_steps += 1;
+        let input = match input {
+            Element(p, i) | Slice(p, i, _) => {
+                self.work().path_steps += 1;
+                if let Slice(base, offset, _) = self.paths[p.id as usize] {
+                    let shift = |i| offset.checked_add(i).expect("path offset overflow");
+                    if let Slice(_, _, end) = input {
+                        Slice(base, shift(i), shift(end))
+                    } else {
+                        Element(base, shift(i))
+                    }
+                } else {
+                    input
+                }
+            }
+            _ => input,
+        };
+        *self.ids.entry(input).or_insert_with(|| {
+            let root = match input {
+                Root(symbol) => symbol,
+                Binding(p, _)
+                | Element(p, _)
+                | Slice(p, _, _)
+                | Argument(p, _)
+                | Family(p)
+                | Target(p)
+                | Reference(p)
+                | Surface(p) => p.root,
+            };
+            let id = self.paths.len().try_into().expect("path store full");
+            self.paths.push(input);
+            Path { id, root }
+        })
+    }
+
+    fn node(&self, dep: Dep) -> Node {
+        self.shared.borrow().node(dep)
+    }
+
+    fn fork(&mut self, a: Dep, b: Dep) -> Dep {
+        self.shared.borrow_mut().fork(a, b)
+    }
+
+    pub fn atom(&mut self, path: Path, facet: Facet) -> Dep {
+        self.shared.borrow_mut().atom(path, facet)
+    }
+    pub fn atoms(&self, dep: Dep) -> Vec<Atom> {
+        self.shared.borrow().atoms(dep)
+    }
+    pub fn union(&mut self, a: Dep, b: Dep) -> Dep {
+        self.shared.borrow_mut().union(a, b)
+    }
 
     pub fn join(&mut self, a: Facets<Dep>, b: Facets<Dep>) -> Facets<Dep> {
         Facets(std::array::from_fn(|i| self.union(a.0[i], b.0[i])))
@@ -235,7 +272,7 @@ impl Db {
     fn add_root(&mut self, roots: &mut HashSet<u64>, symbol: u32) {
         let mut prefix = ROOT_DEPTH | u64::from(symbol);
         while prefix != 0 {
-            self.work.path_steps += 1;
+            self.work().path_steps += 1;
             if !roots.insert(prefix) {
                 break;
             }
@@ -249,7 +286,7 @@ impl Db {
     pub fn site(&mut self, bindings: impl IntoIterator<Item = (Path, Facets<Dep>)>) -> Site {
         let mut site = Bindings::default();
         for (path, uses) in bindings {
-            self.work.path_steps += 1;
+            self.work().path_steps += 1;
             self.add_root(&mut site.roots, path.root);
             assert!(site.uses.insert(path, uses).is_none(), "duplicate use");
         }
@@ -265,16 +302,16 @@ impl Db {
     // are full-width sets. They already use caller coordinates, so this
     // substitution is simultaneous even if input and output paths overlap.
     fn substitute(&mut self, site: Site, dep: Dep, prefix: u64) -> (Dep, Dep) {
-        self.work.node_visits += 1;
+        self.work().node_visits += 1;
         if dep == Dep::default() {
             return (dep, dep);
         }
         if let Some(&answer) = self.projections.get(&(site, dep)) {
             return answer;
         }
-        self.work.projection_misses += 1;
+        self.work().projection_misses += 1;
         if prefix != 0 {
-            self.work.path_steps += 1;
+            self.work().path_steps += 1;
             if !self.sites[site.0].roots.contains(&prefix) {
                 let untouched = (dep, Dep::default());
                 self.projections.insert((site, dep), untouched);
@@ -283,7 +320,7 @@ impl Db {
         }
         let answer = match self.node(dep) {
             Node::Leaf((path, facet)) => {
-                self.work.path_steps += 1;
+                self.work().path_steps += 1;
                 let uses = &self.sites[site.0].uses;
                 (
                     Dep::default(),
@@ -311,7 +348,7 @@ impl Db {
     // A general Shape use can include non-shape facts. Zip witnesses may
     // carry only Shape atoms, including after projection.
     fn shape_only(&mut self, dep: Dep) -> Dep {
-        self.work.node_visits += 1;
+        self.work().node_visits += 1;
         if dep == Dep::default() {
             return dep;
         }
@@ -387,21 +424,21 @@ impl Db {
         roots: &HashSet<u64>,
         memo: &mut HashMap<Dep, bool>,
     ) -> bool {
-        self.work.classification_steps += 1;
+        self.work().classification_steps += 1;
         if dep == Dep::default() {
             return false;
         }
         if let Some(&answer) = memo.get(&dep) {
             return answer;
         }
-        self.work.path_steps += 1;
+        self.work().path_steps += 1;
         if !roots.contains(&prefix) {
             return false;
         }
         if prefix >= ROOT_DEPTH {
             return true;
         }
-        self.work.node_visits += 1;
+        self.work().node_visits += 1;
         let Node::Fork(a, b) = self.node(dep) else {
             panic!("incomplete root path");
         };
@@ -420,7 +457,7 @@ pub enum Boolean {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Operand<F> {
+pub enum Operand<F: Fault> {
     Known(bool, Facets<Dep>),
     Pending,
     /// Pending value plus validation still to discharge at the owning boundary.
@@ -446,7 +483,7 @@ impl Db {
         let mut pending = false;
         let mut count = 0usize;
         for operand in operands {
-            self.work.node_visits += 1;
+            self.work().node_visits += 1;
             count += 1;
             match operand {
                 Failed(failure) => {
