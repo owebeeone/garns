@@ -433,3 +433,69 @@ fn a_pending_operand_does_not_cancel_the_validation_duty_after_a_failure() {
         }
     }
 }
+
+#[test]
+fn a_discarded_zip_value_cannot_become_shape_at_a_later_site() {
+    let mut db = Db::default();
+    let [formal, middle, owner] = [0, 1, 2].map(|i| db.path(Root(i)));
+    let shape = db.atom(formal, Shape);
+    let value = db.atom(middle, Value);
+    let final_shape = db.atom(owner, Shape);
+    let zip = db.zip(Length, [(0, shape), (1, Dep::default())]);
+    let plain = Failure::one(Missing(1), shape);
+    let both = db.and(&plain, &zip);
+    let mut a = Facets::default();
+    a[Shape] = value;
+    let mut b = Facets::default();
+    b[Value] = final_shape;
+    let first = db.site([(formal, a)]);
+    let second = db.site([(middle, b)]);
+    let inner = db.project(first, &both);
+    let outer = db.project(second, &inner);
+    // Neither intermediate view was rendered. The two conditions started
+    // from the same shape but only the ordinary cause could keep a value.
+    assert_eq!(db.causes(&outer), final_shape);
+    let result = db.classify(&outer, &[2]);
+    assert_eq!((result.soft, result.fault), (false, Length));
+    let rows = db.ordered(&outer);
+    assert_eq!(rows[0].kind, AnyOf(final_shape));
+    assert_eq!(
+        rows[1].kind,
+        Zip([(0, Dep::default()), (1, Dep::default())].into())
+    );
+    let projected_zip = db.project(first, &zip);
+    assert_eq!(db.causes(&projected_zip), Dep::default());
+    // An all-closed mismatch is still a Zip. Only a barrier turns it into
+    // an ordinary fixed condition for mandatory sibling validation.
+    let sibling = Failure::one(Missing(2), Dep::default());
+    let barrier = db.close(&projected_zip);
+    for (reason, expected) in [(projected_zip, 2), (barrier, 1)] {
+        let Failed(group) = db.decisive(And, [Failed(reason), Failed(sibling.clone())]) else {
+            panic!("lost mismatch");
+        };
+        assert_eq!(db.ordered(&group).len(), expected);
+    }
+}
+
+#[test]
+fn delayed_projection_deduplicates_at_the_last_conjunction_only() {
+    let mut db = Db::default();
+    let [p, q, r, s] = [0, 1, 2, 3].map(|i| db.path(Root(i)));
+    let [a, b, c, d] = [p, q, r, s].map(|p| db.atom(p, Value));
+    let one = |dep| Failure::one(Missing(1), dep);
+    let calls = db.and(&one(a), &one(b));
+    let merge = db.site([(p, inputs_for_both(b))]);
+    let inner = db.project(merge, &calls);
+    let prepend = db.and(&one(c), &inner);
+    let interloper = Failure::one(Missing(2), c);
+    let group = db.and_all([&interloper, &prepend, &one(b)]);
+    let finish = db.site([(q, inputs_for_both(d)), (r, inputs_for_both(d))]);
+    let outer = db.project(finish, &group);
+    let rows = db.ordered(&outer);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0].fault, Missing(2));
+    assert_eq!(rows[1].fault, Missing(1));
+    assert_eq!(rows[1], rows[2]);
+    assert!(rows.iter().all(|row| row.kind == AnyOf(d)));
+    assert_eq!(db.and_all([&outer]).conditions().len(), 2);
+}
