@@ -1,0 +1,19 @@
+site	probe	unsupported_column_or_control	program
+source_creation.rs:81	create_intrinsic	1	create list[Integer] as bad module Test {alias A=bad}
+source_signature.rs:72	component_literal	24	module Box[component C=true] {} module Test {alias A=Box[]}
+source_task.rs:693	pack_call	61	module Box {} module Bag[...Xs] {} module Test {alias A=Bag[Box()]}
+source_task.rs:693	pack_projection	61	module Box {} module Bag[...Xs] {} module Test {alias A=Bag[Box without {Key}]}
+source_task.rs:995	intrinsic_member	32	module Test {alias A=list[Text].Missing}
+source_uses.rs:793	probed_pack_call	115	module Box {} module Bag[...Xs] {} module Pick[type T] {} specialize[type T] module Pick[T] requires supports(Bag[Box()]) {} module Test {alias A=Pick[Text]}
+source_uses.rs:793	probed_pack_projection	115	module Box {} module Bag[...Xs] {} module Pick[type T] {} specialize[type T] module Pick[T] requires supports(Bag[Box without {Key}]) {} module Test {alias A=Pick[Text]}
+source_uses/application.rs:454	specialized_default	40	alias Id[type T]=T module Box[type T=Id[Text]] {} specialize module Box[Integer] {} module Test {alias A=Box[]}
+source_uses/application.rs:454	primary_default	Application	alias Id[type T]=T module Box[type T=Id[Text]] {} module Test {alias A=Box[]}
+source_uses/application.rs:454	unrelated_during_registration	40	alias Id[type T]=T module Box[type T=Id[Text]] {} specialize module Box[Integer] {} module Test {alias A=Text}
+source_uses/application.rs:454	unrelated_control	Nominal	alias Id[type T]=T module Box[type T=Id[Text]] {} module Test {alias A=Text}
+source_uses/description.rs:162	nested_supports	76	module Pick[type T] {} specialize[type T] module Pick[T] requires supports(supports(true)) {} module Test {alias A=Pick[Text]}
+source_uses/description.rs:162	nested_evaluate	76	module Pick[type T] {} specialize[type T] module Pick[T] requires supports(evaluate(true)) {} module Test {alias A=Pick[Text]}
+source_uses/scalar.rs:303	pack_union	47	module Bag[...Xs] {} module Test {alias A=Bag[Integer|Text]}
+source_uses/scalar.rs:303	pack_prefix_optional	47	module Bag[...Xs] {} module Test {alias A=Bag[optional Text]}
+source_uses/scalar.rs:303	pack_bracket_optional	47	module Bag[...Xs] {} module Test {alias A=Bag[optional[Text]]}
+source_uses/scalar.rs:303	pack_supports	47	module Bag[...Xs] {} module Test {alias A=Bag[supports(true)]}
+source_uses/scalar.rs:303	pack_evaluate	47	module Bag[...Xs] {} module Test {alias A=Bag[evaluate(true)]}
