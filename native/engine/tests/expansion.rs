@@ -389,3 +389,62 @@ fn distinguish_runtime_receivers_and_indices_from_type_and_constant_errors() {
         &[("A", Expect::Equal("One")), ("B", Expect::Equal("Bound"))],
     );
 }
+
+#[test]
+fn forwarded_tail_keeps_element_ownership_after_two_prefixes() {
+    use Expect::{Equal, Error};
+    check(
+        "module Has {public alias Key=Integer}
+         module Empty {}
+         module Bag[...Xs] {public alias Pick=Xs...[2]}
+         alias Front[...Ys]=Bag[Has,Ys...]
+         alias Forward[type Skip,...Zs]=Front[Has,Zs...]
+         module Choose[module M] {public alias Result=Text}
+         specialize[module M] module Choose[M] requires supports(Forward[Integer,M,Has].Pick.Key) {
+             public alias Result=Integer
+         }
+         module Fixed[module M] {}
+         specialize[module M] module Fixed[M] requires supports(Forward[Integer,Empty,M].Pick.Key) {}
+         module Test {
+             public alias Owned=Choose[Empty].Result
+             public alias FixedFailure=Fixed[Has]
+             public alias Valid=Choose[Has].Result
+             public alias Expected=Text
+             public alias Selected=Integer
+         }",
+        &[
+            ("Owned", Equal("Expected")),
+            ("FixedFailure", Error(FaultKind::Member)),
+            ("Valid", Equal("Selected")),
+        ],
+    );
+}
+
+#[test]
+fn exact_pattern_observes_the_prefixed_tail_payload() {
+    use Expect::{Equal, Error};
+    check(
+        "module Match[...Xs] {public alias Key=Text}
+         specialize module Match[0,1,2] {}
+         alias Front[...Ys]=Match[0,Ys...]
+         alias Forward[value Skip:Integer,...Zs]=Front[1,Zs...]
+         module Choose[value K:Integer] {public alias Result=Text}
+         specialize[value K:Integer] module Choose[K] requires supports(Forward[2,K].Key) {
+             public alias Result=Integer
+         }
+         module Fixed[value K:Integer] {}
+         specialize[value K:Integer] module Fixed[K] requires supports(Forward[K,2].Key) {}
+         module Test {
+             public alias Owned=Choose[2].Result
+             public alias FixedFailure=Fixed[2]
+             public alias Valid=Choose[3].Result
+             public alias Expected=Text
+             public alias Selected=Integer
+         }",
+        &[
+            ("Owned", Equal("Expected")),
+            ("FixedFailure", Error(FaultKind::Member)),
+            ("Valid", Equal("Selected")),
+        ],
+    );
+}

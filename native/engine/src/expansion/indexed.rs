@@ -1,6 +1,6 @@
 //! Evaluate exactly the selected expansion element. A previous index consumes
 //! its own prefix. The next zip begins after that index.
-use super::{Plan, bind_element, child, decorate, participants, plan, position};
+use super::{Plan, bind_element, decorate, participants, plan, position};
 use crate::{
     catalogue as q,
     db::{Cx, Db, Eval, Fact},
@@ -67,7 +67,7 @@ async fn select<'a>(
         && let [source] = plan.sources.as_slice()
     {
         let term = db.store().element(source.pack, i).expect("checked pack index");
-        child(db, source.fact, i, term)
+        db.child(source.fact, i, term)
     } else {
         let (env, uses) = bind_element(db, env, &plan.sources, i);
         let prefix =

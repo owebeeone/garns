@@ -1,7 +1,7 @@
 //! R8–9. A written item contributes one fixed slot. A captured segment is
 //! a pack view. Unknown segments retain their syntax for a later binding.
 use super::{
-    bare, child, decorate, element, expand, expansion,
+    bare, decorate, element, expand, expansion,
     indexed::{Choice, choose},
     layout, pending, position,
 };
@@ -55,7 +55,7 @@ impl Part {
     fn get(&self, db: &Db<'_>, i: usize) -> Fact {
         if let BindInput::Captured(pack) = self.input {
             let term = db.store().element(pack, i).expect("checked segment offset");
-            child(db, self.fact, i, term)
+            db.child(self.fact, i, term)
         } else {
             self.fact
         }

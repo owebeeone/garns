@@ -154,7 +154,7 @@ fn bind_element(
     for source in sources {
         let value = db.store().element(source.pack, i).expect("checked zip bounds");
         bindings.push((source.id, value));
-        let selected = child(db, source.fact, i, value);
+        let selected = db.child(source.fact, i, value);
         let children = db.children_id(crate::projection::Children::Bindings(vec![(source.id, selected)]));
         uses.push((source.id, Fact { children, ..source.fact }));
     }
@@ -240,16 +240,6 @@ pub(crate) async fn expand<'a>(
     let pack = db.store().pack(elements.iter().map(|v| v.term));
     let term = db.intern(Term::Pack(pack));
     Ok(Some((BindInput::Captured(pack), db.pack_fact(term, deps, elements))))
-}
-
-/// The selected term and its nested element or binding metadata travel together.
-fn child(db: &Db<'_>, parent: Fact, i: usize, term: k::TermId) -> Fact {
-    if let Some(crate::projection::Children::Elements(items)) = db.children(parent.children).as_deref()
-        && let Some(item) = items.get(i)
-    {
-        return Fact { term, ..*item };
-    }
-    Fact::new(term, db.element(parent, i))
 }
 
 fn decorate(db: &Db<'_>, mut fact: Fact, selection: Dep) -> Fact {
@@ -371,7 +361,7 @@ pub(crate) async fn index(
     let selection = db.union(receiver.deps[Shape], index.deps[Payload]);
     let mut result = if let (Some(i), Some(items)) = (offset, list) {
         let term = items.get(i).copied().ok_or_else(|| list_range(db, suffix, selection))?;
-        child(db, receiver, i, term)
+        db.child(receiver, i, term)
     } else {
         Fact::closed(db.intern(Term::PendingIndex { receiver: receiver.term, index: index.term }))
     };

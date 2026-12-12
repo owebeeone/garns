@@ -109,7 +109,14 @@ async fn drive(
         let mut progress = BindProgress::new(&db.store(), signature, inputs.iter().map(|i| i.kind).collect())
             .map_err(|e| db.fail(e.kind, site, Dep::default()))?;
         let sig = db.store().signature_of(signature).clone();
-        let mut frame = Frame { site, prefix: outer, caller, assigned: Vec::new(), default: None };
+        let mut frame = Frame {
+            site,
+            prefix: outer,
+            caller,
+            assigned: Vec::new(),
+            projection: Default::default(),
+            default: None,
+        };
         let mut shape = Dep::default();
         for input in &inputs {
             if !matches!(input.kind, BindInput::Written)
@@ -237,6 +244,7 @@ struct Frame {
     prefix: EnvironmentId,
     caller: EnvironmentId,
     assigned: UsesBySymbol,
+    projection: crate::projection::BindingIndex,
     default: Option<Fact>,
 }
 
@@ -250,7 +258,8 @@ impl Frame {
         inputs: &mut [Input],
     ) -> Eval<()> {
         let db = cx.db();
-        let internal = |e: k::Failure| db.fail(e.kind, self.site, Dep::default());
+        let site = self.site;
+        let internal = |e: k::Failure| db.fail(e.kind, site, Dep::default());
         match request {
             BindRequest::Written { segment, formal } => {
                 let input = &mut inputs[segment];
@@ -321,8 +330,8 @@ impl Frame {
         }
     }
 
-    fn project(&self, db: &Db<'_>, value: Eval<Fact>) -> Eval<Fact> {
-        db.substitute(value, &self.assigned)
+    fn project(&mut self, db: &Db<'_>, value: Eval<Fact>) -> Eval<Fact> {
+        self.projection.project(db, value, &self.assigned)
     }
 }
 
@@ -446,7 +455,7 @@ fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape:
     }
     let mut deps = Uses::default();
     let mut elements = Vec::new();
-    for input in inputs {
+    for (index, input) in inputs.iter().enumerate() {
         let value = input.value.expect("successful concrete binding");
         match input.kind {
             BindInput::Written if skip > 0 => skip -= 1,
@@ -460,13 +469,22 @@ fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape:
                 let length = db.store().len(pack);
                 if skip < length {
                     deps = db.join(deps, value.deps);
-                    // Only a complete, sole capture can use the original
-                    // element coordinates without rebasing a suffix.
-                    if inputs.len() != 1 || skip != 0 {
-                        for i in skip..length {
-                            let item = db.store().element(pack, i).expect("in pack bounds");
-                            elements.push(Fact::new(item, db.element(value, i)));
-                        }
+                    // A complete trailing capture keeps its own coordinates.
+                    // Fixed arguments consumed above are outside this view.
+                    if skip == 0 && index + 1 == inputs.len() {
+                        deps[Facet::Shape] = shape;
+                        // Prior expansions can affect total length even
+                        // when all their elements went to fixed parameters.
+                        let children = if elements.is_empty() && deps == value.deps {
+                            value.children
+                        } else {
+                            db.children_id(crate::projection::Children::Elements(elements, Some(value)))
+                        };
+                        return Fact { term, deps, children };
+                    }
+                    for i in skip..length {
+                        let item = db.store().element(pack, i).expect("in pack bounds");
+                        elements.push(Fact::new(item, db.element(value, i)));
                     }
                 }
                 skip = skip.saturating_sub(length);
@@ -476,4 +494,37 @@ fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape:
     }
     deps[Facet::Shape] = shape;
     db.pack_fact(term, deps, elements)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Db, Facet, Input, Term, tail_use};
+    use crate::{catalogue::Site, db::Scalar};
+    use garns_decl::declarations::Core;
+    use garns_kernel::InputPath;
+    use garns_syntax::Parser;
+
+    #[test]
+    fn consumed_pack_affects_length_but_not_a_later_elements_shape() {
+        let parser = Parser::embedded().unwrap();
+        let docs = vec![("/p/test.garns".into(), parser.parse("module Test {}").ok().unwrap().0)];
+        let mut core = Core::new(&parser, &docs).unwrap();
+        core.link_all();
+        let db = Db::new(core, 64).unwrap();
+        let Ok(item) = db.constant(Scalar::Int(0)) else { panic!("integer") };
+        let pack = db.store().pack([item]);
+        let term = db.intern(Term::Pack(pack));
+        let segment = |id| {
+            let path = db.store().db.path(InputPath::Root(id));
+            let mut deps = super::Uses::default();
+            deps[Facet::Shape] = db.store().db.atom(path, Facet::Shape);
+            Input::captured(&db, Site(0), pack, deps)
+        };
+        let inputs = [segment(10), segment(20)];
+        let last = inputs[1].value.unwrap();
+        let shape = db.union(inputs[0].value.unwrap().deps[Facet::Shape], last.deps[Facet::Shape]);
+        let tail = tail_use(&db, term, &inputs, 1, shape);
+        assert_eq!(tail.deps[Facet::Shape], shape);
+        assert_eq!(db.element(tail, 0), db.element(last, 0));
+    }
 }

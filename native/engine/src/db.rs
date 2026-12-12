@@ -77,6 +77,7 @@ struct Ids<'a> {
     descriptions: Interner<(garns_values::validity::ValidType, bool)>,
     data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
+    coordinates: Map<crate::projection::affine::Coordinates, (Dep, k::dependence::Site)>,
     packs: Interner<k::PackId>,
     singletons: Map<TermId, k::PackId>,
     signatures: Interner<k::SignatureId>,
@@ -591,5 +592,20 @@ impl Db<'_> {
 impl Db<'_> {
     pub(crate) fn type_id(&self, v: TermId) -> q::TypeId {
         q::TypeId(self.term(v).0)
+    }
+}
+
+impl Db<'_> {
+    pub(crate) fn intern_coords(
+        &self,
+        db: &mut k::dependence::Db,
+        key: crate::projection::affine::Coordinates,
+    ) -> Option<(Dep, k::dependence::Site)> {
+        if let Some(&site) = self.ids.borrow().coordinates.get(&key) {
+            return Some(site);
+        }
+        let site = key.intern(self, db)?;
+        self.ids.borrow_mut().coordinates.insert(key, site);
+        Some(site)
     }
 }
