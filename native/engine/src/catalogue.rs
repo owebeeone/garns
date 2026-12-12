@@ -60,10 +60,7 @@ pub enum ReferenceMode {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ValueMode {
-    Expression {
-        expected: Option<TypeId>,
-        probe: bool,
-    },
+    Expression { expected: Option<TypeId>, probe: bool },
     ConceptCall,
     SupportCall,
     ScalarCall(u32),
@@ -82,11 +79,11 @@ pub enum CheckIndex {
 pub struct Unaliased(Term);
 
 impl Compatible {
+    pub(crate) fn terms(self) -> (Term, Term) {
+        (self.actual.0, self.expected.0)
+    }
     pub fn new(actual: Term, expected: Term, unalias: impl Fn(Term) -> Term) -> Self {
-        Self {
-            actual: Unaliased(unalias(actual)),
-            expected: Unaliased(unalias(expected)),
-        }
+        Self { actual: Unaliased(unalias(actual)), expected: Unaliased(unalias(expected)) }
     }
 }
 
@@ -115,11 +112,13 @@ pub type Failure = garns_kernel::dependence::Failure<Issue>;
 
 /// Keep the boundary's chosen issue even when it belongs to a later
 /// condition. An outer boundary projects all reasons, then chooses anew.
+#[derive(Clone)]
 pub struct FailureReport {
     pub reasons: Failure,
     pub reported: Issue,
 }
 
+#[derive(Clone)]
 pub enum Outcome<T> {
     Known { value: T, deps: Facets<Dep> },
     Pending(Obligations),
@@ -133,11 +132,13 @@ pub struct RegistrationRecord {
     pub diagnostics: Rc<[Failure]>,
 }
 
+#[derive(Clone)]
 pub struct BoundFrame {
     pub environment: Environment,
     pub obligations: Obligations,
 }
 
+#[derive(Clone)]
 pub enum CheckStage {
     Skipped,
     Passed(Facets<Dep>),
@@ -149,6 +150,7 @@ pub enum CheckStage {
 /// QualityR3 D-20(2b) supersedes §2.5's pending-guard recommendation.
 /// Recheck after binding. If an unresolved guard could affect the choice,
 /// SelectionRecord.choice is Pending, including for opposing unknown guards.
+#[derive(Clone)]
 pub enum CandidateOutcome {
     /// R19 cause joins pattern pairs, admission, default validity, replay
     /// and guard value. The choice contributes to the application's Member.
@@ -170,6 +172,7 @@ impl CandidateOutcome {
     }
 }
 
+#[derive(Clone)]
 pub struct SelectionRecord {
     pub entry: Option<CheckStage>,
     pub candidates: Rc<[CandidateOutcome]>,
@@ -234,17 +237,10 @@ impl AnyKey {
             Self::Value(k) => {
                 k.effects &= effects
                     && matches!(k.environment, Environment::Linked(_))
-                    && !matches!(
-                        k.mode,
-                        ValueMode::SupportCall | ValueMode::Expression { probe: true, .. }
-                    );
+                    && !matches!(k.mode, ValueMode::SupportCall | ValueMode::Expression { probe: true, .. });
             }
-            Self::Apply(k) => {
-                k.effects &= effects && matches!(k.environment, Environment::Linked(_))
-            }
-            Self::Creation(k) => {
-                k.effects &= effects && matches!(k.environment, Environment::Linked(_))
-            }
+            Self::Apply(k) => k.effects &= effects && matches!(k.environment, Environment::Linked(_)),
+            Self::Creation(k) => k.effects &= effects && matches!(k.environment, Environment::Linked(_)),
             _ => {}
         }
         self
@@ -265,10 +261,9 @@ impl AnyKey {
     pub fn retire_on_cycle(self) -> bool {
         match self {
             Self::Check(k) => k.index == CheckIndex::SupportGuard,
-            Self::Value(k) => matches!(
-                k.mode,
-                ValueMode::ConceptCall | ValueMode::SupportCall | ValueMode::ScalarCall(_)
-            ),
+            Self::Value(k) => {
+                matches!(k.mode, ValueMode::ConceptCall | ValueMode::SupportCall | ValueMode::ScalarCall(_))
+            }
             _ => false,
         }
     }
@@ -289,10 +284,7 @@ impl AnyKey {
 
 impl Creation {
     pub fn permission(self) -> Result<(), Issue> {
-        AnyKey::from(self)
-            .effects()
-            .then_some(())
-            .ok_or(Issue::ReadOnlyCreationAtRequester)
+        AnyKey::from(self).effects().then_some(()).ok_or(Issue::ReadOnlyCreationAtRequester)
     }
 }
 

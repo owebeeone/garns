@@ -8,3 +8,7 @@ description = "GARNS conformance runner: engine adapter, order driver, case load
 [dependencies]
 garns_cases = { path = "../cases" }
 serde_json = "1"
+garns_engine = { path = "../engine" }
+garns_kernel = { path = "../kernel" }
+garns_decl = { path = "../decl" }
+garns_syntax = { path = "../syntax" }

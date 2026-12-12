@@ -111,6 +111,10 @@ name = "garns_conformance"
 version = "0.1.0"
 dependencies = [
  "garns_cases",
+ "garns_decl",
+ "garns_engine",
+ "garns_kernel",
+ "garns_syntax",
  "serde_json",
 ]
 
@@ -126,7 +130,9 @@ dependencies = [
 name = "garns_engine"
 version = "0.1.0"
 dependencies = [
+ "garns_decl",
  "garns_kernel",
+ "garns_syntax",
 ]
 
 [[package]]

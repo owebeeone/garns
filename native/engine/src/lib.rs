@@ -2,3 +2,5 @@
 #![forbid(unsafe_code)]
 
 pub mod catalogue;
+pub mod db;
+mod driver;

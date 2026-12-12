@@ -8,3 +8,5 @@ publish = false
 
 [dependencies]
 garns_kernel = { path = "../kernel" }
+garns_decl = { path = "../decl" }
+garns_syntax = { path = "../syntax" }
