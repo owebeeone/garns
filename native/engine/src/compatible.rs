@@ -2,8 +2,9 @@
 //! belongs to this admission, never to a shared proof about two terms.
 use crate::{
     binding, catalogue as q,
-    db::{Cx, Db, Eval, Fact, Scalar, Stop},
+    db::{Cx, Db, Eval, Fact, Stop},
 };
+use garns_decl::cst::descendant_tokens;
 use garns_kernel::{
     Category, Domain, EnvironmentId, FaultKind, Term, TermId,
     declarations::{
@@ -14,6 +15,22 @@ use garns_kernel::{
     faults::AdmissionContext,
 };
 use std::collections::HashSet;
+
+pub(crate) fn context(db: &Db<'_>, domain: Domain, constraint: TermId) -> AdmissionContext {
+    let constraint = db.unalias(constraint);
+    if domain == Domain::only(Category::Value) {
+        AdmissionContext::Value
+    } else if matches!(db.node(constraint), Term::Surface(_))
+        || matches!(
+            kind(db, constraint),
+            Some(Kind::Signature | Kind::Record | Kind::Context | Kind::ValueType)
+        )
+    {
+        AdmissionContext::Structural
+    } else {
+        AdmissionContext::General
+    }
+}
 
 pub(crate) async fn check(
     cx: &Cx<'_, '_>,
@@ -27,20 +44,9 @@ pub(crate) async fn check(
     let constraint = db.unalias(expected.term);
     let value = domain == Domain::only(Category::Value);
     if value && let Term::Constant { ty, .. } = db.node(term) {
-        term = constant_type(cx, term, ty, site).await?;
+        term = ty;
     }
-    let context = if value {
-        AdmissionContext::Value
-    } else if matches!(db.node(constraint), Term::Surface(_))
-        || matches!(
-            kind(db, constraint),
-            Some(Kind::Signature | Kind::Record | Kind::Context | Kind::ValueType)
-        )
-    {
-        AdmissionContext::Structural
-    } else {
-        AdmissionContext::General
-    };
+    let context = context(db, domain, constraint);
     let request =
         q::Compatible::new(db.term(term), db.term(constraint), |item| db.term(db.unalias(db.tid(item))));
     let answer = cx.get(request, cx.label(site, q::Phase::Source)).await;
@@ -48,6 +54,9 @@ pub(crate) async fn check(
         q::Outcome::Known { .. } => Ok(()),
         q::Outcome::Pending(id) => Err(Stop::Pending(*id)),
         q::Outcome::Failed(report) => {
+            if db.issue(&report.reported) == (FaultKind::ConstantUnsupported, q::Site(0)) {
+                return Err(db.fail(FaultKind::ConstantUnsupported, site, Dep::default()));
+            }
             let mut fault = db.fault(&report.reported);
             if db.issue(&report.reported).1 != q::Site(0)
                 || !(fault.structural_constraint_non_match() || fault.family_signature_non_match())
@@ -63,30 +72,6 @@ pub(crate) async fn check(
             Err(db.fail(fault, site, db.union(actual.deps[facet], expected.deps[facet])))
         }
     }
-}
-
-// Values has already checked homogeneity. Rebuild the applied list type
-// from the element, so two distinct lists of the same type share the proof.
-async fn constant_type(cx: &Cx<'_, '_>, term: TermId, ty: TermId, site: q::Site) -> Eval<TermId> {
-    let db = cx.db();
-    let Term::Nominal { symbol, .. } = db.node(ty) else {
-        return Ok(ty);
-    };
-    if db.core.intrinsic("list") != Some(symbol) {
-        return Ok(ty);
-    }
-    let Some(Scalar::List(items)) = db.scalar(term) else {
-        return Ok(ty);
-    };
-    let Some(first) = items.first() else { return Ok(ty) };
-    let Term::Constant { ty: element, .. } = db.node(db.unalias(*first)) else {
-        return Ok(ty);
-    };
-    let environment = db.empty();
-    let signature = binding::signature_for(cx, symbol, environment, site).await?;
-    let family = db.intern(Term::Family { symbol, environment, signature });
-    let arguments = db.store().pack([element]);
-    Ok(db.intern(Term::Application { family, arguments, category: Category::Type }))
 }
 
 fn kind(db: &Db<'_>, mut term: TermId) -> Option<Kind> {
@@ -114,6 +99,7 @@ async fn owner(cx: &Cx<'_, '_>, term: TermId) -> Eval<Owner> {
     let db = cx.db();
     match db.node(term) {
         Term::Nominal { symbol, .. } => Ok((symbol, db.empty())),
+        Term::Component { instance, .. } => Ok(crate::creation::owner(db, instance)),
         Term::Bound { symbol, environment, .. } | Term::Family { symbol, environment, .. } => {
             Ok((symbol, environment))
         }
@@ -161,7 +147,8 @@ async fn member(cx: &Cx<'_, '_>, (symbol, environment): Owner) -> Eval<TermId> {
 
 enum Obligation {
     Pair(TermId, TermId, bool),
-    Members { actual: EnvironmentId, required: EnvironmentId, pairs: Vec<(SymbolId, SymbolId)> },
+    MemberComplete(SymbolId),
+    Members { actual: EnvironmentId, required: EnvironmentId, pairs: Vec<(Option<SymbolId>, SymbolId)> },
 }
 
 /// Public parameters constitute an ordered structural interface. A dependent
@@ -208,8 +195,19 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
             Obligation::Pair(actual, expected, structural) => {
                 (db.unalias(actual), db.unalias(expected), structural)
             }
+            Obligation::MemberComplete(id) => {
+                // DR-10 preserves the token check after matching a required
+                // member. Admission never evaluates the member condition.
+                if let Some(node) = db.symbol(id).origin.node()
+                    && descendant_tokens(node).any(|token| token.text == "requires")
+                {
+                    return Err(db.fail(FaultKind::ConstantUnsupported, q::Site(0), Dep::default()));
+                }
+                continue;
+            }
             Obligation::Members { actual, mut required, mut pairs } => {
                 let Some((a, e)) = pairs.pop() else { continue };
+                let a = a.ok_or_else(|| mismatch(db))?;
                 if matches!(db.symbol(e).entity, Entity::Formal(_)) {
                     required = bind_member(cx, (a, actual), (e, required)).await?;
                     pending.push(Obligation::Members { actual, required, pairs });
@@ -226,6 +224,7 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
                     Kind::Module | Kind::Record | Kind::Signature | Kind::ValueType | Kind::Context
                 );
                 pending.push(Obligation::Members { actual, required, pairs });
+                pending.push(Obligation::MemberComplete(e));
                 pending.push(Obligation::Pair(left, right, nested));
                 continue;
             }
@@ -274,8 +273,7 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
                 .core
                 .names(provided)
                 .get(name)
-                .filter(|&id| db.symbol(id).visibility == Visibility::Public)
-                .ok_or_else(|| mismatch(db))?;
+                .filter(|&id| db.symbol(id).visibility == Visibility::Public);
             pairs.push((supplied, requirement));
         }
         pairs.reverse();

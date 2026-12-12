@@ -1,4 +1,5 @@
 //! The only type-erasure boundary. Every producer and reader carries its key type.
+mod cycles;
 use crate::{
     catalogue as q,
     db::{Cx, Db, Stop},
@@ -58,48 +59,39 @@ impl Answer {
         }
     }
 }
-impl Db<'_> {
-    fn error(&self, key: Key, kind: FaultKind, site: q::Site) -> Answer {
-        let Stop::Failed(f) = self.fail(kind, site, Default::default()) else { panic!("fault construction") };
-        Answer::fail(key, f)
-    }
-}
 impl Policy<Key, Answer, q::EdgeLabel> for Db<'_> {
     fn cost(&self, a: &Key, b: &Key) -> u32 {
         q::cost(a, b)
     }
     fn limit(&self, key: &Key, edge: Option<&q::EdgeLabel>) -> Answer {
-        self.error(*key, FaultKind::Limit, edge.map_or(q::Site(0), |e| e.anchor))
+        let at = match key {
+            Key::AliasBody(k) => k.instance.body,
+            Key::Creation(k) => k.site,
+            _ => edge.map_or(q::Site(0), |e| e.anchor),
+        };
+        let detail = if matches!(key, Key::Concept(_)) {
+            crate::db::Detail::ConceptLimit
+        } else {
+            crate::db::Detail::Plain
+        };
+        let report = self.failure((FaultKind::Limit, at, detail), Default::default());
+        Answer::fail(*key, report)
     }
     fn has_limit(&self, value: &Answer) -> bool {
         value.1
     }
     fn cycle(&self, c: &Component<Key, q::EdgeLabel>) -> Result<Cut<Answer>, Abort> {
-        let labels: Vec<_> = c.edges.iter().map(|e| e.label).collect();
-        let concepts = c.members.iter().any(|k| matches!(k, Key::Concept(_)));
-        let cycle = q::Cycle::from_edges(&labels, concepts);
-        let anchor = labels.iter().min_by_key(|l| l.source_order()).ok_or(Abort::InvalidCut)?.anchor;
-        let make = |key: &Key| {
-            self.error(
-                *key,
-                if matches!(key, Key::Concept(_)) { FaultKind::ConceptCycle } else { FaultKind::AliasCycle },
-                anchor,
-            )
-        };
-        if cycle == q::Cycle::Shared {
-            return Ok(Cut::Shared(c.members.iter().map(make).collect()));
-        }
-        Ok(Cut::Projected {
-            contains_concept: concepts,
-            outcomes: c.members.iter().map(|k| cycle.retires(*k).then(|| make(k))).collect(),
-        })
+        cycles::cut(self, c)
     }
 }
 pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
     let db = cx.db();
-    let answer = match key {
+    let mut answer = match key {
         Key::Reference(k) if k.mode == q::ReferenceMode::Entry => {
-            let answer = cx.read(q::Reference { mode: q::ReferenceMode::Ordinary, ..k }, k.site).await;
+            let answer = match crate::selection::register(&cx, k.site).await {
+                Ok(()) => cx.read(q::Reference { mode: q::ReferenceMode::Ordinary, ..k }, k.site).await,
+                Err(error) => Err(error),
+            };
             Answer::new(k, db.encode(answer), false)
         }
         Key::Reference(k) => Answer::new(k, db.encode(crate::reference::reference(&cx, k).await), false),
@@ -111,6 +103,8 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
         ),
         Key::Signature(k) => Answer::new(k, crate::binding::signature(&cx, k).await, false),
         Key::Slot(k) => Answer::new(k, crate::binding::slot(&cx, k).await, false),
+        Key::Value(k) => Answer::new(k, db.encode_value(crate::scalar::value(&cx, k).await), false),
+        Key::Description(k) => Answer::new(k, crate::scalar::description(&cx, k).await, false),
         Key::Apply(k) => Answer::new(k, db.encode(crate::binding::apply(&cx, k).await), false),
         Key::Compatible(k) => {
             let value = match crate::compatible::compatible(&cx, k).await {
@@ -120,26 +114,41 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
             };
             Answer::new(k, value, false)
         }
+        Key::Registration(k) => Answer::new(k, crate::selection::registration(&cx, k).await, false),
+        Key::Patterns(k) => Answer::new(k, crate::selection::patterns(&cx, k).await, false),
         Key::Selection(k) => Answer::new(k, crate::selection::selection(&cx, k).await, false),
         Key::Candidate(k) => Answer::new(k, crate::selection::candidate(&cx, k).await, false),
         Key::Check(k) => Answer::new(k, crate::selection::check(&cx, k).await, false),
         Key::Bound(k) => Answer::new(k, crate::selection::bound(&cx, k).await, false),
-        _ => db.error(key, FaultKind::SchedulerUnsupported, q::Site(0)),
+        Key::Creation(k) => Answer::new(k, db.encode(crate::creation::produce(&cx, k).await), false),
+        Key::Concept(k) => Answer::new(k, db.concept_result(crate::concepts::concept(&cx, k).await), false),
     };
-    if internal(db, &answer) { Err(Abort::Task) } else { Ok(answer) }
+    if inspect(db, &mut answer) { Err(Abort::Task) } else { Ok(answer) }
 }
 
-// Check the typed result at its producing task. An invariant failure must
-// abort the entire root before the runtime publishes any of its children.
-fn internal(db: &Db<'_>, answer: &Answer) -> bool {
+// A local kernel operation can hit a limit without any over-budget edge.
+// Evict those answers too. Invariant failures abort before publication.
+fn inspect(db: &Db<'_>, answer: &mut Answer) -> bool {
     let inner = answer.0.as_ref();
     let report = if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::Term>>() {
+        Some(f)
+    } else if let Some(value) = inner.downcast_ref::<q::RegistrationRecord>() {
+        answer.1 |= value.diagnostics.iter().any(q::Failure::has_limit);
+        return value
+            .diagnostics
+            .iter()
+            .any(|v| v.conditions().iter().any(|c| db.fault(&c.fault) == FaultKind::Internal));
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::Pack>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::BoundFrame>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::SlotId>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::SignatureId>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::ValueId>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::DescriptionId>>() {
         Some(f)
     } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<()>>() {
         Some(f)
@@ -155,6 +164,7 @@ fn internal(db: &Db<'_>, answer: &Answer) -> bool {
         None
     };
     report.is_some_and(|f| {
+        answer.1 |= f.reasons.has_limit();
         db.fault(&f.reported) == FaultKind::Internal
             || f.reasons.conditions().iter().any(|c| db.fault(&c.fault) == FaultKind::Internal)
     })
@@ -162,7 +172,7 @@ fn internal(db: &Db<'_>, answer: &Answer) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Answer, Db, FaultKind, Rc, Stop, internal, q};
+    use super::{Answer, Db, FaultKind, Rc, Stop, inspect, q};
     use garns_decl::declarations::Core;
     use garns_syntax::Parser;
 
@@ -177,6 +187,6 @@ mod tests {
         let second = db.fail(FaultKind::Internal, q::Site(0), Default::default());
         let Stop::Failed(report) = db.merge(first, second) else { panic!("expected failure") };
         assert_eq!(db.fault(&report.reported), FaultKind::Name);
-        assert!(internal(&db, &Answer(Rc::new(q::Outcome::<()>::Failed(report)), false)));
+        assert!(inspect(&db, &mut Answer(Rc::new(q::Outcome::<()>::Failed(report)), false)));
     }
 }

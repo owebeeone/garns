@@ -63,6 +63,7 @@ pub struct Core<'a> {
     file_index: files::FileIndex,
     exports: Arena<ExportsId, Names>,
     builtins: ScopeId,
+    type_union: SymbolId,
     diagnostics: Diagnostics,
     /// Imports inside file-scope deployments, linked with their file.
     deployment_imports: Map<SymbolId, Vec<ImportView<'a>>>,
@@ -116,6 +117,11 @@ impl<'a> Core<'a> {
 
     pub fn parser(&self) -> &'a garns_syntax::Parser {
         self.grammar.parser()
+    }
+
+    /// The type union constructor has no name in any lexical scope.
+    pub fn type_union(&self) -> SymbolId {
+        self.type_union
     }
 
     pub fn intrinsic(&self, name: &str) -> Option<SymbolId> {

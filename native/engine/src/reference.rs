@@ -3,12 +3,12 @@ use crate::{
     catalogue as q,
     db::{Cx, Db, Eval, Fact, Stop, Uses},
 };
-use garns_decl::cst::after_token;
+use garns_decl::cst::{after_token, descendant_tokens};
 use garns_kernel as k;
 use k::declarations::{
     kinds::{Kind, ParameterKind as P},
-    model::{Entity, FormalRole, Id, ScopeRole, SymbolId},
-    references::{Step, spine},
+    model::{Entity, FormalRole, ScopeRole, SymbolId},
+    references::{Spine, Step, spine},
 };
 use k::{Category, Domain, EnvironmentId, Facet, FaultKind, Term, TermId, dependence::Dep};
 fn category(kind: Kind) -> Category {
@@ -75,6 +75,9 @@ fn lexical(db: &Db<'_>, id: SymbolId, mut env: EnvironmentId) -> EnvironmentId {
 pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, site: q::Site) -> Eval<Fact> {
     let db = cx.db();
     let s = db.symbol(id);
+    if let Some(fact) = crate::expansion::builtin_symbol(db, id) {
+        return Ok(fact);
+    }
     if let Entity::Formal(f) = &s.entity {
         let supplied = db.store().binding(env, id);
         let mut term = match supplied {
@@ -97,19 +100,38 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
                 environment: env,
             });
         }
-        let mut uses = db.root(id);
+        let mut uses = if matches!(f.role, FormalRole::Pack)
+            && !matches!(
+                db.node(term),
+                Term::Pack(_) | Term::DependentPack(_) | Term::PendingExpansion { .. }
+            ) {
+            crate::expansion::element_root(db, id)
+        } else {
+            db.root(id)
+        };
         if !matches!(f.role, FormalRole::Pack) {
             uses[Facet::Kind] = Dep::default();
         }
-        if !matches!(f.role, FormalRole::Tagged(P::Value)) || f.constraint.is_some() {
-            uses[Facet::Type] = Dep::default();
-        } else {
-            uses[Facet::Type] = uses[Facet::Value];
+        // R1. A formal's validity follows its declared type. For a
+        // value constrained by another formal, the latter's value matters.
+        if !matches!(f.role, FormalRole::Pack) {
+            uses[Facet::Type] = match (f.role, f.constraint) {
+                (FormalRole::Tagged(P::Value), Some(node)) => {
+                    let at = db.site(node, f.constraint_scope);
+                    cx.expr(at, env).await?.deps[Facet::Value]
+                }
+                (FormalRole::Tagged(P::Value), None) => uses[Facet::Value],
+                _ => Dep::default(),
+            };
+            uses[Facet::Validity] = uses[Facet::Type];
         }
         return Ok(Fact::new(term, uses));
     }
     let env = lexical(db, id, env);
-    if !s.formals.is_empty() {
+    if s.kind() == Kind::Instance {
+        return crate::creation::request(cx, id, env, site).await;
+    }
+    if !s.formals.is_empty() || s.kind() == Kind::Concept {
         return Ok(Fact::closed(db.intern(Term::Family {
             symbol: id,
             environment: env,
@@ -137,7 +159,8 @@ async fn definition(
     if !matches!(s.kind(), Kind::NameAlias | Kind::Type | Kind::ValueType) {
         return Ok(reference);
     }
-    let Some(body) = s.origin.node().and_then(|node| after_token(node, "=")) else { return Ok(reference) };
+    let Some(node) = s.origin.node() else { return Ok(reference) };
+    let Some(body) = after_token(node, "=") else { return Ok(reference) };
     let at = db.site(body, s.members().unwrap_or(s.scope));
     let instance = q::AliasInstance {
         declaration: q::Family { symbol: db.sym(id), environment: db.env(env) },
@@ -146,15 +169,27 @@ async fn definition(
     let result = cx.read(q::AliasBody { instance, effects: false }, site).await;
     if s.kind() == Kind::NameAlias {
         let mut f = result?;
-        f.term = db.intern(Term::Alias { reference: reference.term, target: db.unalias(f.term) });
+        // A lexical alias forwards its value. A completed alias application
+        // is part of the target and retains its own choice and arguments.
+        while let Term::Alias { reference: inner, target } = db.node(f.term) {
+            if matches!(db.node(inner), Term::Application { .. }) {
+                break;
+            }
+            f.term = target;
+        }
+        f.term = db.intern(Term::Alias { reference: reference.term, target: f.term });
         Ok(f)
     } else {
-        let f = result.map_err(|e| db.close(e))?;
-        Ok(Fact::closed(db.intern(Term::Declared {
-            reference: reference.term,
-            target: f.term,
-            transparent: true,
-        })))
+        // R20. A declared type fixes kind and type. Its constructor
+        // arguments and member paths still come from the target.
+        let mut f = result.map_err(|e| db.close(e))?;
+        // A declared constraint gives the type its own identity.
+        let transparent = !descendant_tokens(node).any(|token| token.text == "requires");
+        f.term = db.intern(Term::Declared { reference: reference.term, target: f.term, transparent });
+        for facet in [Facet::Kind, Facet::Type, Facet::Validity] {
+            f.deps[facet] = Dep::default();
+        }
+        Ok(f)
     }
 }
 pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> {
@@ -164,12 +199,23 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     if let q::ReferenceMode::Symbol(id) = key.mode {
         return symbol(cx, db.sid(id), env, site).await;
     }
+    if key.mode == q::ReferenceMode::Pattern
+        && let Some(pattern) = crate::expansion::pattern(cx, key).await
+    {
+        return pattern;
+    }
     let loc = db.loc(site);
-    let Some(path) = spine(db.g(), loc.at).map_err(|_| db.fail(FaultKind::Name, site, Dep::default()))?
+    let Some(mut path) = spine(db.g(), loc.at).map_err(|_| db.fail(FaultKind::Name, site, Dep::default()))?
     else {
-        return crate::scalar::expression(cx, site, env).await;
+        return crate::scalar::expression(cx, key).await;
     };
-    let mut result = if let Some(name) = path.name {
+    if let q::ReferenceMode::Prefix(count) = key.mode {
+        path.steps.truncate(count as usize);
+    }
+    let (start, initial) = crate::expansion::indexed(cx, key, &path).await;
+    let result = if let Some(value) = initial {
+        value
+    } else if let Some(name) = path.name {
         match db.core.lookup(name, loc.scope) {
             Some(id) => symbol(cx, id, env, site).await,
             None => Err(db.fail(FaultKind::Name, site, Dep::default())),
@@ -177,22 +223,53 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     } else {
         cx.expr(db.site(path.root, loc.scope), env).await
     };
-    for part in path.steps {
+    let result = segment(cx, key, &path, start, result).await;
+    crate::concepts::implicit(cx, key, result).await
+}
+
+// Resolve the remaining suffixes after the last pack index.
+async fn segment<'a>(
+    cx: &Cx<'_, 'a>,
+    key: q::Reference,
+    path: &Spine<'a>,
+    start: usize,
+    mut result: Eval<Fact>,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let env = db.eid(key.environment);
+    let site = key.site;
+    let loc = db.loc(site);
+    let element = (key.mode == q::ReferenceMode::Form(None)).then_some(site);
+    for (pos, part) in path.steps.iter().enumerate().skip(start) {
         // The receiver and the written operands are independently mandatory.
         // A failed receiver cannot tell us whether a bracket is an index.
         let receiver = match result {
             Ok(v) => v,
             Err(mut failure) => {
+                if pos == 0
+                    && let Step::Bracket { at, .. } = part
+                    && let Some(len) = crate::scalar::list_length(db, db.site(path.root, loc.scope))
+                {
+                    let suffix = db.site(at, loc.scope);
+                    if let Err(error) = crate::expansion::failed_list(cx, suffix, env, len).await {
+                        failure = db.merge(failure, error);
+                    }
+                    result = Err(failure);
+                    continue;
+                }
                 let operands = match part {
-                    Step::Bracket { arguments, .. } => arguments,
-                    Step::PackIndex { index, .. } => vec![index],
-                    _ => vec![],
+                    Step::Bracket { arguments, .. } => arguments.as_slice(),
+                    _ => &[],
                 };
                 for node in operands {
                     let arg = db.site(node, loc.scope);
+                    if crate::scalar::list_length(db, arg) == Some(0) {
+                        // A later receiving slot could supply the missing element type.
+                        continue;
+                    }
                     let sibling = match crate::expansion::expand(cx, arg, env).await {
-                        Ok(None) => cx.expr(arg, env).await.map(|_| ()),
-                        Ok(Some(_)) => Ok(()),
+                        Ok(None) => crate::binding::form(cx, arg, env, None, env).await,
+                        Ok(Some((_, fact))) => Ok(fact),
                         Err(e) => Err(e),
                     };
                     if let Err(error) = sibling {
@@ -205,20 +282,34 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         };
         let t = db.unalias(receiver.term);
         result = match part {
+            Step::Bracket { at, .. }
+                if key.mode == q::ReferenceMode::Pattern
+                    && matches!(
+                        db.node(t),
+                        Term::Family { .. } | Term::FamilyVariable { .. } | Term::FamilyView { .. }
+                    ) =>
+            {
+                crate::selection::pattern_application(cx, key, t, db.site(at, loc.scope)).await
+            }
+            Step::Member { name, .. }
+                if key.mode == q::ReferenceMode::Pattern && db.store().contains_dependent(t) =>
+            {
+                crate::selection::pattern_member(db, key, t, name)
+            }
             Step::Member { at, name } => {
                 let at = db.site(at, loc.scope);
                 let member = q::Member {
                     receiver: db.term(t),
                     name: db.name(name),
-                    scope: q::Scope(loc.scope.index() as u32),
+                    scope: db.scope_id(loc.scope),
                     probe: key.mode == q::ReferenceMode::Probe,
                     effects: key.effects,
                 };
                 let answer = cx.read(member, at).await;
                 db.access(receiver, db.through(receiver, answer), at)
             }
-            Step::PackIndex { at, .. } => {
-                crate::expansion::index(cx, receiver, db.site(at, loc.scope), env, true).await
+            Step::Bracket { at, .. } if matches!(db.node(t), Term::PackBuiltin(_)) => {
+                crate::expansion::builtin(cx, receiver, db.site(at, loc.scope), env).await
             }
             Step::Bracket { at, .. }
                 if matches!(
@@ -226,9 +317,14 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                     Term::Constant { .. } | Term::Variable { .. } | Term::PendingValue { .. }
                 ) =>
             {
-                crate::expansion::index(cx, receiver, db.site(at, loc.scope), env, false).await
+                crate::expansion::index(cx, receiver, db.site(at, loc.scope), env, element).await
             }
             Step::Bracket { at, .. } => {
+                if let Some(element) = element
+                    && crate::expansion::runtime_receiver(cx, t).await?
+                {
+                    return Err(db.fail(FaultKind::PackElementRuntime, element, Dep::default()));
+                }
                 let at = db.site(at, loc.scope);
                 let applied = cx
                     .read(
@@ -242,76 +338,52 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                         at,
                     )
                     .await;
-                db.through(receiver, applied)
+                let applied = crate::concepts::consume(db, t, key.mode, applied);
+                db.through(receiver, applied).map(|f| db.applied(receiver, f))
             }
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
     }
     result
 }
-pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
-    let db = cx.db();
-    let t = db.tid(key.receiver);
-    let name = db.text(key.name);
-    let at = q::Site(0);
-    if name == "Surface" {
-        return Ok(Fact::closed(db.intern(Term::Surface(t))));
-    }
-    let mut selected = None;
-    let (owner, env) = match db.node(t) {
-        Term::Application { family, .. } => {
-            let Term::Family { symbol, .. } = db.node(family) else { return Err(db.pending()) };
-            let s = db.symbol(symbol);
-            let site = db.site(
-                s.origin.node().ok_or_else(|| db.fail(FaultKind::Member, at, Dep::default()))?,
-                s.scope,
-            );
-            let record = cx
-                .get(
-                    q::Selection { application: db.term(t) },
-                    cx.label(site, q::Phase::Member { probe: key.probe, name: key.name }),
-                )
-                .await;
-            match &record.choice {
-                q::Outcome::Known { value: (id, frame), .. } => {
-                    selected = Some(frame.clone());
-                    (db.sid(*id), db.eid(frame.environment))
-                }
-                q::Outcome::Failed(f) => return Err(Stop::Failed(f.clone())),
-                q::Outcome::Pending(p) => return Err(Stop::Pending(*p)),
-            }
-        }
-        Term::Bound { symbol, environment, .. } => (symbol, environment),
-        Term::Nominal { symbol, .. } => (symbol, db.empty()),
-        Term::Family { symbol, environment, .. } => {
-            (symbol, db.store().owned_environment(environment, symbol, vec![]))
-        }
-        Term::Variable { .. } | Term::Member { .. } => return Err(db.pending()),
-        _ => return Err(db.fail(FaultKind::Member, at, Dep::default())),
-    };
-    let Some(child) = db.symbol(owner).members().and_then(|scope| db.core.names(scope).get(&name)) else {
-        return Err(db.fail(FaultKind::Member, at, Dep::default()));
-    };
-    let s = db.symbol(child);
-    let site = s
-        .origin
-        .node()
-        .map(|v| db.site(v, s.scope))
-        .ok_or_else(|| db.fail(FaultKind::Member, at, Dep::default()))?;
-    let result = cx
-        .read(
-            q::Reference {
-                site,
-                environment: db.env(env),
-                mode: q::ReferenceMode::Symbol(db.sym(child)),
-                effects: key.effects,
-            },
-            site,
-        )
-        .await;
-    if let Some(frame) = selected { crate::selection::project(db, &frame, result) } else { result }
-}
+mod members;
+pub(crate) mod union;
+pub(crate) use members::member;
 impl Db<'_> {
+    pub(crate) fn pending_application(&self, family: TermId, arguments: k::PackId) -> TermId {
+        self.intern(Term::PendingApplication { family, segments: vec![k::Segment::Known(arguments)] })
+    }
+
+    // R19–20. The receiver use belongs to this written expression, outside
+    // the shared application whose key contains only the receiver term.
+    fn applied(&self, receiver: Fact, mut value: Fact) -> Fact {
+        use Facet::{Kind, Member, Shape, Type, Validity, Value};
+        if receiver.deps == Uses::default() {
+            return value;
+        }
+        let add = |v: &mut Fact, fields: &[Facet], dep: Dep| {
+            for &facet in fields {
+                v.deps[facet] = self.union(v.deps[facet], dep);
+            }
+        };
+        match self.node(value.term) {
+            Term::Application { .. } | Term::PendingApplication { .. } => {
+                add(&mut value, &[Member], receiver.deps[Member]);
+                add(&mut value, &[Value, Validity, Shape], receiver.deps[Value]);
+                add(&mut value, &[Kind, Type], receiver.deps[Kind]);
+            }
+            Term::Alias { .. } => {
+                add(&mut value, &[Value, Kind, Type, Validity, Shape, Member], receiver.deps[Member]);
+            }
+            Term::Declared { .. } => {
+                add(&mut value, &[Member], receiver.deps[Member]);
+                add(&mut value, &[Kind, Type], receiver.deps[Kind]);
+            }
+            _ => {}
+        }
+        value
+    }
+
     pub(crate) fn root(&self, id: SymbolId) -> Uses {
         let mut store = self.store();
         let path = store.db.path(k::InputPath::Root(self.sym(id).0));
@@ -331,9 +403,10 @@ impl Db<'_> {
         }
         out
     }
-    fn close(&self, error: Stop) -> Stop {
+    pub(crate) fn close(&self, error: Stop) -> Stop {
         match error {
             Stop::Failed(mut f) => {
+                f.reported = self.seal(f.reported);
                 f.reasons = self.store().db.close(&f.reasons);
                 Stop::Failed(f)
             }
@@ -342,6 +415,9 @@ impl Db<'_> {
     }
     fn access(&self, r: Fact, result: Eval<Fact>, at: q::Site) -> Eval<Fact> {
         let cause = r.deps[Facet::Member];
+        if result.is_err() && union::is(self, r.term) {
+            return union::anchor(self, result, at, cause);
+        }
         match result {
             Err(Stop::Failed(f)) if self.issue(&f.reported).1.0 == 0 => {
                 Err(self.fail(self.fault(&f.reported), at, cause))
@@ -368,25 +444,69 @@ pub(crate) async fn complete(
 ) -> Eval<Fact> {
     let db = cx.db();
     let Term::Family { symbol: id, .. } = db.node(family) else { return Err(db.pending()) };
+    if id == db.core.type_union() {
+        // Union syntax has no selectable body. Keep even a dependent
+        // application structural so substitution can visit every operand.
+        let [(_, alternatives)] = uses.as_slice() else {
+            return Err(db.fail(FaultKind::Internal, site, Dep::default()));
+        };
+        return Ok(union::formed(db, family, *alternatives));
+    }
     let category = category(db.symbol(id).kind());
     let app = db.intern(Term::Application { family, arguments, category });
     let mut f = Fact::closed(app);
     f.children = db.children_id(crate::projection::Children::Bindings(uses.clone()));
-    if db.symbol(id).kind() == Kind::Module && !db.store().contains_dependent(app) {
+    if db.store().contains_dependent(app) {
+        // Known argument count does not imply a selectable application.
+        // Preserve the original pack for rebinding without entering a body.
+        let payload = uses.iter().fold(Dep::default(), |d, (_, v)| db.union(d, v.deps[Facet::Value]));
+        f.term = db.pending_application(family, arguments);
+        for facet in [Facet::Value, Facet::Validity, Facet::Shape, Facet::Member] {
+            f.deps[facet] = payload;
+        }
+        return Ok(f);
+    }
+    if category == Category::Concept {
+        return crate::concepts::complete(cx, app, &uses, site).await;
+    }
+    let module = matches!(
+        db.symbol(id).kind(),
+        Kind::Module | Kind::World | Kind::Build | Kind::Deployment | Kind::Recipe | Kind::Profile
+    );
+    let kind = db.symbol(id).kind();
+    let defined = matches!(kind, Kind::NameAlias | Kind::Type | Kind::ValueType)
+        && db.symbol(id).origin.node().is_some();
+    if module || defined {
+        if cx.registering() {
+            return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
+        }
         let result =
             cx.get(q::Selection { application: db.term(app) }, cx.label(site, q::Phase::Source)).await;
         match &result.choice {
-            q::Outcome::Known { deps, .. } => {
+            q::Outcome::Known { value: (selected, frame), deps } => {
                 f.deps = *deps;
+                if defined {
+                    // R19–20. The body uses the selected bindings. Project
+                    // those into the primary before visiting the caller's
+                    // bindings. The alias adds choice evidence to its body.
+                    let raw = definition(cx, db.sid(*selected), db.eid(frame.environment), site, f).await;
+                    let projected = crate::selection::project(db, frame, raw).map(|v| db.applied(f, v));
+                    return db.anchor(db.substitute(projected, &uses), site);
+                }
             }
             q::Outcome::Failed(error) => {
                 return db.anchor(db.substitute(Err(Stop::Failed(error.clone())), &uses), site);
             }
-            q::Outcome::Pending(o) => return Err(Stop::Pending(*o)),
+            q::Outcome::Pending(_) => {
+                // Closed arguments may still leave an unresolved guard.
+                // Preserve the original family for rebinding, without
+                // publishing the possible winner's members.
+                f.term = db.pending_application(family, arguments);
+            }
         }
     }
     // R19 keeps the payload separate from the reason for member choice.
-    if db.symbol(id).kind() == Kind::Module {
+    if module || defined {
         let payload = uses.iter().fold(Dep::default(), |d, (_, v)| db.union(d, v.deps[Facet::Value]));
         // Argument children already use caller coordinates.
         let mut result = db.immediate(Ok(f), &db.roots(&uses))?;

@@ -87,12 +87,33 @@ impl Db<'_> {
             };
             path.push(step);
         };
-        for step in path.into_iter().rev() {
+        for (depth, step) in path.into_iter().enumerate().rev() {
             let children = self.children(outer.children);
             let value = match (children.as_deref(), step) {
+                // A declared type exposes the target's children unchanged.
+                (Some(_), I::Target(_))
+                    if matches!(self.node(outer.term), garns_kernel::Term::Declared { .. }) =>
+                {
+                    Some(outer)
+                }
                 // A written application head never reads its payload (D-9.19).
                 (Some(Children::Bindings(_)), I::Family(_)) => Some(Fact::closed(outer.term)),
                 (Some(Children::Elements(items)), I::Element(_, i)) => items.get(i).copied(),
+                // A complete value observation can represent a suffix after
+                // forwarding. Only the observed interval contributes payload.
+                (Some(Children::Elements(items)), I::Slice(_, start, end))
+                    if depth == 0 && facet == Facet::Value =>
+                {
+                    items.get(start..end).map(|slice| {
+                        let mut deps = Uses::default();
+                        if outer.deps[facet] != Dep::default() {
+                            for item in slice {
+                                deps[facet] = self.union(deps[facet], item.deps[facet]);
+                            }
+                        }
+                        Fact::new(outer.term, deps)
+                    })
+                }
                 (Some(Children::Bindings(items)), I::Argument(_, i)) => items.get(i).map(|v| v.1),
                 (Some(Children::Bindings(items)), I::Binding(_, s)) => {
                     let index = indices.entry(outer.children).or_insert_with(|| self.roots(items));
@@ -127,17 +148,55 @@ impl Db<'_> {
     // to this simultaneous substitution and contains no query answers.
     pub(crate) fn substitute(&self, value: Eval<Fact>, bindings: &[(SymbolId, Fact)]) -> Eval<Fact> {
         let indexed = self.roots(bindings);
-        // Forwarded formals have no local children. Their exact root proof
-        // identifies the caller view, including fixed and owned elements
-        // with identical terms. Never substitute that caller view again.
-        let forwarded: Map<Fact, Fact> = bindings
+        // R1 narrows kind, type and validity on a formal. The value,
+        // shape and member roots still identify the forwarded child view,
+        // even under a transparent alias. Keep the producer's other facets.
+        let forwarded: Map<Dep, (Uses, Fact)> = bindings
             .iter()
             .filter(|(_, v)| v.children != 0)
-            .map(|&(s, v)| (Fact::new(v.term, self.root(s)), v))
+            .map(|&(s, v)| {
+                let root = self.root(s);
+                (root[Facet::Value], (root, v))
+            })
             .collect();
-        let project = |v: Eval<Fact>| match &v {
-            Ok(f) if forwarded.contains_key(f) => Ok(forwarded[f]),
-            _ => self.immediate(v, &indexed),
+        let project = |v: Eval<Fact>| {
+            if let Ok(f) = &v
+                && f.children == 0
+                && let Some((root, caller)) = forwarded.get(&f.deps[Facet::Value])
+                && f.deps[Facet::Shape] == root[Facet::Shape]
+                && f.deps[Facet::Member] == root[Facet::Member]
+                && self.unalias(f.term) == self.unalias(caller.term)
+            {
+                if f.deps == *root {
+                    return Ok(Fact { term: f.term, ..*caller });
+                }
+                let mut projected = self.immediate(v, &indexed)?;
+                projected.children = caller.children;
+                return Ok(projected);
+            }
+            // A union selected by pack index carries the individual
+            // alternative proofs of that element through projection.
+            if let Ok(f) = &v
+                && f.children == 0
+                && !forwarded.is_empty()
+                && crate::reference::union::is(self, f.term)
+            {
+                let mut cursor = self.store().db.cursor(f.deps[Facet::Value]);
+                loop {
+                    let Some((path, source)) = self.store().db.next(&mut cursor) else { break };
+                    if source == Facet::Value
+                        && matches!(self.store().db.input(path), I::Element(_, _))
+                        && let Some(child) = self.lookup(path, source, &indexed, &mut map())
+                        && child.children != 0
+                        && self.unalias(child.term) == self.unalias(f.term)
+                    {
+                        let mut projected = self.immediate(v, &indexed)?;
+                        projected.children = child.children;
+                        return Ok(projected);
+                    }
+                }
+            }
+            self.immediate(v, &indexed)
         };
         let leaf = matches!(&value, Ok(f) if f.children == 0);
         let mut root = project(value)?;
@@ -234,8 +293,32 @@ impl Db<'_> {
             e => e,
         }
     }
+    // The family declaration is the signature input of Apply. It cannot
+    // alias a formal in the enclosing instance. A concrete module may
+    // become a zero-slot family at the binder.
+    pub(crate) fn signature_receiver(&self, term: TermId) -> Option<SymbolId> {
+        use garns_kernel::{Category::Module, Term};
+        match self.node(self.unalias(term)) {
+            Term::Family { symbol, .. }
+            | Term::Nominal { symbol, category: Module }
+            | Term::Bound { symbol, category: Module, .. } => Some(symbol),
+            _ => None,
+        }
+    }
+
     pub(crate) fn through(&self, f: Fact, v: Eval<Fact>) -> Eval<Fact> {
         let children = self.children(f.children);
+        if matches!(v, Err(Stop::Failed(_)))
+            && let Some(symbol) = self.signature_receiver(f.term)
+        {
+            // Substitute the signature and enclosing inputs simultaneously.
+            let mut roots = match children.as_deref() {
+                Some(Children::Bindings(items)) => self.roots(items),
+                _ => map(),
+            };
+            roots.insert(self.sym(symbol).0, f);
+            return self.immediate(v, &roots);
+        }
         let mut inherited = Vec::new();
         let bindings = if let Some(Children::Bindings(values)) = children.as_deref() {
             values
@@ -287,7 +370,11 @@ impl Db<'_> {
                     {
                         f.reasons = q::Failure::one(replacement.reported.clone(), dep);
                     }
-                    f.reported = replacement.reported;
+                    f.reported = if self.is_sealed(&f.reported) {
+                        self.seal(replacement.reported)
+                    } else {
+                        replacement.reported
+                    };
                 }
                 Err(Stop::Failed(f))
             }

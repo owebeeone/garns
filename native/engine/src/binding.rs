@@ -40,13 +40,13 @@ pub(crate) async fn apply(cx: &Cx<'_, '_>, key: q::Apply) -> Eval<Fact> {
     let caller = db.eid(key.environment);
     let mut inputs = Vec::new();
     let mut errors = Vec::new();
-    if let Some(args) = db.g().first(loc.at, "bracket_arguments") {
+    let args = expansion::operands(db, loc.at);
+    if let Some(args) = args {
         for arg in nodes(args) {
             let at = db.site(arg, loc.scope);
             let input = match expansion::expand(cx, at, caller).await {
                 Ok(None) => Input { at, kind: BindInput::Written, value: None },
-                Ok(Some((kind @ BindInput::Captured(_), value))) => Input { at, kind, value: Some(value) },
-                Ok(Some((kind, _))) => Input { at, kind, value: None },
+                Ok(Some((kind, value))) => Input { at, kind, value: Some(value) },
                 Err(error) => {
                     // Its unknown width must not shift the remaining arguments
                     // into invented receiving slots. Still form each sibling.
@@ -72,6 +72,19 @@ pub(crate) async fn bind_formed(
     drive(cx, db.unalias(family), db.empty(), site, vec![input], Vec::new()).await
 }
 
+// A concrete module declaration admits an explicit empty application.
+// Preserve its defining environment even when it owns no formals.
+async fn as_family(cx: &Cx<'_, '_>, term: TermId, site: q::Site) -> Eval<TermId> {
+    let db = cx.db();
+    let (symbol, environment) = match db.node(term) {
+        Term::Nominal { symbol, category: k::Category::Module } => (symbol, db.empty()),
+        Term::Bound { symbol, environment, category: k::Category::Module } => (symbol, environment),
+        _ => return Ok(term),
+    };
+    let signature = signature_for(cx, symbol, environment, site).await?;
+    Ok(db.intern(Term::Family { symbol, environment, signature }))
+}
+
 async fn drive(
     cx: &Cx<'_, '_>,
     mut family: TermId,
@@ -81,12 +94,16 @@ async fn drive(
     mut errors: Vec<(usize, Stop)>,
 ) -> Eval<Fact> {
     let db = cx.db();
+    family = as_family(cx, family, site).await?;
+    // D-16. Hold the original receiver across forwarding. A declared
+    // family view fixes the signature independently of its supplied family.
+    let receiver = db.signature_receiver(family);
     let mut contracts = Vec::new();
     loop {
         let (symbol, outer, signature) = match db.node(family) {
             Term::Family { symbol, environment, signature } => (symbol, environment, signature),
             Term::FamilyView { formal, environment, signature, .. } => (formal, environment, signature),
-            Term::FamilyVariable { .. } => return Err(db.pending()),
+            Term::FamilyVariable { symbol, signature } => (symbol, caller, signature),
             _ => return Err(db.fail(FaultKind::ArgumentKind, site, Dep::default())),
         };
         let mut progress = BindProgress::new(&db.store(), signature, inputs.iter().map(|i| i.kind).collect())
@@ -95,14 +112,17 @@ async fn drive(
         let mut frame = Frame { site, prefix: outer, caller, assigned: Vec::new(), default: None };
         let mut shape = Dep::default();
         for input in &inputs {
-            if let BindInput::Captured(_) = input.kind
+            if !matches!(input.kind, BindInput::Written)
                 && let Some(pack) = input.value
             {
                 shape = db.union(shape, pack.deps[Facet::Shape]);
             }
         }
         if let Err(failure) = progress.check_arity() {
-            errors.push((inputs.len(), db.fail(failure.kind, site, shape)));
+            let (order, cause) = arity(db, &sig, &inputs, shape);
+            // Only this binder's own arity failure sees its signature.
+            let cause = receiver.map_or(cause, |id| db.union(cause, db.root(id)[Facet::Type]));
+            errors.push((order, db.fail(failure.kind, site, cause)));
         }
         loop {
             let request = progress.next(&mut db.store());
@@ -125,8 +145,20 @@ async fn drive(
             return Err(error);
         }
         let binding = progress.finish(&mut db.store()).map_err(|e| db.fail(e.kind, site, shape))?;
-        let k::Binding::Bound { arguments, environment } = binding else {
-            return Err(db.pending());
+        let (arguments, environment) = match binding {
+            k::Binding::Bound { arguments, environment } => (arguments, environment),
+            k::Binding::Pending(k::ArgumentList::Pending(segments)) => {
+                // Keep each unknown expansion in place. The prefix has been
+                // admitted, and no suffix position has been guessed.
+                let term = db.intern(Term::PendingApplication { family, segments });
+                let mut deps = Uses::default();
+                for value in inputs.iter().filter_map(|i| i.value) {
+                    deps = db.join(deps, value.deps);
+                }
+                deps[Facet::Shape] = shape;
+                return Ok(Fact::new(term, deps));
+            }
+            k::Binding::Pending(k::ArgumentList::Concrete(_)) => return Err(db.pending()),
         };
         let bindings = db.store().bindings(environment).to_vec();
         let env = db.store().owned_environment(outer, symbol, bindings);
@@ -144,6 +176,11 @@ async fn drive(
             inputs = forward(db, site, &frame.assigned, sig.fixed_len());
             continue;
         }
+        if matches!(db.node(family), Term::FamilyVariable { .. }) {
+            let term = db.intern(Term::Application { family, arguments, category: k::Category::Module });
+            let children = db.children_id(crate::projection::Children::Bindings(frame.assigned));
+            return Ok(Fact { children, ..Fact::closed(term) });
+        }
         let result = reference::complete(cx, family, arguments, env, frame.assigned, site).await?;
         // The actual family must finish selection before its completed result
         // is checked against each enclosing formal's bound surface.
@@ -158,6 +195,40 @@ async fn drive(
             checked?;
         }
         return Ok(result);
+    }
+}
+
+// A known excess is diagnosed before slot admission. Missing formals are
+// diagnosed after supplied arguments. The binder still visits every operand.
+// D-16 allows only widths that can account for this excess to contribute.
+fn arity(db: &Db<'_>, signature: &k::Signature, inputs: &[Input], shape: Dep) -> (usize, Dep) {
+    let mut known = 0;
+    let mut closed = 0;
+    let mut expanded = Dep::default();
+    for input in inputs {
+        let (len, cause) = match input.kind {
+            BindInput::Written => (1, Dep::default()),
+            BindInput::Captured(pack) => {
+                let cause = input.value.expect("captured argument").deps[Facet::Shape];
+                let width = db.store().len(pack);
+                (width, cause)
+            }
+            BindInput::Pending(_) => continue,
+        };
+        known += len;
+        if cause == Dep::default() {
+            closed += len;
+        } else if len > 0 {
+            expanded = db.union(expanded, cause);
+        }
+    }
+    let fixed = signature.fixed_len();
+    if signature.has_pack() || known <= fixed {
+        (inputs.len(), shape)
+    } else if closed > fixed {
+        (0, Dep::default())
+    } else {
+        (0, expanded)
     }
 }
 
@@ -183,12 +254,28 @@ impl Frame {
         match request {
             BindRequest::Written { segment, formal } => {
                 let input = &mut inputs[segment];
-                let value = if let Some(value) = input.value {
+                let mut value = if let Some(value) = input.value {
                     value
                 } else {
-                    form(cx, input.at, self.caller, formal.map(|i| &signature.formals[i].slot), self.prefix)
-                        .await?
+                    let slot = formal.map(|i| &signature.formals[i].slot);
+                    let result = form(cx, input.at, self.caller, slot, self.prefix).await;
+                    if matches!(slot, Some(Slot::Pack))
+                        && let Err(Stop::Failed(report)) = &result
+                        && db.fault(&report.reported) == FaultKind::ConstantInvalidValue
+                        && crate::scalar::list_length(db, input.at) == Some(0)
+                    {
+                        let (kind, at) = db.issue(&report.reported);
+                        let fault = kind.pack_element_error_kind(k::faults::Detail::UntypedEmptyList);
+                        let cause = db.store().db.causes(&report.reasons);
+                        return Err(db.fail(fault, at, cause));
+                    }
+                    result?
                 };
+                // Tail elements skip the fixed-slot admission that otherwise
+                // strips aliases. Preserve the original child evidence.
+                if formal.is_some_and(|i| signature.formals[i].slot == Slot::Pack) {
+                    value.term = db.unalias(value.term);
+                }
                 input.value = Some(value);
                 progress.supply(&mut db.store(), value.term).map_err(internal)
             }
@@ -220,7 +307,9 @@ impl Frame {
                         && db.issue(&report.reported) == (FaultKind::ConstantOperandType, self.site)
                         && at != self.site
                     {
-                        return Err(db.fail(FaultKind::ConstantOperandType, at, value.deps[Facet::Type]));
+                        let dep = db.store().db.causes(&report.reasons);
+                        let error = db.fail(FaultKind::ConstantOperandType, at, dep);
+                        return self.project(db, Err(error)).map(|_| ());
                     }
                     return self.project(db, Err(error)).map(|_| ());
                 }
@@ -239,7 +328,7 @@ impl Frame {
 
 /// Only a written argument or an omitted default can be formed under an
 /// expected type or implicitly applied. Captured inputs skip both operations.
-async fn form(
+pub(crate) async fn form(
     cx: &Cx<'_, '_>,
     at: q::Site,
     env: EnvironmentId,
@@ -247,6 +336,9 @@ async fn form(
     prefix: EnvironmentId,
 ) -> Eval<Fact> {
     let db = cx.db();
+    if let Some(value) = expansion::argument(cx, at, env, matches!(slot, Some(Slot::Pack))).await {
+        return value;
+    }
     let Some(Slot::Fixed { domain, constraint, .. }) = slot else { return cx.expr(at, env).await };
     if domain.accepts(k::Category::Value)
         && let Some(term) = constraint

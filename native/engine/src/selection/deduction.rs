@@ -5,11 +5,11 @@ use crate::{
     binding, catalogue as q,
     db::{Cx, Db, Eval, Fact, Stop, Uses},
 };
-use garns_decl::cst::nodes;
+use garns_decl::cst::{first_text, nodes};
 use garns_kernel::{
     self as k, EnvironmentId, Facet, FaultKind, Slot, Term, TermId,
     declarations::{
-        model::SymbolId,
+        model::{Entity, SymbolId},
         references::{Step, spine},
     },
     dependence::Dep,
@@ -31,81 +31,33 @@ fn variables(db: &Db<'_>, outer: EnvironmentId, formals: &[k::Formal]) -> Enviro
     db.store().extend_environment(outer, pairs)
 }
 
-fn pack(db: &Db<'_>, items: Vec<TermId>) -> TermId {
-    let id = db.store().pack(items);
-    db.intern(Term::Pack(id))
-}
-
-/// A dependent member or scalar expression is replayed from the original
-/// syntax in the completed capture environment. Transparent aliases that
-/// produce concrete structures stay visible to ordinary deduction.
-async fn element(cx: &Cx<'_, '_>, at: q::Site, env: EnvironmentId) -> Eval<TermId> {
+pub(super) async fn lower(
+    cx: &Cx<'_, '_>,
+    primary: SymbolId,
+    id: SymbolId,
+    outer: EnvironmentId,
+    registering: bool,
+) -> Eval<(Vec<k::Formal>, TermId)> {
     let db = cx.db();
-    let result = cx
-        .read(
-            q::Reference {
-                site: at,
-                environment: db.env(env),
-                mode: q::ReferenceMode::Pattern,
-                effects: false,
-            },
-            at,
-        )
-        .await;
-    match result {
-        Ok(value) => match db.node(db.unalias(value.term)) {
-            Term::Member { .. }
-            | Term::PendingValue { .. }
-            | Term::PendingReference { .. }
-            | Term::PendingPackIndex { .. } => {}
-            _ => return Ok(value.term),
-        },
-        Err(Stop::Pending(_)) => {}
-        Err(error) => return Err(error),
-    }
-    Ok(db.intern(Term::PendingValue { syntax: at.0, environment: env }))
-}
-
-async fn pattern(cx: &Cx<'_, '_>, call: Call, id: SymbolId, env: EnvironmentId) -> Eval<TermId> {
-    let db = cx.db();
-    let g = db.g();
     let symbol = db.symbol(id);
-    let invalid = || db.fail(FaultKind::SpecializationPattern, site(db, id), Dep::default());
+    let invalid = || db.fail(FaultKind::SpecializationFamily, site(db, id), Dep::default());
     let scope = symbol.members().ok_or_else(invalid)?;
-    let syntax = symbol.origin.node().and_then(|node| g.first(node, "type_ref")).ok_or_else(invalid)?;
-    let mut path = spine(g, syntax).ok().flatten().ok_or_else(invalid)?;
-    let Some(Step::Bracket { arguments, .. }) = path.steps.pop() else {
+    let header = symbol.origin.node().and_then(|node| db.g().first(node, "type_ref")).ok_or_else(invalid)?;
+    let mut path = spine(db.g(), header).ok().flatten().ok_or_else(invalid)?;
+    let Some(Step::Bracket { at, .. }) = path.steps.pop() else { return Err(invalid()) };
+    if path.steps.iter().any(|p| !matches!(p, Step::Member { .. })) {
         return Err(invalid());
+    }
+    let sig = binding::signature_for(cx, id, outer, site(db, id)).await?;
+    let formals = db.store().signature_of(sig).formals.clone();
+    let env = variables(db, outer, &formals);
+    let signature = binding::signature_for(cx, primary, outer, site(db, primary)).await?;
+    let environment = match db.env(env) {
+        q::Environment::Linked(n) if registering => q::Environment::Registering(n),
+        other => other,
     };
-    let primary = binding::signature_for(cx, call.primary, call.outer, site(db, id)).await?;
-    let fixed = db.store().signature_of(primary).fixed_len();
-    let variadic = db.store().signature_of(primary).has_pack();
-    let mut slots = Vec::new();
-    let mut tail = None;
-    for arg in arguments {
-        if tail.is_some() {
-            return Err(invalid());
-        }
-        if g.is(arg, "pack_expansion") {
-            let inner = nodes(arg).next().ok_or_else(invalid)?;
-            let value = element(cx, db.site(inner, scope), env).await?;
-            if !variadic || !matches!(db.node(value), Term::DependentPack(_)) {
-                return Err(invalid());
-            }
-            tail = Some(value);
-        } else {
-            slots.push(element(cx, db.site(arg, scope), env).await?);
-        }
-    }
-    if slots.len() < fixed || (!variadic && slots.len() != fixed) {
-        return Err(db.fail(FaultKind::SpecializationArity, site(db, id), Dep::default()));
-    }
-    if variadic {
-        let rest = slots.split_off(fixed);
-        let fixed = db.store().pack(rest);
-        slots.push(db.intern(Term::Sequence { fixed, tail }));
-    }
-    Ok(pack(db, slots))
+    let args = super::patterns::request(cx, signature, db.site(at, scope), environment, false).await?;
+    Ok((formals, db.intern(Term::Pack(args))))
 }
 
 fn at_path(db: &Db<'_>, path: k::Path) -> Uses {
@@ -128,6 +80,28 @@ fn proof(db: &Db<'_>, record: &k::MatchRecord, data: &mut Data) -> Eval<Dep> {
         for &facet in input.facets() {
             let atom = store.db.atom(input.path, facet);
             cause = store.db.union(cause, atom);
+        }
+        // R10. An exact match of the shape and every element's value
+        // depends on the pack's payload and shape. A suffix, partial match
+        // or replay observes individual input paths instead.
+        if record.matched
+            && record.captures.is_empty()
+            && !record.replay
+            && input.facets() == [Facet::Shape]
+            && input.child_count() > 0
+            && (0..input.child_count()).all(|i| {
+                input.child(&mut store.db, i).is_some_and(|child| {
+                    child.facets() == [Facet::Value]
+                        && child.child_count() == 0
+                        && matches!(store.db.input(child.path),
+                            k::InputPath::Element(parent, j) if parent == input.path && j == i)
+                })
+            })
+        {
+            let all = store.db.path(k::InputPath::Slice(input.path, 0, input.child_count()));
+            let atom = store.db.atom(all, Facet::Value);
+            cause = store.db.union(cause, atom);
+            continue;
         }
         if let Some((term, actual)) = input.deferred() {
             let syntax = match *store.term(term) {
@@ -159,6 +133,14 @@ impl Frame {
         let db = cx.db();
         let id = formal.symbol;
         let at = site(db, id);
+        let (slot, _) = binding::slot_for(cx, id, self.prefix, at).await.map_err(|err| match err {
+            Stop::Failed(mut report) => {
+                report.reported = db.seal(report.reported);
+                report.reasons = db.store().db.close(&report.reasons);
+                Stop::Failed(report)
+            }
+            pending => pending,
+        })?;
         let actual = if let Some(value) = captured {
             value
         } else {
@@ -168,7 +150,7 @@ impl Frame {
             self.cause = db.union(self.cause, value.deps[Facet::Validity]);
             value
         };
-        if let Err(error) = binding::admit(cx, &formal.slot, actual, self.prefix, at).await {
+        if let Err(error) = binding::admit(cx, &slot, actual, self.prefix, at).await {
             if let Stop::Failed(report) = &error
                 && captured.is_some()
                 && db.fault(&report.reported).captured_admission_rejects()
@@ -178,7 +160,7 @@ impl Frame {
             }
             return Err(error);
         }
-        if let Slot::Fixed { constraint, .. } = formal.slot {
+        if let Slot::Fixed { constraint, .. } = slot {
             self.cause = db.union(self.cause, actual.deps[Facet::Kind]);
             if constraint.is_some() {
                 self.cause = db.union(self.cause, actual.deps[Facet::Type]);
@@ -192,10 +174,7 @@ impl Frame {
 
 pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(EnvironmentId, Data, Dep)> {
     let db = cx.db();
-    let sig = binding::signature_for(cx, id, call.outer, site(db, id)).await?;
-    let formals = db.store().signature_of(sig).formals.clone();
-    let env = variables(db, call.outer, &formals);
-    let pattern = pattern(cx, call, id, env).await?;
+    let (formals, pattern) = lower(cx, call.primary, id, call.outer, false).await?;
     let actual = db.intern(Term::Pack(call.args));
     let roots = &db.symbol(call.primary).formals;
     let result = db.store().deduce_recorded(pattern, actual, roots);
@@ -204,12 +183,14 @@ pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(
     let mut data = Data { pattern: Some(pattern), ..Data::default() };
     let cause = proof(db, &record, &mut data)?;
     let Some(deduction) = deduction else {
+        data.mismatch = true;
         data.rejected = Some(failure(db, FaultKind::NoSpecialization, cause));
         return Ok((call.outer, data, cause));
     };
     data.uses = record.captures.iter().map(|&(symbol, path)| (symbol, at_path(db, path))).collect();
     let mut frame = Frame { data, cause, prefix: call.outer, values: Vec::new() };
     let mut problems = Vec::new();
+    let mut unavailable = k::intern::map();
     for formal in &formals {
         // The recorder sorts captures by symbol. Defaults append uses
         // after that prefix, and do not disturb the search order.
@@ -222,8 +203,16 @@ pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(
         } else {
             None
         };
+        if captured.is_none() && !available(db, formal.symbol, &unavailable) {
+            unavailable.insert(formal.symbol, ());
+            continue;
+        }
+        let count = frame.values.len();
         if let Err(error) = frame.bind(cx, formal, captured).await {
             problems.push(error);
+        }
+        if frame.values.len() == count {
+            unavailable.insert(formal.symbol, ());
         }
     }
     if let Some(error) = problems.into_iter().reduce(|a, b| db.merge(a, b)) {
@@ -233,4 +222,25 @@ pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(
     let primary = db.store().owned_environment(call.outer, call.primary, pairs);
     let environment = db.store().owned_environment(primary, id, frame.values);
     Ok((environment, frame.data, frame.cause))
+}
+
+// A rejected capture is a hole, not a symbolic value. Validate each
+// independent later default without evaluating through that hole.
+fn available(db: &Db<'_>, id: SymbolId, unavailable: &k::intern::Map<SymbolId, ()>) -> bool {
+    if unavailable.is_empty() {
+        return true;
+    }
+    let Entity::Formal(f) = &db.symbol(id).entity else { return false };
+    let mut stack: Vec<_> = f.default.into_iter().collect();
+    while let Some(node) = stack.pop() {
+        if matches!(db.g().rule(node), "path" | "identifier")
+            && let Some(name) = first_text(node)
+            && let Some(referenced) = db.core.lookup(name, f.constraint_scope)
+            && unavailable.contains_key(&referenced)
+        {
+            return false;
+        }
+        stack.extend(nodes(node));
+    }
+    true
 }

@@ -1,4 +1,4 @@
-//! Thin query adapter. Slice scripts use only empty-context aliases.
+//! Source-site and session adapter for the typed query engine.
 mod metrics;
 mod render;
 use crate::{
@@ -6,15 +6,18 @@ use crate::{
     growth::{Metered, Metrics},
 };
 use garns_cases::{
-    Case, DiagnosticView, Observed, Rendered, Step,
+    Case, DiagnosticView, Observed, Rendered, SessionParam, Step,
     order::{Order, Run, replay},
 };
 use garns_decl::{
     cst::{after_token, position},
     declarations::Core,
 };
-use garns_engine::{catalogue::Site, db::Db};
-use garns_kernel::{FaultKind, TermId};
+use garns_engine::{
+    catalogue::Site,
+    db::{Db, Detail, Diagnostic},
+};
+use garns_kernel::{FaultKind, TermId, declarations::model::SymbolId};
 use garns_syntax::{Parser, Value};
 pub struct Slice;
 fn diagnostic(kind: FaultKind) -> &'static str {
@@ -69,10 +72,12 @@ fn diagnostic(kind: FaultKind) -> &'static str {
         FaultKind::WorldDependency => "E_WORLD_DEPENDENCY",
     }
 }
-type Answer = Result<TermId, (FaultKind, Site)>;
+type Answer = Result<TermId, Diagnostic>;
 struct Session<'a> {
     db: Db<'a>,
-    sites: Vec<Site>,
+    sites: Vec<Option<Site>>,
+    latest: Vec<Option<TermId>>,
+    symbols: Vec<(String, SymbolId)>,
     classes: Vec<TermId>,
 }
 fn documents(parser: &Parser, case: &Case) -> Result<Vec<(String, Value)>, String> {
@@ -94,20 +99,69 @@ fn open<'a>(parser: &'a Parser, docs: &'a [(String, Value)], case: &Case) -> Res
     }
     let mut sites = Vec::new();
     for step in &case.script {
-        let Step::Query { query, environment: None, .. } = step else {
-            return Err("outside slice script".into());
+        let query = match step {
+            Step::Query { query, .. } | Step::Apply { query, .. } => query,
+            Step::SetParam(_) => {
+                sites.push(None);
+                continue;
+            }
         };
-        let key = (
-            query.alias.as_deref().ok_or("expected alias")?,
-            (query.line as usize, query.column as usize),
-            query.file.as_str(),
-        );
-        let &(at, scope) = names.get(&key).ok_or_else(|| format!("missing site {query:?}"))?;
-        sites.push(db.site(at, scope));
+        let at = (query.line as usize, query.column as usize);
+        let site = match &query.alias {
+            Some(name) => {
+                names.get(&(name.as_str(), at, query.file.as_str())).map(|&(rhs, scope)| db.site(rhs, scope))
+            }
+            None => db.site_at(&query.file, at),
+        };
+        sites.push(Some(site.ok_or_else(|| format!("missing site {query:?}"))?));
     }
-    Ok(Session { db, sites, classes: Vec::new() })
+    let latest = vec![None; sites.len()];
+    Ok(Session { db, sites, latest, symbols: Vec::new(), classes: Vec::new() })
+}
+fn depth(case: &Case) -> usize {
+    case.script.iter().fold(case.session.max_depth as usize, |n, step| match step {
+        Step::SetParam(SessionParam::MaxDepth(d)) => n.max(*d as usize),
+        _ => n,
+    })
 }
 impl Session<'_> {
+    fn step(&mut self, case: &Case, i: usize) -> Result<Option<Answer>, String> {
+        let (receiver, context) = match &case.script[i] {
+            Step::SetParam(SessionParam::MaxDepth(d)) => {
+                self.db.store().max_depth = *d as usize;
+                return Ok(None);
+            }
+            // This oracle-only audit concerns a deferred recipe representation
+            // the new kernel does not use. It has no effect on language semantics.
+            Step::SetParam(SessionParam::VerifyDeferredComposition(_)) => return Ok(None),
+            Step::Query { environment, .. } => (None, environment),
+            Step::Apply { receiver, environment, .. } => {
+                let term = self.latest[..i].get(*receiver).copied().flatten().ok_or("missing receiver")?;
+                (Some(term), environment)
+            }
+        };
+        let site = self.sites[i].ok_or("missing script site")?;
+        let environment = if let Some(text) = context {
+            if self.symbols.is_empty() {
+                self.symbols =
+                    self.db.core.symbols().map(|(id, _)| (render::symbol(&self.db, id), id)).collect();
+            }
+            let id =
+                self.db.context_from(text, &self.symbols).ok_or_else(|| format!("invalid context at {i}"))?;
+            if render::context(&self.db, id)? != *text {
+                return Err(format!("context did not round-trip at {i}"));
+            }
+            id
+        } else {
+            self.db.empty()
+        };
+        let result = match receiver {
+            Some(term) => self.db.apply_in(term, site, environment),
+            None => self.db.resolve_in(site, environment),
+        };
+        self.latest[i] = result.ok();
+        Ok(Some(result))
+    }
     fn observe(&mut self, answer: Answer) -> Result<Observed, String> {
         let mut view = Observed {
             result: Rendered::Term(String::new()),
@@ -131,16 +185,17 @@ impl Session<'_> {
                     }
                 }
             }
-            Err((kind, at)) => {
+            Err((kind, at, detail)) => {
                 let loc = self.db.loc(at);
                 let (line, column) = position(loc.at);
                 view.result = Rendered::Error(DiagnosticView {
-                    code: diagnostic(kind).into(),
-                    message: format!("{kind:?}"),
+                    code: if detail == Detail::ConceptLimit { "E_CONCEPT_LIMIT" } else { diagnostic(kind) }
+                        .into(),
+                    message: garns_engine::db::explanation(kind).into(),
                     file: self.db.core.scope_file(loc.scope).into(),
                     line: line as u32,
                     column: column as u32,
-                    related: vec![],
+                    related: self.db.duplicate_notes(detail),
                 })
             }
         }
@@ -149,25 +204,28 @@ impl Session<'_> {
 }
 impl Engine for Slice {
     fn run(&mut self, case: &Case, order: Order) -> Result<Run, String> {
-        garns_decl::stack::run(case.session.max_depth as usize, || {
+        garns_decl::stack::run(depth(case), || {
             let p = Parser::embedded()?;
             let docs = documents(&p, case)?;
             replay(
                 case,
                 order,
                 || open(&p, &docs, case),
-                |s, i| s.observe(s.db.resolve(s.sites[i])).map(Some),
+                |s, i| s.step(case, i)?.map(|answer| s.observe(answer)).transpose(),
             )
         })?
     }
 }
 impl Metered for Slice {
     fn measure(&mut self, case: &Case) -> Result<(Vec<Observed>, Metrics), String> {
-        garns_decl::stack::run(case.session.max_depth as usize, || {
+        garns_decl::stack::run(depth(case), || {
             let p = Parser::embedded()?;
             let docs = documents(&p, case)?;
             let mut s = open(&p, &docs, case)?;
-            let results: Vec<_> = s.sites.iter().map(|&site| s.db.resolve(site)).collect();
+            let mut results = Vec::new();
+            for i in 0..case.script.len() {
+                results.extend(s.step(case, i)?);
+            }
             let work = metrics::metrics(&s.db);
             Ok((results.into_iter().map(|a| s.observe(a)).collect::<Result<_, _>>()?, work))
         })?

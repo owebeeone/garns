@@ -1,12 +1,20 @@
+mod lineage;
+mod messages;
+pub use messages::explanation;
+mod diagnostics;
+pub use diagnostics::{Detail, Diagnostic};
+mod view;
 use crate::projection::Children;
 // One linked program. The runtime is the sole owner of completed answers.
 use crate::{catalogue as q, driver::Answer};
-use garns_decl::cst::{Grammar, first_text, position};
+use garns_decl::cst::{Grammar, after_token, position};
 use garns_kernel as k;
 use garns_syntax::Value;
 use k::declarations::{
     Core,
+    kinds::Kind,
     model::{Id, ScopeId, Symbol, SymbolId},
+    references::{Spine, Step, spine},
 };
 use k::{
     EnvironmentId, FaultKind, TermId,
@@ -47,6 +55,7 @@ pub struct Located<'a> {
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum Scalar {
     Int(i64),
+    Wide(garns_values::Constant),
     Bool(bool),
     Text(String),
     List(Vec<TermId>),
@@ -54,21 +63,92 @@ pub enum Scalar {
 type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
+    scopes: Interner<(ScopeId, bool)>,
     sites: Map<SiteKey<'a>, q::Site>,
     locations: Vec<Located<'a>>,
     terms: Interner<(TermId, u32)>,
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
     numbers: Interner<Scalar>,
+    descriptions: Interner<(garns_values::validity::ValidType, bool)>,
     data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
     signatures: Interner<k::SignatureId>,
     slots: Interner<k::Slot>,
-    faults: Interner<(FaultKind, q::Site)>,
+    faults: Interner<(Diagnostic, bool)>,
+    lineages: lineage::Lineages,
 }
+// Declaration collection needs the primary's symbol before the scheduler
+// can run. Keep the prefix of an indirect path for semantic validation in
+// registration, even if static discovery cannot identify the declaration.
+#[derive(Clone, Copy)]
+pub(crate) struct Header<'a> {
+    pub location: Located<'a>,
+    pub prefix: Option<u32>,
+    pub candidate: Option<(SymbolId, SymbolId)>,
+}
+
+impl<'a> Header<'a> {
+    fn discover(&mut self, core: &Core<'a>) -> Option<SymbolId> {
+        let Located { at, scope } = self.location;
+        let mut path = spine(core.grammar(), at).ok().flatten()?;
+        if !matches!(path.steps.pop(), Some(Step::Bracket { .. })) {
+            return None;
+        }
+        let mut symbol = core.lookup(path.name?, scope);
+        let plain = path.steps.is_empty() && symbol.is_some_and(|id| !redirect(core, id));
+        if !plain {
+            let members = path.steps.iter().take_while(|item| matches!(item, Step::Member { .. })).count();
+            self.prefix = Some(members as u32);
+            symbol = discover_path(core, path, symbol?);
+        }
+        symbol
+    }
+}
+
+fn redirect(core: &Core<'_>, id: SymbolId) -> bool {
+    let symbol = core.symbol(id);
+    symbol.kind() == Kind::NameAlias && symbol.formals.is_empty()
+}
+
+// A lexical alias has one fixed starting scope. Within this walk, None
+// marks an active alias and Some reuses its terminal symbol on a second
+// edge. No answer or access decision survives this header discovery.
+// Leave cycles, non-static expressions and access checks to Reference.
+fn discover_path<'a>(core: &Core<'a>, path: Spine<'a>, mut symbol: SymbolId) -> Option<SymbolId> {
+    let mut steps = path.steps.into_iter();
+    let mut returns = Vec::new();
+    let mut visited: Map<SymbolId, Option<SymbolId>> = map();
+    loop {
+        if redirect(core, symbol) {
+            if let Some(&resolved) = visited.get(&symbol) {
+                symbol = resolved?;
+                continue;
+            }
+            visited.insert(symbol, None);
+            let alias = core.symbol(symbol);
+            let body = after_token(alias.origin.node()?, "=")?;
+            let path = spine(core.grammar(), body).ok().flatten()?;
+            returns.push((symbol, steps));
+            let scope = alias.members().unwrap_or(alias.scope);
+            symbol = core.lookup(path.name?, scope)?;
+            steps = path.steps.into_iter();
+            continue;
+        }
+        while steps.len() == 0 {
+            let Some((id, rest)) = returns.pop() else { return Some(symbol) };
+            visited.insert(id, Some(symbol));
+            steps = rest;
+        }
+        let Step::Member { name, .. } = steps.next()? else { return None };
+        symbol = core.names(core.symbol(symbol).members()?).get(name)?;
+    }
+}
+
 pub struct Db<'a> {
     pub core: Core<'a>,
+    pub(crate) headers: Vec<Header<'a>>,
     pub(crate) candidates: Map<SymbolId, Vec<SymbolId>>,
     inner: RefCell<k::Store>,
     ids: RefCell<Ids<'a>>,
@@ -76,47 +156,26 @@ pub struct Db<'a> {
 }
 impl<'a> Db<'a> {
     pub fn new(mut core: Core<'a>, max_depth: usize) -> Result<Self, String> {
+        let mut headers = Vec::new();
         let mut candidates: Map<_, Vec<_>> = map();
         let mut declarations = std::collections::VecDeque::from(core.specialization_sources());
         while let Some((node, scope, file)) = declarations.pop_front() {
-            let Some(name) = core.grammar().first(node, "type_ref").and_then(first_text) else {
-                return Err("missing family".into());
-            };
-            let Some(mut primary) = core.lookup(name, scope) else {
-                return Err(format!("unknown family {name}"));
-            };
-            if let Some(header) = core.grammar().first(node, "type_ref")
-                && let Ok(Some(path)) = k::declarations::references::spine(core.grammar(), header)
-            {
-                for part in path.steps {
-                    let k::declarations::references::Step::Member { name, .. } = part else { break };
-                    primary = core
-                        .symbol(primary)
-                        .members()
-                        .and_then(|scope| core.names(scope).get(name))
-                        .ok_or("missing specialization receiver")?;
-                }
+            let at = core.grammar().first(node, "type_ref").unwrap_or(node);
+            let mut header = Header { location: Located { at, scope }, prefix: None, candidate: None };
+            if let Some(primary) = header.discover(&core) {
+                let (id, items) = core
+                    .collect_specialization(node, scope, file, primary)
+                    .map_err(|e| e.what.to_string())?;
+                header.candidate = Some((id, primary));
+                candidates.entry(primary).or_default().push(id);
+                declarations.extend(items);
             }
-            let target = core.symbol(primary);
-            if target.kind() == k::declarations::kinds::Kind::NameAlias
-                && target.formals.is_empty()
-                && let Some(rhs) = target
-                    .origin
-                    .node()
-                    .and_then(|n| garns_decl::cst::after_token(n, "="))
-                    .and_then(first_text)
-                && let Some(id) = core.lookup(rhs, target.scope)
-            {
-                primary = id;
-            }
-            let (id, items) =
-                core.collect_specialization(node, scope, file, primary).map_err(|e| e.what.to_string())?;
-            candidates.entry(primary).or_default().push(id);
-            declarations.extend(items);
+            headers.push(header);
         }
         Ok(Self {
             core,
             candidates,
+            headers,
             inner: RefCell::new(k::Store::new(max_depth).map_err(|e| e.message)?),
             ids: RefCell::default(),
             runtime: RefCell::default(),
@@ -220,6 +279,16 @@ impl<'a> Db<'a> {
     pub fn pid(&self, p: q::Pack) -> k::PackId {
         *self.ids.borrow().packs.get(p.0)
     }
+    pub(crate) fn description_id(
+        &self,
+        ty: garns_values::validity::ValidType,
+        pending: bool,
+    ) -> q::DescriptionId {
+        q::DescriptionId(self.ids.borrow_mut().descriptions.intern((ty, pending)).0)
+    }
+    pub(crate) fn description_data(&self, id: q::DescriptionId) -> (garns_values::validity::ValidType, bool) {
+        *self.ids.borrow().descriptions.get(id.0)
+    }
     pub fn scalar(&self, t: TermId) -> Option<Scalar> {
         if let k::Term::Constant { value, .. } = self.node(self.unalias(t)) {
             Some(self.ids.borrow().numbers.get(value.0).clone())
@@ -229,7 +298,7 @@ impl<'a> Db<'a> {
     }
     pub(crate) fn constant(&self, v: Scalar) -> Eval<TermId> {
         let name = match v {
-            Scalar::Int(_) => "Integer",
+            Scalar::Int(_) | Scalar::Wide(_) => "Integer",
             Scalar::Bool(_) => "Boolean",
             Scalar::Text(_) => "Text",
             Scalar::List(_) => "list",
@@ -242,37 +311,35 @@ impl<'a> Db<'a> {
         let value = k::ConstantId(self.ids.borrow_mut().numbers.intern(v).0);
         Ok(self.intern(k::Term::Constant { value, ty }))
     }
-    pub(crate) fn fail(&self, kind: FaultKind, at: q::Site, d: Dep) -> Stop {
-        let id = q::FaultId(self.ids.borrow_mut().faults.intern((kind, at)).0);
-        let reported = if kind == FaultKind::Limit {
-            q::Issue::Limit(id)
-        } else if kind.permits_rejection() {
-            q::Issue::Rejectable(id)
-        } else {
-            q::Issue::Fixed(id)
-        };
-        Stop::Failed(q::FailureReport { reasons: q::Failure::one(reported.clone(), d), reported })
+    pub(crate) fn cycle_report(&self, component: u32, kind: FaultKind, at: q::Site) -> q::FailureReport {
+        let id = q::FaultId(self.ids.borrow_mut().faults.intern(((kind, at, Detail::Plain), false)).0);
+        let reported = q::Issue::Cycle(q::SccId(component), id);
+        q::FailureReport { reasons: q::Failure::one(reported.clone(), Dep::default()), reported }
     }
     pub(crate) fn pending(&self) -> Stop {
         Stop::Pending(q::Obligations(0))
     }
-    pub(crate) fn issue(&self, f: &q::Issue) -> (FaultKind, q::Site) {
-        match f {
-            q::Issue::Rejectable(i) | q::Issue::Fixed(i) | q::Issue::Limit(i) | q::Issue::Cycle(_, i) => {
-                *self.ids.borrow().faults.get(i.0)
-            }
-            q::Issue::ReadOnlyCreationAtRequester => (FaultKind::ConsumerCreation, q::Site(0)),
+    // A closed probe is one mandatory operand. Its inner conditions are
+    // still needed for limit and internal-error checks. Let the enclosing
+    // conjunction see the probe's chosen diagnostic before those conditions.
+    pub(crate) fn mandatory(&self, report: &q::FailureReport) -> q::Failure {
+        let mut store = self.store();
+        if self.is_sealed(&report.reported) && store.db.causes(&report.reasons) == Dep::default() {
+            let primary = q::Failure::one(report.reported.clone(), Dep::default());
+            return store.db.and(&primary, &report.reasons);
         }
-    }
-    pub(crate) fn fault(&self, f: &q::Issue) -> FaultKind {
-        self.issue(f).0
+        report.reasons.clone()
     }
     pub(crate) fn merge(&self, a: Stop, b: Stop) -> Stop {
         match (a, b) {
-            (Stop::Failed(a), Stop::Failed(b)) => Stop::Failed(q::FailureReport {
-                reasons: self.store().db.and(&a.reasons, &b.reasons),
-                reported: if b.reasons.has_limit() { b.reported } else { a.reported },
-            }),
+            (Stop::Failed(a), Stop::Failed(b)) => {
+                let first = self.mandatory(&a);
+                let second = self.mandatory(&b);
+                Stop::Failed(q::FailureReport {
+                    reasons: self.store().db.and(&first, &second),
+                    reported: if b.reasons.has_limit() { b.reported } else { a.reported },
+                })
+            }
             (a, Stop::Pending(_)) => a,
             (_, b) => b,
         }
@@ -310,28 +377,53 @@ impl<'a> Db<'a> {
         if let q::Outcome::Known { value, .. } = &record.choice { Some(self.sid(value.0)) } else { None }
     }
     pub fn resolve(&self, site: q::Site) -> Result<TermId, (FaultKind, q::Site)> {
-        let reference = q::Reference {
+        self.resolve_in(site, self.empty()).map_err(|(kind, at, _)| (kind, at))
+    }
+    pub fn resolve_in(&self, site: q::Site, environment: EnvironmentId) -> Result<TermId, Diagnostic> {
+        let key = q::Reference {
             site,
-            environment: self.env(self.empty()),
+            environment: self.env(environment),
             mode: q::ReferenceMode::Entry,
             effects: true,
         };
+        self.execute(site, key)
+    }
+    pub fn apply_in(
+        &self,
+        receiver: TermId,
+        site: q::Site,
+        environment: EnvironmentId,
+    ) -> Result<TermId, Diagnostic> {
+        let key = q::Apply {
+            receiver: self.term(self.unalias(receiver)),
+            site,
+            environment: self.env(environment),
+            formed: None,
+            effects: true,
+        };
+        self.execute(site, key)
+    }
+    fn execute<Q: q::Query<Outcome = q::Outcome<q::Term>>>(
+        &self,
+        site: q::Site,
+        key: Q,
+    ) -> Result<TermId, Diagnostic> {
         let depth = self.store().max_depth;
         let result = self
             .runtime
             .borrow_mut()
-            .run(reference.into(), depth, self, |task, key| {
+            .run(key.into(), depth, self, |task, key| {
                 let cx = Cx { db: self, task, calls: Cell::new(0) };
                 Box::pin(crate::driver::run(cx, key))
             })
-            .map_err(|_| (FaultKind::Internal, site))?;
-        let answer = result.read(reference).ok_or((FaultKind::Internal, site))?;
+            .map_err(|_| (FaultKind::Internal, site, Detail::Plain))?;
+        let answer = result.read(key).ok_or((FaultKind::Internal, site, Detail::Plain))?;
         match self.decode(&answer) {
             Ok(f) => Ok(f.term),
-            Err(Stop::Pending(_)) => Err((FaultKind::SchedulerUnsupported, site)),
+            Err(Stop::Pending(_)) => Err((FaultKind::SchedulerUnsupported, site, Detail::Plain)),
             Err(Stop::Failed(f)) => {
-                let (kind, at) = self.issue(&f.reported);
-                Err((kind, if at.0 == 0 { site } else { at }))
+                let (kind, at, detail) = self.diagnostic(&f.reported);
+                Err((kind, if at.0 == 0 { site } else { at }, detail))
             }
         }
     }
@@ -376,11 +468,11 @@ impl<'r, 'a> Cx<'r, 'a> {
         }
     }
     pub async fn get<Q: q::Query>(&self, key: Q, label: q::EdgeLabel) -> Rc<Q::Outcome> {
-        let answer = self.task.get(key.into().under(self.effects()), label).await;
+        let answer = self.task.get(self.child(key.into()), label).await;
         answer.read(key).expect("family and result paired by dispatch")
     }
     pub async fn all<Q: q::Query>(&self, qs: Vec<(Q, q::EdgeLabel)>) -> Vec<Rc<Q::Outcome>> {
-        let replies = self.task.all(qs.iter().map(|&(q, l)| (q.into().under(self.effects()), l))).await;
+        let replies = self.task.all(qs.iter().map(|&(q, l)| (self.child(q.into()), l))).await;
         qs.into_iter().zip(replies).map(|((q, _), a)| a.read(q).expect("typed batch")).collect()
     }
     pub async fn read<Q: q::Query<Outcome = q::Outcome<q::Term>>>(&self, key: Q, at: q::Site) -> Eval<Fact> {

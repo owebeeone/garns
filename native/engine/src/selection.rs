@@ -3,7 +3,7 @@
 use crate::{
     catalogue::{self as q, CandidateOutcome as Verdict, CheckStage as Stage, Outcome},
     db::{Cx, Db, Eval, Fact, Scalar, Stop, Uses},
-    scalar,
+    requirements,
 };
 use garns_decl::{
     cst::{first_text, nodes},
@@ -13,6 +13,11 @@ use garns_kernel::{self as k, Facet, FaultKind, Term, dependence::Dep};
 use std::rc::Rc;
 
 mod deduction;
+mod patterns;
+mod primary;
+mod registration;
+pub(crate) use patterns::{pattern_application, pattern_member, patterns};
+pub(crate) use registration::{register, registration};
 
 /// Immutable payload behind a frame's obligations handle. Paths are primary
 /// input paths, including occurrences under applications and pack slices.
@@ -21,6 +26,7 @@ pub(crate) struct Data {
     pattern: Option<k::TermId>,
     uses: Vec<(SymbolId, Uses)>,
     rejected: Option<q::Failure>,
+    mismatch: bool,
     replay: Vec<(q::Site, k::TermId, k::Path)>,
 }
 
@@ -61,11 +67,17 @@ fn site(db: &Db<'_>, id: SymbolId) -> q::Site {
     symbol.origin.node().map_or(CALLER, |at| db.site(at, symbol.scope))
 }
 
-fn clause(db: &Db<'_>, id: SymbolId, entry: bool) -> Option<q::Site> {
+fn clause(db: &Db<'_>, id: SymbolId, entry: bool) -> Eval<Option<q::Site>> {
     let role = if entry { "template_requires_all_clause" } else { "template_requires_clause" };
     let symbol = db.symbol(id);
-    let guard = db.g().first(symbol.origin.node()?, role)?;
-    Some(db.site(nodes(guard).next()?, symbol.members()?))
+    let Some(node) = symbol.origin.node() else { return Ok(None) };
+    let mut guards = db.g().named(node, role);
+    let Some(guard) = guards.next() else { return Ok(None) };
+    if let Some(extra) = guards.next() {
+        return Err(db.fail(FaultKind::TemplateRequirement, db.site(extra, symbol.scope), Dep::default()));
+    }
+    let scope = symbol.members().unwrap_or(symbol.scope);
+    Ok(nodes(guard).next().map(|expr| db.site(expr, scope)))
 }
 
 fn failure(db: &Db<'_>, kind: FaultKind, cause: Dep) -> q::Failure {
@@ -82,7 +94,7 @@ fn stop<T>(error: Stop) -> Outcome<T> {
     }
 }
 
-fn roots(db: &Db<'_>, symbol: SymbolId) -> Vec<u32> {
+pub(crate) fn roots(db: &Db<'_>, symbol: SymbolId) -> Vec<u32> {
     db.symbol(symbol).formals.iter().map(|&formal| db.sym(formal).0).collect()
 }
 
@@ -115,9 +127,15 @@ pub(crate) async fn bound(cx: &Cx<'_, '_>, key: q::Bound) -> Outcome<q::BoundFra
     }
 }
 
-async fn guard(cx: &Cx<'_, '_>, frame: &q::BoundFrame, at: q::Site, owned: &[u32]) -> Eval<Stage> {
+async fn guard(
+    cx: &Cx<'_, '_>,
+    frame: &q::BoundFrame,
+    at: q::Site,
+    mode: q::ValueMode,
+    phase: q::Phase,
+) -> Eval<Stage> {
     let db = cx.db();
-    let checked = scalar::requirement(cx, at, db.eid(frame.environment), owned).await;
+    let checked = requirements::call(cx, at, frame.environment, mode, phase).await;
     let result = project(db, frame, checked)?;
     match db.scalar(result.term) {
         Some(Scalar::Bool(true)) => Ok(Stage::Passed(result.deps)),
@@ -142,7 +160,15 @@ async fn perform(cx: &Cx<'_, '_>, key: q::Check) -> Eval<Stage> {
     if let q::CheckIndex::Replay(index) = key.index {
         let data = db.data(frame.obligations);
         let (syntax, actual, path) = data.replay[index as usize];
-        let value = project(db, frame, cx.expr(syntax, db.eid(frame.environment)).await)?;
+        // Replay under the actual's admitted type, including a list type
+        // that depended on an earlier specialization variable.
+        let mode = match db.node(db.unalias(actual)) {
+            Term::Constant { ty, .. } => q::ReferenceMode::Form(Some(db.type_id(ty))),
+            _ => q::ReferenceMode::Ordinary,
+        };
+        let query =
+            q::Reference { site: syntax, environment: frame.environment, mode, effects: cx.effects() };
+        let value = project(db, frame, cx.read(query, syntax).await)?;
         let read = db.store().db.atom(path, Facet::Value);
         let cause = db.union(read, value.deps[Facet::Value]);
         if !db.store().equivalent(value.term, actual) {
@@ -154,8 +180,11 @@ async fn perform(cx: &Cx<'_, '_>, key: q::Check) -> Eval<Stage> {
     }
     // A candidate's supports probe owns its own defaults. All ordinary
     // failures are instead classified after projection into the primary.
-    match clause(db, id, false) {
-        Some(guard_at) => guard(cx, frame, guard_at, &roots(db, id)).await,
+    match clause(db, id, false)? {
+        Some(guard_at) => {
+            guard(cx, frame, guard_at, q::ValueMode::ScalarCall(key.candidate.0), q::Phase::Candidate(0))
+                .await
+        }
         None => Ok(Stage::Skipped),
     }
 }
@@ -176,7 +205,7 @@ fn classify(db: &Db<'_>, call: Call, error: Stop) -> Verdict {
     let owned = roots(db, call.primary);
     let mut store = db.store();
     // A closed inner probe already chose its first hard issue.
-    if store.db.causes(&report.reasons) != Dep::default() {
+    if !db.is_sealed(&report.reported) {
         let result = store.db.classify(&report.reasons, &owned);
         if result.soft {
             return Verdict::Rejected(report.reasons);
@@ -250,10 +279,15 @@ pub(crate) async fn candidate(cx: &Cx<'_, '_>, key: q::Candidate) -> Verdict {
         match inspect(db, &checks, &mut cause) {
             Ok(Some(f)) => return Verdict::Rejected(f),
             Ok(None) => {}
+            Err(Stop::Pending(_)) => return Verdict::Pending(frame.obligations),
             Err(error) => return classify(db, call, error),
         }
     }
-    if let Some(at) = clause(db, id, false) {
+    let guard = match clause(db, id, false) {
+        Ok(site) => site,
+        Err(error) => return classify(db, call, error),
+    };
+    if let Some(at) = guard {
         let index = if first_text(db.loc(at).at) == Some("supports") {
             q::CheckIndex::SupportGuard
         } else {
@@ -263,6 +297,7 @@ pub(crate) async fn candidate(cx: &Cx<'_, '_>, key: q::Candidate) -> Verdict {
         match inspect(db, &[result], &mut cause) {
             Ok(Some(f)) => return Verdict::Rejected(f),
             Ok(None) => {}
+            Err(Stop::Pending(_)) => return Verdict::Pending(frame.obligations),
             Err(error) => return classify(db, call, error),
         }
     }
@@ -278,64 +313,93 @@ struct Progress {
     fallback: Option<Stage>,
 }
 
+// D-20(2b). An unresolved guard participates in subsumption. A
+// more specific known winner can make a pending guard irrelevant.
 fn rank(db: &Db<'_>, candidates: &[Verdict]) -> Eval<k::Selection> {
     let mut matched = Vec::new();
+    let mut incomplete = false;
     for (index, verdict) in candidates.iter().enumerate() {
-        match verdict {
-            Verdict::Selected { frame, .. } => {
-                let pattern = db
-                    .data(frame.obligations)
-                    .pattern
-                    .ok_or_else(|| db.fail(FaultKind::SpecializationPattern, CALLER, Dep::default()))?;
-                matched.push((k::Candidate { id: index as u32, pattern }, k::intern::map()));
-            }
+        let id = match verdict {
+            Verdict::Selected { frame, .. } => frame.obligations,
             Verdict::Hard(report) => return Err(Stop::Failed(report.clone())),
-            Verdict::Pending(_) | Verdict::Rejected(_) => {}
-        }
+            Verdict::Pending(q::Obligations(0)) => {
+                incomplete = true;
+                continue;
+            }
+            Verdict::Pending(id) => *id,
+            Verdict::Rejected(_) => continue,
+        };
+        let pattern = db
+            .data(id)
+            .pattern
+            .ok_or_else(|| db.fail(FaultKind::SpecializationPattern, CALLER, Dep::default()))?;
+        matched.push((k::Candidate { id: index as u32, pattern }, k::intern::map()));
     }
-    if let Some(Verdict::Pending(p)) = candidates.iter().find(|v| matches!(v, Verdict::Pending(_))) {
-        return Err(Stop::Pending(*p));
+    if incomplete {
+        return Err(db.pending());
     }
     let ranked = db.store().rank(matched);
-    ranked.map_err(|error| db.fail(error.kind, CALLER, Dep::default()))
-}
-
-async fn requirement(
-    cx: &Cx<'_, '_>,
-    frame: &q::BoundFrame,
-    id: SymbolId,
-    entry: bool,
-    progress: &mut Progress,
-) -> Eval<Dep> {
-    let db = cx.db();
-    let Some(at) = clause(db, id, entry) else {
-        return Ok(Dep::default());
-    };
-    let owned = db.owner(db.eid(frame.environment));
-    let stage = match guard(cx, frame, at, &owned).await {
-        Ok(stage) => stage,
-        Err(Stop::Failed(report)) => Stage::Failed(report),
-        Err(Stop::Pending(p)) => Stage::Pending(p),
-    };
-    let result = match &stage {
-        Stage::Passed(uses) => Ok(uses[Facet::Value]),
-        Stage::Skipped => Ok(Dep::default()),
-        Stage::Pending(p) => Err(Stop::Pending(*p)),
-        Stage::Failed(report) => Err(Stop::Failed(report.clone())),
-        Stage::Rejected(reasons) => {
-            let cause = db.store().db.causes(reasons);
-            Err(db.fail(FaultKind::TemplateRequirement, CALLER, cause))
-        }
-    };
-    if entry {
-        progress.entry = Some(stage);
-    } else {
-        progress.fallback = Some(stage);
+    let ranked = ranked.map_err(|error| db.fail(error.kind, CALLER, Dep::default()))?;
+    let pending = |id: u32| matches!(candidates[id as usize], Verdict::Pending(_));
+    if match &ranked {
+        k::Selection::Unique { candidate, .. } => pending(*candidate),
+        k::Selection::Ambiguous(ids) => ids.iter().copied().any(pending),
+        k::Selection::None => false,
+    } {
+        return Err(db.pending());
     }
-    result
+    Ok(ranked)
 }
 
-async fn choose(cx: &Cx<'_, '_>, app: q::Term, progress: &mut Progress) -> Eval<(Winner, Dep)> {
+// Rejected alternatives affect the choice unless they were strictly
+// dominated independent of their replay, admission or guard. A structural
+// mismatch itself has deciding input positions. Never rematch a candidate.
+async fn winner(
+    cx: &Cx<'_, '_>,
+    app: q::Term,
+    ids: &[SymbolId],
+    votes: &[Verdict],
+    index: usize,
+) -> Eval<(Winner, Dep)> {
+    let db = cx.db();
+    let invalid = || db.fail(FaultKind::Internal, CALLER, Dep::default());
+    let Verdict::Selected { frame, cause } = &votes[index] else { return Err(invalid()) };
+    let pattern = db.data(frame.obligations).pattern.ok_or_else(invalid)?;
+    let mut evidence = *cause;
+    for (&id, verdict) in ids.iter().zip(votes) {
+        let Verdict::Rejected(reasons) = verdict else { continue };
+        let query = q::Bound { application: app, candidate: db.sym(id) };
+        let bound = cx.get(query, cx.label(site(db, id), q::Phase::Source)).await;
+        if let Outcome::Known { value, .. } = &*bound {
+            let data = db.data(value.obligations);
+            if !data.mismatch {
+                let pair = vec![
+                    (k::Candidate { id: 0, pattern }, k::intern::map()),
+                    (k::Candidate { id: 1, pattern: data.pattern.ok_or_else(invalid)? }, k::intern::map()),
+                ];
+                let dominance = db.store().rank(pair);
+                let result = dominance.map_err(|err| db.fail(err.kind, CALLER, Dep::default()))?;
+                if matches!(result, k::Selection::Unique { candidate: 0, .. }) {
+                    continue;
+                }
+            }
+        }
+        let rejected = db.store().db.causes(reasons);
+        evidence = db.union(evidence, rejected);
+    }
+    let selected = db.symbol(ids[index]);
+    let members = db.core.names(selected.members().ok_or_else(invalid)?);
+    let primary = application(db, app)?.primary;
+    for &formal in &db.symbol(primary).formals {
+        let f = db.symbol(formal);
+        if f.visibility == k::declarations::kinds::Visibility::Public && members.contains(&f.name) {
+            return Err(db.fail(FaultKind::Duplicate, CALLER, Dep::default()));
+        }
+    }
+    Ok(((db.sym(ids[index]), frame.clone()), evidence))
+}
+
+async fn choose(cx: &Cx<'_, '_>, app: q::Term, progress: &mut Progress) -> Eval<(Winner, Dep, Dep)> {
     let db = cx.db();
     let call = application(db, app)?;
     let primary = call.primary;
@@ -350,7 +414,7 @@ async fn choose(cx: &Cx<'_, '_>, app: q::Term, progress: &mut Progress) -> Eval<
         Outcome::Pending(p) => return Err(Stop::Pending(*p)),
         Outcome::Failed(report) => return Err(Stop::Failed(report.clone())),
     };
-    let entry = requirement(cx, frame, primary, true, progress).await?;
+    let entry = primary::entry(cx, frame, primary, progress).await?;
     let ids = db.candidates.get(&primary).map_or(&[][..], Vec::as_slice);
     if !ids.is_empty() {
         let queries = ids
@@ -365,52 +429,31 @@ async fn choose(cx: &Cx<'_, '_>, app: q::Term, progress: &mut Progress) -> Eval<
         match rank(db, &progress.candidates)? {
             k::Selection::None => {}
             k::Selection::Ambiguous(_) => {
+                if let Some(Stage::Pending(id)) = progress.entry {
+                    return Err(Stop::Pending(id));
+                }
                 return Err(db.fail(FaultKind::SpecializationAmbiguous, CALLER, Dep::default()));
             }
             k::Selection::Unique { candidate, .. } => {
-                let i = candidate as usize;
-                if let Verdict::Selected { frame, cause } = &progress.candidates[i] {
-                    return Ok(((db.sym(ids[i]), frame.clone()), db.union(entry, *cause)));
-                }
-                return Err(db.fail(FaultKind::Internal, CALLER, Dep::default()));
+                let (value, cause) = winner(cx, app, ids, &progress.candidates, candidate as usize).await?;
+                return Ok((value, db.union(entry, cause), cause));
             }
         }
     }
-    // An exhausted declaration-only family has no fallback. With a body,
-    // D-19 combines rejection evidence only for a false fallback requirement.
-    let mut rejected = Vec::new();
-    for verdict in &progress.candidates {
-        if let Verdict::Rejected(reasons) = verdict {
-            rejected.push(reasons.clone());
-        }
-    }
-    if !db.symbol(primary).declaration().is_some_and(|d| d.declaration_only) {
-        match requirement(cx, frame, primary, false, progress).await {
-            Ok(fallback) => {
-                let mut cause = db.union(entry, fallback);
-                for reasons in &rejected {
-                    let dep = db.store().db.causes(reasons);
-                    cause = db.union(cause, dep);
-                }
-                return Ok(((db.sym(primary), Rc::new(frame.clone())), cause));
-            }
-            Err(error) => match &progress.fallback {
-                Some(Stage::Rejected(f)) if !rejected.is_empty() => rejected.push(f.clone()),
-                _ => return Err(error),
-            },
-        }
-    }
-    let Stop::Failed(mut report) = db.fail(FaultKind::NoSpecialization, CALLER, Dep::default()) else {
-        return Err(db.pending());
-    };
-    report.reasons = db.store().db.any(report.reported.clone(), &rejected);
-    Err(Stop::Failed(report))
+    primary::fallback(cx, frame, primary, entry, progress).await
 }
 
 pub(crate) async fn selection(cx: &Cx<'_, '_>, key: q::Selection) -> q::SelectionRecord {
     let mut progress = Progress::default();
     let choice = match choose(cx, key.application, &mut progress).await {
-        Ok((value, cause)) => Outcome::Known { value, deps: choice(cause) },
+        Ok((value, cause, needed)) => match progress.entry {
+            Some(Stage::Pending(id)) => Outcome::Pending(id),
+            _ => {
+                let mut deps = choice(cause);
+                deps[Facet::Value] = needed;
+                Outcome::Known { value, deps }
+            }
+        },
         Err(error) => stop(error),
     };
     q::SelectionRecord {

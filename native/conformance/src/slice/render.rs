@@ -16,11 +16,41 @@ macro_rules! node {
 }
 
 pub(super) fn render(db: &Db<'_>, term: TermId) -> Result<String, String> {
-    let mut view = View { db, budget: LIMIT };
-    match view.term(term) {
-        Ok(doc) => Ok(doc.render()),
-        Err(Issue::Oversize) => Ok(format!("Oversize(limit={LIMIT})")),
+    finish(View { db, budget: LIMIT }.term(term))
+}
+
+pub(super) fn symbol(db: &Db<'_>, id: SymbolId) -> String {
+    View { db, budget: LIMIT }.symbol(id).render()
+}
+
+pub(super) fn context(db: &Db<'_>, id: k::EnvironmentId) -> Result<String, String> {
+    finish(View { db, budget: LIMIT }.context(id))
+}
+
+fn finish(out: Out) -> Result<String, String> {
+    match out {
+        Ok(doc) if bytes(&doc) <= LIMIT => Ok(doc.render()),
+        Ok(_) | Err(Issue::Oversize) => Ok(format!("Oversize(limit={LIMIT})")),
         Err(Issue::Missing(what)) => Err(format!("cannot render missing {what}")),
+    }
+}
+
+// A Doc list renders each element with its own cap. Check the whole document
+// first so an oversized child cannot turn into an ordinary short list item.
+// Sets here contain distinct categories or one binding per distinct formal.
+fn bytes(doc: &Doc) -> usize {
+    match doc {
+        Doc::Atom(s) => s.len(),
+        Doc::Text(s) => serde_json::Value::from(s.as_str()).to_string().len(),
+        Doc::Node(tag, fields) => {
+            tag.len()
+                + 2
+                + fields.len().saturating_sub(1)
+                + fields.iter().map(|(k, v)| k.len() + 1 + bytes(v)).sum::<usize>()
+        }
+        Doc::List(items) | Doc::Set(items) => {
+            2 + items.len().saturating_sub(1) + items.iter().map(bytes).sum::<usize>()
+        }
     }
 }
 
@@ -50,6 +80,13 @@ fn domain(d: k::Domain) -> Doc {
 }
 
 impl View<'_, '_> {
+    // Charge a conservative byte count before expanding a shared subtree.
+    // The full document is checked separately when expansion completes.
+    fn charge(&mut self, bytes: usize) -> Result<(), Issue> {
+        self.budget = self.budget.checked_sub(bytes).ok_or(Issue::Oversize)?;
+        Ok(())
+    }
+
     fn symbol(&self, id: SymbolId) -> Doc {
         let symbol = self.db.symbol(id);
         let mut path = vec![symbol.name.as_str()];
@@ -73,10 +110,20 @@ impl View<'_, '_> {
     fn at(&self, syntax: u32) -> Doc {
         let site = self.db.loc(Site(syntax));
         let (line, column) = position(site.at);
-        pos(self.db.core.scope_file(site.scope).to_owned(), line, column)
+        let core = &self.db.core;
+        let file = match core.scope(site.scope).role {
+            ScopeRole::Owned(owner) => core.note(owner).file,
+            ScopeRole::Builtins => "<builtin>".into(),
+            ScopeRole::File(_) => core
+                .file_scopes()
+                .find(|(_, scope)| *scope == site.scope)
+                .map_or_else(String::new, |(name, _)| name.to_owned()),
+        };
+        pos(file, line, column)
     }
 
     fn context(&mut self, id: k::EnvironmentId) -> Out {
+        self.charge(40)?;
         let s = self.db.store();
         let (owner, instance) = (s.environment_owner(id), s.environment_instance(id));
         let (bindings, parent) = (s.bindings(id).to_vec(), s.parent_environment(id));
@@ -91,6 +138,7 @@ impl View<'_, '_> {
     }
 
     fn instance(&mut self, id: k::InstanceId) -> Out {
+        self.charge(64)?;
         let key = self.db.store().instance_key(id);
         let mut creation: Vec<_> =
             self.db.store().creation_sites(key.creation).map(|s| self.symbol(s)).collect();
@@ -102,9 +150,11 @@ impl View<'_, '_> {
     }
 
     fn signature(&mut self, id: k::SignatureId) -> Out {
+        self.charge(18)?;
         let signature = self.db.store().signature_of(id).clone();
         let mut formals = Vec::new();
         for f in signature.formals {
+            self.charge(18)?;
             let symbol = self.symbol(f.symbol);
             let k::Slot::Fixed { domain: d, constraint, default, family } = f.slot else {
                 formals.push(node!(PackFormal, symbol: symbol));
@@ -132,15 +182,22 @@ impl View<'_, '_> {
     }
 
     fn value(&mut self, id: TermId) -> Out {
+        self.charge(1)?;
         Ok(match self.db.scalar(id).ok_or(Issue::Missing("constant"))? {
-            Scalar::Int(i) => Doc::atom(i),
             Scalar::Bool(b) => Doc::atom(b),
-            Scalar::Text(s) => Doc::Text(s),
+            Scalar::Text(s) => {
+                self.charge(s.len())?;
+                Doc::Text(s)
+            }
             Scalar::List(xs) => Doc::List(xs.into_iter().map(|x| self.value(x)).collect::<Result<_, _>>()?),
+            n => Doc::atom(n.integer_text().ok_or(Issue::Missing("integer"))?),
         })
     }
 
     fn pack(&mut self, id: k::PackId) -> Out {
+        if self.db.store().len(id) > self.budget / 12 {
+            return Err(Issue::Oversize);
+        }
         let ids: Vec<_> = self.db.store().elements(id).collect();
         ids.into_iter().map(|t| self.term(t)).collect::<Result<_, _>>().map(Doc::List)
     }
@@ -148,7 +205,7 @@ impl View<'_, '_> {
     fn term(&mut self, id: TermId) -> Out {
         use Term::*;
         // Every term prints at least twelve bytes of tag and field names.
-        self.budget = self.budget.checked_sub(12).ok_or(Issue::Oversize)?;
+        self.charge(12)?;
         Ok(match self.db.node(id) {
             Component { instance, definition } => node!(Component, instance: self.instance(instance)?,
                 definition: self.term(definition)?),

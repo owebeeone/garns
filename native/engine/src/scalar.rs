@@ -1,5 +1,9 @@
-//! R6 and R12. Ask the scheduler for immediate operands. The values service
-//! owns literal decoding and arithmetic, and sees only the formed children.
+//! R6, R12–16. Schedule each immediate operand through the catalogue.
+//! Only the shallow, synchronous operator view reaches the values service.
+mod operations;
+mod operator;
+mod types;
+
 pub(crate) use crate::requirements::requirement;
 use crate::{
     catalogue as q,
@@ -7,40 +11,72 @@ use crate::{
     requirements::sequence,
 };
 use garns_decl::cst::{child_tokens, nodes};
-use garns_kernel::{EnvironmentId, Facet, FaultKind};
+use garns_kernel::{
+    EnvironmentId, Facet, FaultKind,
+    declarations::references::spine,
+    dependence::{ConditionKind, Dep, Fault},
+};
 use garns_syntax::Value;
-use garns_values::{Constant, ErrorCode, EvalError, Evaluator, Host};
+use garns_values::{Constant, ErrorCode, EvalError, Evaluator, Host, validity::ValidType};
+use operations::{Input, apply, error};
+use operator::OperatorSyntax;
 
-pub(crate) async fn expression(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId) -> Eval<Fact> {
-    let db = cx.db();
-    let Located { at, scope } = db.loc(site);
-    let rule = db.g().rule(at);
-    match rule {
-        "boolean_sequence" | "argument_boolean" => {
-            if let Some(only) = singleton(at) {
-                return cx.expr(db.site(only, scope), env).await;
-            }
-            return sequence(cx, site, env, None).await;
+impl Db<'_> {
+    // Both value queries keep the child proof handle as part of the answer.
+    pub(crate) fn encode_value(&self, result: Eval<Fact>) -> q::Outcome<q::ValueId> {
+        match self.encode(result) {
+            q::Outcome::Known { value, deps } => q::Outcome::Known { value: q::ValueId(value.0), deps },
+            q::Outcome::Failed(report) => q::Outcome::Failed(report),
+            q::Outcome::Pending(id) => q::Outcome::Pending(id),
         }
-        "grouped" | "type_expr" | "argument" | "argument_type_expr" | "type_ref" => {
-            if let Some(only) = singleton(at) {
-                return cx.expr(db.site(only, scope), env).await;
-            }
-        }
-        "number" | "string" | "true" | "false" | "list_literal" | "negate" | "not_expr" | "sum"
-        | "product" | "comparison" => return form(cx, site, env).await,
-        "evaluate_expr" | "supports_expr" => {
-            return requirement(cx, site, env, &db.owner(env)).await;
-        }
-        _ => {}
     }
-    Err(db.fail(FaultKind::ConstantUnsupported, site, Default::default()))
+
+    pub(crate) fn decode_value(&self, result: &q::Outcome<q::ValueId>) -> Eval<Fact> {
+        match result {
+            q::Outcome::Known { value, deps } => {
+                self.decode(&q::Outcome::Known { value: q::Term(value.0), deps: *deps })
+            }
+            q::Outcome::Failed(report) => Err(Stop::Failed(report.clone())),
+            q::Outcome::Pending(id) => Err(Stop::Pending(*id)),
+        }
+    }
+}
+
+impl Scalar {
+    pub fn integer_text(&self) -> Option<String> {
+        match self {
+            Scalar::Int(i) => Some(i.to_string()),
+            Scalar::Wide(Constant::Integer(i)) => Some(i.to_string()),
+            _ => None,
+        }
+    }
 }
 
 pub(crate) fn singleton(at: &Value) -> Option<&Value> {
     let mut children = nodes(at);
     let first = children.next()?;
     children.next().is_none().then_some(first)
+}
+
+fn wrapper(rule: &str) -> bool {
+    matches!(
+        rule,
+        "boolean_sequence"
+            | "argument_boolean"
+            | "grouped"
+            | "type_expr"
+            | "argument"
+            | "argument_type_expr"
+            | "type_ref"
+    )
+}
+
+pub(crate) fn list_length(db: &Db<'_>, site: q::Site) -> Option<usize> {
+    let mut at = db.loc(site).at;
+    while wrapper(db.g().rule(at)) {
+        at = singleton(at)?;
+    }
+    db.g().is(at, "list_literal").then(|| nodes(at).count())
 }
 
 pub(crate) fn concrete(db: &Db<'_>, site: q::Site, fact: Fact) -> Eval<Scalar> {
@@ -51,103 +87,214 @@ pub(crate) fn concrete(db: &Db<'_>, site: q::Site, fact: Fact) -> Eval<Scalar> {
     db.scalar(term).ok_or_else(|| db.fail(FaultKind::ConstantRuntime, site, fact.deps[Facet::Kind]))
 }
 
-async fn form(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId) -> Eval<Fact> {
-    use Facet::{Member, Shape, Type, Validity, Value};
+pub(crate) async fn expression(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> {
+    let expected = match key.mode {
+        q::ReferenceMode::Form(ty) => ty,
+        _ => None,
+    };
+    let mode = q::ValueMode::Expression { expected, probe: key.mode == q::ReferenceMode::Probe };
+    let query = q::Value { site: key.site, environment: key.environment, mode, effects: key.effects };
+    let answer = cx.get(query, cx.label(key.site, q::Phase::Source)).await;
+    cx.db().decode_value(&answer)
+}
+
+pub(crate) async fn value(cx: &Cx<'_, '_>, key: q::Value) -> Eval<Fact> {
+    if !matches!(key.mode, q::ValueMode::Expression { .. }) {
+        let db = cx.db();
+        let env = db.eid(key.environment);
+        let owned = match key.mode {
+            q::ValueMode::ScalarCall(id) => crate::selection::roots(db, db.sid(q::Symbol(id))),
+            _ => db.owner(env),
+        };
+        return requirement(cx, key.site, env, &owned).await;
+    }
+    let db = cx.db();
+    let site = key.site;
+    let env = db.eid(key.environment);
+    let Located { at, scope } = db.loc(site);
+    let rule = db.g().rule(at);
+    let q::ValueMode::Expression { expected, probe } = key.mode else {
+        return Err(db.fail(FaultKind::Internal, site, Dep::default()));
+    };
+    if probe {
+        let input = describe(cx, site, env).await?;
+        if input.pending {
+            return Err(db.pending());
+        }
+        return Ok(Fact::new(db.constant(Scalar::Bool(true))?, input.deps));
+    }
+    if wrapper(rule)
+        && let Some(only) = singleton(at)
+    {
+        return read(cx, db.site(only, scope), env, expected).await;
+    }
+    match rule {
+        "boolean_sequence" | "argument_boolean" => sequence(cx, site, env, None).await,
+        "evaluate_expr" | "supports_expr" => requirement(cx, site, env, &db.owner(env)).await,
+        "number" | "string" | "true" | "false" => {
+            let result = Evaluator::new(db.g().parser())
+                .evaluate(at, &mut Literal, None)
+                .map_err(|e| error(db, site, e, Dep::default()))?;
+            Input::literal(result).finish(db, site, env)
+        }
+        "list_literal" => types::list(cx, site, env, expected).await,
+        _ => form(cx, site, env, false).await?.finish(db, site, env),
+    }
+}
+
+struct Literal;
+
+impl<'a> Host<'a> for Literal {
+    fn lookup(&mut self, _: &'a Value) -> Result<Constant, EvalError> {
+        Err(EvalError::new(ErrorCode::Unsupported, "unexpected reference in literal"))
+    }
+}
+
+async fn read(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId, expected: Option<q::TypeId>) -> Eval<Fact> {
+    if let Some(ty) = expected {
+        let key = q::Reference {
+            site,
+            environment: cx.db().env(env),
+            mode: q::ReferenceMode::Form(Some(ty)),
+            effects: cx.effects(),
+        };
+        cx.read(key, site).await
+    } else {
+        cx.expr(site, env).await
+    }
+}
+
+pub(crate) async fn description(cx: &Cx<'_, '_>, key: q::Description) -> q::Outcome<q::DescriptionId> {
+    let db = cx.db();
+    let site = key.site;
+    let env = db.eid(key.environment);
+    let Located { at, scope } = db.loc(site);
+    let rule = db.g().rule(at);
+    let result = if wrapper(rule)
+        && let Some(child) = singleton(at)
+    {
+        describe(cx, db.site(child, scope), env).await
+    } else if spine(db.g(), at).ok().flatten().is_some()
+        || matches!(rule, "number" | "string" | "true" | "false")
+    {
+        match cx.expr(site, env).await {
+            Ok(fact) => types::describe_fact(cx, fact).await,
+            Err(e) => Err(e),
+        }
+    } else {
+        form(cx, site, env, true).await
+    };
+    match result {
+        Ok(input) => {
+            q::Outcome::Known { value: db.description_id(input.ty, input.pending), deps: input.deps }
+        }
+        Err(Stop::Failed(f)) => q::Outcome::Failed(f),
+        Err(Stop::Pending(id)) => q::Outcome::Pending(id),
+    }
+}
+
+async fn describe(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId) -> Eval<Input> {
+    let db = cx.db();
+    let key = q::Description { site, environment: db.env(env) };
+    let response = cx.get(key, cx.label(site, q::Phase::Source)).await;
+    match response.as_ref() {
+        q::Outcome::Known { value, deps } => {
+            let (ty, pending) = db.description_data(*value);
+            Ok(Input { ty, deps: *deps, pending, value: None })
+        }
+        q::Outcome::Failed(f) => Err(Stop::Failed(f.clone())),
+        q::Outcome::Pending(id) => Err(Stop::Pending(*id)),
+    }
+}
+
+// Validate later mandatory siblings after a dependent failure. A fixed
+// prefix ends the demand before any later concept or cyclic alias is read.
+fn gather(db: &Db<'_>, failed: &mut Option<Stop>, error: Stop) -> Eval<()> {
+    let error = match failed.take() {
+        Some(prior) => db.merge(prior, error),
+        None => error,
+    };
+    if let Stop::Failed(report) = &error
+        && report.reasons.conditions().iter().all(|c| {
+            !c.fault.permits_rejection() || matches!(c.kind, ConditionKind::AnyOf(d) if d == Dep::default())
+        })
+    {
+        return Err(error);
+    }
+    *failed = Some(error);
+    Ok(())
+}
+
+fn collect(db: &Db<'_>, failed: &mut Option<Stop>, answer: Eval<Input>) -> Eval<Input> {
+    match answer {
+        Ok(input) => Ok(input),
+        Err(stop) => {
+            gather(db, failed, stop)?;
+            Ok(Input { ty: ValidType::UNKNOWN, deps: Uses::default(), pending: true, value: None })
+        }
+    }
+}
+
+async fn form(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId, probe: bool) -> Eval<Input> {
     let db = cx.db();
     let Located { at, scope } = db.loc(site);
     let rule = db.g().rule(at);
+    let binary = matches!(rule, "sum" | "product" | "comparison");
+    let logical = matches!(rule, "boolean_sequence" | "argument_boolean");
+    let parts: Vec<_> = nodes(at).step_by(if logical { 2 } else { 1 }).collect();
+    let mut tokens = child_tokens(at);
     let mut inputs = Vec::new();
-    let mut operands = Vec::new();
-    let mut failure = None;
-    let mut deps = Uses::default();
-    let mut fixed_type = false;
-    for child in nodes(at) {
-        let pos = db.site(child, scope);
-        let operand = cx.expr(pos, env).await.and_then(|fact| {
-            let value = match concrete(db, pos, fact)? {
-                Scalar::Bool(v) => Constant::Boolean(v),
-                Scalar::Int(v) => Constant::integer(v),
-                Scalar::Text(v) => Constant::text(&v).map_err(|e| operator_error(db, pos, e, &fact.deps))?,
-                Scalar::List(_) => {
-                    return Err(db.fail(FaultKind::ConstantUnsupported, pos, Default::default()));
-                }
-            };
-            Ok((fact, value))
-        });
-        match operand {
-            Ok((fact, value)) => {
-                deps = db.join(deps, fact.deps);
-                fixed_type |= fact.deps[Type] == Default::default();
-                inputs.push(fact);
-                operands.push(value);
-            }
-            Err(stop) => {
-                failure = Some(match failure {
-                    Some(prior) => db.merge(prior, stop),
-                    None => stop,
-                });
-            }
+    let mut failed = None;
+    let mut comparison = None;
+    for (i, part) in parts.iter().enumerate() {
+        let pos = db.site(part, scope);
+        let answer = if probe {
+            describe(cx, pos, env).await
+        } else {
+            cx.expr(pos, env).await.and_then(|f| types::operand(db, pos, f))
+        };
+        let right = collect(db, &mut failed, answer)?;
+        if !binary || i == 0 {
+            inputs.push(right);
+            continue;
+        }
+        let Some(token) = tokens.next() else {
+            return Err(db.fail(FaultKind::Internal, site, Dep::default()));
+        };
+        let syntax = OperatorSyntax::Binary { left: parts[i - 1], token, right: part };
+        let pair = [&inputs[0], &right];
+        let answer = apply(db, site, syntax, &pair, probe);
+        let current = collect(db, &mut failed, answer)?;
+        if rule == "comparison" {
+            comparison = Some(match comparison {
+                None => current,
+                Some(previous) => operations::chain(db, previous, current),
+            });
+            inputs[0] = right;
+        } else {
+            inputs[0] = current;
         }
     }
-    if let Some(stop) = failure {
-        return Err(stop);
-    }
-
-    let mut host = Operands { root: true, values: operands.into_iter() };
-    let result = Evaluator::new(db.g().parser())
-        .evaluate(at, &mut host, None)
-        .map_err(|e| operator_error(db, site, e, &deps))?;
-
-    deps[Facet::Kind] = Default::default();
-    deps[Validity] = db.union(deps[Validity], deps[Type]);
-    let overloaded = rule == "sum" && child_tokens(at).all(|token| token.text == "+");
-    if !(overloaded || (rule == "list_literal" && !fixed_type)) {
-        deps[Type] = Default::default();
-    }
-    deps[Member] = deps[Type];
-    deps[Shape] = if matches!(rule, "list_literal" | "not_expr") { Default::default() } else { deps[Value] };
-    let result = match result {
-        Constant::List(_) => return db.list(inputs, deps),
-        Constant::Boolean(v) => Scalar::Bool(v),
-        Constant::Text(v) => Scalar::Text(v.as_str().to_owned()),
-        Constant::Integer(v) => Scalar::Int(
-            v.try_into().map_err(|_| db.fail(FaultKind::ConstantUnsupported, site, Default::default()))?,
-        ),
+    let args: Vec<_> = inputs.iter().collect();
+    let result = match rule {
+        "list_literal" => apply(db, site, OperatorSyntax::List, &args, true),
+        _ if logical => apply(db, site, OperatorSyntax::Boolean { operands: &parts }, &args, true),
+        "negate" | "not_expr" if parts.len() == 1 => {
+            apply(db, site, OperatorSyntax::Unary { operand: parts[0] }, &args, probe)
+        }
+        _ if binary => comparison
+            .or_else(|| inputs.pop())
+            .ok_or_else(|| db.fail(FaultKind::Internal, site, Dep::default())),
+        // DR-9. Validate the operands, but a condition inside supports
+        // has no scalar description. Its body must not be evaluated here.
+        "evaluate_expr" | "supports_expr" if probe => {
+            Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()))
+        }
+        _ => Err(db.fail(FaultKind::ConstantUnsupported, site, Dep::default())),
     };
-    Ok(Fact::new(db.constant(result)?, deps))
-}
-
-fn operator_error(db: &Db<'_>, site: q::Site, error: EvalError, deps: &Uses) -> Stop {
-    let EvalError { code, .. } = error;
-    match code {
-        ErrorCode::Dependent => db.pending(),
-        ErrorCode::OperandType => db.fail(FaultKind::ConstantOperandType, site, deps[Facet::Type]),
-        ErrorCode::InvalidValue => db.fail(FaultKind::ConstantInvalidValue, site, deps[Facet::Value]),
-        ErrorCode::Runtime => db.fail(FaultKind::ConstantRuntime, site, deps[Facet::Kind]),
-        _ => db.fail(FaultKind::ConstantUnsupported, site, Default::default()),
-    }
-}
-
-// The root is one operator node or a literal. Evaluator visits its
-// immediate operands in order and extension() supplies each already-formed
-// value, so the service never walks a reference or a nested operation.
-struct Operands {
-    root: bool,
-    values: std::vec::IntoIter<Constant>,
-}
-
-impl<'a> Host<'a> for Operands {
-    fn lookup(&mut self, _: &'a Value) -> Result<Constant, EvalError> {
-        Err(EvalError::new(ErrorCode::Unsupported, "unexpected operator operand"))
-    }
-
-    fn extension(&mut self, syntax: &'a Value) -> Result<Option<Constant>, EvalError> {
-        if std::mem::take(&mut self.root) {
-            return Ok(None);
-        }
-        match self.values.next() {
-            Some(value) => Ok(Some(value)),
-            None => self.lookup(syntax).map(Some),
-        }
+    match (failed, result) {
+        (Some(e), Err(other)) => Err(db.merge(e, other)),
+        (Some(e), _) => Err(e),
+        (_, answer) => answer,
     }
 }

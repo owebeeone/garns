@@ -7,17 +7,53 @@ use crate::{
 };
 use garns_decl::cst::{first_text, nodes};
 use garns_kernel::{
-    EnvironmentId, Facet, FaultKind,
+    Category, EnvironmentId, Facet, FaultKind, SignatureId, Slot, Term,
+    declarations::model::SymbolId,
     dependence::{Boolean, ConditionKind, Dep, Fault, Operand},
 };
 
 type Truth = Operand<q::Issue>;
+
+// Keep the call distinct from its caller. A stalled cycle can retire a
+// call without discarding an earlier hard result from another candidate.
+pub(crate) async fn call(
+    cx: &Cx<'_, '_>,
+    site: q::Site,
+    environment: q::Environment,
+    mode: q::ValueMode,
+    phase: q::Phase,
+) -> Eval<Fact> {
+    let request = q::Value { site, environment, mode, effects: false };
+    let result = cx.get(request, cx.label(site, phase)).await;
+    cx.db().decode_value(&result)
+}
 
 pub(crate) async fn requirement(
     cx: &Cx<'_, '_>,
     mut site: q::Site,
     env: EnvironmentId,
     owned: &[u32],
+) -> Eval<Fact> {
+    let db = cx.db();
+    let Located { at, scope } = db.loc(site);
+    if matches!(db.g().rule(at), "template_requires_clause" | "template_requires_all_clause")
+        && let Some(expr) = singleton(at)
+    {
+        site = db.site(expr, scope);
+    }
+    // Even a skipped condition leaf must declare its evaluation mode.
+    garns_values::Evaluator::new(db.g().parser())
+        .validate_condition_modes(db.loc(site).at)
+        .map_err(|_| db.fail(FaultKind::ConstantInvalidValue, site, Dep::default()))?;
+    condition(cx, site, env, owned, false).await
+}
+
+async fn condition(
+    cx: &Cx<'_, '_>,
+    mut site: q::Site,
+    env: EnvironmentId,
+    owned: &[u32],
+    operand: bool,
 ) -> Eval<Fact> {
     let db = cx.db();
     let mut invert = false;
@@ -33,12 +69,15 @@ pub(crate) async fn requirement(
         };
         let child = db.site(child, scope);
         match rule {
-            "template_requires_clause"
-            | "template_requires_all_clause"
-            | "boolean_sequence"
-            | "argument_boolean"
-            | "grouped"
-            | "evaluate_expr" => {}
+            "boolean_sequence" | "argument_boolean" | "grouped" => {}
+            "evaluate_expr" => {
+                // Mode declarations may enclose expressions, but an inner
+                // condition cannot itself act as an expression.
+                let inner = probe_site(db, child);
+                if matches!(db.g().rule(db.loc(inner).at), "evaluate_expr" | "supports_expr") {
+                    return Err(db.fail(FaultKind::ConstantUnsupported, site, Dep::default()));
+                }
+            }
             "not_expr" => invert = !invert,
             "supports_expr" => {
                 let result = cx.probe(probe_site(db, child), env).await;
@@ -49,7 +88,22 @@ pub(crate) async fn requirement(
         }
         site = child;
     }
-    let formed = cx.expr(site, env).await?;
+    // Sequence already owns evaluation. Dispatch its scalar operators
+    // directly, while named and applied terms still use source lookup.
+    let formed = if operand && matches!(db.g().rule(db.loc(site).at), "sum" | "product" | "comparison") {
+        crate::scalar::expression(
+            cx,
+            q::Reference {
+                site,
+                environment: db.env(env),
+                mode: q::ReferenceMode::Ordinary,
+                effects: cx.effects(),
+            },
+        )
+        .await?
+    } else {
+        cx.expr(site, env).await?
+    };
     boolean(db, site, formed, invert)
 }
 
@@ -80,13 +134,52 @@ fn boolean(db: &Db<'_>, site: q::Site, fact: Fact, invert: bool) -> Eval<Fact> {
     Ok(Fact::new(db.constant(Scalar::Bool(!value))?, deps))
 }
 
+// R3b and R14. A module's payload is independent of why a probe of
+// that application was valid. Read the projected interface and the slot
+// properties needed for formation, without repeating admission or selection.
+fn success_proof(db: &Db<'_>, fact: Fact) -> Dep {
+    use crate::projection::Children;
+    let Term::Application { family, category: Category::Module, .. } = db.node(fact.term) else {
+        return fact.deps[Facet::Validity];
+    };
+    let interface = fact.deps[Facet::Member];
+    let Term::Family { signature, .. } = db.node(family) else { return interface };
+    let children = db.children(fact.children);
+    let Some(Children::Bindings(bindings)) = children.as_deref() else { return interface };
+    db.union(interface, formation(db, signature, bindings))
+}
+
+pub(crate) fn formation(db: &Db<'_>, signature: SignatureId, bindings: &[(SymbolId, Fact)]) -> Dep {
+    let mut proof = Dep::default();
+    for (index, (symbol, actual)) in bindings.iter().enumerate() {
+        let slot = {
+            let store = db.store();
+            let Some(formal) = store.signature_of(signature).formals.get(index) else { break };
+            if *symbol != formal.symbol {
+                break;
+            }
+            formal.slot.clone()
+        };
+        proof = db.union(proof, actual.deps[Facet::Validity]);
+        if let Slot::Fixed { constraint, domain, .. } = slot {
+            proof = db.union(proof, actual.deps[Facet::Kind]);
+            if let Some(term) = constraint {
+                let context = crate::compatible::context(db, domain, term);
+                let facet = FaultKind::Constraint.admission_failure_facet(context);
+                proof = db.union(proof, actual.deps[facet]);
+            }
+        }
+    }
+    proof
+}
+
 fn supports(db: &Db<'_>, answer: Eval<Fact>, owned: &[u32]) -> Eval<Fact> {
     let (value, proof) = match answer {
         Ok(fact) => {
             if db.store().contains_dependent(fact.term) {
                 return Err(db.pending());
             }
-            (true, fact.deps[Facet::Validity])
+            (true, success_proof(db, fact))
         }
         Err(Stop::Failed(report)) => {
             let mut store = db.store();
@@ -96,10 +189,10 @@ fn supports(db: &Db<'_>, answer: Eval<Fact>, owned: &[u32]) -> Eval<Fact> {
                 // condition makes that earlier one unconditional as well.
                 return Err(Stop::Failed(q::FailureReport {
                     reasons: store.db.close(&report.reasons),
-                    reported: if store.db.causes(&report.reasons) == Dep::default() {
+                    reported: if db.is_sealed(&report.reported) {
                         report.reported
                     } else {
-                        decision.fault
+                        db.seal(decision.fault)
                     },
                 }));
             }
@@ -141,7 +234,7 @@ fn operands(db: &Db<'_>, site: q::Site) -> Eval<Vec<(q::Site, Option<Boolean>)>>
 async fn operand(cx: &Cx<'_, '_>, pos: q::Site, env: EnvironmentId, owned: Option<&[u32]>) -> Eval<Truth> {
     let fact = if let Some(roots) = owned {
         // Only nested requirement groups can enter sequence again here.
-        Box::pin(requirement(cx, pos, env, roots)).await?
+        Box::pin(condition(cx, pos, env, roots, true)).await?
     } else {
         cx.expr(pos, env).await?
     };
@@ -234,10 +327,10 @@ async fn validate<'s>(
     checks.push(Truth::Failed(first.reasons));
     for &(pos, _) in rest {
         if let Err(Stop::Failed(report)) = operand(cx, pos, env, owned).await {
+            checks.push(Truth::Failed(db.mandatory(&report)));
             if report.reasons.has_limit() {
                 reported = report.reported;
             }
-            checks.push(Truth::Failed(report.reasons));
         }
     }
     let result = decide(db, Boolean::And, checks);

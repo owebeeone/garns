@@ -17,14 +17,38 @@ fn malformed(path: &str, failure: Malformed) -> String {
     format!("E_INTERNAL: malformed syntax tree at {path}:{}:{}: {}", failure.line, failure.column, failure.what)
 }
 
+// Only the syntax operator can select this family. Keep both symbols out
+// of the builtins name table, including the variadic parameter.
+fn union_constructor(symbols: &mut Arena<SymbolId, Symbol<'_>>, scope: ScopeId) -> SymbolId {
+    let alternatives = symbols.push(Symbol {
+        name: "<alternatives>".into(),
+        origin: Origin::Builtin,
+        scope,
+        visibility: Visibility::Private,
+        formals: Vec::new(),
+        entity: Entity::Formal(Formal { role: FormalRole::Pack, constraint: None, default: None, constraint_scope: scope }),
+    });
+    symbols.push(Symbol {
+        name: "<type_union>".into(),
+        origin: Origin::Builtin,
+        scope,
+        visibility: Visibility::Private,
+        formals: vec![alternatives],
+        entity: Entity::Builtin(Kind::BuiltinType),
+    })
+}
+
 impl<'a> Core<'a> {
     /// Collect `documents` (path, syntax tree) as `Resolver.__init__` does.
     pub fn new(parser: &'a Parser, documents: &'a [(String, Value)]) -> Result<Self, String> {
         let mut scopes = Arena::new();
         let builtins = scopes.push(Scope { parent: None, role: ScopeRole::Builtins, names: NamesRef::Own(Names::new()) });
+        let mut symbols = Arena::new();
+        let type_union = union_constructor(&mut symbols, builtins);
         let mut core = Self {
             grammar: Grammar::new(parser),
-            symbols: Arena::new(),
+            symbols,
+            type_union,
             declared: Vec::new(),
             scopes,
             files: Arena::new(),
