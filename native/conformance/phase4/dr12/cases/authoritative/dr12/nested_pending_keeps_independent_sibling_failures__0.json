@@ -1,0 +1,174 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Outer[value Flag:Boolean] {\n            public module Leaf[value N:Integer] requires all evaluate(Flag) {}\n            public module Mid[value N:Integer];\n            specialize[value K:Integer] module Mid[K] requires supports(Leaf[K]) {}\n            public module Parent[value A:Integer,value B:Integer] {}\n            specialize[value K:Integer] module Parent[K,K] requires supports(Mid[K]) {} specialize[value K:Integer,value Next:Integer=MissingDefault] module Parent[K,K+0] {}\n            public alias Result = Parent[1,1]\n        }\n        module Test {public alias Open=Outer.Result; public alias Yes=Outer[true].Result; public alias No=Outer[false].Result}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_nested_supports.rs",
+    "name": "nested_pending_keeps_independent_sibling_failures",
+    "session": 0
+  },
+  "rule": "DR-12",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_NAME",
+            "column": 135,
+            "file": "/p/main.garns",
+            "line": 6,
+            "message": "unresolved identifier MissingDefault",
+            "related": []
+          }
+        }
+      },
+      "query": {
+        "alias": "Open",
+        "column": 40,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_NAME",
+            "column": 135,
+            "file": "/p/main.garns",
+            "line": 6,
+            "message": "unresolved identifier MissingDefault",
+            "related": []
+          }
+        }
+      },
+      "query": {
+        "alias": "Yes",
+        "column": 71,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_TEMPLATE_REQUIREMENT",
+            "file": "/p/main.garns",
+            "line": 4,
+            "column": 77,
+            "related": [],
+            "message": ""
+          }
+        }
+      },
+      "query": {
+        "alias": "No",
+        "column": 107,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_NAME",
+            "column": 135,
+            "file": "/p/main.garns",
+            "line": 6,
+            "message": "unresolved identifier MissingDefault",
+            "related": []
+          }
+        }
+      },
+      "query": {
+        "alias": "Open",
+        "column": 40,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_NAME",
+            "column": 135,
+            "file": "/p/main.garns",
+            "line": 6,
+            "message": "unresolved identifier MissingDefault",
+            "related": []
+          }
+        }
+      },
+      "query": {
+        "alias": "Yes",
+        "column": 71,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "error": {
+            "code": "E_TEMPLATE_REQUIREMENT",
+            "file": "/p/main.garns",
+            "line": 4,
+            "column": 77,
+            "related": [],
+            "message": ""
+          }
+        }
+      },
+      "query": {
+        "alias": "No",
+        "column": 107,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

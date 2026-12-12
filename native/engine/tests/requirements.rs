@@ -83,6 +83,43 @@ fn pending_entry_checks_candidates_and_only_reached_fallbacks() {
 }
 
 #[test]
+fn nested_probe_uses_interface_proof_without_lending_payload() {
+    use Expected::{Error, Named};
+    for (condition, want) in [("true", Error(FaultKind::Member)), ("N > 0", Named("Integer"))] {
+        let program = format!("module Leaf[value N:Integer] requires evaluate({condition}) {{}}
+            module Mid[value M:Integer] {{public alias Present=Text}}
+            specialize[value K:Integer] module Mid[K] requires supports(Leaf[K]) {{}}
+            module Outer[value M:Integer] {{public alias Result=Integer}}
+            specialize[value K:Integer] module Outer[K] requires supports(Mid[K].Present) {{public alias Result=Text}}
+            module Test {{
+                public alias Bound=Outer[1].Result
+                public alias Direct=Mid[1].Present
+            }}");
+        check(&program, &[("Bound", want), ("Direct", Error(FaultKind::Member))]);
+    }
+}
+
+#[test]
+fn candidate_does_not_own_an_inherited_flag() {
+    use Expected::{Error, Named, Pending};
+    let program = "module Outer[value Flag:Boolean] {
+        public module Leaf[type T] requires all evaluate(Flag) {}
+        public module Pick[type T] {public alias Item=Integer}
+        specialize[type U] module Pick[U] requires supports(Leaf[U]) {public alias Item=Text}
+        public alias Result=Pick[Integer].Item
+    }
+    module Test {
+        public alias Unknown=Outer.Result
+        public alias Valid=Outer[true].Result
+        public alias Invalid=Outer[false].Result
+    }";
+    check(
+        program,
+        &[("Unknown", Pending), ("Valid", Named("Text")), ("Invalid", Error(FaultKind::TemplateRequirement))],
+    );
+}
+
+#[test]
 fn exhausted_requirement_combines_rejections_and_false_fallback() {
     use Expected::{Error, Named};
     let program = "module Need[value A:Integer,value B:Integer] requires evaluate(B > 0) {}
