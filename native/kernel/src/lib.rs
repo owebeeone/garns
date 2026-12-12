@@ -20,3 +20,7 @@ pub mod matching;
 pub use matching::{
     Candidate, Captures, Deduction, MatchReason, MatchRecord, PatternKey, Registry, Selection,
 };
+
+mod binder;
+mod binding;
+pub use binder::*;
