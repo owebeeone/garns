@@ -115,6 +115,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "garns_engine"
+version = "0.1.0"
+dependencies = [
+ "garns_kernel",
+]
+
+[[package]]
 name = "garns_kernel"
 version = "0.1.0"
 
