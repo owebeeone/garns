@@ -60,7 +60,7 @@ struct Ids<'a> {
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
     numbers: Interner<Scalar>,
-    data: Vec<Rc<crate::selection::Data>>,
+    data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
     faults: Interner<(FaultKind, q::Site)>,
@@ -408,10 +408,9 @@ impl Db<'_> {
 impl Db<'_> {
     pub(crate) fn obligations(&self, data: crate::selection::Data) -> q::Obligations {
         let mut ids = self.ids.borrow_mut();
-        ids.data.push(Rc::new(data));
-        q::Obligations(ids.data.len() as u32)
+        q::Obligations(ids.data.intern(Rc::new(data)).0 + 1)
     }
     pub(crate) fn data(&self, id: q::Obligations) -> Rc<crate::selection::Data> {
-        self.ids.borrow().data[id.0 as usize - 1].clone()
+        self.ids.borrow().data.get(id.0 - 1).clone()
     }
 }

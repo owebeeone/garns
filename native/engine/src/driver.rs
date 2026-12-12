@@ -97,7 +97,7 @@ impl Policy<Key, Answer, q::EdgeLabel> for Db<'_> {
 }
 pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
     let db = cx.db();
-    Ok(match key {
+    let answer = match key {
         Key::Reference(k) if k.mode == q::ReferenceMode::Entry => {
             let answer = cx.read(q::Reference { mode: q::ReferenceMode::Ordinary, ..k }, k.site).await;
             Answer::new(k, db.encode(answer), false)
@@ -123,5 +123,54 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
         Key::Check(k) => Answer::new(k, crate::selection::check(&cx, k).await, false),
         Key::Bound(k) => Answer::new(k, crate::selection::bound(&cx, k).await, false),
         _ => db.error(key, FaultKind::SchedulerUnsupported, q::Site(0)),
+    };
+    if internal(db, &answer) { Err(Abort::Task) } else { Ok(answer) }
+}
+
+// Check the typed result at its producing task. An invariant failure must
+// abort the entire root before the runtime publishes any of its children.
+fn internal(db: &Db<'_>, answer: &Answer) -> bool {
+    let inner = answer.0.as_ref();
+    let report = if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::Term>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<q::BoundFrame>>() {
+        Some(f)
+    } else if let Some(q::Outcome::Failed(f)) = inner.downcast_ref::<q::Outcome<()>>() {
+        Some(f)
+    } else if let Some(q::SelectionRecord { choice: q::Outcome::Failed(f), .. }) =
+        inner.downcast_ref::<q::SelectionRecord>()
+    {
+        Some(f)
+    } else if let Some(q::CandidateOutcome::Hard(f)) = inner.downcast_ref::<q::CandidateOutcome>() {
+        Some(f)
+    } else if let Some(q::CheckStage::Failed(f)) = inner.downcast_ref::<q::CheckStage>() {
+        Some(f)
+    } else {
+        None
+    };
+    report.is_some_and(|f| {
+        db.fault(&f.reported) == FaultKind::Internal
+            || f.reasons.conditions().iter().any(|c| db.fault(&c.fault) == FaultKind::Internal)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Answer, Db, FaultKind, Rc, Stop, internal, q};
+    use garns_decl::declarations::Core;
+    use garns_syntax::Parser;
+
+    #[test]
+    fn a_secondary_internal_failure_also_prevents_publication() {
+        let parser = Parser::embedded().unwrap();
+        let docs = vec![("/p/example.garns".into(), parser.parse("module M {}").ok().unwrap().0)];
+        let mut core = Core::new(&parser, &docs).unwrap();
+        core.link_all();
+        let db = Db::new(core, 64).unwrap();
+        let first = db.fail(FaultKind::Name, q::Site(0), Default::default());
+        let second = db.fail(FaultKind::Internal, q::Site(0), Default::default());
+        let Stop::Failed(report) = db.merge(first, second) else { panic!("expected failure") };
+        assert_eq!(db.fault(&report.reported), FaultKind::Name);
+        assert!(internal(&db, &Answer(Rc::new(q::Outcome::<()>::Failed(report)), false)));
+    }
 }

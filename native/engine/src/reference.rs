@@ -175,14 +175,39 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return crate::scalar::expression(cx, site, env).await;
     };
     let mut result = if let Some(name) = path.name {
-        let id =
-            db.core.lookup(name, loc.scope).ok_or_else(|| db.fail(FaultKind::Name, site, Dep::default()))?;
-        symbol(cx, id, env, site).await
+        match db.core.lookup(name, loc.scope) {
+            Some(id) => symbol(cx, id, env, site).await,
+            None => Err(db.fail(FaultKind::Name, site, Dep::default())),
+        }
     } else {
         cx.expr(db.site(path.root, loc.scope), env).await
     };
     for part in path.steps {
-        let receiver = result?;
+        // The receiver and the written operands are independently mandatory.
+        // A failed receiver cannot tell us whether a bracket is an index.
+        let receiver = match result {
+            Ok(v) => v,
+            Err(mut failure) => {
+                let operands = match part {
+                    Step::Bracket { arguments, .. } => arguments,
+                    Step::PackIndex { index, .. } => vec![index],
+                    _ => vec![],
+                };
+                for node in operands {
+                    let arg = db.site(node, loc.scope);
+                    let sibling = match crate::expansion::expand(cx, arg, env).await {
+                        Ok(None) => cx.expr(arg, env).await.map(|_| ()),
+                        Ok(Some(_)) => Ok(()),
+                        Err(e) => Err(e),
+                    };
+                    if let Err(error) = sibling {
+                        failure = db.merge(failure, error);
+                    }
+                }
+                result = Err(failure);
+                continue;
+            }
+        };
         let t = db.unalias(receiver.term);
         result = match part {
             Step::Member { at, name } => {
@@ -368,7 +393,8 @@ pub(crate) async fn complete(
     // R19 keeps the payload separate from the reason for member choice.
     if db.symbol(id).kind() == Kind::Module {
         let payload = uses.iter().fold(Dep::default(), |d, (_, v)| db.union(d, v.deps[Facet::Value]));
-        let mut result = db.substitute(Ok(f), &uses)?;
+        // Argument children already use caller coordinates.
+        let mut result = db.immediate(Ok(f), &db.roots(&uses))?;
         for facet in [Facet::Value, Facet::Validity, Facet::Shape] {
             result.deps[facet] = payload;
         }

@@ -16,7 +16,7 @@ mod deduction;
 
 /// Immutable payload behind a frame's obligations handle. Paths are primary
 /// input paths, including occurrences under applications and pack slices.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Eq, PartialEq, Hash)]
 pub(crate) struct Data {
     pattern: Option<k::TermId>,
     uses: Vec<(SymbolId, Uses)>,

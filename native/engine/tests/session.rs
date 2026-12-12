@@ -29,3 +29,54 @@ fn cold_limit_eviction_and_free_completed_root() {
     assert_eq!(db.resolve(site), Ok(value));
     assert_eq!(db.metrics().1.unique_tasks, tasks);
 }
+
+fn twice(program: &str, name: &str) -> Result<String, FaultKind> {
+    let parser = Parser::embedded().unwrap();
+    let docs = vec![(
+        "/p/main.garns".into(),
+        parser.parse(program).unwrap_or_else(|_| panic!("syntax")).0,
+    )];
+    let mut core = Core::new(&parser, &docs).unwrap();
+    core.link_all();
+    let db = Db::new(core, 4096).unwrap();
+    let symbol = db.core.symbols().find(|(_, s)| s.name == name).unwrap().1;
+    let at = db.site(
+        after_token(symbol.origin.node().unwrap(), "=").unwrap(),
+        symbol.members().unwrap(),
+    );
+    let result = db.resolve(at);
+    assert_eq!(result, db.resolve(at));
+    let id = result.map_err(|e| e.0)?;
+    let garns_kernel::Term::Nominal { symbol, .. } = db.node(db.unalias(id)) else {
+        panic!("nominal result")
+    };
+    Ok(db.symbol(symbol).name.clone())
+}
+
+#[test]
+fn wrapped_bindings_preserve_their_owner() {
+    let program="module Empty {}
+    module Bag[...Items] {}
+    module Pick[...Xs] {public alias Result=Text}
+    module Outer[...As] {public module Inner[...Bs] {
+      public alias Broken=Bag[As.Missing..., Bs.AlsoMissing...]
+    }}
+    module Names {public alias Wrap[...Cs]=Outer[Cs...]}
+    specialize[...Xs] module Pick[Xs...] requires supports(Names.Wrap[Xs...].Inner[Xs...].Broken) {public alias Result=Integer}
+    module Test {public alias A=Pick[Empty].Result}";
+    assert_eq!(twice(program, "A"), Ok("Text".into()));
+    let fixed = program.replace("Inner[Xs...]", "Inner[Empty]");
+    assert_eq!(twice(&fixed, "A"), Err(FaultKind::Member));
+}
+#[test]
+fn index_operand_is_mandatory_after_failed_receiver() {
+    let program="module Empty {}
+    module Pick[...Xs] {public alias Result=Text}
+    specialize[...Xs] module Pick[Xs...] requires supports(Xs...[1][Empty.Missing]) {public alias Result=Integer}
+    module Test {public alias A=Pick[[1]].Result}";
+    assert_eq!(twice(program, "A"), Err(FaultKind::Member));
+    assert_eq!(
+        twice(&program.replace("Empty.Missing", "0"), "A"),
+        Ok("Text".into())
+    );
+}

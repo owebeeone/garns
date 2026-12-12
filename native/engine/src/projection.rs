@@ -64,33 +64,48 @@ impl Db<'_> {
         }
         result
     }
-    fn lookup(&self, p: Path, facet: Facet, bindings: &[(SymbolId, Fact)]) -> Option<Fact> {
-        let step = self.store().db.input(p);
-        let parent = match step {
-            I::Root(id) => return bindings.iter().find(|(s, _)| self.sym(*s).0 == id).map(|v| v.1),
-            I::Element(r, _)
-            | I::Argument(r, _)
-            | I::Binding(r, _)
-            | I::Slice(r, _, _)
-            | I::Family(r)
-            | I::Target(r)
-            | I::Surface(r)
-            | I::Reference(r) => r,
+    fn lookup(
+        &self,
+        mut p: Path,
+        facet: Facet,
+        roots: &Map<u32, Fact>,
+        indices: &mut Map<u32, Map<u32, Fact>>,
+    ) -> Option<Fact> {
+        let mut path = Vec::new();
+        let mut outer = loop {
+            let step = self.store().db.input(p);
+            p = match step {
+                I::Root(id) => break *roots.get(&id)?,
+                I::Element(r, _)
+                | I::Argument(r, _)
+                | I::Binding(r, _)
+                | I::Slice(r, _, _)
+                | I::Family(r)
+                | I::Target(r)
+                | I::Surface(r)
+                | I::Reference(r) => r,
+            };
+            path.push(step);
         };
-        let outer = self.lookup(parent, facet, bindings)?;
-        let children = self.children(outer.children);
-        let value = match (children.as_deref(), step) {
-            // A formed application has separate head and payload evidence.
-            // Reading the written family never reads the arguments (D-9.19).
-            (Some(Children::Bindings(_)), I::Family(_)) => Some(Fact::closed(outer.term)),
-            (Some(Children::Elements(items)), I::Element(_, i)) => items.get(i).copied(),
-            (Some(Children::Bindings(items)), I::Argument(_, i)) => items.get(i).map(|v| v.1),
-            (Some(Children::Bindings(items)), I::Binding(_, s)) => {
-                items.iter().find(|v| self.sym(v.0).0 == s).map(|v| v.1)
-            }
-            _ => None,
-        };
-        Some(value.unwrap_or_else(|| Fact::new(outer.term, self.descend(outer.deps, step, &[facet]))))
+        for step in path.into_iter().rev() {
+            let children = self.children(outer.children);
+            let value = match (children.as_deref(), step) {
+                // A written application head never reads its payload (D-9.19).
+                (Some(Children::Bindings(_)), I::Family(_)) => Some(Fact::closed(outer.term)),
+                (Some(Children::Elements(items)), I::Element(_, i)) => items.get(i).copied(),
+                (Some(Children::Bindings(items)), I::Argument(_, i)) => items.get(i).map(|v| v.1),
+                (Some(Children::Bindings(items)), I::Binding(_, s)) => {
+                    let index = indices.entry(outer.children).or_insert_with(|| self.roots(items));
+                    index.get(&s).copied()
+                }
+                _ => None,
+            };
+            outer = value.unwrap_or_else(|| Fact::new(outer.term, self.descend(outer.deps, step, &[facet])));
+        }
+        Some(outer)
+    }
+    pub(crate) fn roots(&self, items: &[(SymbolId, Fact)]) -> Map<u32, Fact> {
+        items.iter().map(|(s, v)| (self.sym(*s).0, *v)).collect()
     }
     pub(crate) fn project(&self, value: Eval<Fact>, uses: &[(SymbolId, Uses)]) -> Eval<Fact> {
         if uses.is_empty() {
@@ -107,11 +122,61 @@ impl Db<'_> {
         let bindings: Vec<_> = uses.iter().map(|&(s, d)| (s, Fact::new(term, d))).collect();
         self.substitute(value, &bindings)
     }
+    // A projected value may itself carry binding and element proofs. Rewrite
+    // each distinct child view once, in dependency order. The map is local
+    // to this simultaneous substitution and contains no query answers.
     pub(crate) fn substitute(&self, value: Eval<Fact>, bindings: &[(SymbolId, Fact)]) -> Eval<Fact> {
+        let indexed = self.roots(bindings);
+        let mut root = self.immediate(value, &indexed)?;
+        if root.children == 0 || bindings.is_empty() {
+            return Ok(root);
+        }
+        let mut rewritten: Map<u32, u32> = map();
+        rewritten.insert(0, 0);
+        let mut stack = vec![(root.children, false)];
+        while let Some((id, ready)) = stack.pop() {
+            if rewritten.contains_key(&id) {
+                continue;
+            }
+            let view = self.children(id).expect("nonempty child view");
+            if !ready {
+                stack.push((id, true));
+                match &*view {
+                    Children::Bindings(v) => stack.extend(v.iter().map(|(_, f)| (f.children, false))),
+                    Children::Elements(v) => stack.extend(v.iter().map(|f| (f.children, false))),
+                }
+                continue;
+            }
+            let mut output = (*view).clone();
+            let apply = |item: &mut Fact| -> Eval<()> {
+                let mut projected = self.immediate(Ok(*item), &indexed)?;
+                projected.children = rewritten[&item.children];
+                *item = projected;
+                Ok(())
+            };
+            match &mut output {
+                Children::Bindings(v) => {
+                    for (_, item) in v {
+                        apply(item)?;
+                    }
+                }
+                Children::Elements(v) => {
+                    for item in v {
+                        apply(item)?;
+                    }
+                }
+            }
+            rewritten.insert(id, self.children_id(output));
+        }
+        root.children = rewritten[&root.children];
+        Ok(root)
+    }
+    pub(crate) fn immediate(&self, value: Eval<Fact>, bindings: &Map<u32, Fact>) -> Eval<Fact> {
         if bindings.is_empty() {
             return value;
         }
         let mut paths: Map<Path, Uses> = map();
+        let mut indices = map();
         let mut read = |dep: Dep| {
             if dep == Dep::default() {
                 return;
@@ -120,7 +185,7 @@ impl Db<'_> {
             loop {
                 let atom = self.store().db.next(&mut cursor);
                 let Some((p, facet)) = atom else { break };
-                if let Some(f) = self.lookup(p, facet, bindings) {
+                if let Some(f) = self.lookup(p, facet, bindings, &mut indices) {
                     paths.entry(p).or_default()[facet] = f.deps[facet];
                 }
             }
@@ -188,11 +253,8 @@ impl Db<'_> {
                 Some(Children::Bindings(v)) => v.clone(),
                 _ => vec![],
             };
-            for pair in bindings {
-                if !combined.iter().any(|v| v.0 == pair.0) {
-                    combined.push(*pair);
-                }
-            }
+            let local = self.roots(&combined);
+            combined.extend(bindings.iter().filter(|v| !local.contains_key(&self.sym(v.0).0)).copied());
             if !combined.is_empty() {
                 value.children = self.children_id(Children::Bindings(combined));
             }
