@@ -104,6 +104,60 @@ fn explicit_and_builtin_indices_preserve_elements_and_pending_prefixes() {
 }
 
 #[test]
+fn a_zip_selects_only_one_prefix_and_checks_all_known_lengths() {
+    use Expect::{Equal, Error, Pending};
+    check(
+        "module Pair[type A, type B] {public alias Right=B}
+         module Outer[...Xs] { public module Inner[...Ys] {
+             public alias Nth=Pair[Xs,Ys]...[1].Right
+             public alias Same=pack_element[1, Pair[Xs,Ys]...].Right
+         }}
+         module Test {
+             public alias Selected=Outer[7, Text].Inner[8, Integer].Nth
+             public alias Expected=Integer
+             public alias Normal=Outer[Boolean, Text].Inner[Text, Integer].Same
+             public alias Unequal=Outer[Text].Inner[Text, Integer].Nth
+             public alias Broken=Outer[Text].Inner[Text, Integer].Same
+             public alias Empty=Outer[].Inner[].Nth
+             public alias Open=Outer[Text].Inner.Nth
+         }",
+        &[
+            ("Selected", Equal("Expected")),
+            ("Normal", Equal("Expected")),
+            ("Unequal", Error(FaultKind::PackLengthMismatch)),
+            ("Broken", Error(FaultKind::PackLengthMismatch)),
+            ("Empty", Error(FaultKind::PackIndex)),
+            ("Open", Pending),
+        ],
+    );
+}
+
+#[test]
+fn indexed_zip_cannot_borrow_an_unrelated_pack() {
+    use Expect::{Equal, Error};
+    check(
+        "module Triple[type A,type B,type C] {}
+         module Outer[...Xs] {public module Inner[...Ys] {
+             public alias Zip[...Zs]=Triple[Xs,Ys,Zs]...[0]
+             public module Pick[...Zs] {public alias Result=Text}
+             specialize[...Zs] module Pick[Zs...] requires supports(Zip[Zs...]) {public alias Result=Integer}
+         }}
+         module Test {
+             public alias Fixed=Outer[Integer].Inner[Text,Text].Pick[Boolean].Result
+             public alias Owned=Outer[Integer].Inner[Text].Pick[Boolean,Boolean].Result
+             public alias Fallback=Text
+             public alias Valid=Outer[Integer].Inner[Text].Pick[Boolean].Result
+             public alias Selected=Integer
+         }",
+        &[
+            ("Fixed", Error(FaultKind::PackLengthMismatch)),
+            ("Owned", Equal("Fallback")),
+            ("Valid", Equal("Selected")),
+        ],
+    );
+}
+
+#[test]
 fn consecutive_indices_can_select_different_positions_of_the_same_pack() {
     check(
         "module M {public module Maker[type T] {public alias Result=T}}
@@ -113,6 +167,21 @@ fn consecutive_indices_can_select_different_positions_of_the_same_pack() {
              public alias Expected=Integer
          }",
         &[("First", Expect::Equal("Expected"))],
+    );
+}
+
+#[test]
+fn a_dependent_zip_failure_preserves_the_fixed_index_type_error() {
+    check(
+        "module Pair[type A, type B] {}
+         module Outer[...As] {
+             public module Pick[...Xs] {public alias Result=Text}
+             specialize[...Xs] module Pick[Xs...] requires supports(Pair[As,Xs]...[true]) {
+                 public alias Result=Integer
+             }
+         }
+         module Test {public alias A=Outer[Boolean].Pick[Text,Text].Result}",
+        &[("A", Expect::Error(FaultKind::PackIndex))],
     );
 }
 
@@ -169,6 +238,23 @@ fn single_and_outer_indices_keep_independent_uses_of_a_pack() {
          }
          module Test {public alias A=Pick[Integer].Result}",
         &[("A", Expect::Error(FaultKind::Member))],
+    );
+}
+#[test]
+fn an_index_operand_is_outside_the_pattern_it_indexes() {
+    check(
+        "module Outer[...Xs] {
+             public module Pick[...Is] {
+                 public alias First=Xs...[Is]...[1]
+                 public alias Second=pack_element[1, Xs...[Is]...]
+             }
+         }
+         module Test {
+             public alias A=Outer[Integer,Text].Pick[1,0].First
+             public alias B=Outer[Integer,Text].Pick[1,0].Second
+             public alias Expected=Integer
+         }",
+        &[("A", Expect::Equal("Expected")), ("B", Expect::Equal("Expected"))],
     );
 }
 #[test]
@@ -268,4 +354,38 @@ fn a_runtime_index_call_is_hard_for_each_pack_spelling() {
             ],
         );
     }
+}
+
+#[test]
+fn distinguish_runtime_receivers_and_indices_from_type_and_constant_errors() {
+    use Expect::At;
+    use FaultKind::{ArgumentKind, IndexType, PackElementRuntime};
+    for (declarations, element, fault, column) in [
+        ("record Row {ids:list[Integer]}", "Row.ids[0]", PackElementRuntime, 78),
+        ("record Row {ids:list[Integer]} alias Items=Row.ids", "Items[0]", PackElementRuntime, 98),
+        ("record Row {id:Integer}", "[1,2][Row.id]", PackElementRuntime, 71),
+        ("", "[1,2][f()]", PackElementRuntime, 48),
+        (
+            "record Row {id:Integer} resource Items of Row {catalogue by_id {}}",
+            "Items.by_id[1]",
+            PackElementRuntime,
+            114,
+        ),
+        ("", "[1,2][true]", IndexType, 54),
+        ("record Row {id:Integer}", "Row.id[0]", ArgumentKind, 77),
+    ] {
+        let program = format!("module Bag[...Xs] {{}} module Test {{{declarations} alias A=Bag[{element}]}}");
+        check(&program, &[("A", At(fault, column))]);
+    }
+    check(
+        "module Bag[...Xs] {public alias First=Xs...[0]}
+         module Box[value N:Integer] {}
+         module Test {
+             alias A=Bag[[1,2][0]].First
+             alias B=Bag[Box[0]].First
+             alias One=1
+             alias Bound=Box[0]
+         }",
+        &[("A", Expect::Equal("One")), ("B", Expect::Equal("Bound"))],
+    );
 }
