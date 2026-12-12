@@ -344,7 +344,14 @@ impl<'r, 'a> Cx<'r, 'a> {
         q::EdgeLabel {
             phase,
             rank,
-            file: loc.scope.index() as u32,
+            file: match self.db.core.scope(loc.scope).role {
+                k::declarations::model::ScopeRole::File(id) => id.index() as u32,
+                k::declarations::model::ScopeRole::Owned(id) => match self.db.symbol(id).origin {
+                    k::declarations::model::Origin::Node { file, .. } => file.index() as u32,
+                    _ => u32::MAX,
+                },
+                _ => u32::MAX,
+            },
             line: line as u32,
             column: col as u32,
             call_index,

@@ -129,7 +129,7 @@ pub(crate) async fn expand<'a>(
     cx: &Cx<'_, 'a>,
     site: q::Site,
     env: EnvironmentId,
-) -> Eval<Option<(BindInput, Uses)>> {
+) -> Eval<Option<(BindInput, Fact)>> {
     let db = cx.db();
     let loc = db.loc(site);
     let g = db.g();
@@ -145,7 +145,7 @@ pub(crate) async fn expand<'a>(
     let Some(length) = plan.length else {
         deps[Shape] = plan.shape;
         let deferred = db.intern(Term::PendingExpansion { syntax: site.0, environment: env });
-        return Ok(Some((BindInput::Pending(deferred), deps)));
+        return Ok(Some((BindInput::Pending(deferred), Fact::new(deferred, deps))));
     };
     // Forward the captured view unchanged. Rebuilding each recursive tail
     // here would turn linear peeling into quadratic work.
@@ -154,15 +154,15 @@ pub(crate) async fn expand<'a>(
         && view.steps.is_empty()
         && view.name.is_some()
     {
-        return Ok(Some((BindInput::Captured(source.pack), source.fact.deps)));
+        return Ok(Some((BindInput::Captured(source.pack), source.fact)));
     }
     let pattern = db.site(pattern, loc.scope);
-    let mut terms = Vec::with_capacity(length);
+    let mut elements = Vec::with_capacity(length);
     let mut error = None;
     for i in 0..length {
         match form_element(cx, pattern, env, &plan.sources, i).await {
             Ok(fact) => {
-                terms.push(fact.term);
+                elements.push(fact);
                 deps = db.join(deps, fact.deps);
             }
             Err(e) => {
@@ -177,8 +177,9 @@ pub(crate) async fn expand<'a>(
         return Err(error);
     }
     deps[Shape] = plan.shape;
-    let pack = db.store().pack(terms);
-    Ok(Some((BindInput::Captured(pack), deps)))
+    let pack = db.store().pack(elements.iter().map(|v| v.term));
+    let term = db.intern(Term::Pack(pack));
+    Ok(Some((BindInput::Captured(pack), db.pack_fact(term, deps, elements))))
 }
 
 fn operand(db: &Db<'_>, suffix: q::Site, pack: bool) -> Eval<q::Site> {

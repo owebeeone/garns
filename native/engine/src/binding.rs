@@ -42,7 +42,7 @@ pub(crate) async fn apply(cx: &Cx<'_, '_>, key: q::Apply) -> Eval<Fact> {
             let at = db.site(arg, loc.scope);
             let input = match expansion::expand(cx, at, caller).await {
                 Ok(None) => Input { at, kind: BindInput::Written, value: None },
-                Ok(Some((BindInput::Captured(pack), deps))) => Input::captured(db, at, pack, deps),
+                Ok(Some((kind @ BindInput::Captured(_), value))) => Input { at, kind, value: Some(value) },
                 Ok(Some((kind, _))) => Input { at, kind, value: None },
                 Err(error) => {
                     // Its unknown width must not shift the remaining arguments
@@ -259,6 +259,11 @@ fn forward(db: &Db<'_>, at: q::Site, values: &[(SymbolId, Fact)], fixed: usize) 
 }
 
 fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape: Dep) -> Fact {
+    if skip == 0
+        && let [Input { kind: BindInput::Captured(_), value: Some(v), .. }] = inputs
+    {
+        return Fact { term, ..*v };
+    }
     let mut deps = Uses::default();
     let mut elements = Vec::new();
     for input in inputs {

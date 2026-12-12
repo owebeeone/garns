@@ -197,6 +197,17 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                 let answer = cx.read(member, at).await;
                 db.access(receiver, db.through(receiver, answer), at)
             }
+            Step::PackIndex { at, .. } => {
+                crate::expansion::index(cx, receiver, db.site(at, loc.scope), env, true).await
+            }
+            Step::Bracket { at, .. }
+                if matches!(
+                    db.node(t),
+                    Term::Constant { .. } | Term::Variable { .. } | Term::PendingValue { .. }
+                ) =>
+            {
+                crate::expansion::index(cx, receiver, db.site(at, loc.scope), env, false).await
+            }
             Step::Bracket { at, .. } => {
                 let at = db.site(at, loc.scope);
                 let applied = cx
@@ -347,15 +358,21 @@ pub(crate) async fn complete(
         match &result.choice {
             q::Outcome::Known { deps, .. } => {
                 f.deps = *deps;
-                if db.symbol(id).declaration().is_some_and(|d| d.declaration_only) {
-                    f.deps[Facet::Validity] = deps[Facet::Member];
-                }
             }
             q::Outcome::Failed(error) => {
                 return db.anchor(db.substitute(Err(Stop::Failed(error.clone())), &uses), site);
             }
             q::Outcome::Pending(o) => return Err(Stop::Pending(*o)),
         }
+    }
+    // R19 keeps the payload separate from the reason for member choice.
+    if db.symbol(id).kind() == Kind::Module {
+        let payload = uses.iter().fold(Dep::default(), |d, (_, v)| db.union(d, v.deps[Facet::Value]));
+        let mut result = db.substitute(Ok(f), &uses)?;
+        for facet in [Facet::Value, Facet::Validity, Facet::Shape] {
+            result.deps[facet] = payload;
+        }
+        return Ok(result);
     }
     let raw = definition(cx, id, env, site, f).await;
     db.anchor(db.substitute(raw, &uses), site)

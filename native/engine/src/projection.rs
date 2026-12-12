@@ -26,26 +26,26 @@ impl Db<'_> {
         f
     }
     pub(crate) fn list(&self, values: Vec<Fact>, deps: Uses) -> Eval<Fact> {
-        let id = self.constant(Scalar::List(values.iter().map(|v| v.term).collect()))?;
+        let id = self.constant(Scalar::List(values.iter().map(|v| self.unalias(v.term)).collect()))?;
         Ok(self.pack_fact(id, deps, values))
     }
     pub(crate) fn element(&self, f: Fact, i: usize) -> Uses {
-        if let Some(Children::Elements(items)) = self.children(f.children).as_deref() {
-            if let Some(child) = items.get(i) {
-                return child.deps;
-            }
+        if let Some(Children::Elements(items)) = self.children(f.children).as_deref()
+            && let Some(child) = items.get(i)
+        {
+            return child.deps;
         }
-        self.descend(f.deps, I::Element(self.store_path(0), i))
+        self.descend(f.deps, I::Element(self.store_path(0), i), &ALL)
     }
     fn store_path(&self, id: u32) -> Path {
         self.store().db.path(I::Root(id))
     }
-    fn descend(&self, parent: Uses, step: I) -> Uses {
+    fn descend(&self, parent: Uses, step: I, facets: &[Facet]) -> Uses {
         let mut store = self.store();
         let mut result = Uses::default();
-        for facet in ALL {
-            let atoms = store.db.atoms(parent[facet]);
-            for (base, source) in atoms {
+        for &facet in facets {
+            let mut cursor = store.db.cursor(parent[facet]);
+            while let Some((base, source)) = store.db.next(&mut cursor) {
                 let child = match step {
                     I::Element(_, i) => I::Element(base, i),
                     I::Argument(_, i) => I::Argument(base, i),
@@ -64,7 +64,7 @@ impl Db<'_> {
         }
         result
     }
-    fn lookup(&self, p: Path, bindings: &[(SymbolId, Fact)]) -> Option<Fact> {
+    fn lookup(&self, p: Path, facet: Facet, bindings: &[(SymbolId, Fact)]) -> Option<Fact> {
         let step = self.store().db.input(p);
         let parent = match step {
             I::Root(id) => return bindings.iter().find(|(s, _)| self.sym(*s).0 == id).map(|v| v.1),
@@ -77,9 +77,12 @@ impl Db<'_> {
             | I::Surface(r)
             | I::Reference(r) => r,
         };
-        let outer = self.lookup(parent, bindings)?;
+        let outer = self.lookup(parent, facet, bindings)?;
         let children = self.children(outer.children);
         let value = match (children.as_deref(), step) {
+            // A formed application has separate head and payload evidence.
+            // Reading the written family never reads the arguments (D-9.19).
+            (Some(Children::Bindings(_)), I::Family(_)) => Some(Fact::closed(outer.term)),
             (Some(Children::Elements(items)), I::Element(_, i)) => items.get(i).copied(),
             (Some(Children::Bindings(items)), I::Argument(_, i)) => items.get(i).map(|v| v.1),
             (Some(Children::Bindings(items)), I::Binding(_, s)) => {
@@ -87,7 +90,7 @@ impl Db<'_> {
             }
             _ => None,
         };
-        Some(value.unwrap_or_else(|| Fact::new(outer.term, self.descend(outer.deps, step))))
+        Some(value.unwrap_or_else(|| Fact::new(outer.term, self.descend(outer.deps, step, &[facet]))))
     }
     pub(crate) fn project(&self, value: Eval<Fact>, uses: &[(SymbolId, Uses)]) -> Eval<Fact> {
         if uses.is_empty() {
@@ -110,12 +113,15 @@ impl Db<'_> {
         }
         let mut paths: Map<Path, Uses> = map();
         let mut read = |dep: Dep| {
-            let atoms = self.store().db.atoms(dep);
-            for (p, _) in atoms {
-                if !paths.contains_key(&p)
-                    && let Some(f) = self.lookup(p, bindings)
-                {
-                    paths.insert(p, f.deps);
+            if dep == Dep::default() {
+                return;
+            }
+            let mut cursor = self.store().db.cursor(dep);
+            loop {
+                let atom = self.store().db.next(&mut cursor);
+                let Some((p, facet)) = atom else { break };
+                if let Some(f) = self.lookup(p, facet, bindings) {
+                    paths.entry(p).or_default()[facet] = f.deps[facet];
                 }
             }
         };
@@ -164,7 +170,7 @@ impl Db<'_> {
             for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
                 let term = self.store().element(arguments, i);
                 if let Some(term) = term {
-                    let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0));
+                    let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0), &ALL);
                     inherited.push((s, Fact::new(term, d)));
                 }
             }
