@@ -98,3 +98,51 @@ fn a_pending_guard_only_blocks_a_competing_winner() {
         },
     );
 }
+
+#[test]
+fn family_pattern_views_apply_their_own_default_before_forwarding() {
+    program(
+        "module Base {} module Other {} module Actual[...Items] {}
+        alias Invoke[module F[module X=Base]]=F[]
+        module Pick[module M] {public alias Answer=Text}
+        specialize module Pick[Invoke[Actual]] {public alias Answer=Integer}
+        module Use {
+            public alias Match=Pick[Actual[Base]].Answer
+            public alias Miss=Pick[Actual[Other]].Answer
+            public alias I=Integer
+            public alias T=Text
+        }",
+        |db| {
+            for (name, expected) in [("Miss", "T"), ("Match", "I"), ("Miss", "T")] {
+                let actual = query(db, name).unwrap();
+                let wanted = query(db, expected).unwrap();
+                assert!(db.store().equivalent(actual, wanted));
+            }
+        },
+    );
+}
+
+#[test]
+fn replay_an_empty_list_with_the_admitted_element_type() {
+    program(
+        "module Pick[type T,value Items:list[T]] {public alias Answer=Boolean}
+        specialize[type X] module Pick[X,[]] {public alias Answer=X}
+        module Use {
+            public alias Numeric=Pick[Integer,[]].Answer
+            public alias Words=Pick[Text,[]].Answer
+            public alias Full=Pick[Integer,[1]].Answer
+            public alias I=Integer
+            public alias T=Text
+            public alias B=Boolean
+        }",
+        |db| {
+            for (name, expected) in
+                [("Numeric", "I"), ("Words", "T"), ("Full", "B"), ("Words", "T"), ("Numeric", "I")]
+            {
+                let actual = query(db, name).unwrap();
+                let wanted = query(db, expected).unwrap();
+                assert!(db.store().equivalent(actual, wanted));
+            }
+        },
+    );
+}
