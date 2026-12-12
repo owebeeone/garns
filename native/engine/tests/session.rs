@@ -88,3 +88,20 @@ fn index_operand_is_mandatory_after_failed_receiver() {
         Ok("Text".into())
     );
 }
+
+#[test]
+fn a_complete_value_match_after_peeling_excludes_the_prefix() {
+    let source = "module Tuple[...Xs] {}
+    module Chk[module X];
+    specialize module Chk[Tuple[2,3]] {}
+    module Proxy[module M] {public alias Result=Text}
+    specialize[module M] module Proxy[M] requires supports(Chk[M]) {public alias Result=Integer}
+    module Inner[...Xs] {public alias Result=Text}
+    specialize[value H:Integer,...Tail] module Inner[H,Tail...] requires supports(Proxy[Tuple[Tail...]].Result) {public alias Result=Integer}
+    module Outer[value N:Integer] {public alias Result=Text}
+    specialize[value N:Integer] module Outer[N] requires supports(Inner[N,2,3].Missing) {public alias Result=Integer}
+    module Test {public alias A=Outer[2].Result}";
+    assert_eq!(twice(source, "A"), Err(FaultKind::Member));
+    let observed = source.replace("Inner[N,2,3]", "Inner[2,N,3]");
+    assert_eq!(twice(&observed, "A"), Ok("Text".into()));
+}
