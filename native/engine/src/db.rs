@@ -214,6 +214,9 @@ impl<'a> Db<'a> {
     pub(crate) fn slot(&self, id: q::SlotId) -> k::Slot {
         self.ids.borrow().slots.get(id.0).clone()
     }
+    pub(crate) fn pack_id(&self, id: k::PackId) -> q::Pack {
+        q::Pack(self.ids.borrow_mut().packs.intern(id).0)
+    }
     pub fn pid(&self, p: q::Pack) -> k::PackId {
         *self.ids.borrow().packs.get(p.0)
     }
@@ -426,5 +429,10 @@ impl Db<'_> {
     }
     pub(crate) fn data(&self, id: q::Obligations) -> Rc<crate::selection::Data> {
         self.ids.borrow().data.get(id.0 - 1).clone()
+    }
+}
+impl Db<'_> {
+    pub(crate) fn type_id(&self, v: TermId) -> q::TypeId {
+        q::TypeId(self.term(v).0)
     }
 }

@@ -13,7 +13,7 @@ use garns_kernel::{
 };
 
 mod signature;
-pub(crate) use signature::{signature, signature_for, slot, slot_for};
+pub(crate) use signature::{form_default, signature, signature_for, slot, slot_for};
 
 struct Input {
     at: q::Site,
@@ -181,18 +181,19 @@ impl Frame {
         let db = cx.db();
         let internal = |e: k::Failure| db.fail(e.kind, self.site, Dep::default());
         match request {
-            BindRequest::Written { segment, .. } => {
+            BindRequest::Written { segment, formal } => {
                 let input = &mut inputs[segment];
                 let value = if let Some(value) = input.value {
                     value
                 } else {
-                    cx.expr(input.at, self.caller).await?
+                    form(cx, input.at, self.caller, formal.map(|i| &signature.formals[i].slot), self.prefix)
+                        .await?
                 };
                 input.value = Some(value);
                 progress.supply(&mut db.store(), value.term).map_err(internal)
             }
-            BindRequest::Default { value, .. } => {
-                let result = evaluate(cx, value, self.prefix).await;
+            BindRequest::Default { formal, .. } => {
+                let result = form_default(cx, &signature.formals[formal], self.prefix).await;
                 let value = self.project(db, result)?;
                 self.default = Some(value);
                 progress.supply(&mut db.store(), value.term).map_err(internal)
@@ -234,6 +235,52 @@ impl Frame {
     fn project(&self, db: &Db<'_>, value: Eval<Fact>) -> Eval<Fact> {
         db.substitute(value, &self.assigned)
     }
+}
+
+/// Only a written argument or an omitted default can be formed under an
+/// expected type or implicitly applied. Captured inputs skip both operations.
+async fn form(
+    cx: &Cx<'_, '_>,
+    at: q::Site,
+    env: EnvironmentId,
+    slot: Option<&Slot>,
+    prefix: EnvironmentId,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let Some(Slot::Fixed { domain, constraint, .. }) = slot else { return cx.expr(at, env).await };
+    if domain.accepts(k::Category::Value)
+        && let Some(term) = constraint
+    {
+        let expected = evaluate(cx, *term, prefix).await?;
+        let request = q::Reference {
+            site: at,
+            environment: db.env(env),
+            mode: q::ReferenceMode::Form(Some(db.type_id(expected.term))),
+            effects: cx.effects(),
+        };
+        return cx.read(request, at).await;
+    }
+    let actual = cx.expr(at, env).await?;
+    if domain.accepts(k::Category::Module)
+        && let Term::Family { signature, .. } = db.node(db.unalias(actual.term))
+        && db
+            .store()
+            .signature_of(signature)
+            .formals
+            .iter()
+            .all(|f| matches!(f.slot, Slot::Pack | Slot::Fixed { default: Some(_), .. }))
+    {
+        let empty = db.store().pack([]);
+        let request = q::Apply {
+            receiver: db.term(actual.term),
+            site: at,
+            environment: db.env(env),
+            formed: Some(db.pack_id(empty)),
+            effects: cx.effects(),
+        };
+        return db.through(actual, cx.read(request, at).await);
+    }
+    Ok(actual)
 }
 
 async fn evaluate(cx: &Cx<'_, '_>, term: TermId, env: EnvironmentId) -> Eval<Fact> {

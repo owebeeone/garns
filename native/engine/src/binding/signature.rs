@@ -2,13 +2,17 @@
 //! and nested family contracts go back through the same scheduler.
 use crate::{
     catalogue as q,
-    db::{Cx, Db, Eval, Stop, Uses},
+    db::{Cx, Db, Eval, Fact, Stop, Uses},
     reference,
 };
 use garns_decl::cst::descendant_tokens;
 use garns_kernel::{
-    self as k, EnvironmentId, FaultKind, Slot, Term,
-    declarations::model::{Entity, FormalRole, SymbolId},
+    self as k, Category, EnvironmentId, FaultKind, Slot, Term,
+    declarations::{
+        kinds::ParameterKind,
+        model::{Entity, FormalRole, SymbolId},
+        references::spine,
+    },
 };
 
 fn output<T>(result: Eval<(T, Uses)>) -> q::Outcome<T> {
@@ -118,7 +122,29 @@ async fn header(cx: &Cx<'_, '_>, key: q::Family) -> Eval<(q::SignatureId, Uses)>
             && let Some(node) = f.default
         {
             let at = db.site(node, f.constraint_scope);
-            *default = Some(db.intern(Term::PendingValue { syntax: at.0, environment: env }));
+            *default = Some(match f.role {
+                FormalRole::Tagged(ParameterKind::Value) => {
+                    db.intern(Term::PendingValue { syntax: at.0, environment: env })
+                }
+                FormalRole::Tagged(ParameterKind::Component) => {
+                    let view = spine(db.g(), node)
+                        .ok()
+                        .flatten()
+                        .ok_or_else(|| db.fail(FaultKind::SchedulerUnsupported, at, Default::default()))?;
+                    let template =
+                        db.intern(Term::Variable { symbol, domain: k::Domain::only(Category::Component) });
+                    db.intern(Term::PendingReference {
+                        syntax: at.0,
+                        steps: view.steps.len() as u32,
+                        template,
+                    })
+                }
+                _ => match cx.expr(at, env).await {
+                    Ok(value) => value.term,
+                    Err(Stop::Pending(_)) => db.intern(Term::PendingValue { syntax: at.0, environment: env }),
+                    Err(error) => return Err(error),
+                },
+            });
         }
         let constraint_spelling = f.constraint.map(|node| {
             db.store()
@@ -137,4 +163,18 @@ async fn header(cx: &Cx<'_, '_>, key: q::Family) -> Eval<(q::SignatureId, Uses)>
     }
     let id = db.store().signature(signature);
     Ok((db.signature_id(id), deps))
+}
+
+/// The same routine is used for omitted primary arguments and unmatched
+/// specialization captures. Re-read the syntax under the binding so far,
+/// even if the header already knew its symbolic type.
+pub(crate) async fn form_default(cx: &Cx<'_, '_>, formal: &k::Formal, env: EnvironmentId) -> Eval<Fact> {
+    let db = cx.db();
+    let decl = db.symbol(formal.symbol);
+    let Entity::Formal(f) = &decl.entity else { return Err(malformed(db)) };
+    let Some(node) = f.default else {
+        let at = decl.origin.node().map_or(q::Site(0), |n| db.site(n, decl.scope));
+        return Err(db.fail(FaultKind::UnboundSpecializationParameter, at, Default::default()));
+    };
+    super::form(cx, db.site(node, f.constraint_scope), env, Some(&formal.slot), env).await
 }

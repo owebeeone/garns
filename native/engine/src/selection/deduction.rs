@@ -162,16 +162,8 @@ impl Frame {
         let actual = if let Some(value) = captured {
             value
         } else {
-            let Slot::Fixed { default: Some(default), .. } = formal.slot else {
-                return Err(db.fail(FaultKind::UnboundSpecializationParameter, at, Dep::default()));
-            };
-            let value = match db.node(default) {
-                Term::PendingValue { syntax, .. } => {
-                    let result = cx.expr(q::Site(syntax), self.prefix).await;
-                    db.project(result, &self.data.uses)?
-                }
-                _ => Fact::closed(default),
-            };
+            let raw = binding::form_default(cx, formal, self.prefix).await;
+            let value = db.project(raw, &self.data.uses)?;
             self.data.uses.push((id, value.deps));
             self.cause = db.union(self.cause, value.deps[Facet::Validity]);
             value
