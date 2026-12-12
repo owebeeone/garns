@@ -15,6 +15,7 @@ def run(oracle, body, expected):
     queries = [f"public alias {k}={receiver}.Result" for k, receiver in zip(names, receivers)]
     program = f"module Empty {{}} module Outer[value Flag:Boolean] {{ {body} }} module Test {{" + ";".join(queries) + "}"
     case = probe_case(program)
+    case["rule"] = "D-17"
     template, = case["script"]
     case["script"] = []
     for name in names:
@@ -51,11 +52,16 @@ def main():
         ("evaluate(Empty.NoSuch==1)", "E_MEMBER", "E_MEMBER"),
         ("evaluate(M.Missing==1) and evaluate(Empty.NoSuch==1)", "E_MEMBER", "E_MEMBER"),
     ]
+    # Historical discrepancy. R15 requires validation of the final fixed
+    # operand after a nonfixed failure. The old engine stops at false.
+    # This records the old observation only. See the model's four-term law.
+    checks.append(("evaluate(M.Missing==1) and evaluate(false) and evaluate(Empty.NoSuch==1)",
+                   "pending", "Text"))
     for rhs, initial, bound in checks:
         run(oracle, "public module Pick[module X] {public alias Result=Text} "
             f"specialize[module M] module Pick[M] requires evaluate(Flag) and {rhs} "
             "{public alias Result=Integer} public alias Result=Pick[Empty].Result", [initial, bound, 'Text'])
-    print("D-17 pending Boolean controls verified in 12 cold and warm scripts.")
+    print("D-17 pending Boolean controls verified in 13 cold and warm scripts including one historical discrepancy.")
 
 
 if __name__ == "__main__":

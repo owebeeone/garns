@@ -459,7 +459,9 @@ impl Db {
                     pending |= failures.is_empty();
                     failures.push(checks);
                 }
-                _ if !failures.is_empty() && !pending => {}
+                // R15. Once a failure requires validation, a later Boolean
+                // cannot end it, even when the value was pending first.
+                _ if !failures.is_empty() => {}
                 Pending => pending = true,
                 Known(value, facets) => {
                     let decides = match op {

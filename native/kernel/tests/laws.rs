@@ -403,3 +403,33 @@ fn zip_identity_includes_repeated_lengths_and_positions_after_a_round_trip() {
     assert!(!db.classify(&joined, &[2]).soft);
     assert!(db.classify(&joined, &[0]).soft);
 }
+
+#[test]
+fn a_pending_operand_does_not_cancel_the_validation_duty_after_a_failure() {
+    for (op, stop) in [(And, false), (Or, true)] {
+        for pending_first in [false, true] {
+            let mut db = Db::default();
+            let formal = db.path(Root(1));
+            let own = Failed(Failure::one(Missing(1), db.atom(formal, Member)));
+            let fixed = Failed(Failure::one(Missing(2), Dep::default()));
+            let pair = if pending_first {
+                [Pending, own]
+            } else {
+                [own, Pending]
+            };
+            let operands = pair
+                .into_iter()
+                .chain([Known(stop, Facets::default()), fixed]);
+            let reasons = match db.decisive(op, operands) {
+                PendingValidation(checks) if pending_first => checks,
+                Failed(checks) if !pending_first => checks,
+                _ => panic!("the first unresolved value and its checks must survive"),
+            };
+            assert_eq!(db.ordered(&reasons).len(), 2);
+            let hard = db.classify(&reasons, &[1]);
+            assert_eq!((hard.soft, hard.fault), (false, Missing(2)));
+            let other = db.classify(&reasons, &[]);
+            assert_eq!((other.soft, other.fault), (false, Missing(1)));
+        }
+    }
+}
