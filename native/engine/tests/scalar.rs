@@ -24,6 +24,24 @@ fn resolve(db: &Db<'_>, name: &str) -> Result<TermId, FaultKind> {
 }
 
 #[test]
+fn exact_integers_and_nested_arithmetic_keep_the_same_identity() {
+    let source = r#"module Test {
+        public alias A=9223372036854775808 + 2*3
+        public alias B=9223372036854775814
+        public alias C=9223372036854775814-9223372036854775808
+        public alias D="e" + "́"
+        public alias E="é"
+    }"#;
+    inspect(source, |db| {
+        let wide = resolve(db, "A").unwrap();
+        assert_eq!(db.scalar(wide).unwrap().integer_text().as_deref(), Some("9223372036854775814"));
+        assert_eq!(resolve(db, "B"), Ok(wide));
+        assert_eq!(db.scalar(resolve(db, "C").unwrap()), Some(Scalar::Int(6)));
+        assert_eq!(resolve(db, "D").unwrap(), resolve(db, "E").unwrap());
+    });
+}
+
+#[test]
 fn decisive_booleans_and_fixed_scalar_failures_skip_a_cyclic_suffix() {
     let source = r#"module Test {
         public alias Loop=Loop
@@ -40,4 +58,22 @@ fn decisive_booleans_and_fixed_scalar_failures_skip_a_cyclic_suffix() {
         }
         assert_eq!(resolve(db, "Loop"), Err(FaultKind::AliasCycle));
     });
+}
+
+#[test]
+fn nested_conditions_fail_at_the_description_site() {
+    for mode in ["evaluate", "supports"] {
+        let program = format!(
+            "module Pick[type T] {{}} specialize[type T] module Pick[T] requires supports({mode}(true)) {{}} module Test {{alias A=Pick[Text]}}"
+        );
+        inspect(&program, |db| {
+            let alias = db.core.symbols().find(|(_, s)| s.name == "A").unwrap().1;
+            let rhs = after_token(alias.origin.node().unwrap(), "=").unwrap();
+            let site = db.site(rhs, alias.members().unwrap());
+            let (kind, at) = db.resolve(site).unwrap_err();
+            assert_eq!(kind, FaultKind::SchedulerUnsupported, "{mode}");
+            assert_eq!(garns_decl::cst::position(db.loc(at).at), (1, 76), "{mode}");
+            assert_eq!(db.resolve(site), Err((kind, at)));
+        });
+    }
 }
