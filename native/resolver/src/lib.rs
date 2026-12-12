@@ -5,8 +5,9 @@
 //! (interned identities, shared pack slices, per-instance memoization, depth counting).
 
 pub use garns_decl::{cst, declarations, intern, stack};
-pub mod packs;
+pub use garns_kernel::packs;
 pub mod prototype;
+#[path = "facade.rs"]
 pub mod templates;
 pub mod resolved_graph;
 pub(crate) mod application;

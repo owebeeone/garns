@@ -65,7 +65,10 @@ fn lookup(
     public_only: bool,
 ) -> Eval<SymbolId> {
     let find = |id| db.symbol(id).members().and_then(|scope| db.core.names(scope).get(name));
-    let missing = || db.fail(FaultKind::Member, REQUESTER, Dep::default());
+    let missing = || {
+        let detail = crate::db::Detail::Member(primary.unwrap_or(owner), db.name(name));
+        db.fail_with(FaultKind::Member, REQUESTER, Dep::default(), detail)
+    };
     // A specialization may supply its own member. A public parameter of
     // the primary remains available even when the selected body omits it.
     let child = find(owner)

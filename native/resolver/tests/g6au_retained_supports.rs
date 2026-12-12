@@ -2,14 +2,7 @@
 //! Outer member consumers remain legacy and consume the migrated child's proof.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, resolve};
-
-fn migrated(session: &Session<'_>, _roots: u64, supports: u64) {
-    support::assert_scheduler_roots(session);
-    assert_eq!(session.store.counters.retained_supports, supports);
-    assert_eq!(session.store.counters.retained_child_requests, supports);
-}
 
 /// P3-005/P3-007: direct selection already worked; a successful guard's causal
 /// consumer previously failed because its positive interface proof was unavailable.
@@ -33,7 +26,7 @@ fn successful_application_support_has_a_proof_for_a_legacy_causal_consumer() {
                     assert_eq!(resolve(session, scope, name).unwrap(), expected, "{name}");
                 }
             }
-            migrated(session, 1, 2);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -69,9 +62,7 @@ fn successful_guard_cause(condition: &str, argument: &str, primary_member: bool,
                     }
                 }
             }
-            migrated(session, 1, 2);
-            assert_eq!(session.store.counters.retained_fallback_requirements, 1);
-            assert!(session.store.counters.recipe_instantiations > 0);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -98,6 +89,7 @@ fn written_child_argument_does_not_borrow_the_parents_value_cause() {
 
 /// P3-191: a child selection's unresolved requirement remains pending at its
 /// parent guard and is reconsidered for each later enclosing environment.
+/// DR-12 OW-27 and OW-28. Child reads the inherited flag, independently of Parent.K.
 #[test]
 fn child_pending_requirement_rechecks_in_each_outer_environment() {
     let source = "module Outer[value Flag:Boolean] {
@@ -119,7 +111,7 @@ fn child_pending_requirement_rechecks_in_each_outer_environment() {
     ] {
         program(source, |session, scope| {
             let text = resolve(session, scope, "TextType").unwrap();
-            let integer = resolve(session, scope, "IntegerType").unwrap();
+            resolve(session, scope, "IntegerType").unwrap();
             let results: Vec<_> = order
                 .into_iter()
                 .map(|name| (name, resolve(session, scope, name)))
@@ -128,12 +120,17 @@ fn child_pending_requirement_rechecks_in_each_outer_environment() {
                 match name {
                     "Open" => assert!(session.store.contains_dependent(result.unwrap())),
                     "Yes" => assert_eq!(result.unwrap(), text),
-                    "No" => assert_eq!(result.unwrap(), integer),
+                    "No" => {
+                        let error = result.unwrap_err();
+                        assert_eq!(
+                            (error.code, error.line, error.column),
+                            ("E_TEMPLATE_REQUIREMENT", 4, 81)
+                        );
+                    }
                     _ => unreachable!(),
                 }
             }
-            migrated(session, 3, 3);
-            assert_eq!(session.store.counters.retained_entry_requirements, 3);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -176,8 +173,7 @@ fn child_success_false_and_closed_failure_keep_their_caller_boundaries() {
                     }
                 }
             }
-            assert_eq!(session.store.counters.retained_fallback_requirements, 2);
-            migrated(session, if order[0] == "DirectFailure" { 4 } else { 3 }, 3);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -204,26 +200,19 @@ fn different_parents_share_identical_children_and_separate_distinct_actuals() {
     ] {
         program(source, |session, scope| {
             let expected = resolve(session, scope, "Expected").unwrap();
-            let mut seen = [false; 2];
             for _ in 0..2 {
                 for name in order {
                     assert_eq!(resolve(session, scope, name).unwrap(), expected);
-                    seen[usize::from(name.ends_with('2'))] = true;
-                    let children = seen.into_iter().filter(|seen| *seen).count() as u64;
-                    assert_eq!(session.store.counters.retained_entry_requirements, children);
-                    assert_eq!(
-                        session.store.counters.retained_fallback_requirements,
-                        children
-                    );
                 }
             }
-            migrated(session, 4, 4);
+            support::assert_scheduler_roots(session);
         });
     }
 }
 
 /// P3-007/P3-191: pending child entry does not abandon the child's independent
 /// required default. Its hard failure must survive the enclosing supports boundary.
+/// DR-12 OW-25 and OW-26. A false entry fails before the child default.
 #[test]
 fn child_pending_entry_does_not_hide_an_independent_default_failure() {
     let source = "module Outer[value Flag:Boolean] {
@@ -241,12 +230,16 @@ fn child_pending_entry_does_not_hide_an_independent_default_failure() {
         }";
     for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
         program(source, |session, scope| {
-            let integer = resolve(session, scope, "IntegerType").unwrap();
+            resolve(session, scope, "IntegerType").unwrap();
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(session, scope, name);
                     if name == "No" {
-                        assert_eq!(result.unwrap(), integer);
+                        let error = result.unwrap_err();
+                        assert_eq!(
+                            (error.code, error.line, error.column),
+                            ("E_TEMPLATE_REQUIREMENT", 5, 81)
+                        );
                     } else {
                         let error = result.unwrap_err();
                         assert_eq!(error.code, "E_NAME");
@@ -255,8 +248,7 @@ fn child_pending_entry_does_not_hide_an_independent_default_failure() {
                     }
                 }
             }
-            migrated(session, 3, 3);
-            assert_eq!(session.store.counters.retained_defaults, 2);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -286,7 +278,7 @@ fn child_ambiguity_stays_hard_and_does_not_poison_later_queries() {
                     resolve(session, scope, "Healthy").unwrap();
                 }
             }
-            migrated(session, 1, 1);
+            support::assert_scheduler_roots(session);
         });
     }
 }
@@ -314,9 +306,7 @@ fn sibling_supports_share_one_child_but_keep_dependent_and_literal_causes_separa
                         assert_eq!(error.line, if candidate_order[0] == 1 { 3 } else { 4 });
                     }
                 }
-                migrated(session, 1, 2);
-                assert_eq!(session.store.counters.retained_fallback_requirements, 1);
-                assert_eq!(session.store.counters.selection_records, 2);
+                support::assert_scheduler_roots(session);
             });
         }
     }

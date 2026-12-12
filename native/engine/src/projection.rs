@@ -362,8 +362,8 @@ impl Db<'_> {
     pub(crate) fn anchor(&self, v: Eval<Fact>, site: q::Site) -> Eval<Fact> {
         match v {
             Err(Stop::Failed(mut f)) if self.issue(&f.reported).1.0 == 0 => {
-                let kind = self.fault(&f.reported);
-                if let Stop::Failed(replacement) = self.fail(kind, site, Dep::default()) {
+                let (kind, _, detail) = self.diagnostic(&f.reported);
+                if let Stop::Failed(replacement) = self.fail_with(kind, site, Dep::default(), detail) {
                     if let [condition] = f.reasons.conditions()
                         && condition.fault == f.reported
                         && let garns_kernel::dependence::ConditionKind::AnyOf(dep) = condition.kind

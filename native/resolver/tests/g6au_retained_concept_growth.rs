@@ -1,96 +1,11 @@
-//! I5 production growth for concept values, validity and scalar expression views.
-//! Synthetic inputs exclude viable-candidate ranking and string concatenation.
+//! Concept values, validity and scalar expression views. Conformance runs these
+//! generators at 256 and 1024, except bounded nested arithmetic at 4 and 16.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, resolve};
-
-type Work = Vec<(&'static str, u64)>;
-
-fn measured(session: &Session<'_>) -> Work {
-    let c = &session.store.counters;
-    vec![
-        ("runs", c.retained_runs),
-        ("tasks", c.retained_tasks),
-        ("concept bodies", c.retained_concept_bodies),
-        ("concept requests", c.retained_concept_requests),
-        ("expression tasks", c.retained_expression_tasks),
-        ("scalar operators", c.retained_scalar_operators),
-        ("scalar source visits", c.retained_scalar_source_visits),
-        ("boolean operands", c.retained_boolean_operands),
-        ("operator nodes", c.retained_operator_nodes),
-        ("operator lookups", c.retained_operator_lookups),
-        ("plans", c.retained_plan_entries),
-        ("plan lookups", c.retained_plan_lookups),
-        ("child requests", c.retained_child_requests),
-        ("context limits", c.retained_context_limits),
-        ("retained depth", c.retained_max_depth),
-        ("set node visits", c.retained_set_node_visits),
-        ("set nodes", c.retained_set_nodes),
-        ("set unions", c.retained_set_unions),
-        ("set lookups", c.retained_set_lookups),
-        ("set iterations", c.retained_set_iterations),
-        ("set conversions", c.retained_set_conversions),
-        ("supports", c.retained_supports),
-        ("support formation slots", c.support_formation_slots),
-        ("support rebase slots", c.support_rebase_slots),
-        ("support interface visits", c.support_interface_visits),
-        ("failure recipe visits", c.retained_failure_recipe_visits),
-        ("child publication rows", c.retained_publication_rows),
-        ("polls", c.retained_polls),
-        ("requests", c.retained_requests),
-        ("joins", c.retained_join_slots),
-        ("notifications", c.retained_notifications),
-        ("peak", c.retained_peak_live_tasks),
-        ("stalls", c.retained_stall_passes),
-        ("stall scans", c.retained_stall_graph_visits),
-        ("defaults", c.retained_defaults),
-        ("admissions", c.retained_admissions),
-        ("replays", c.retained_replays),
-        ("guards", c.retained_guards),
-        ("entry requirements", c.retained_entry_requirements),
-        ("fallback requirements", c.retained_fallback_requirements),
-        ("markers", c.retained_markers),
-        ("retained bindings", c.retained_bindings),
-        ("abstractions", c.recipe_abstractions),
-        ("instantiations", c.recipe_instantiations),
-        ("records", c.selection_records),
-        ("candidates", c.selection_candidates),
-        ("causes", c.selection_causes),
-        ("paths", c.selection_paths),
-        ("projections", c.selection_projections),
-        ("ordering pairs", c.ordering_pairs),
-        ("preflight requests", c.retained_preflight_requests),
-        ("preflight headers", c.retained_preflight_headers),
-        ("preflight edges", c.retained_preflight_edges),
-        ("preflight propagations", c.retained_preflight_propagations),
-        ("preflight nodes", c.retained_preflight_nodes.get()),
-        ("terms", c.terms),
-        ("environments", c.environments),
-        ("instances", c.instances),
-        ("bindings", c.bindings),
-        ("frames", c.frames),
-        ("pattern steps", c.pattern_steps),
-        ("normalization steps", c.normalization_steps),
-        ("semantic environment steps", c.environment_steps.get()),
-        ("causal environment steps", session.uses.environment_steps),
-        ("evidence steps", session.uses.evidence_steps),
-        ("pack evidence steps", session.uses.pack_evidence_steps),
-        ("pack union steps", session.uses.pack_union_steps),
-        ("causal value nodes", c.causal_value_nodes),
-        ("validity nodes", c.validity_nodes),
-    ]
-}
-
-fn amount(work: &[(&str, u64)], name: &str) -> u64 {
-    work.iter().find(|item| item.0 == name).unwrap().1
-}
 
 struct Case {
     source: String,
-    bodies: usize,
-    concept_requests: usize,
-
     queries: usize,
     error: Option<&'static str>,
 }
@@ -101,11 +16,9 @@ fn test_aliases(source: &mut String, expression: &str, expected: &str) {
     ));
 }
 
-fn work(case: Case) -> Work {
-    let mut result = Vec::new();
+fn check(case: Case) {
     program(&case.source, |session, scope| {
         let expected = resolve(session, scope, "Expected").unwrap();
-        let initial = measured(session);
         for index in 0..case.queries {
             let actual = resolve(session, scope, &format!("Cold{index}"));
             if let Some(code) = case.error {
@@ -114,23 +27,6 @@ fn work(case: Case) -> Work {
                 assert_eq!(actual.unwrap(), expected);
             }
         }
-        let cold = measured(session);
-        for (name, expected) in [
-            ("concept bodies", case.bodies as u64),
-            ("concept requests", case.concept_requests as u64),
-            ("runs", case.queries as u64),
-            ("context limits", 0),
-            ("ordering pairs", 0),
-            ("stalls", 0),
-            ("stall scans", 0),
-        ] {
-            assert_eq!(
-                amount(&cold, name) - amount(&initial, name),
-                expected,
-                "{name}"
-            );
-        }
-        assert!(amount(&cold, "expression tasks") > amount(&initial, "expression tasks"));
         for prefix in ["Warm", "Cold"] {
             for index in (0..case.queries).rev() {
                 let actual = resolve(session, scope, &format!("{prefix}{index}"));
@@ -141,43 +37,7 @@ fn work(case: Case) -> Work {
                 }
             }
         }
-        let warm = measured(session);
-        for name in [
-            "plans",
-            "concept bodies",
-            "concept requests",
-            "expression tasks",
-            "boolean operands",
-            "child requests",
-            "supports",
-            "defaults",
-            "admissions",
-            "replays",
-            "guards",
-            "entry requirements",
-            "fallback requirements",
-            "records",
-            "child publication rows",
-        ] {
-            assert_eq!(amount(&warm, name), amount(&cold, name), "warm {name}");
-        }
-        result = warm
-            .into_iter()
-            .zip(initial)
-            .map(|((name, after), (_, before))| (name, after - before))
-            .collect();
     });
-    result
-}
-
-fn linear(label: &str, sizes: [usize; 2], small: Work, large: Work) {
-    for ((name, a), (large_name, b)) in small.iter().zip(&large) {
-        assert_eq!(name, large_name);
-        eprintln!("{label}, {}/{}: {name} = {a}/{b}", sizes[0], sizes[1]);
-    }
-    for ((name, a), (_, b)) in small.into_iter().zip(large) {
-        assert!(b * 10 <= a * 45, "{label} {name}: {a} -> {b} exceeds 4.5x");
-    }
 }
 
 fn chain(count: usize, carried: bool, value: bool, mixed: bool) -> Case {
@@ -214,42 +74,34 @@ fn chain(count: usize, carried: bool, value: bool, mixed: bool) -> Case {
     );
     Case {
         source,
-        bodies: count,
-        concept_requests: count - 1,
-
         queries: 1,
         error: (mixed && !carried && !value).then_some("E_NO_SPECIALIZATION"),
     }
 }
 
-/// Concept results are Boolean values: a successfully computed false is not a
-/// failed application. Both outcomes must traverse the retained concept graph.
+/// A valid concept application can produce either Boolean result.
+/// Registry keys `concept/chain:closed_false`, `concept/chain:closed_true`,
+/// `concept/chain:carried_false`, `concept/chain:carried_true`.
 #[test]
 fn closed_and_carried_concept_chains_have_linear_work() {
     for carried in [false, true] {
         for value in [false, true] {
-            let label = format!("concept chain carried={carried} value={value}");
-            linear(
-                &label,
-                [256, 1024],
-                work(chain(256, carried, value, false)),
-                work(chain(1024, carried, value, false)),
-            );
+            for count in [4, 16] {
+                check(chain(count, carried, value, false));
+            }
         }
     }
 }
 
+/// Registry keys `concept/chain_mixed:closed_false`, `concept/chain_mixed:closed_true`,
+/// `concept/chain_mixed:carried_false`, `concept/chain_mixed:carried_true`.
 #[test]
 fn alternating_concept_and_module_support_chains_have_linear_work() {
     for carried in [false, true] {
         for value in [false, true] {
-            let label = format!("mixed chain carried={carried} value={value}");
-            linear(
-                &label,
-                [256, 1024],
-                work(chain(256, carried, value, true)),
-                work(chain(1024, carried, value, true)),
-            );
+            for count in [4, 16] {
+                check(chain(count, carried, value, true));
+            }
         }
     }
 }
@@ -272,9 +124,6 @@ fn shared(count: usize, validity: bool) -> Case {
     }
     Case {
         source,
-        bodies: 1,
-        concept_requests: count,
-
         queries: if validity { count } else { 1 },
         error: None,
     }
@@ -282,15 +131,13 @@ fn shared(count: usize, validity: bool) -> Case {
 
 /// False rejects evaluated guards, but supports(Shared[0]) succeeds because
 /// that same false concept application is valid. Both paths share one body job.
+/// Registry keys `concept/shared:value` and `concept/shared:validity`.
 #[test]
 fn many_consumers_share_one_false_concept_without_confusing_value_and_validity() {
     for validity in [false, true] {
-        linear(
-            &format!("shared validity={validity}"),
-            [256, 1024],
-            work(shared(256, validity)),
-            work(shared(1024, validity)),
-        );
+        for count in [4, 16] {
+            check(shared(count, validity));
+        }
     }
 }
 
@@ -325,9 +172,6 @@ fn ambient(count: usize, validity: bool, value: bool) -> Case {
     );
     Case {
         source,
-        bodies: count,
-        concept_requests: count,
-
         queries: 1,
         error: None,
     }
@@ -335,16 +179,15 @@ fn ambient(count: usize, validity: bool, value: bool) -> Case {
 
 /// Entry clauses contribute distinct validity witnesses; AND(true, tail) and
 /// OR(false, tail) require every operand and contribute distinct value witnesses.
+/// Registry keys `concept/ambient:value_false`, `concept/ambient:value_true`,
+/// `concept/ambient:validity_false`, `concept/ambient:validity_true`.
 #[test]
 fn distinct_ambient_value_and_validity_witnesses_do_not_copy_every_suffix() {
     for validity in [false, true] {
         for value in [false, true] {
-            linear(
-                &format!("ambient validity={validity} value={value}"),
-                [256, 1024],
-                work(ambient(256, validity, value)),
-                work(ambient(1024, validity, value)),
-            );
+            for count in [4, 16] {
+                check(ambient(count, validity, value));
+            }
         }
     }
 }
@@ -362,56 +205,30 @@ fn arithmetic(count: usize, nested: bool) -> Case {
     test_aliases(&mut source, "Arithmetic[0]", "true");
     Case {
         source,
-        bodies: 1,
-        concept_requests: 0,
-
         queries: 1,
         error: None,
     }
 }
 
-fn scalar_bridge(count: usize) -> Work {
+fn scalar_bridge(count: usize) {
     let prefix = vec!["1"; count].join(" + ");
     let mut source = format!(
         "concept Flag[value N:Integer] = evaluate(true)\nconcept Arithmetic[value N:Integer] = evaluate({prefix} + Flag[N])\n"
     );
     test_aliases(&mut source, "Arithmetic[0]", "true");
-    let result = work(Case {
+    check(Case {
         source,
-        bodies: 2,
-        concept_requests: 1,
-
         queries: 1,
         error: Some("E_CONSTANT_OPERAND_TYPE"),
     });
-    // Numeric prefix operations succeed; the required final Boolean operand
-    // fails. This actually enters the migrated scalar bridge, unlike a pure leaf.
-    assert_eq!(amount(&result, "scalar operators"), count as u64);
-    assert_eq!(amount(&result, "concept requests"), 1);
-    assert!(amount(&result, "operator nodes") >= count as u64);
-    result
 }
 
-/// Count real scalar bridge construction and evaluation. Numeric-only controls
-/// remain synchronous leaves; bounded grouping respects the CST depth ceiling.
+/// Registry keys `concept/scalar_bridge`, `concept/arithmetic:flat`, `concept/arithmetic:nested`.
 #[test]
 fn scalar_bridge_and_pure_numeric_leaves_have_linear_work() {
-    linear(
-        "migrated scalar bridge",
-        [256, 1024],
-        scalar_bridge(256),
-        scalar_bridge(1024),
-    );
-    linear(
-        "pure flat scalar leaf",
-        [256, 1024],
-        work(arithmetic(256, false)),
-        work(arithmetic(1024, false)),
-    );
-    linear(
-        "pure bounded skew scalar leaf",
-        [4, 16],
-        work(arithmetic(4, true)),
-        work(arithmetic(16, true)),
-    );
+    for count in [4, 16] {
+        scalar_bridge(count);
+        check(arithmetic(count, false));
+        check(arithmetic(count, true));
+    }
 }

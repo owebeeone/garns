@@ -3,7 +3,7 @@
 use crate::{
     catalogue as q,
     compatible::check,
-    db::{Cx, Db, Eval, Fact, Stop, Uses},
+    db::{Cx, Db, Detail, Eval, Fact, Stop, Uses},
     expansion, reference,
 };
 use garns_decl::cst::nodes;
@@ -397,9 +397,17 @@ pub(crate) async fn admit(
         return Ok(());
     };
     let kind = Slot::Fixed { domain, family, constraint: None, default: None };
-    db.store().admit(&kind, actual.term).map_err(|e| {
+    let admission = db.store().admit(&kind, actual.term);
+    admission.map_err(|e| {
         let facet = e.kind.admission_failure_facet(k::faults::AdmissionContext::General);
-        db.fail(e.kind, site, actual.deps[facet])
+        if e.kind == FaultKind::ArgumentKind
+            && domain.accepts(k::Category::Module)
+            && db.store().category(actual.term) == Some(k::Category::Family)
+        {
+            let hint = "argument has incompatible kind; use an explicit empty application F[] before capturing the family";
+            return db.fail_with(e.kind, site, actual.deps[facet], Detail::Text(hint));
+        }
+        db.fail_with(e.kind, site, actual.deps[facet], Detail::Explanation(db.name(&e.message)))
     })?;
     if let Some(term) = constraint
         && family.is_none()

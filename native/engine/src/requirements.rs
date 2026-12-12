@@ -2,7 +2,7 @@
 //! Child reference answers remain in the producer's coordinates.
 use crate::{
     catalogue as q,
-    db::{Cx, Db, Eval, Fact, Located, Scalar, Stop, Uses},
+    db::{Cx, Db, Detail, Eval, Fact, Located, Scalar, Stop, Uses},
     scalar::{concrete, singleton},
 };
 use garns_decl::cst::{first_text, nodes};
@@ -42,9 +42,12 @@ pub(crate) async fn requirement(
         site = db.site(expr, scope);
     }
     // Even a skipped condition leaf must declare its evaluation mode.
-    garns_values::Evaluator::new(db.g().parser())
-        .validate_condition_modes(db.loc(site).at)
-        .map_err(|_| db.fail(FaultKind::ConstantInvalidValue, site, Dep::default()))?;
+    garns_values::Evaluator::new(db.g().parser()).validate_condition_modes(db.loc(site).at).map_err(
+        |_| {
+            let detail = Detail::Text("condition checks require explicit supports(...) or evaluate(...)");
+            Stop::Failed(db.failure((FaultKind::ConstantInvalidValue, site, detail), Dep::default()))
+        },
+    )?;
     condition(cx, site, env, owned, false).await
 }
 

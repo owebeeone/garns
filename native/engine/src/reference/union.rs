@@ -77,18 +77,18 @@ pub(crate) fn is(db: &Db<'_>, term: TermId) -> bool {
 // Each alternative has already projected its own receiver. Attach the
 // authored site to unresolved diagnostics, preserving the whole conjunction.
 pub(super) fn anchor(db: &Db<'_>, value: Eval<Fact>, at: q::Site, choice: Dep) -> Eval<Fact> {
-    use crate::db::{Detail, Stop};
+    use crate::db::Stop;
     use garns_kernel::dependence::ConditionKind;
     let Err(Stop::Failed(mut report)) = value else { return value };
     if at.0 == 0 && choice == Dep::default() {
         return Err(Stop::Failed(report));
     }
     let anchor = |issue: &q::Issue| {
-        let (kind, site) = db.issue(issue);
+        let (kind, site, detail) = db.diagnostic(issue);
         if site.0 != 0 || at.0 == 0 {
             return issue.clone();
         }
-        let f = db.failure((kind, at, Detail::Plain), Dep::default());
+        let f = db.failure((kind, at, detail), Dep::default());
         if db.is_sealed(issue) { db.seal(f.reported) } else { f.reported }
     };
     let mut parts = Vec::new();

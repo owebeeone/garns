@@ -1,4 +1,5 @@
 mod constant;
+pub use constant::Constants;
 mod lineage;
 mod messages;
 mod publication;
@@ -194,7 +195,7 @@ impl<'a> Db<'a> {
     pub fn track_constants(&self) {
         self.ids.borrow_mut().formed = Some(Vec::new());
     }
-    pub fn take_constants(&self) -> Vec<TermId> {
+    fn take_constants(&self) -> Vec<TermId> {
         self.ids.borrow_mut().formed.take().unwrap_or_default()
     }
 }

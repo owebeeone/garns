@@ -2,7 +2,7 @@
 mod support;
 
 use garns_resolver::templates::Session;
-use support::{counters, program, program_with_depth, resolve};
+use support::{program, program_with_depth, resolve};
 
 const OPTIONS: &str =
     include_str!("../../../dev-docs/examples/target-metadata/TargetOptions.garns");
@@ -36,8 +36,7 @@ fn outcomes(
 }
 
 /// Check values, diagnostics and shared scheduler ownership in both orders.
-fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Vec<(&'static str, u64)> {
-    let mut work = Vec::new();
+fn compare(label: &str, source: &str, queries: &[(&str, &str)]) {
     let mut runs = Vec::new();
     for reverse in [false, true] {
         let mut order = queries.to_vec();
@@ -45,7 +44,6 @@ fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Vec<(&'static
             order.reverse();
         }
         program(source, |s, scope| {
-            let before = counters(s);
             let mut result = outcomes(s, scope, &order);
             support::assert_scheduler_roots(s);
             for (alias, outcome) in &result {
@@ -55,21 +53,9 @@ fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Vec<(&'static
             }
             result.sort_by(|a, b| a.0.cmp(&b.0));
             runs.push(result);
-            if !reverse {
-                work = before
-                    .into_iter()
-                    .zip(counters(s))
-                    .map(|((n, a), (_, b))| (n, b - a))
-                    .collect();
-            }
         });
     }
     assert_eq!(runs[0], runs[1], "{label}: query order");
-    work
-}
-
-fn get(work: &[(&'static str, u64)], name: &str) -> u64 {
-    work.iter().find(|(n, _)| *n == name).unwrap().1
 }
 
 #[test]
@@ -94,7 +80,7 @@ fn target_options_example_on_the_member_graph() {
             public alias Count = ReadOption[\"schema\", \"\", Schema[\"a\"], Prefix[\"p\"], Schema[\"b\"]].Count
             public alias Two = 2
         }}");
-    let work = compare(
+    compare(
         "TargetOptions",
         &source,
         &[
@@ -110,11 +96,6 @@ fn target_options_example_on_the_member_graph() {
             ("Count", "Two"),
         ],
     );
-    // ReadOption reads (guards read Head.Key, bodies read Head.Value) run as
-    // member graphs whose root selection is deferred into the graph.
-    assert!(get(&work, "source_alias_projections") > 0);
-
-    assert!(get(&work, "source_alias_bodies") > 0);
 }
 
 const READER: &str = "module ReadOption[value Key:Text, value Default, ...Options];
@@ -221,7 +202,7 @@ fn signature_and_slot_requests_stay_on_the_scheduler() {
         module Test { public alias A = Use[3].R; public alias Four = 4; public alias B = Fail[3].R;
             public alias C = Typed[\"x\"].R; public alias D = Holder[1].R; public alias Three = 3;
             public alias E = Holder[2].R; public alias Five = 5 }";
-    let work = compare(
+    compare(
         "signatures and slots",
         source,
         &[
@@ -231,14 +212,6 @@ fn signature_and_slot_requests_stay_on_the_scheduler() {
             ("D", "Three"),
             ("E", "Five"),
         ],
-    );
-    assert!(
-        get(&work, "retained_signature_nodes") > 0,
-        "signatures are graph nodes"
-    );
-    assert!(
-        get(&work, "retained_slot_nodes") > 0,
-        "slots are graph nodes"
     );
     program(source, |s, scope| {
         for alias in ["A", "B", "D", "E"] {
@@ -295,7 +268,7 @@ fn signature_sites_and_depth_limits_follow_the_contract() {
 
 /// A key absent from n distinct options: one member graph walks the chain,
 /// evaluating each level's `Head.Key` guard through a formal member read.
-fn chain(size: usize) -> Vec<(&'static str, u64)> {
+fn chain(size: usize) {
     let options = (0..size)
         .map(|i| format!("Prefix[\"p{i}\"]"))
         .collect::<Vec<_>>()
@@ -303,37 +276,16 @@ fn chain(size: usize) -> Vec<(&'static str, u64)> {
     let source = format!(
         "{READER}\nmodule Test {{ public alias A = ReadOption[\"schema\", \"none\", {options}].Value; public alias E = \"none\" }}"
     );
-    let mut work = Vec::new();
     program(&source, |s, scope| {
         let want = resolve(s, scope, "E").unwrap();
-        let before = counters(s);
         assert_eq!(resolve(s, scope, "A").unwrap(), want);
-        work = before
-            .into_iter()
-            .zip(counters(s))
-            .map(|((n, a), (_, b))| (n, b - a))
-            .collect();
         assert!(!s.route_audit.in_task.contains_key("nested-run"));
     });
-    assert_eq!(get(&work, "retained_runs"), 1);
-    assert!(get(&work, "source_alias_bodies") > 0);
-    work
 }
 
-fn assert_bounded(label: &str, small: Vec<(&'static str, u64)>, large: Vec<(&'static str, u64)>) {
-    let mut failures = Vec::new();
-    for ((name, a), (_, b)) in small.into_iter().zip(large) {
-        if a != 0 || b != 0 {
-            eprintln!("{label} small/large: {name} = {a}/{b}");
-        }
-        if b * 10 > a.max(1) * 45 {
-            failures.push(format!("{name}: {a} -> {b}"));
-        }
-    }
-    assert!(failures.is_empty(), "{label} exceeds 4.5x: {failures:?}");
-}
-
+/// Full-size conformance generator `formal_members/chain`
 #[test]
-fn formal_member_chain_grows_linearly() {
-    assert_bounded("formal chain", chain(64), chain(256));
+fn a_missing_option_key_uses_the_default_after_the_whole_chain() {
+    chain(8);
+    chain(32);
 }

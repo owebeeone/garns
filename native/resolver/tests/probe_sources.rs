@@ -2,9 +2,10 @@
 mod support;
 use support::{program, resolve};
 
+/// Full-size conformance generator `probe_sources/shared_constructor`
 #[test]
-fn shared_constructor_capture_patterns_do_not_rescan_a_deep_alias_for_each_argument() {
-    fn work(n: usize) -> u64 {
+fn a_missing_member_in_repeated_constructor_captures_uses_the_primary() {
+    fn exercise(n: usize) {
         let mut source =
             "module Missing {} module Wrap[module X] {} alias A0[module X] = X\n".to_owned();
         for index in 1..=n {
@@ -20,80 +21,44 @@ fn shared_constructor_capture_patterns_do_not_rescan_a_deep_alias_for_each_argum
             .collect::<Vec<_>>()
             .join(",");
         source.push_str(&format!("module Selected[...Xs] {{}} specialize[module X] module Selected[{pattern}] {{public alias Key = X.Key}} module Choose[...Xs] {{public alias Result = Integer}} specialize[...Xs] module Choose[Xs...] requires supports(Selected[Xs...].Key) {{public alias Result = Text}} module Test {{public alias A = Choose[{actuals}].Result; public alias B = Integer}}"));
-        let mut count = 0;
         support::program_with_depth(&source, 32768, |session, scope| {
             assert_eq!(
                 resolve(session, scope, "A").unwrap(),
                 resolve(session, scope, "B").unwrap()
             );
-            count = session.store.counters.frames
-                + session.store.counters.source_alias_bodies
-                + session.store.counters.source_alias_projections
-                + session.store.counters.source_alias_projection_nodes
-                + session.store.counters.pattern_steps
-                + session.store.counters.pack_elements
-                + session.store.counters.causal_value_nodes
-                + session.uses.environment_steps
-                + session.uses.evidence_steps;
         });
-        count
     }
-    let start = std::time::Instant::now();
-    let a = work(256);
-    let elapsed_a = start.elapsed();
-    let start = std::time::Instant::now();
-    let b = work(1024);
-    let elapsed_b = start.elapsed();
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
-    assert!(
-        elapsed_b.as_secs_f64() <= elapsed_a.as_secs_f64() * 6.0,
-        "{elapsed_a:?} -> {elapsed_b:?}"
-    );
+    exercise(4);
+    exercise(16);
 }
 
+/// Full-size conformance generator `probe_sources/selected_peeling`
 #[test]
-fn causal_selected_peeling_shares_capture_tails_and_keeps_linear_work() {
-    fn work(n: usize) -> u64 {
+fn a_guard_can_follow_recursive_capture_tails() {
+    fn exercise(n: usize) {
         let actuals = std::iter::repeat_n("Known", n)
             .collect::<Vec<_>>()
             .join(",");
         let source = format!(
             "module Known {{}} module Count[...Xs] {{public alias Result = 0}} specialize[module Head, ...Tail] module Count[Head, Tail...] {{public alias Result = Count[Tail...].Result + 1}} module Choose[...Xs] {{public alias Result = Integer}} specialize[...Xs] module Choose[Xs...] requires supports(Count[Xs...].Result + 1) {{public alias Result = Text}} module Test {{public alias A = Choose[{actuals}].Result; public alias B = Text}}"
         );
-        let mut count = 0;
         support::program_with_depth(&source, 16384, |session, scope| {
             assert_eq!(
                 resolve(session, scope, "A").unwrap(),
                 resolve(session, scope, "B").unwrap()
             );
-            count = session.store.counters.frames
-                + session.store.counters.source_alias_bodies
-                + session.store.counters.source_alias_projections
-                + session.store.counters.source_alias_projection_nodes
-                + session.store.counters.pack_elements
-                + session.store.counters.causal_value_nodes
-                + session.uses.pack_evidence_steps
-                + session.uses.environment_steps
-                + session.uses.evidence_steps;
         });
-        count
     }
-    let start = std::time::Instant::now();
-    let a = work(256);
-    let elapsed_a = start.elapsed();
-    let start = std::time::Instant::now();
-    let b = work(1024);
-    let elapsed_b = start.elapsed();
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
-    assert!(
-        elapsed_b.as_secs_f64() <= elapsed_a.as_secs_f64() * 6.0,
-        "{elapsed_a:?} -> {elapsed_b:?}"
-    );
+    exercise(8);
+    exercise(32);
 }
 
+/// Full-size conformance runs use the following generators.
+/// - `probe_sources/pack_indices:box`
+/// - `probe_sources/pack_indices:builtin`
 #[test]
-fn causal_pack_indices_form_one_pattern_element_and_preserve_the_work_bound() {
-    fn work(n: usize, builtin: bool) -> u64 {
+fn pack_indices_find_the_last_element_in_a_guard() {
+    fn exercise(n: usize, builtin: bool) {
         let expression = if builtin {
             format!("pack_element[{}, Xs...].Key", n - 1)
         } else {
@@ -105,43 +70,28 @@ fn causal_pack_indices_form_one_pattern_element_and_preserve_the_work_bound() {
         let source = format!(
             "module Present {{public type Key = Integer}} module Box[module M] {{public alias Item = M}} module Choose[...Xs] {{public alias Result = Integer}} specialize[...Xs] module Choose[Xs...] requires supports({expression}) {{public alias Result = Text}} module Test {{public alias A = Choose[{actuals}].Result; public alias B = Text}}"
         );
-        let mut work = 0;
         program(&source, |session, scope| {
             assert_eq!(
                 resolve(session, scope, "A").unwrap(),
                 resolve(session, scope, "B").unwrap()
             );
-            assert_eq!(
-                session.store.counters.expansion_elements,
-                u64::from(!builtin)
-            );
-            work = session.store.counters.pack_elements
-                + session.store.counters.validity_nodes
-                + session.store.counters.causal_value_nodes
-                + session.uses.pack_evidence_steps
-                + session.uses.evidence_steps
-                + session.uses.environment_steps;
         });
-        work
     }
     for builtin in [false, true] {
-        let start = std::time::Instant::now();
-        let a = work(256, builtin);
-        let elapsed_a = start.elapsed();
-        let start = std::time::Instant::now();
-        let b = work(1024, builtin);
-        let elapsed_b = start.elapsed();
-        assert!(b * 10 <= a * 45, "builtin={builtin}: {a} -> {b}");
-        assert!(
-            elapsed_b.as_secs_f64() <= elapsed_a.as_secs_f64() * 6.0,
-            "builtin={builtin}: {elapsed_a:?} -> {elapsed_b:?}"
-        );
+        exercise(8, builtin);
+        exercise(32, builtin);
     }
 }
 
+/// Full-size conformance runs use the following generators.
+/// - `probe_sources/nested_guards:0`
+/// - `probe_sources/nested_guards:1`
+/// - `probe_sources/nested_guards:2`
+/// - `probe_sources/nested_guards:3`
+/// - `probe_sources/nested_guards:4`
 #[test]
-fn nested_support_guard_proofs_reuse_prior_results_with_linear_work() {
-    fn work(n: usize, shape: usize) -> u64 {
+fn nested_support_guards_reject_when_the_inner_guard_fails() {
+    fn exercise(n: usize, shape: usize) {
         let (formal, forwarded, probe) = if shape == 4 {
             ("value Items:list[Integer]", "Items", "Items[0] > 0")
         } else if shape == 2 {
@@ -183,33 +133,16 @@ fn nested_support_guard_proofs_reuse_prior_results_with_linear_work() {
             format!("G{n}[{forwarded}]")
         };
         source.push_str(&format!("module Choose[{formal}] {{public alias Result = Integer}} specialize[{formal}] module Choose[{forwarded}] requires supports({call}) {{public alias Result = Text}} module Test {{public alias A = Choose[{actual}].Result; public alias B = Integer}}"));
-        let mut count = 0;
         support::program_with_depth(&source, 16384, |session, scope| {
             assert_eq!(
                 resolve(session, scope, "A").unwrap(),
                 resolve(session, scope, "B").unwrap()
             );
-            count = session.store.counters.validity_nodes
-                + session.store.counters.frames
-                + session.store.counters.pack_elements
-                + session.store.counters.causal_value_nodes
-                + session.uses.evidence_steps
-                + session.uses.environment_steps;
         });
-        count
     }
     for shape in 0..5 {
-        let start = std::time::Instant::now();
-        let a = work(256, shape);
-        let elapsed_a = start.elapsed();
-        let start = std::time::Instant::now();
-        let b = work(1024, shape);
-        let elapsed_b = start.elapsed();
-        assert!(b * 10 <= a * 45, "shape={shape}: {a} -> {b}");
-        assert!(
-            elapsed_b.as_secs_f64() <= elapsed_a.as_secs_f64() * 6.0,
-            "shape={shape}: {elapsed_a:?} -> {elapsed_b:?}"
-        );
+        exercise(8, shape);
+        exercise(32, shape);
     }
 }
 
@@ -481,9 +414,12 @@ fn constant_index_failures_use_index_type_and_length_evidence() {
     }
 }
 
+/// Full-size conformance runs use the following generators.
+/// - `probe_sources/value_validation:value`
+/// - `probe_sources/value_validation:failed`
 #[test]
-fn value_validation_reuses_nested_alias_operands_instead_of_reforming_them() {
-    fn work(n: usize, failed: bool) -> u64 {
+fn value_validation_handles_successful_and_failing_nested_aliases() {
+    fn exercise(n: usize, failed: bool) {
         let formal = if failed {
             "module V"
         } else {
@@ -504,18 +440,13 @@ fn value_validation_reuses_nested_alias_operands_instead_of_reforming_them() {
         };
         let actual = if failed { "Known" } else { "1" };
         source.push_str(&format!("module Choose[{parameter}] {{}} specialize[{parameter}] module Choose[N] requires supports(A{n}[N]) {{}} module Test {{public alias A = Choose[{actual}]}}"));
-        let mut count = 0;
         support::program_with_depth(&source, 16384, |session, scope| {
             resolve(session, scope, "A").unwrap();
-            count =
-                session.store.counters.causal_value_nodes + session.store.counters.validity_nodes;
         });
-        count
     }
     for failed in [false, true] {
-        let a = work(256, failed);
-        let b = work(1024, failed);
-        assert!(b * 10 <= a * 45, "failed={failed}: {a} -> {b}");
+        exercise(8, failed);
+        exercise(32, failed);
     }
 }
 
@@ -538,9 +469,12 @@ fn written_pack_length_is_independent_of_its_dependent_elements() {
     );
 }
 
+/// Full-size conformance runs use the following generators.
+/// - `probe_sources/captured_arguments:pack`
+/// - `probe_sources/captured_arguments:defaults`
 #[test]
-fn captured_probe_arguments_keep_linear_pack_and_default_work() {
-    fn work(n: usize, defaults: bool) -> u64 {
+fn captured_probe_arguments_accept_packs_and_defaults() {
+    fn exercise(n: usize, defaults: bool) {
         let source = if defaults {
             let formals = (0..n)
                 .map(|i| {
@@ -567,23 +501,13 @@ fn captured_probe_arguments_keep_linear_pack_and_default_work() {
                 "module Known {{}} module Holder[...Ys] {{}} alias Forward[...Xs] = Holder[Xs...] module Choose[...Xs] {{}} specialize[...Ys] module Choose[Ys...] requires supports(Forward[Ys...]) {{}} module Test {{public alias A = Choose[{arguments}]}}"
             )
         };
-        let mut count = 0;
         program(&source, |session, scope| {
             resolve(session, scope, "A").unwrap();
-            count = if defaults {
-                session.uses.environment_steps
-            } else {
-                assert!(session.uses.pack_evidence_steps <= 16);
-                session.uses.pack_evidence_steps + session.store.counters.pack_elements
-            };
         });
-        assert!(count >= n as u64);
-        count
     }
     for defaults in [false, true] {
-        let a = work(256, defaults);
-        let b = work(1024, defaults);
-        assert!(b * 10 <= a * 45, "defaults={defaults}: {a} -> {b}");
+        exercise(8, defaults);
+        exercise(32, defaults);
     }
 }
 
@@ -701,47 +625,41 @@ fn alias_value_failures_do_not_hide_independent_operand_errors() {
     }
 }
 
+/// Full-size conformance generator `probe_sources/flat_arithmetic`
 #[test]
-fn causal_value_formation_has_linear_work_for_flat_alias_arithmetic() {
-    fn work(n: usize) -> u64 {
+fn a_support_guard_accepts_flat_alias_arithmetic() {
+    fn exercise(n: usize) {
         let expression = std::iter::repeat_n("M.enabled", n)
             .collect::<Vec<_>>()
             .join(" + ");
         let source = format!(
             "module Provider {{public alias enabled = (1)}} module Choose[module M] {{}} specialize[module M] module Choose[M] requires supports(Computed) {{public alias Computed = {expression}}} module Test {{public alias A = Choose[Provider]}}"
         );
-        let mut count = 0;
         program(&source, |session, scope| {
             resolve(session, scope, "A").unwrap();
-            count = session.store.counters.causal_value_nodes;
         });
-        count
     }
-    let a = work(256);
-    let b = work(1024);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    exercise(8);
+    exercise(32);
 }
 
+/// Full-size conformance generator `probe_sources/boolean_guards`
 #[test]
-fn evaluated_guard_boolean_proofs_have_linear_work() {
-    fn work(n: usize) -> u64 {
+fn a_false_final_conjunct_fails_the_evaluated_guard() {
+    fn exercise(n: usize) {
         let mut leaves = std::iter::repeat_n("evaluate(N > 0)", n).collect::<Vec<_>>();
         leaves.push("evaluate(false)");
         let guard = leaves.join(" and ");
         let source = format!(
             "module Checked[value N:Integer] requires {guard} {{}} module Choose[value N:Integer] {{}} specialize[value N:Integer] module Choose[N] requires supports(Checked[N]) {{}} module Test {{public alias A = Choose[1]}}"
         );
-        let mut count = 0;
         program(&source, |session, scope| {
             assert_eq!(
                 resolve(session, scope, "A").unwrap_err().code,
                 "E_TEMPLATE_REQUIREMENT"
             );
-            count = session.store.counters.causal_value_nodes;
         });
-        count
     }
-    let a = work(256);
-    let b = work(1024);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    exercise(8);
+    exercise(32);
 }

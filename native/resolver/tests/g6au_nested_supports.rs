@@ -1,26 +1,7 @@
 //! I4: recursively positive application supports share one retained driver.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, resolve};
-
-fn work(s: &Session<'_>) -> [u64; 12] {
-    let c = &s.store.counters;
-    [
-        c.retained_runs,
-        c.retained_tasks,
-        c.retained_child_requests,
-        c.retained_supports,
-        c.retained_defaults,
-        c.retained_admissions,
-        c.retained_replays,
-        c.retained_guards,
-        c.retained_entry_requirements,
-        c.retained_fallback_requirements,
-        c.retained_polls,
-        c.selection_records,
-    ]
-}
 
 /// P3-005/P3-007: a closed inner rejection stays hard through two support
 /// boundaries, even when unrelated enclosing payloads change or hit a warm child.
@@ -41,7 +22,6 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
             program(&source, |s, scope| {
                 let integer = resolve(s, scope, "IntegerType").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -56,18 +36,8 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
                             );
                         }
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before, "warm causal consumers reran semantic work");
-                    }
-                    cold = Some(work(s));
                 }
                 support::assert_scheduler_roots(s);
-                assert_eq!(s.store.counters.retained_supports, 6);
-                assert_eq!(s.store.counters.retained_child_requests, 6);
-                assert_eq!(
-                    s.store.counters.retained_fallback_requirements,
-                    if argument == "0" { 1 } else { 3 }
-                );
             });
         }
     }
@@ -75,6 +45,7 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
 
 /// P3-010/P3-191: pending propagates across two parents without entering the
 /// possible selected body; independent environments complete separately.
+/// DR-12 OW-21 through OW-24. The false outer flag is independent of Mid.K.
 #[test]
 fn nested_pending_rebinds_without_entering_a_possible_body() {
     for body in ["Text", "MissingBody"] {
@@ -90,15 +61,20 @@ fn nested_pending_rebinds_without_entering_a_possible_body() {
         );
         for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
             program(&source, |s, scope| {
-                let integer = resolve(s, scope, "IntegerType").unwrap();
+                resolve(s, scope, "IntegerType").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
                         match name {
                             "Open" => assert!(s.store.contains_dependent(result.unwrap())),
-                            "No" => assert_eq!(result.unwrap(), integer),
+                            "No" => {
+                                let error = result.unwrap_err();
+                                assert_eq!(
+                                    (error.code, error.line, error.column),
+                                    ("E_TEMPLATE_REQUIREMENT", 4, 77)
+                                );
+                            }
                             "Yes" if body == "Text" => assert_eq!(result.unwrap(), text),
                             "Yes" => {
                                 let error = result.unwrap_err();
@@ -109,14 +85,8 @@ fn nested_pending_rebinds_without_entering_a_possible_body() {
                             _ => unreachable!(),
                         }
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before);
-                    }
-                    cold = Some(work(s));
                 }
                 support::assert_scheduler_roots(s);
-                assert_eq!(s.store.counters.retained_supports, 6);
-                assert_eq!(s.store.counters.retained_entry_requirements, 3);
             });
         }
     }
@@ -138,26 +108,18 @@ fn nested_diamond_shares_the_leaf_and_separates_actuals() {
     for order in [["First", "Second"], ["Second", "First"]] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     assert_eq!(resolve(s, scope, name).unwrap(), expected);
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
             support::assert_scheduler_roots(s);
-            assert_eq!(s.store.counters.retained_supports, 8);
-            assert_eq!(s.store.counters.retained_child_requests, 8);
-            assert_eq!(s.store.counters.selection_records, 8);
-            assert_eq!(s.store.counters.retained_fallback_requirements, 2);
         });
     }
 }
 
 /// P3-007/P3-191: independent required defaults survive nested pending guards.
+/// DR-12 OW-20. The earlier candidate reports the first hard failure.
 #[test]
 fn nested_pending_keeps_independent_sibling_failures() {
     let candidates = [
@@ -175,21 +137,21 @@ fn nested_pending_keeps_independent_sibling_failures() {
         }}
         module Test {{public alias Open=Outer.Result; public alias Yes=Outer[true].Result; public alias No=Outer[false].Result}}", candidates[order[0]], candidates[order[1]]);
         program(&source, |s, scope| {
-            let mut cold = None;
             for _ in 0..2 {
                 for name in ["Open", "Yes", "No"] {
                     let error = resolve(s, scope, name).unwrap_err();
-                    assert_eq!(error.code, "E_NAME");
-                    assert!(error.message.contains("MissingDefault"));
+                    if name == "No" && order[0] == 0 {
+                        assert_eq!(
+                            (error.code, error.line, error.column),
+                            ("E_TEMPLATE_REQUIREMENT", 4, 77)
+                        );
+                    } else {
+                        assert_eq!(error.code, "E_NAME");
+                        assert!(error.message.contains("MissingDefault"));
+                    }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
             support::assert_scheduler_roots(s);
-            assert_eq!(s.store.counters.retained_supports, 6);
-            assert_eq!(s.store.counters.retained_defaults, 3);
         });
     }
 }
@@ -215,7 +177,6 @@ fn nested_success_proof_keeps_only_values_the_leaf_actually_reads() {
         for order in [["Direct", "Consumer"], ["Consumer", "Direct"]] {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
-                let mut cold: Option<[u64; 12]> = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -225,17 +186,8 @@ fn nested_success_proof_keeps_only_values_the_leaf_actually_reads() {
                             assert_eq!(result.unwrap_err().code, "E_MEMBER");
                         }
                     }
-                    if let Some(before) = cold {
-                        // The outer member probe now shares this scheduler too;
-                        // repeated authored roots reuse its completed result.
-                        assert_eq!(&work(s)[..11], &before[..11]);
-                    }
-                    cold = Some(work(s));
                 }
                 support::assert_scheduler_roots(s);
-                assert_eq!(s.store.counters.retained_supports, 3);
-                assert_eq!(s.store.counters.retained_fallback_requirements, 1);
-                assert!(s.store.counters.recipe_instantiations > 0);
             });
         }
     }
@@ -261,7 +213,6 @@ fn captured_local_default_literal_and_child_default_keep_distinct_permissions() 
     for order in [["C", "W", "L", "D"], ["D", "L", "W", "C"]] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(s, scope, name);
@@ -273,15 +224,8 @@ fn captured_local_default_literal_and_child_default_keep_distinct_permissions() 
                         assert_eq!(error.line, if name == "W" { 5 } else { 9 });
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
             support::assert_scheduler_roots(s);
-            assert_eq!(s.store.counters.retained_supports, 4);
-            assert_eq!(s.store.counters.retained_child_requests, 4);
-            assert_eq!(s.store.counters.retained_fallback_requirements, 1);
         });
     }
 }

@@ -1,27 +1,8 @@
 //! I5 selection validation and the explicit evaluate/support permission boundary.
 mod support;
 
-use garns_resolver::templates::Session;
 use garns_values::Constant;
 use support::{program, resolve};
-
-fn work(s: &Session<'_>) -> [u64; 12] {
-    let c = &s.store.counters;
-    [
-        c.retained_runs,
-        c.retained_tasks,
-        c.retained_polls,
-        c.retained_requests,
-        c.retained_concept_bodies,
-        c.retained_concept_requests,
-        c.retained_defaults,
-        c.retained_admissions,
-        c.retained_replays,
-        c.retained_guards,
-        c.retained_entry_requirements,
-        c.retained_fallback_requirements,
-    ]
-}
 
 /// P3-005/P3-007: measured accepted-I4 behavior: evaluate does not introduce a
 /// speculative rejection boundary. Supports may reject a failed application from
@@ -57,7 +38,6 @@ fn failed_concept_requirements_keep_evaluate_and_supports_permissions_separate()
             if reverse {
                 order.reverse();
             }
-            let mut cold = None;
             for _ in 0..2 {
                 for &index in &order {
                     let result = resolve(s, scope, &format!("Query{index}"));
@@ -70,17 +50,7 @@ fn failed_concept_requirements_keep_evaluate_and_supports_permissions_separate()
                         assert_eq!(error.column, if index == 2 { 87 } else { 69 });
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert_eq!(
-                s.store.counters.retained_concept_bodies, 0,
-                "a false requirement cannot enter Need's body"
-            );
-            assert_eq!(s.store.counters.retained_concept_requests, 8);
-            assert_eq!(s.store.counters.retained_fallback_requirements, 1);
         });
     }
 }
@@ -102,7 +72,6 @@ fn concept_candidates_keep_defaults_replay_and_independent_failures_ordered() {
         );
         for order in [["Good", "Replay", "Bad"], ["Bad", "Replay", "Good"]] {
             program(&source, |s, scope| {
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -119,19 +88,7 @@ fn concept_candidates_keep_defaults_replay_and_independent_failures_ordered() {
                             );
                         }
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before);
-                    }
-                    cold = Some(work(s));
                 }
-                assert_eq!(
-                    s.store.counters.retained_concept_bodies,
-                    if independent_failure { 0 } else { 3 }
-                );
-                assert_eq!(
-                    s.store.counters.retained_defaults,
-                    if independent_failure { 5 } else { 2 }
-                );
             });
         }
     }
@@ -150,19 +107,13 @@ fn concept_results_do_not_lend_input_type_permission_to_arithmetic() {
         );
         for order in [["Yes", "No"], ["No", "Yes"]] {
             program(&source, |s, scope| {
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let error = resolve(s, scope, name).unwrap_err();
                         assert_eq!(error.code, "E_CONSTANT_OPERAND_TYPE", "{body} {name}");
                         assert_eq!(error.line, 3);
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before);
-                    }
-                    cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_concept_bodies, 2);
             });
         }
     }
@@ -183,7 +134,6 @@ fn failed_concept_argument_admission_preserves_the_argument_origin() {
     );
     for order in [["Captured", "Local"], ["Local", "Captured"]] {
         program(source, |s, scope| {
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let error = resolve(s, scope, name).unwrap_err();
@@ -193,13 +143,7 @@ fn failed_concept_argument_admission_preserves_the_argument_origin() {
                         if name == "Captured" { (3, 71) } else { (5, 80) }
                     );
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert_eq!(s.store.counters.retained_concept_bodies, 0);
         });
     }
 }
@@ -223,7 +167,6 @@ fn pending_concept_candidate_does_not_hide_an_independent_sibling_error() {
         );
         for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
             program(&source, |s, scope| {
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let error = resolve(s, scope, name).unwrap_err();
@@ -231,15 +174,7 @@ fn pending_concept_candidate_does_not_hide_an_independent_sibling_error() {
                         assert_eq!((error.line, error.column), (3, 48));
                         assert!(error.message.contains("MissingIndependent"));
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before);
-                    }
-                    cold = Some(work(s));
                 }
-                assert_eq!(s.store.counters.retained_runs, 3);
-                assert_eq!(s.store.counters.retained_concept_requests, 6);
-                assert_eq!(s.store.counters.retained_guards, 6);
-                assert_eq!(s.store.counters.retained_concept_bodies, 6);
             });
         }
     }

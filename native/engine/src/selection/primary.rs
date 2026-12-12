@@ -3,7 +3,7 @@
 use super::{CALLER, Progress, Winner, clause, guard};
 use crate::{
     catalogue::{self as q, CandidateOutcome as Verdict, CheckStage as Stage},
-    db::{Cx, Eval, Stop},
+    db::{Cx, Detail, Eval, Stop},
 };
 use garns_kernel::{Facet, FaultKind, declarations::model::SymbolId, dependence::Dep};
 use std::rc::Rc;
@@ -32,7 +32,8 @@ async fn requirement(
         Stage::Failed(report) => Err(Stop::Failed(report.clone())),
         Stage::Rejected(reasons) => {
             let cause = db.store().db.causes(reasons);
-            Err(db.fail(FaultKind::TemplateRequirement, CALLER, cause))
+            let detail = Detail::Requirement { symbol: id, entry };
+            Err(db.fail_with(FaultKind::TemplateRequirement, CALLER, cause, detail))
         }
     };
     if entry {
@@ -88,9 +89,8 @@ pub(super) async fn fallback(
             },
         }
     }
-    let Stop::Failed(mut report) = db.fail(FaultKind::NoSpecialization, CALLER, Dep::default()) else {
-        return Err(db.pending());
-    };
+    let diagnostic = (FaultKind::NoSpecialization, CALLER, Detail::NoMatch(primary));
+    let mut report = db.failure(diagnostic, Dep::default());
     report.reasons = db.store().db.any(report.reported.clone(), &rejected);
     Err(Stop::Failed(report))
 }

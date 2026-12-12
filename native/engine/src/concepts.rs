@@ -3,7 +3,7 @@
 //! The selected declaration's own entry and body close failures here.
 use crate::{
     catalogue as q,
-    db::{Cx, Db, Eval, Fact, Scalar, Stop, Uses},
+    db::{Cx, Db, Detail, Eval, Fact, Scalar, Stop, Uses},
     projection::Children,
     requirements, selection,
 };
@@ -175,7 +175,8 @@ async fn selected_body(
         .await;
         let entry = selection::project(db, frame, check)?;
         if db.scalar(entry.term) != Some(Scalar::Bool(true)) {
-            return Err(db.fail(FaultKind::TemplateRequirement, CALLER, Dep::default()));
+            let detail = Detail::Requirement { symbol: selected, entry: true };
+            return Err(db.fail_with(FaultKind::TemplateRequirement, CALLER, Dep::default(), detail));
         }
         deps[Facet::Validity] = entry.deps[Facet::Value];
     }

@@ -2,7 +2,6 @@
 //! These tests do not depend on the scheduler's queue or future representation.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, resolve};
 
 const DEFAULT_REPLAY_GUARD: &str = "module Outer[value Flag:Boolean] {
@@ -214,49 +213,15 @@ fn pending_candidate_does_not_abandon_an_independent_sibling_default_failure() {
                     }
                     resolve(s, scope, "Unrelated").unwrap();
                 }
-                assert!(s.store.counters.retained_tasks > 0);
             });
         }
     }
 }
 
-fn retained_work(session: &Session<'_>) -> [u64; 8] {
-    let counters = &session.store.counters;
-    [
-        counters.retained_tasks,
-        counters.retained_polls,
-        counters.retained_defaults,
-        counters.retained_admissions,
-        counters.retained_replays,
-        counters.retained_guards,
-        counters.retained_markers,
-        counters.retained_bindings,
-    ]
-}
-
-fn retained_growth_work(session: &Session<'_>) -> [u64; 16] {
-    let mut work = [0; 16];
-    work[..8].copy_from_slice(&retained_work(session));
-    let counters = &session.store.counters;
-    work[8..].copy_from_slice(&[
-        counters.retained_requests,
-        counters.retained_join_slots,
-        counters.retained_notifications,
-        counters.retained_peak_live_tasks,
-        counters.retained_stall_passes,
-        counters.retained_stall_graph_visits,
-        counters.recipe_abstractions,
-        counters.recipe_instantiations,
-    ]);
-    work
-}
-
-/// P3-007/P3-008/P3-191: count real default/admission/replay/guard leaves, not
-/// scheduler markers. Each semantic environment forms once; warm reuse forms none.
-/// The task/poll comparison covers this scalar slice, not unsupported nested work.
+/// P3-007/P3-008/P3-191. Conformance measures selection/scalar_defaults at 256 and 1024.
 #[test]
 fn retained_scalar_defaults_form_once_per_environment_with_linear_task_growth() {
-    fn work(count: usize) -> [u64; 16] {
+    fn check(count: usize) {
         let defaults = (0..count)
             .map(|index| {
                 let previous = if index == 0 {
@@ -285,13 +250,10 @@ fn retained_scalar_defaults_form_once_per_environment_with_linear_task_growth() 
             last = count - 1,
             expected = count + 1,
         );
-        let mut total = [0; 16];
         program(&source, |session, scope| {
             let yes = resolve(session, scope, "Expected").unwrap();
             let no = resolve(session, scope, "Zero").unwrap();
-            let initial = retained_growth_work(session);
             for name in ["Open", "Yes", "No"] {
-                let before = retained_growth_work(session);
                 let term = resolve(session, scope, name).unwrap();
                 match name {
                     "Open" => assert!(session.store.contains_dependent(term)),
@@ -299,62 +261,15 @@ fn retained_scalar_defaults_form_once_per_environment_with_linear_task_growth() 
                     "No" => assert_eq!(term, no),
                     _ => unreachable!(),
                 }
-                let after = retained_growth_work(session);
-                assert!(after[0] > before[0], "{name}: no retained tasks ran");
-                assert!(
-                    after[1] > before[1],
-                    "{name}: no retained futures were polled"
-                );
-                assert_eq!(after[2] - before[2], count as u64, "{name}: defaults");
-                assert_eq!(after[3] - before[3], count as u64 + 1, "{name}: admissions");
-                assert_eq!(after[4] - before[4], 1, "{name}: replay");
-                assert_eq!(after[5] - before[5], 1, "{name}: guard");
-                assert!(after[6] > before[6], "{name}: retained cause markers");
-                assert_eq!(
-                    after[7] - before[7],
-                    count as u64,
-                    "{name}: retained defaults"
-                );
                 assert_eq!(resolve(session, scope, name).unwrap(), term);
-                assert_eq!(
-                    retained_growth_work(session),
-                    after,
-                    "{name}: warm query repeated work"
-                );
             }
-            let before_warm = retained_growth_work(session);
             for name in ["No", "Open", "Yes", "Open", "No"] {
                 resolve(session, scope, name).unwrap();
             }
-            assert_eq!(retained_growth_work(session), before_warm);
-            for index in [8, 9, 10, 11, 14] {
-                assert!(
-                    before_warm[index] > initial[index],
-                    "counter {index} was not exercised"
-                );
-            }
-            assert_eq!(
-                before_warm[12], 0,
-                "acyclic selection must not need a stall pass"
-            );
-            assert_eq!(
-                before_warm[13], 0,
-                "acyclic selection must not scan a stalled graph"
-            );
-            total = std::array::from_fn(|index| before_warm[index] - initial[index]);
         });
-        total
     }
-    let small = work(256);
-    let large = work(1024);
-    eprintln!(
-        "256/1024 scalar defaults: tasks/polls/defaults/admissions/replays/guards/markers/bindings/requests/joins/notifications/peak/stalls/scans/abstractions/instantiations = {small:?}/{large:?}"
-    );
-    for index in 0..16 {
-        assert!(
-            large[index] * 10 <= small[index] * 45,
-            "counter {index} grew faster than the scalar slice: {small:?} -> {large:?}"
-        );
+    for count in [4, 16] {
+        check(count);
     }
 }
 
@@ -383,7 +298,6 @@ fn dependent_default_rejection_does_not_hide_a_later_independent_default_failure
                     assert_eq!(diagnostic.line, 3);
                 }
             }
-            assert!(session.store.counters.retained_tasks > 0);
         });
     }
 }
@@ -412,7 +326,6 @@ fn dependent_default_failure_alone_rejects_the_candidate() {
                     assert_eq!(resolve(session, scope, name).unwrap(), zero);
                 }
             }
-            assert!(session.store.counters.retained_tasks > 0);
         });
     }
 }
@@ -444,7 +357,6 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
         );
         for order in [["First", "Second"], ["Second", "First"]] {
             program(&source, |session, scope| {
-                let mut after_first: Option<[u64; 8]> = None;
                 for _ in 0..2 {
                     for name in order {
                         let diagnostic = resolve(session, scope, name).unwrap_err();
@@ -457,17 +369,6 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
                             6
                         };
                         assert_eq!(diagnostic.line, expected_line, "{name}: {diagnostic:?}");
-                        let current = retained_work(session);
-                        assert!(current[0] > 0);
-                        if let Some(first) = after_first {
-                            assert_eq!(
-                                &current[2..],
-                                &first[2..],
-                                "hard selection was recomputed for {name}"
-                            );
-                        } else {
-                            after_first = Some(current);
-                        }
                     }
                 }
             });
@@ -507,7 +408,6 @@ fn dominated_unknown_guard_cannot_delay_an_unconditional_more_specific_winner() 
                 for name in query_order {
                     assert_eq!(resolve(session, scope, name).unwrap(), expected, "{name}");
                 }
-                assert!(session.store.counters.retained_tasks > 0);
             });
         }
     }

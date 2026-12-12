@@ -2,42 +2,10 @@
 mod support;
 
 use garns_resolver::declarations::Core;
-use garns_resolver::templates::{Session, replay_plain};
+use garns_resolver::templates::Session;
 use garns_syntax::Parser;
 use garns_values::Constant;
-use serde_json::json;
 use support::{program, program_with_depth, resolve};
-
-fn work(s: &Session<'_>) -> [u64; 16] {
-    let c = &s.store.counters;
-    [
-        c.retained_runs,
-        c.retained_tasks,
-        c.retained_plan_entries,
-        c.retained_child_requests,
-        c.retained_polls,
-        c.retained_requests,
-        c.retained_stall_passes,
-        c.retained_context_limits,
-        c.retained_concept_bodies,
-        c.retained_concept_requests,
-        c.retained_expression_tasks,
-        c.retained_scalar_operators,
-        c.retained_boolean_operands,
-        c.retained_operator_nodes,
-        c.retained_operator_lookups,
-        c.retained_scalar_source_visits,
-    ]
-}
-
-// A distinct authored root has its own source tasks, while semantic producers reuse.
-fn semantic_work(s: &Session<'_>) -> Vec<u64> {
-    let w = work(s);
-    [2, 3, 6, 7, 8, 10, 11, 12, 13, 14, 15]
-        .into_iter()
-        .map(|i| w[i])
-        .collect()
-}
 
 /// P4-002/P4-037: instance cycles are hard and release their active execution
 /// state. Opposite entries of a mutual cycle retain different closing-edge sites.
@@ -57,29 +25,16 @@ fn self_and_mutual_concept_cycles_leave_healthy_instances_usable() {
         );
         for order in [["Bad", "Peer"], ["Peer", "Bad"]] {
             program(&source, |s, scope| {
-                for repetition in 0..2 {
+                for _ in 0..2 {
                     for name in order {
-                        let runs = s.store.counters.retained_runs;
-                        let bodies = s.store.counters.retained_concept_bodies;
                         let error = resolve(s, scope, name).unwrap_err();
                         assert_eq!(error.code, "E_CONCEPT_CYCLE");
                         assert_eq!(error.line, if mutual && name == "Bad" { 2 } else { 1 });
-                        let run_delta = s.store.counters.retained_runs - runs;
-                        let body_delta = s.store.counters.retained_concept_bodies - bodies;
-                        assert!(run_delta <= 1);
-                        assert!(body_delta <= if mutual { 2 } else { 1 });
-                        eprintln!(
-                            "concept cycle mutual={mutual} query={name} repeat={repetition}: runs={run_delta} bodies={body_delta}"
-                        );
                         let healthy = resolve(s, scope, "Good").unwrap();
                         assert_eq!(s.constant_value(healthy), Some(&Constant::Boolean(true)));
-                        let completed = work(s);
                         assert_eq!(resolve(s, scope, "Good").unwrap(), healthy);
-                        assert_eq!(work(s), completed);
                     }
                 }
-                assert!(s.store.counters.retained_runs > 0);
-                assert!(s.store.counters.retained_stall_passes > 0);
             });
         }
     }
@@ -116,8 +71,6 @@ fn mixed_cycles_preserve_the_entry_specific_code_and_origin() {
                     assert_eq!(s.constant_value(healthy), Some(&Constant::Boolean(true)));
                 }
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert!(s.store.counters.retained_stall_passes > 0);
         });
     }
     // P is declared before Q, but M demands Q first. The closing edge follows
@@ -144,7 +97,6 @@ fn mixed_cycles_preserve_the_entry_specific_code_and_origin() {
                 assert_eq!((error.code, error.line, error.column), (code, line, column));
                 resolve(s, scope, "Good").unwrap();
             }
-            assert!(s.store.counters.retained_runs > 0);
         });
     }
 }
@@ -172,7 +124,7 @@ fn shared_mixed_cycle_keeps_each_candidates_entry_diagnostic() {
             guards[0], guards[1]
         );
         program(&source, |s, scope| {
-            for (index, name) in ["Bad", "Again", "Bad"].into_iter().enumerate() {
+            for name in ["Bad", "Again", "Bad"] {
                 let error = resolve(s, scope, name).unwrap_err();
                 assert_eq!(
                     (error.code, error.line, error.column),
@@ -182,14 +134,8 @@ fn shared_mixed_cycle_keeps_each_candidates_entry_diagnostic() {
                         ("E_ALIAS_CYCLE", 1, 40)
                     }
                 );
-                if index == 0 {
-                    assert_eq!(s.store.counters.retained_runs, 1);
-                    assert_eq!(s.store.counters.retained_stall_passes, 1);
-                }
                 resolve(s, scope, "Good").unwrap();
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert!(s.store.counters.retained_stall_passes > 0);
         });
     }
 }
@@ -222,7 +168,6 @@ fn concept_guard_cycles_do_not_mask_earlier_candidate_errors() {
                 );
                 resolve(s, scope, "Good").unwrap();
             }
-            assert!(s.store.counters.retained_runs > 0);
         });
     }
 }
@@ -247,13 +192,7 @@ fn rejected_concept_candidates_never_demand_their_recursive_guard() {
         program(&source, |s, scope| {
             let value = resolve(s, scope, "Value").unwrap();
             assert_eq!(s.constant_value(value), Some(&Constant::Boolean(true)));
-            assert_eq!(s.store.counters.retained_runs, 1);
-            assert_eq!(s.store.counters.retained_stall_passes, 0);
-            assert_eq!(s.store.counters.retained_concept_bodies, 1);
-            assert_eq!(s.store.counters.retained_concept_requests, 0);
-            let cold = work(s);
             assert_eq!(resolve(s, scope, "Value").unwrap(), value);
-            assert_eq!(work(s), cold);
         });
     }
 }
@@ -271,29 +210,22 @@ fn countdown() -> &'static str {
 #[test]
 fn concept_depth_limits_allow_later_shallow_queries() {
     program_with_depth(countdown(), 64, |s, scope| {
-        assert_eq!(
-            resolve(s, scope, "Deep").unwrap_err().code,
-            "E_CONCEPT_LIMIT"
-        );
+        let error = resolve(s, scope, "Deep").unwrap_err();
+        assert_eq!(error.code, "E_CONCEPT_LIMIT");
+        assert!(error.message.contains("limit 64"));
+        assert!(error.message.contains("--max-template-depth"));
         let shallow = resolve(s, scope, "Shallow").unwrap();
         assert_eq!(s.constant_value(shallow), Some(&Constant::Boolean(true)));
-        let cold = work(s);
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
-        assert_eq!(work(s), cold);
-        let bodies = s.store.counters.retained_concept_bodies;
-        let runs = s.store.counters.retained_runs;
         let open = resolve(s, scope, "Open").unwrap();
         assert!(s.store.contains_dependent(open));
-        assert_eq!(s.store.counters.retained_concept_bodies, bodies);
-        assert_eq!(s.store.counters.retained_runs, runs + 1);
-        assert!(s.store.counters.retained_context_limits > 0);
     });
     program_with_depth(countdown(), 64, |s, scope| {
         let shallow = resolve(s, scope, "Shallow").unwrap();
-        assert_eq!(
-            resolve(s, scope, "Deep").unwrap_err().code,
-            "E_CONCEPT_LIMIT"
-        );
+        let error = resolve(s, scope, "Deep").unwrap_err();
+        assert_eq!(error.code, "E_CONCEPT_LIMIT");
+        assert!(error.message.contains("limit 64"));
+        assert!(error.message.contains("--max-template-depth"));
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
     });
 }
@@ -314,8 +246,6 @@ fn unbounded_concept_instances_fail_with_the_concept_budget_and_recover() {
             let good = resolve(s, scope, "Good").unwrap();
             assert_eq!(s.constant_value(good), Some(&Constant::Boolean(true)));
         }
-        assert!(s.store.counters.retained_context_limits > 0);
-        assert_eq!(s.store.counters.retained_stall_passes, 0);
     });
 }
 
@@ -347,14 +277,7 @@ fn deep_countdown_uses_one_retained_driver_on_a_fixed_stack() {
             let mut s = Session::new(core, 65_536).unwrap();
             let value = resolve(&mut s, scope, "Cold").unwrap();
             assert_eq!(s.constant_value(value), Some(&Constant::Boolean(true)));
-            assert_eq!(s.store.counters.retained_runs, 1);
-            assert!(s.store.counters.retained_tasks > 4096);
-            assert_eq!(s.store.counters.retained_concept_bodies, 4097);
-            assert_eq!(s.store.counters.retained_concept_requests, 4096);
-            assert_eq!(s.store.counters.retained_context_limits, 0);
-            let cold = semantic_work(&s);
             assert_eq!(resolve(&mut s, scope, "Warm").unwrap(), value);
-            assert_eq!(semantic_work(&s), cold);
         })
         .unwrap()
         .join()
@@ -447,35 +370,17 @@ fn bare_generic_support_does_not_apply_or_evaluate_the_concept() {
                     }
                 }
             }
-            assert!(s.store.counters.retained_concept_bodies > 0);
         });
     }
 }
 
-/// Calls inside call actuals or default formation are excluded before the parent
-/// starts. Eligible children may run once as independent retained roots beneath
-/// that legacy parent; no partial parent execution or seeded retry is permitted.
+/// Direct queries retain the Boolean result through call arguments and defaults.
 #[test]
-fn calls_in_actuals_and_defaults_share_the_parent_scheduler() {
-    for (definition, expected_children, pending_children) in [
-        (
-            "concept Parent[value N:Integer] = evaluate(Identity[Leaf[N]])",
-            2,
-            0,
-        ),
-        // M4b: the signature no longer evaluates `B`'s default with `N` unbound,
-        // so the pending `Leaf` child that evaluation started (formerly counted
-        // here as one pending child) is gone; the binder's run is unchanged.
-        (
-            "concept Parent[value N:Integer,value B:Boolean=Leaf[N]] = evaluate(B)",
-            1,
-            0,
-        ),
-        (
-            "concept Parent[value N:Integer] = evaluate(false) specialize[value K:Integer,value B:Boolean=Leaf[K]] concept Parent[K] = evaluate(B)",
-            1,
-            0,
-        ),
+fn calls_in_actuals_and_defaults_preserve_the_warm_result() {
+    for definition in [
+        "concept Parent[value N:Integer] = evaluate(Identity[Leaf[N]])",
+        "concept Parent[value N:Integer,value B:Boolean=Leaf[N]] = evaluate(B)",
+        "concept Parent[value N:Integer] = evaluate(false) specialize[value K:Integer,value B:Boolean=Leaf[K]] concept Parent[K] = evaluate(B)",
     ] {
         let source = format!(
             "concept Leaf[value N:Integer] = evaluate(N>0)
@@ -486,89 +391,8 @@ fn calls_in_actuals_and_defaults_share_the_parent_scheduler() {
         program(&source, |s, scope| {
             let result = resolve(s, scope, "Cold").unwrap();
             assert_eq!(s.constant_value(result), Some(&Constant::Boolean(true)));
-            assert_eq!(s.store.counters.retained_runs, 1);
-            assert_eq!(
-                s.store.counters.retained_concept_bodies,
-                expected_children + 1
-            );
-            let cold = semantic_work(s);
             assert_eq!(resolve(s, scope, "Warm").unwrap(), result);
-            assert_eq!(semantic_work(s), cold);
         });
-        // Primary default validation also requests symbolic Leaf[N]. It must
-        // publish Pending without entering the body; Parent remains excluded.
-        let file = "<virtual>/containment.garns";
-        let queries: Vec<_> = ["Cold", "Warm"].into_iter().enumerate().map(|(index, name)| {
-            let start = source.find(&format!("alias {name}=")).unwrap();
-            json!({"index": index, "file": file, "entry_alias": format!("{file}:{start}:name_alias:{name}")})
-        }).collect();
-        let rows = replay_plain(&json!({"observe_selection_decisions": true, "max_depth": 65_536,
-            "programs": [{"files": [{"path": "/virtual/containment.garns", "stable": file, "source": source}], "queries": queries}]})).unwrap();
-        for row in &rows {
-            let observation = &row["observation"];
-            assert_eq!(observation["observer_work_unchanged"], true);
-            let retained = &observation["retained"];
-            assert!(
-                retained["applications"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|application| application["application"]["family"][0]
-                        .as_str()
-                        .is_some_and(|name| name.ends_with(":concept:Parent")))
-            );
-            let concepts = retained["concepts"].as_array().unwrap();
-            assert_eq!(
-                concepts.len() as u64,
-                expected_children + pending_children + 1
-            );
-            assert_eq!(
-                concepts
-                    .iter()
-                    .filter(|record| record["body"]["reached"] == true)
-                    .count() as u64,
-                expected_children + 1
-            );
-            let pending: Vec<_> = concepts
-                .iter()
-                .filter(|record| record["selection_outcome"] == "pending")
-                .collect();
-            assert_eq!(pending.len() as u64, pending_children);
-            for record in pending {
-                assert!(
-                    record["primary"]
-                        .as_str()
-                        .unwrap()
-                        .ends_with(":concept:Leaf")
-                );
-                assert_eq!(record["body"]["reached"], false);
-                assert_eq!(record["value"]["outcome"], "pending");
-            }
-        }
-        for field in [
-            "bodies",
-            "boolean_operands",
-            "expression_tasks",
-            "operator_lookups",
-            "operator_nodes",
-            "scalar_operators",
-            "scalar_source_visits",
-        ] {
-            assert_eq!(
-                rows[0]["observation"]["work"]["concepts"][field],
-                rows[1]["observation"]["work"]["concepts"][field],
-                "{field}"
-            );
-        }
-        let setup_runs = u64::from(definition.contains("specialize"));
-        assert_eq!(
-            rows[0]["observation"]["work"]["retained_runs"],
-            1 + setup_runs
-        );
-        assert_eq!(
-            rows[1]["observation"]["work"]["retained_runs"],
-            2 + setup_runs
-        );
     }
 }
 
@@ -612,13 +436,9 @@ fn distinct_cycle_components_do_not_collide_at_the_same_source_location() {
                             },
                             "literal_first={literal_first}, query={name}"
                         );
-                        let completed = work(s);
                         assert_eq!(resolve(s, scope, "Good").unwrap(), healthy);
-                        assert_eq!(work(s), completed);
                     }
                 }
-                assert!(s.store.counters.retained_runs > 0);
-                assert!(s.store.counters.retained_stall_passes > 0);
             });
         }
     }

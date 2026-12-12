@@ -58,7 +58,7 @@ fn published_graph_preserves_shared_types_after_the_session_is_gone() {
     assert!(graph.route_audit().root.is_empty());
     assert!(graph.route_audit().in_task.is_empty());
     assert!(graph.route_audit().scheduler["entry"] > 0);
-    assert!(graph.route_audit().scheduler["symbol"] > 0);
+    assert_eq!(graph.route_audit().scheduler.len(), 1);
     drop(record);
     drop(root);
     drop(graph);

@@ -400,7 +400,7 @@ mod tests {
                 let first = roots[0].outcome.as_ref().unwrap();
                 let second = roots[1].outcome.as_ref().unwrap();
                 assert_eq!(first.worlds, second.worlds);
-                assert_eq!(s.store.counters.instances, 1);
+                assert_eq!(s.store.instance_count(), 1);
                 assert!(s.route_audit.root.is_empty());
                 assert!(s.route_audit.in_task.is_empty());
             },
@@ -416,7 +416,7 @@ mod tests {
                     roots[0].outcome.as_ref().unwrap().worlds,
                     roots[1].outcome.as_ref().unwrap().worlds
                 );
-                assert_eq!(s.store.counters.instances, 4);
+                assert_eq!(s.store.instance_count(), 4);
             },
         );
     }
@@ -474,7 +474,7 @@ mod tests {
                     assert!(roots[0].outcome.is_ok());
                 } else {
                     assert_eq!(roots.err().unwrap().code, "E_ANALYZE_NO_TARGET");
-                    assert_eq!(session.store.counters.instances, 0);
+                    assert_eq!(session.store.instance_count(), 0);
                 }
             }).unwrap();
         }

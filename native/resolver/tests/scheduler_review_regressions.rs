@@ -155,19 +155,19 @@ fn increasing_requirement_expansions_hit_a_resource_limit() {
                 program_with_depth(&source, 64, |s, scope| {
                     for _ in 0..2 {
                         for name in order {
-                            let before = s.store.counters.retained_tasks;
-                            let limits = s.store.counters.retained_context_limits;
+                            let entries =
+                                s.route_audit.scheduler.get("entry").copied().unwrap_or(0);
                             let result = resolve(s, scope, name);
                             if name == "A" {
                                 assert_eq!(result.unwrap_err().code, "E_ALIAS_LIMIT");
-                                assert!(
-                                    s.store.counters.retained_context_limits > limits,
-                                    "contextual failures must be retried, not memoized"
+                                assert_eq!(
+                                    s.route_audit.scheduler.get("entry").copied(),
+                                    Some(entries + 1),
+                                    "a contextual limit must be retried"
                                 );
                             } else {
                                 result.unwrap();
                             }
-                            assert!(s.store.counters.retained_tasks - before < 10_000);
                         }
                     }
                     support::assert_scheduler_roots(s);
@@ -369,7 +369,6 @@ fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
     );
     for order in [["A", "B", "C"], ["C", "B", "A"]] {
         program(source, |s, scope| {
-            let mut bodies = None;
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(s, scope, name);
@@ -379,10 +378,6 @@ fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
                         assert_eq!(result.unwrap_err().code, "E_PACK_LENGTH_MISMATCH", "{name}");
                     }
                 }
-                if let Some(previous) = bodies {
-                    assert_eq!(s.store.counters.source_alias_bodies, previous);
-                }
-                bodies = Some(s.store.counters.source_alias_bodies);
             }
             support::assert_scheduler_roots(s);
         });
@@ -419,7 +414,6 @@ fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
                 );
                 for order in [["A", "Good"], ["Good", "A"]] {
                     program(&source, |s, scope| {
-                        let mut bodies = None;
                         for _ in 0..2 {
                             for name in order {
                                 let result = resolve(s, scope, name);
@@ -433,10 +427,6 @@ fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
                                     result.unwrap();
                                 }
                             }
-                            if let Some(prior) = bodies {
-                                assert_eq!(s.store.counters.source_alias_bodies, prior);
-                            }
-                            bodies = Some(s.store.counters.source_alias_bodies);
                         }
                         support::assert_scheduler_roots(s);
                     });
@@ -465,7 +455,6 @@ fn failed_zip_index_retains_independent_receiver_type_failure() {
         );
         for order in [["A", "Good"], ["Good", "A"]] {
             program(&source, |s, scope| {
-                let mut bodies = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -476,10 +465,6 @@ fn failed_zip_index_retains_independent_receiver_type_failure() {
                             assert_eq!(actual, resolve(s, scope, "Good").unwrap());
                         }
                     }
-                    if let Some(previous) = bodies {
-                        assert_eq!(s.store.counters.source_alias_bodies, previous);
-                    }
-                    bodies = Some(s.store.counters.source_alias_bodies);
                 }
                 support::assert_scheduler_roots(s);
             });

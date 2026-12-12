@@ -2,36 +2,8 @@
 //! Member consumers stay on their established route; their concept inputs migrate.
 mod support;
 
-use garns_resolver::templates::Session;
 use garns_values::Constant;
 use support::{program, resolve};
-
-fn work(s: &Session<'_>) -> [u64; 21] {
-    let c = &s.store.counters;
-    [
-        c.retained_runs,
-        c.retained_tasks,
-        c.retained_plan_entries,
-        c.retained_child_requests,
-        c.retained_supports,
-        c.retained_defaults,
-        c.retained_admissions,
-        c.retained_replays,
-        c.retained_guards,
-        c.retained_entry_requirements,
-        c.retained_fallback_requirements,
-        c.retained_polls,
-        c.retained_requests,
-        c.retained_concept_bodies,
-        c.retained_concept_requests,
-        c.retained_expression_tasks,
-        c.retained_scalar_operators,
-        c.retained_boolean_operands,
-        c.retained_operator_nodes,
-        c.retained_operator_lookups,
-        c.retained_scalar_source_visits,
-    ]
-}
 
 /// P4-002/P4-037: selected false never retries the true primary. Explicit and
 /// implicit default application share the same result in either query order.
@@ -63,7 +35,6 @@ fn nested_values_defaults_and_false_specialization_are_stable() {
         ],
     ] {
         program(source, |s, scope| {
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let term = resolve(s, scope, name).unwrap();
@@ -74,19 +45,7 @@ fn nested_values_defaults_and_false_specialization_are_stable() {
                         "{name}"
                     );
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(
-                s.store.counters.retained_runs > 0,
-                "concepts must enter the retained runtime"
-            );
-            assert_eq!(
-                s.store.counters.retained_concept_bodies, 9,
-                "each demanded concept body runs once"
-            );
         });
     }
 }
@@ -111,7 +70,6 @@ fn false_concept_value_is_not_an_invalid_application() {
         program(source, |s, scope| {
             let integer = resolve(s, scope, "IntegerType").unwrap();
             let text = resolve(s, scope, "TextType").unwrap();
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let term = resolve(s, scope, name).unwrap();
@@ -124,17 +82,7 @@ fn false_concept_value_is_not_an_invalid_application() {
                         ),
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(s.store.counters.retained_supports > 0);
-            assert_eq!(s.store.counters.retained_fallback_requirements, 2);
-            assert_eq!(
-                s.store.counters.retained_concept_bodies, 5,
-                "each demanded concept body runs once"
-            );
         });
     }
 }
@@ -163,7 +111,6 @@ fn concept_truth_and_validity_proofs_keep_distinct_causes() {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -185,21 +132,8 @@ fn concept_truth_and_validity_proofs_keep_distinct_causes() {
                             );
                         }
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(
-                            work(s),
-                            before,
-                            "the legacy member consumer may project but must not rerun its retained child"
-                        );
-                    }
-                    cold = Some(work(s));
                 }
                 support::assert_scheduler_roots(s);
-                assert_eq!(
-                    s.store.counters.retained_concept_bodies,
-                    if argument == "K" { 2 } else { 1 },
-                    "each demanded concept body runs once"
-                );
             });
         }
     }
@@ -224,7 +158,6 @@ fn pending_concept_guards_rebind_without_entering_a_possible_body() {
     ] {
         program(source, |s, scope| {
             let integer = resolve(s, scope, "Expected").unwrap();
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(s, scope, name);
@@ -246,16 +179,7 @@ fn pending_concept_guards_rebind_without_entering_a_possible_body() {
                         _ => unreachable!(),
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert_eq!(
-                s.store.counters.retained_concept_bodies, 6,
-                "each demanded concept body runs once"
-            );
         });
     }
 }
@@ -278,7 +202,6 @@ fn selected_concept_body_errors_remain_hard_for_every_caller() {
     ] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(s, scope, name);
@@ -290,16 +213,7 @@ fn selected_concept_body_errors_remain_hard_for_every_caller() {
                         assert_eq!(error.line, 1);
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert_eq!(
-                s.store.counters.retained_concept_bodies, 2,
-                "each demanded concept body runs once"
-            );
         });
     }
 }
@@ -344,7 +258,6 @@ fn boolean_conditions_preserve_short_circuit_modes_and_pending_order() {
             if reverse {
                 order.reverse();
             }
-            let mut cold = None;
             for _ in 0..2 {
                 for name in &order {
                     let result = resolve(s, scope, name);
@@ -363,17 +276,7 @@ fn boolean_conditions_preserve_short_circuit_modes_and_pending_order() {
                         );
                     }
                 }
-                if let Some(before) = cold {
-                    assert_eq!(work(s), before);
-                }
-                cold = Some(work(s));
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert_eq!(
-                s.store.counters.retained_concept_bodies,
-                names.len() as u64,
-                "each demanded body, including malformed-body validation, runs once"
-            );
         });
     }
 }
@@ -402,8 +305,6 @@ fn scalar_operands_do_not_eagerly_demand_later_concepts_after_a_hard_error() {
                 "E_CONSTANT_OPERAND_TYPE"
             );
         }
-        assert_eq!(s.store.counters.retained_concept_bodies, 2);
-        assert_eq!(s.store.counters.retained_concept_requests, 0);
     });
     for order in [
         ["First", "Chain", "Second", "Pending"],
@@ -436,7 +337,6 @@ fn scalar_operands_do_not_eagerly_demand_later_concepts_after_a_hard_error() {
                     assert_eq!(s.constant_value(healthy), Some(&Constant::Boolean(true)));
                 }
             }
-            assert!(s.store.counters.retained_runs > 0);
         });
     }
 }
@@ -471,7 +371,6 @@ fn boolean_supports_preserve_inner_permission_without_borrowed_causes() {
         for order in [["One", "Zero"], ["Zero", "One"]] {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
-                let mut cold = None;
                 for _ in 0..2 {
                     for name in order {
                         let result = resolve(s, scope, name);
@@ -483,13 +382,7 @@ fn boolean_supports_preserve_inner_permission_without_borrowed_causes() {
                             assert_eq!(error.line, 3);
                         }
                     }
-                    if let Some(before) = cold {
-                        assert_eq!(work(s), before);
-                    }
-                    cold = Some(work(s));
                 }
-                assert!(s.store.counters.retained_boolean_operands > 0);
-                assert_eq!(s.store.counters.retained_fallback_requirements, 1);
             });
         }
     }

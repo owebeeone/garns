@@ -1,4 +1,4 @@
-//! Member outcomes, shared producers and growth through the production scheduler.
+//! Member values and diagnostic reuse through the production scheduler.
 mod support;
 
 use garns_resolver::templates::Session;
@@ -146,140 +146,19 @@ fn caller_order_and_warm_repeats_reuse_member_values() {
                 for &item in &order {
                     check(s, scope, item, label);
                 }
-                let runs = s.store.counters.retained_runs;
+                let cold = s.route_audit.scheduler.clone();
                 for &item in &order {
                     check(s, scope, item, label);
                 }
                 if !label.contains("cycle") {
-                    assert_eq!(s.store.counters.retained_runs, runs, "{label}: warm");
+                    assert_eq!(s.route_audit.scheduler, cold, "{label}: warm");
                 }
             });
         }
     }
 }
 
-fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
-    let c = &s.store.counters;
-    vec![
-        ("retained_preflight_nodes", c.retained_preflight_nodes.get()),
-        ("environment_steps", c.environment_steps.get()),
-        ("constraint_pairs", c.constraint_pairs),
-        ("constraint_members", c.constraint_members),
-        ("validity_nodes", c.validity_nodes),
-        ("causal_value_nodes", c.causal_value_nodes),
-        ("terms", c.terms),
-        ("environments", c.environments),
-        ("instances", c.instances),
-        ("bindings", c.bindings),
-        ("expansion_elements", c.expansion_elements),
-        ("pack_elements", c.pack_elements),
-        ("pattern_steps", c.pattern_steps),
-        ("selection_records", c.selection_records),
-        ("selection_candidates", c.selection_candidates),
-        ("selection_causes", c.selection_causes),
-        ("selection_paths", c.selection_paths),
-        ("selection_projections", c.selection_projections),
-        ("retained_tasks", c.retained_tasks),
-        ("retained_runs", c.retained_runs),
-        ("retained_concept_bodies", c.retained_concept_bodies),
-        ("retained_concept_requests", c.retained_concept_requests),
-        ("retained_expression_tasks", c.retained_expression_tasks),
-        ("retained_scalar_operators", c.retained_scalar_operators),
-        (
-            "retained_scalar_source_visits",
-            c.retained_scalar_source_visits,
-        ),
-        ("retained_boolean_operands", c.retained_boolean_operands),
-        ("retained_operator_nodes", c.retained_operator_nodes),
-        ("retained_operator_lookups", c.retained_operator_lookups),
-        ("retained_plan_entries", c.retained_plan_entries),
-        ("retained_plan_lookups", c.retained_plan_lookups),
-        ("retained_preflight_requests", c.retained_preflight_requests),
-        ("retained_preflight_headers", c.retained_preflight_headers),
-        ("retained_preflight_edges", c.retained_preflight_edges),
-        (
-            "retained_preflight_propagations",
-            c.retained_preflight_propagations,
-        ),
-        (
-            "retained_failure_recipe_visits",
-            c.retained_failure_recipe_visits,
-        ),
-        ("retained_child_requests", c.retained_child_requests),
-        ("retained_context_limits", c.retained_context_limits),
-        ("retained_set_node_visits", c.retained_set_node_visits),
-        ("retained_set_nodes", c.retained_set_nodes),
-        ("retained_set_unions", c.retained_set_unions),
-        ("retained_set_lookups", c.retained_set_lookups),
-        ("retained_set_iterations", c.retained_set_iterations),
-        ("retained_set_conversions", c.retained_set_conversions),
-        ("retained_max_depth", c.retained_max_depth),
-        ("retained_supports", c.retained_supports),
-        ("support_formation_slots", c.support_formation_slots),
-        ("support_rebase_slots", c.support_rebase_slots),
-        ("support_structural_atoms", c.support_structural_atoms),
-        ("composition_deferred", c.composition_deferred),
-        ("retained_member_calls", c.retained_member_calls),
-        ("retained_member_roots", c.retained_member_roots),
-        ("source_cache_entries", c.source_cache_entries),
-        ("source_alias_bodies", c.source_alias_bodies),
-        ("source_alias_projections", c.source_alias_projections),
-        (
-            "source_alias_projection_nodes",
-            c.source_alias_projection_nodes,
-        ),
-        ("source_syntax_entries", c.source_syntax_entries),
-        ("source_peak_dependency_keys", c.source_peak_dependency_keys),
-        (
-            "retained_formal_member_reads",
-            c.retained_formal_member_reads,
-        ),
-        (
-            "retained_deferred_selections",
-            c.retained_deferred_selections,
-        ),
-        ("retained_slot_nodes", c.retained_slot_nodes),
-        ("retained_signature_nodes", c.retained_signature_nodes),
-        ("composition_root_visits", c.composition_root_visits),
-        (
-            "composition_materializations",
-            c.composition_materializations,
-        ),
-        (
-            "composition_materialized_atoms",
-            c.composition_materialized_atoms,
-        ),
-        ("support_interface_visits", c.support_interface_visits),
-        ("retained_publication_rows", c.retained_publication_rows),
-        ("retained_polls", c.retained_polls),
-        ("retained_requests", c.retained_requests),
-        ("retained_join_slots", c.retained_join_slots),
-        ("retained_notifications", c.retained_notifications),
-        ("retained_stall_passes", c.retained_stall_passes),
-        ("retained_stall_graph_visits", c.retained_stall_graph_visits),
-        ("retained_peak_live_tasks", c.retained_peak_live_tasks),
-        ("retained_defaults", c.retained_defaults),
-        ("retained_admissions", c.retained_admissions),
-        ("retained_replays", c.retained_replays),
-        ("retained_guards", c.retained_guards),
-        ("retained_entry_requirements", c.retained_entry_requirements),
-        (
-            "retained_fallback_requirements",
-            c.retained_fallback_requirements,
-        ),
-        ("retained_markers", c.retained_markers),
-        ("retained_bindings", c.retained_bindings),
-        ("recipe_abstractions", c.recipe_abstractions),
-        ("recipe_instantiations", c.recipe_instantiations),
-        ("ordering_pairs", c.ordering_pairs),
-        ("normalization_steps", c.normalization_steps),
-        ("frames", c.frames),
-    ]
-}
-
-/// A depth-n member chain uses shared alias producers in one runtime. Every
-/// measured scheduler, cause and storage counter stays within 4.5x per 4x.
-fn chain(size: usize, sum: bool) -> Vec<(&'static str, u64)> {
+fn chain(size: usize, sum: bool) {
     let (family, items) = if sum {
         (SUM, (1..=size).map(|_| "1").collect::<Vec<_>>().join(", "))
     } else {
@@ -289,45 +168,24 @@ fn chain(size: usize, sum: bool) -> Vec<(&'static str, u64)> {
         "{family}\nmodule Test {{ public alias A = {}[{items}].Result; public alias N = {size} }}",
         if sum { "Sum" } else { "Count" }
     );
-    let mut work = Vec::new();
     program(&source, |s, scope| {
         let want = resolve(s, scope, "N").unwrap();
-        let before = counters(s);
         assert_eq!(resolve(s, scope, "A").unwrap(), want);
-        work = before
-            .into_iter()
-            .zip(counters(s))
-            .map(|((name, a), (_, b))| (name, b - a))
-            .collect();
-        let get = |name: &str| work.iter().find(|(n, _)| *n == name).unwrap().1;
-        let bodies = get("source_alias_bodies");
-        assert!(bodies >= size as u64 && bodies <= 3 * size as u64);
-        assert_eq!(get("retained_runs"), 1);
         assert!(s.route_audit.root.is_empty());
         assert!(s.route_audit.in_task.is_empty());
     });
-    work
 }
 
-fn assert_bounded(label: &str, small: Vec<(&'static str, u64)>, large: Vec<(&'static str, u64)>) {
-    let mut failures = Vec::new();
-    for ((name, a), (_, b)) in small.into_iter().zip(large) {
-        if a != 0 || b != 0 {
-            eprintln!("{label} small/large: {name} = {a}/{b}");
-        }
-        if b * 10 > a.max(1) * 45 {
-            failures.push(format!("{name}: {a} -> {b}"));
-        }
-    }
-    assert!(failures.is_empty(), "{label} exceeds 4.5x: {failures:?}");
-}
-
+/// Full-size conformance generator `member_values/chain:type`
 #[test]
-fn type_member_chain_grows_linearly() {
-    assert_bounded("count chain", chain(256, false), chain(1024, false));
+fn type_member_chains_return_the_element_count() {
+    chain(8, false);
+    chain(32, false);
 }
 
+/// Full-size conformance generator `member_values/chain:sum`
 #[test]
-fn value_member_chain_grows_linearly() {
-    assert_bounded("sum chain", chain(256, true), chain(1024, true));
+fn value_member_chains_return_the_sum() {
+    chain(8, true);
+    chain(32, true);
 }

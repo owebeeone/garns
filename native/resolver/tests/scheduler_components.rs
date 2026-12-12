@@ -13,9 +13,9 @@ fn selected_creations_are_shared_per_site_but_distinct_across_sites() {
             assert_ne!(east, west);
             assert_eq!(s.store.category(east), Some(Category::Component));
             assert!(matches!(s.store.term(east), Term::Component { .. }));
-            let before = s.store.counters.instances;
+            let before = s.store.instance_count();
             assert_eq!(resolve(s, scope, "A").unwrap(), east);
-            assert_eq!(s.store.counters.instances, before);
+            assert_eq!(s.store.instance_count(), before);
             assert_eq!(before, 2);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
@@ -40,7 +40,7 @@ fn selected_members_keep_defaults_and_enclosing_creation_bindings() {
                 resolve(s, scope, "EC").unwrap(),
                 resolve(s, scope, "WC").unwrap()
             );
-            assert_eq!(s.store.counters.instances, 4);
+            assert_eq!(s.store.instance_count(), 4);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         },
@@ -56,7 +56,7 @@ fn creation_selects_the_specialized_definition_before_member_lookup() {
                 resolve(s, scope, "A").unwrap(),
                 resolve(s, scope, "I").unwrap()
             );
-            assert_eq!(s.store.counters.instances, 1);
+            assert_eq!(s.store.instance_count(), 1);
         },
     );
 }
@@ -76,9 +76,9 @@ fn invalid_creation_targets_do_not_publish_instances_and_queries_recover() {
             &format!("{source} module Test {{alias A=bad;alias Good=Text}}"),
             |s, scope| {
                 assert_eq!(resolve(s, scope, "A").unwrap_err().code, code, "{source}");
-                let before = s.store.counters.instances;
+                let before = s.store.instance_count();
                 resolve(s, scope, "Good").unwrap();
-                assert_eq!(s.store.counters.instances, before);
+                assert_eq!(s.store.instance_count(), before);
                 assert!(s.route_audit.root.is_empty());
                 assert!(s.route_audit.in_task.is_empty());
             },
@@ -106,7 +106,7 @@ fn owned_world_and_consumer_boundaries_are_checked_before_publication() {
             &format!("{source} module Test {{alias A=box.child;alias Good=Text}}"),
             |s, scope| {
                 assert_eq!(resolve(s, scope, "A").unwrap_err().code, code);
-                assert_eq!(s.store.counters.instances, 1);
+                assert_eq!(s.store.instance_count(), 1);
                 resolve(s, scope, "Good").unwrap();
             },
         );
@@ -119,10 +119,10 @@ fn recursive_owned_creation_is_rejected_without_allocating_another_instance() {
         "module Box {public create Box as child} create Box as box module Test {alias A=box.child;alias Good=Text}",
         |s, scope| {
             assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_INSTANCE_CYCLE");
-            assert_eq!(s.store.counters.instances, 1);
+            assert_eq!(s.store.instance_count(), 1);
             resolve(s, scope, "Good").unwrap();
             assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_INSTANCE_CYCLE");
-            assert_eq!(s.store.counters.instances, 1);
+            assert_eq!(s.store.instance_count(), 1);
         },
     );
 }
@@ -134,7 +134,7 @@ fn component_observation_in_guards_cannot_allocate_an_unselected_creation() {
         |s, scope| {
             let error = resolve(s, scope, "A").unwrap_err();
             assert_eq!(error.code, "E_SCHEDULER_UNSUPPORTED");
-            assert_eq!(s.store.counters.instances, 0);
+            assert_eq!(s.store.instance_count(), 0);
             resolve(s, scope, "Good").unwrap();
         },
     );
@@ -149,7 +149,7 @@ fn ordinary_creation_arguments_select_dependencies_without_speculative_permissio
                 resolve(s, scope, "A").unwrap(),
                 resolve(s, scope, "T").unwrap()
             );
-            assert_eq!(s.store.counters.instances, 2);
+            assert_eq!(s.store.instance_count(), 2);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         },
@@ -201,7 +201,7 @@ fn direct_private_component_access_is_hard_and_does_not_poison_authorized_access
                     resolve(s, scope, "T").unwrap()
                 );
             }
-            assert_eq!(s.store.counters.instances, 1);
+            assert_eq!(s.store.instance_count(), 1);
         },
     );
 }
@@ -215,11 +215,11 @@ fn identical_arguments_under_distinct_parents_never_merge_children() {
             for name in ["EL", "ER", "WL", "WR"] {
                 assert!(components.insert(resolve(s, scope, name).unwrap()));
             }
-            assert_eq!(s.store.counters.instances, 6);
+            assert_eq!(s.store.instance_count(), 6);
             for name in ["WR", "EL", "WL", "ER"] {
                 assert!(components.contains(&resolve(s, scope, name).unwrap()));
             }
-            assert_eq!(s.store.counters.instances, 6);
+            assert_eq!(s.store.instance_count(), 6);
         },
     );
 }
@@ -238,17 +238,17 @@ fn signature_defaults_and_constraints_cannot_allocate_during_read_only_queries()
                     }
                     for _ in 0..2 {
                         for name in ["A", "Alias"] {
-                            let before = s.store.counters.instances;
+                            let before = s.store.instance_count();
                             assert_eq!(
                                 resolve(s, scope, name).unwrap_err().code,
                                 "E_SCHEDULER_UNSUPPORTED"
                             );
-                            assert_eq!(s.store.counters.instances, before);
+                            assert_eq!(s.store.instance_count(), before);
                             resolve(s, scope, "Good").unwrap();
                         }
                         resolve(s, scope, "Real").unwrap();
                     }
-                    assert_eq!(s.store.counters.instances, 1);
+                    assert_eq!(s.store.instance_count(), 1);
                 },
             );
         }
@@ -266,7 +266,7 @@ fn component_defaults_are_demanded_only_when_an_ordinary_binder_needs_them() {
                 let expected =
                     resolve(s, scope, if argument.is_empty() { "T" } else { "I" }).unwrap();
                 assert_eq!(resolve(s, scope, "A").unwrap(), expected);
-                assert_eq!(s.store.counters.instances, 2);
+                assert_eq!(s.store.instance_count(), 2);
             },
         );
     }
@@ -323,7 +323,7 @@ fn lexical_unbound_captures_do_not_allocate_a_completed_component() {
                         }
                     }
                 }
-                assert_eq!(s.store.counters.instances, if warm { 4 } else { 0 });
+                assert_eq!(s.store.instance_count(), if warm { 4 } else { 0 });
                 assert_eq!(
                     resolve(s, scope, "T").unwrap(),
                     resolve(s, scope, "TextType").unwrap()
@@ -332,7 +332,7 @@ fn lexical_unbound_captures_do_not_allocate_a_completed_component() {
                     resolve(s, scope, "I").unwrap(),
                     resolve(s, scope, "IntegerType").unwrap()
                 );
-                assert_eq!(s.store.counters.instances, 4);
+                assert_eq!(s.store.instance_count(), 4);
             }
         },
     );
@@ -348,7 +348,7 @@ fn bare_family_and_canonical_signature_inspection_does_not_consume_component_def
                     // This assertion concerns effect freedom, regardless of the
                     // current bare-family description coverage result.
                     let _ = resolve(s, scope, name);
-                    assert_eq!(s.store.counters.instances, 0);
+                    assert_eq!(s.store.instance_count(), 0);
                     resolve(s, scope, "Good").unwrap();
                 }
             }
@@ -362,7 +362,7 @@ fn unselected_nested_definition_still_cannot_fill_a_component_formal() {
         "module Outer {public module Inner {}} module Need[component C] {} create Need[Outer.Inner] as bad module Test {alias A=bad}",
         |s, scope| {
             assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_ARGUMENT_KIND");
-            assert_eq!(s.store.counters.instances, 0);
+            assert_eq!(s.store.instance_count(), 0);
         },
     );
 }
@@ -381,7 +381,7 @@ fn supplied_captured_definitions_are_checked_transitively_before_allocation() {
                             resolve(s, scope, "A").unwrap_err().code,
                             "E_SCHEDULER_UNSUPPORTED"
                         );
-                        assert_eq!(s.store.counters.instances, 0);
+                        assert_eq!(s.store.instance_count(), 0);
                         resolve(s, scope, "Good").unwrap();
                     }
                 } else {
@@ -399,7 +399,7 @@ fn supplied_captured_definitions_are_checked_transitively_before_allocation() {
                     .unwrap();
                     assert_eq!(resolve(s, scope, "Item").unwrap(), expected);
                     assert_eq!(resolve(s, scope, "A").unwrap(), value);
-                    assert_eq!(s.store.counters.instances, 1);
+                    assert_eq!(s.store.instance_count(), 1);
                 }
             },
         );
@@ -411,7 +411,7 @@ fn supplied_captured_definitions_are_checked_transitively_before_allocation() {
                 resolve(s, scope, "A").unwrap_err().code,
                 "E_SCHEDULER_UNSUPPORTED"
             );
-            assert_eq!(s.store.counters.instances, 0);
+            assert_eq!(s.store.instance_count(), 0);
         },
     );
 }
@@ -439,13 +439,13 @@ fn first_class_family_interfaces_may_remain_open_but_lexical_captures_may_not() 
                 if valid {
                     let actual = resolve(s, scope, "A").unwrap();
                     assert!(matches!(s.store.term(actual), Term::Component { .. }));
-                    assert_eq!(s.store.counters.instances, 1);
+                    assert_eq!(s.store.instance_count(), 1);
                 } else {
                     assert_eq!(
                         resolve(s, scope, "A").unwrap_err().code,
                         "E_SCHEDULER_UNSUPPORTED"
                     );
-                    assert_eq!(s.store.counters.instances, 0);
+                    assert_eq!(s.store.instance_count(), 0);
                 }
                 resolve(s, scope, "Good").unwrap();
             },
@@ -477,9 +477,9 @@ fn component_surface_projection_retains_selected_bindings_and_public_only_admiss
             |s, scope| {
                 let surface = resolve(s, scope, "Surface").unwrap();
                 assert!(matches!(s.store.term(surface), Term::Surface(_)));
-                let before = s.store.counters.instances;
+                let before = s.store.instance_count();
                 assert_eq!(resolve(s, scope, "Surface").unwrap(), surface);
-                assert_eq!(s.store.counters.instances, before);
+                assert_eq!(s.store.instance_count(), before);
                 for _ in 0..2 {
                     if valid {
                         let actual = resolve(s, scope, "A").unwrap();
@@ -515,7 +515,7 @@ fn transitive_capture_failures_do_not_poison_concrete_calls_in_either_order() {
                     resolve(s, scope, "Dependent").unwrap_err().code,
                     "E_SCHEDULER_UNSUPPORTED"
                 );
-                assert_eq!(s.store.counters.instances, 1);
+                assert_eq!(s.store.instance_count(), 1);
             }
         });
     }
@@ -531,7 +531,7 @@ fn component_derived_surfaces_reject_missing_and_private_members_without_recreat
             |s, scope| {
                 for _ in 0..2 {
                     assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_CONSTRAINT");
-                    assert_eq!(s.store.counters.instances, 2);
+                    assert_eq!(s.store.instance_count(), 2);
                     resolve(s, scope, "Good").unwrap();
                 }
             },
@@ -542,7 +542,7 @@ fn component_derived_surfaces_reject_missing_and_private_members_without_recreat
         |s, scope| {
             let first = resolve(s, scope, "A").unwrap();
             assert_eq!(resolve(s, scope, "A").unwrap(), first);
-            assert_eq!(s.store.counters.instances, 2);
+            assert_eq!(s.store.instance_count(), 2);
         },
     );
 }

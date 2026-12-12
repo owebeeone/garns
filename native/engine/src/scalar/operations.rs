@@ -5,6 +5,7 @@ use super::{
     operator::{OperatorOperand, OperatorSyntax, combine_operator, validate_operator},
     q,
 };
+use crate::db::Detail;
 use garns_kernel::{
     EnvironmentId,
     Facet::{Kind, Member, Shape, Type, Validity, Value},
@@ -89,9 +90,13 @@ impl Proofs {
 }
 
 pub(super) fn error(db: &Db<'_>, site: q::Site, err: EvalError, evidence: Dep) -> Stop {
-    let EvalError { code, .. } = err;
-    let kind = match code {
-        ErrorCode::Dependent => return db.pending(),
+    let Some(kind) = fault_kind(err.code) else { return db.pending() };
+    db.fail_with(kind, site, evidence, Detail::Explanation(db.name(&err.message)))
+}
+
+fn fault_kind(code: ErrorCode) -> Option<FaultKind> {
+    Some(match code {
+        ErrorCode::Dependent => return None,
         ErrorCode::InvalidValue => FaultKind::ConstantInvalidValue,
         ErrorCode::OperandType => FaultKind::ConstantOperandType,
         ErrorCode::Runtime => FaultKind::ConstantRuntime,
@@ -100,8 +105,7 @@ pub(super) fn error(db: &Db<'_>, site: q::Site, err: EvalError, evidence: Dep) -
         ErrorCode::Arity => FaultKind::Arity,
         ErrorCode::PackExpansionContext => FaultKind::PackExpansionContext,
         ErrorCode::Unsupported => FaultKind::ConstantUnsupported,
-    };
-    db.fail(kind, site, evidence)
+    })
 }
 
 pub(super) fn apply(
@@ -133,7 +137,19 @@ pub(super) fn apply(
         debug_assert!(result.work.view_tokens >= inputs.len() as u64);
         let computation = result.value;
         let description = match result.description {
-            Some(Err(e)) => return Err(error(db, site, e.clone(), proofs.read(e.proof))),
+            Some(Err(e)) => {
+                let cause = proofs.read(e.proof);
+                // Keep validity's proof. For the same operand error the value
+                // evaluator can name the actual expected operand type.
+                let mut diagnostic = e;
+                if let Err(actual) = computation
+                    && let (Some(FaultKind::ConstantOperandType), Some(FaultKind::ConstantOperandType)) =
+                        (fault_kind(diagnostic.code), fault_kind(actual.code))
+                {
+                    diagnostic.message = actual.message;
+                }
+                return Err(error(db, site, diagnostic, cause));
+            }
             Some(Ok(ty)) => ty,
             None => {
                 let failure =

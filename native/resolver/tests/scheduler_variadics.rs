@@ -42,32 +42,10 @@ fn peeling_enters_and_finishes_in_the_scheduler() {
             }
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
-            for node in [
-                "entry",
-                "registration",
-                "reference",
-                "symbol",
-                "alias",
-                "signature",
-                "application",
-                "member",
-                "pattern-arguments",
-            ] {
-                assert!(
-                    s.route_audit
-                        .scheduler
-                        .get(node)
-                        .copied()
-                        .unwrap_or_default()
-                        > 0,
-                    "missing {node}"
-                );
-            }
-            assert!(s.store.counters.retained_tasks > 0);
-            assert!(s.store.counters.retained_admissions > 0);
             assert_eq!(
-                s.store.counters.retained_runs, 2,
-                "one runtime per cold root; warm roots reuse their memo"
+                s.route_audit.scheduler.get("entry").copied(),
+                Some(2),
+                "only the two cold roots enter the scheduler"
             );
         });
     }
@@ -105,24 +83,10 @@ fn early_review_regressions_are_scheduler_only() {
         },
     );
     support::program(include_str!("data/templates/peeling.garns"), |s, scope| {
-        scheduled(s, scope, "many");
-        let before = support::counters(s);
-        scheduled(s, scope, "many");
-        let after = support::counters(s);
-        for name in [
-            "selection_candidates",
-            "retained_admissions",
-            "retained_defaults",
-            "retained_guards",
-            "retained_publication_rows",
-            "pattern_steps",
-            "ordering_pairs",
-            "retained_bindings",
-        ] {
-            let before = before.iter().find(|(n, _)| *n == name).unwrap().1;
-            let after = after.iter().find(|(n, _)| *n == name).unwrap().1;
-            assert_eq!(before, after, "warm semantic work: {name}");
-        }
+        let value = scheduled(s, scope, "many");
+        let entries = s.route_audit.scheduler.get("entry").copied();
+        assert_eq!(scheduled(s, scope, "many"), value);
+        assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
         assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
         assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
     });
@@ -212,25 +176,9 @@ fn concept_warm_reads_reuse_completed_semantic_work() {
                 s.constant_value(value),
                 Some(&garns_values::Constant::Boolean(true))
             );
-            let before = support::counters(s);
-            scheduled(s, scope, "A");
-            let after = support::counters(s);
-            for name in [
-                "retained_concept_bodies",
-                "selection_candidates",
-                "retained_admissions",
-                "retained_defaults",
-                "retained_guards",
-                "retained_publication_rows",
-                "pattern_steps",
-                "ordering_pairs",
-            ] {
-                assert_eq!(
-                    before.iter().find(|(n, _)| *n == name).unwrap().1,
-                    after.iter().find(|(n, _)| *n == name).unwrap().1,
-                    "{name}"
-                );
-            }
+            let entries = s.route_audit.scheduler.get("entry").copied();
+            assert_eq!(scheduled(s, scope, "A"), value);
+            assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
         },

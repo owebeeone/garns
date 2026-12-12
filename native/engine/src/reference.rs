@@ -218,7 +218,12 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     } else if let Some(name) = path.name {
         match db.core.lookup(name, loc.scope) {
             Some(id) => symbol(cx, id, env, site).await,
-            None => Err(db.fail(FaultKind::Name, site, Dep::default())),
+            None => Err(db.fail_with(
+                FaultKind::Name,
+                site,
+                Dep::default(),
+                crate::db::Detail::Name(db.name(name)),
+            )),
         }
     } else {
         cx.expr(db.site(path.root, loc.scope), env).await
@@ -420,7 +425,8 @@ impl Db<'_> {
         }
         match result {
             Err(Stop::Failed(f)) if self.issue(&f.reported).1.0 == 0 => {
-                Err(self.fail(self.fault(&f.reported), at, cause))
+                let (kind, _, detail) = self.diagnostic(&f.reported);
+                Err(self.fail_with(kind, at, cause, detail))
             }
             Ok(mut f) => {
                 for facet in

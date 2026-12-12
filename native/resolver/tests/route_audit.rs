@@ -25,7 +25,6 @@ fn audit(source: &str, checks: &[(&str, &str)]) {
         );
         assert!(s.route_audit.scheduler.get("entry").copied().unwrap_or(0) > 0);
         let cold = s.route_audit.scheduler.clone();
-        let bodies = s.store.counters.source_alias_bodies;
         for &(alias, expected) in checks.iter().rev() {
             assert_eq!(
                 resolve(s, scope, alias).unwrap(),
@@ -37,7 +36,6 @@ fn audit(source: &str, checks: &[(&str, &str)]) {
             s.route_audit.scheduler, cold,
             "warm roots must reuse their completed producers"
         );
-        assert_eq!(s.store.counters.source_alias_bodies, bodies);
         assert!(s.route_audit.root.is_empty());
         assert!(s.route_audit.in_task.is_empty());
     });

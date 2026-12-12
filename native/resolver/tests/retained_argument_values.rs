@@ -3,13 +3,12 @@ mod support;
 use garns_resolver::declarations::model::ScopeId;
 use garns_resolver::templates::Session;
 use std::collections::BTreeMap;
-use support::{counters, program, resolve};
+use support::{program, resolve};
 
 type Outcome = Result<bool, (String, usize, usize, String)>;
 struct Run {
     outcomes: Vec<(String, Outcome)>,
     in_task: BTreeMap<String, u64>,
-    warm_formations: u64,
 }
 fn outcomes(
     s: &mut Session<'_>,
@@ -39,11 +38,9 @@ fn run(source: &str, queries: &[(&str, &str)]) -> Run {
     let mut result = None;
     program(source, |s, scope| {
         let outcomes = outcomes(s, scope, queries);
-        let formed = |s: &Session<'_>| {
-            s.store.counters.retained_argument_values + s.store.counters.retained_default_values
-        };
-        let before = formed(s);
-        let _ = self::outcomes(s, scope, queries);
+        let cold = s.route_audit.scheduler.clone();
+        assert_eq!(outcomes, self::outcomes(s, scope, queries));
+        assert_eq!(s.route_audit.scheduler, cold, "warm requests");
         support::assert_scheduler_roots(s);
         result = Some(Run {
             outcomes,
@@ -53,7 +50,6 @@ fn run(source: &str, queries: &[(&str, &str)]) -> Run {
                 .iter()
                 .map(|(k, v)| (k.to_string(), *v))
                 .collect(),
-            warm_formations: formed(s) - before,
         });
     });
     result.unwrap()
@@ -72,8 +68,6 @@ fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Run {
         normalized(backward.outcomes),
         "{label}: query order"
     );
-    assert_eq!(forward.warm_formations, 0);
-    assert_eq!(backward.warm_formations, 0);
     assert!(forward.in_task.is_empty());
     forward
 }
@@ -133,10 +127,8 @@ fn value_and_type_arguments_have_no_synchronous_binder_escape() {
     compare("type argument", SOURCE, &[("K", "Int")]);
 }
 
-/// Defaults are evaluated only when required: supplied formals leave a failing
-/// default unevaluated and form no default value. The applications are member
-/// calls inside a graph body; a top-level application binds in the root shell
-/// (the visible root `application` escape), outside M4.
+/// Supplying a value leaves its failing default unevaluated. Each wrapped
+/// request is also checked in a fresh session.
 #[test]
 fn defaults_form_only_when_required() {
     let source = format!(
@@ -156,15 +148,14 @@ fn defaults_form_only_when_required() {
             ("WE", ""),
         ],
     );
-    for (alias, defaults) in [("WC", 0), ("WD", 0), ("WB", 1), ("WA", 2), ("WE", 1)] {
+    for (alias, expected) in [("WC", "Seven"), ("WD", "One"), ("WB", "Six"), ("WA", "Three"), ("WE", "")] {
         program(&source, |s, scope| {
-            let before = s.store.counters.retained_default_values;
-            let _ = resolve(s, scope, alias);
-            assert_eq!(
-                s.store.counters.retained_default_values - before,
-                defaults,
-                "{alias}"
-            );
+            let actual = resolve(s, scope, alias);
+            if expected.is_empty() {
+                actual.unwrap_err();
+            } else {
+                assert_eq!(actual.unwrap(), resolve(s, scope, expected).unwrap(), "{alias}");
+            }
             assert!(
                 !s.route_audit.in_task.contains_key("use-argument"),
                 "{alias}: {:?}",
@@ -174,9 +165,8 @@ fn defaults_form_only_when_required() {
     }
 }
 
-/// N callers, each with a dependent two-step default chain and a written
-/// expression argument: O(N) input. Every counter grows at most 4.5x for 4x.
-fn work(count: usize) -> Vec<(&'static str, u64)> {
+/// Each caller uses a written expression and a two-step default chain.
+fn exercise(count: usize) {
     let mut source = String::from(
         "module Pair[value N:Integer, value M:Integer = N * 2, value P:Integer = M + N] requires evaluate(P > N) { public alias R = P }
         module Use[value K:Integer] requires evaluate(true) { public alias R = 0 }
@@ -187,34 +177,18 @@ fn work(count: usize) -> Vec<(&'static str, u64)> {
         source.push_str(&format!("public alias A{index} = Use[{index}].R\n"));
     }
     source.push('}');
-    let mut work = Vec::new();
     program(&source, |s, scope| {
-        let before = counters(s);
         for index in 0..count {
             resolve(s, scope, &format!("A{index}")).unwrap();
         }
-        work = before
-            .into_iter()
-            .zip(counters(s))
-            .map(|((n, a), (_, b))| (n, b - a))
-            .collect();
     });
-    work
 }
 
+/// Full-size conformance generator `argument_values/work`
 #[test]
-fn argument_and_default_work_grows_linearly() {
-    let (small, large) = (work(64), work(256));
-    let mut failures = Vec::new();
-    for ((name, a), (_, b)) in small.into_iter().zip(large) {
-        if a != 0 || b != 0 {
-            eprintln!("64/256: {name} = {a}/{b}");
-        }
-        if b * 10 > a.max(1) * 45 {
-            failures.push(format!("{name}: {a} -> {b}"));
-        }
-    }
-    assert!(failures.is_empty(), "exceeds 4.5x: {failures:?}");
+fn written_arguments_and_dependent_defaults_form_across_callers() {
+    exercise(8);
+    exercise(32);
 }
 
 /// Review P1 (M4): in a supports probe, a default that reads an earlier

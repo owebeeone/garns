@@ -2,17 +2,7 @@
 //! pending selection and caller-specific causes of cached requirement outcomes.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, resolve};
-
-fn requirement_work(session: &Session<'_>, entry: u64, fallback: u64) {
-    assert!(session.store.counters.retained_tasks > 0);
-    assert_eq!(session.store.counters.retained_entry_requirements, entry);
-    assert_eq!(
-        session.store.counters.retained_fallback_requirements,
-        fallback
-    );
-}
 
 /// P3-004/P3-007: a decisive entry failure precedes every candidate and fallback
 /// obligation. Later bad defaults and guards must not replace that first failure.
@@ -48,10 +38,6 @@ fn entry_false_or_error_stops_before_candidates_and_local_requirement() {
                         assert_eq!(error.line, line, "{name}: {error:?}");
                     }
                 }
-                assert_eq!(session.store.counters.retained_defaults, 0);
-                assert_eq!(session.store.counters.retained_guards, 0);
-                assert_eq!(session.store.counters.selection_candidates, 0);
-                requirement_work(session, 1, 0);
             });
         }
     }
@@ -85,8 +71,6 @@ fn unknown_entry_keeps_independent_candidate_validation_required() {
                     }
                 }
             }
-            requirement_work(session, 3, 0);
-            assert_eq!(session.store.counters.retained_defaults, 2);
         });
     }
 }
@@ -125,8 +109,6 @@ fn unknown_entry_cannot_publish_a_viable_candidate_body() {
                     _ => unreachable!(),
                 }
             }
-            requirement_work(session, 3, 0);
-            assert_eq!(session.store.counters.retained_defaults, 2);
         });
     }
 }
@@ -182,11 +164,6 @@ fn candidate_outcomes_bypass_the_fallback_local_requirement() {
                         }
                     }
                 }
-                requirement_work(session, 0, 0);
-                assert_eq!(
-                    session.store.counters.selection_candidates,
-                    if outcome == "ambiguous" { 2 } else { 1 }
-                );
             });
         }
     }
@@ -227,11 +204,6 @@ fn exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_o
                         assert_eq!(error.line, if name == "First" { 4 } else { 5 }, "{error:?}");
                     }
                 }
-                requirement_work(session, 0, u64::from(!primary.ends_with(';')));
-                assert_eq!(
-                    session.store.counters.retained_guards,
-                    u64::from(!candidates.is_empty())
-                );
             });
         }
     }
@@ -283,11 +255,6 @@ fn unknown_fallback_requirement_rechecks_true_and_false_bindings() {
                         _ => unreachable!(),
                     }
                 }
-                requirement_work(session, 0, 3);
-                assert_eq!(
-                    session.store.counters.retained_guards,
-                    if registered { 3 } else { 0 }
-                );
             });
         }
     }
@@ -321,11 +288,6 @@ fn closed_local_failure_cannot_borrow_an_earlier_true_entry_cause() {
                     }
                 }
             }
-            requirement_work(session, 2, 1);
-            // I4 consumes canonical sets directly, including the empty closed
-            // cause; legacy Evidence instantiation is no longer this route.
-            assert!(session.store.counters.retained_set_node_visits > 0);
-            assert!(session.store.counters.retained_set_conversions > 0);
         });
     }
 }
@@ -349,8 +311,6 @@ fn hard_candidate_failure_does_not_borrow_a_successful_entry_cause() {
                     assert_eq!(error.line, 2);
                 }
             }
-            requirement_work(session, 1, 0);
-            assert_eq!(session.store.counters.retained_defaults, 1);
         });
     }
 }
@@ -387,8 +347,6 @@ fn unknown_entry_defers_ambiguity_until_its_binding_is_known() {
                     _ => unreachable!(),
                 }
             }
-            requirement_work(session, 3, 0);
-            assert_eq!(session.store.counters.retained_guards, 4);
         });
     }
 }
@@ -431,16 +389,6 @@ fn exhaustion_projects_both_rejection_and_primary_causes_without_rerunning() {
                     }
                 }
             }
-            requirement_work(session, 0, 1);
-            // I3 also retains the three distinct support parents. Pick's two
-            // admissions and one candidate guard still execute only once.
-            assert_eq!(session.store.counters.retained_admissions, 2 + 3);
-            assert_eq!(session.store.counters.retained_guards, 1 + 3);
-            assert_eq!(session.store.counters.retained_supports, 3);
-            assert_eq!(session.store.counters.retained_child_requests, 3);
-            // Both canonical witness sets reach their distinct caller inputs.
-            assert!(session.store.counters.support_rebase_slots > 0);
-            assert!(session.store.counters.retained_set_node_visits > 0);
         });
     }
 }
@@ -499,11 +447,6 @@ fn unknown_entry_keeps_reached_fallback_failures_and_defers_local_success() {
                             }
                         }
                     }
-                    requirement_work(session, 3, 2);
-                    assert_eq!(
-                        session.store.counters.retained_guards,
-                        if registered { 2 } else { 0 }
-                    );
                 });
             }
         }

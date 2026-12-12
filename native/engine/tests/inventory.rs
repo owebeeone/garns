@@ -32,8 +32,6 @@ use garns_engine::catalogue::{
     AliasBody, Apply, Bound, Candidate, Check, Concept, Creation, Description, Member, Patterns,
     Phase, Query, Reference, Registration, Selection, Signature, Slot, Value,
 };
-use std::fs;
-use std::path::Path;
 
 /// A typo in a destination or a destination without a typed answer fails to compile.
 fn family<Q: Query>() -> &'static str {
@@ -144,43 +142,19 @@ fn nested_source_operands_and_evaluation_phases_are_accounted_for() {
     );
 }
 
-/// Read-only audit of the pinned producer declarations until resolver cutover.
-/// The five enums have unit and tuple variants only. Check the ordered names
-/// directly, including the multiline Description tuple. Ignore doc comments.
+/// The cutover retires the producers. Keep the source-side variant names
+/// independent of the typed mappings above. The Phase 5 history check
+/// compares each list with its declaration in the cited pre-cutover tree.
 fn check<T>(name: &str, rows: &[(&str, T)]) {
-    let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../resolver/src/templates");
-    let mut found = Vec::new();
-    for entry in fs::read_dir(templates).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            for child in fs::read_dir(path).unwrap() {
-                inspect(&child.unwrap().path(), name, &mut found);
-            }
-        } else {
-            inspect(&path, name, &mut found);
-        }
-    }
-    assert_eq!(found.len(), 1, "source declaration for {name}");
+    let source = match name {
+        "Operation" => "Source Selection Concept Member Expression Call EntryRequirement FallbackRequirement Candidate Formal Slot Signature Replay Guard",
+        "Output" => "Description Use Term Stage Check Candidate Requirement Selection Value Slot Signature",
+        "Source" => "Causal Entry RegisteredEntry Registration Reference Symbol Alias Creation Signature Apply Member PatternArguments",
+        "UseOp" => "Reference Probe Describe Prefix Replay Symbol Alias Member Apply ApplyTerm ApplyFormed Form",
+        "EvaluationOwner" => "Entry Fallback Candidate Concept ConceptEntry Member",
+        _ => panic!("unmapped source enum {name}"),
+    };
+    let expected: Vec<_> = source.split_whitespace().collect();
     let mapped: Vec<_> = rows.iter().map(|row| row.0).collect();
-    assert_eq!(found[0], mapped, "complete, unique mapping of {name}");
-}
-
-fn inspect(path: &Path, name: &str, found: &mut Vec<Vec<String>>) {
-    if path.extension().is_none_or(|ext| ext != "rs") {
-        return;
-    }
-    let text = fs::read_to_string(path).unwrap();
-    if let Some((_, body)) = text.split_once(&format!("enum {name} {{")) {
-        let (body, _) = body.split_once("\n}").unwrap();
-        let mut names = Vec::new();
-        for line in body.lines() {
-            let Some(variant) = line.strip_prefix("    ") else {
-                continue;
-            };
-            if variant.starts_with(|c: char| c.is_ascii_uppercase()) {
-                names.push(variant.split(['(', ',']).next().unwrap().to_owned());
-            }
-        }
-        found.push(names);
-    }
+    assert_eq!(expected, mapped, "complete, unique mapping of {name}");
 }

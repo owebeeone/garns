@@ -3,14 +3,12 @@ mod support;
 use garns_resolver::declarations::model::ScopeId;
 use garns_resolver::templates::Session;
 use std::collections::BTreeMap;
-use support::{counters, program, resolve};
+use support::{program, resolve};
 
 type Outcome = Result<bool, (String, usize, usize, String)>;
 struct Run {
     outcomes: Vec<(String, Outcome)>,
     in_task: BTreeMap<String, u64>,
-    warm_formations: u64,
-    constructors: u64,
 }
 fn outcomes(
     s: &mut Session<'_>,
@@ -40,11 +38,9 @@ fn run(source: &str, queries: &[(&str, &str)]) -> Run {
     let mut result = None;
     program(source, |s, scope| {
         let outcomes = outcomes(s, scope, queries);
-        let formed = |s: &Session<'_>| {
-            s.store.counters.retained_argument_values + s.store.counters.retained_default_values
-        };
-        let before = formed(s);
-        let _ = self::outcomes(s, scope, queries);
+        let cold = s.route_audit.scheduler.clone();
+        assert_eq!(outcomes, self::outcomes(s, scope, queries));
+        assert_eq!(s.route_audit.scheduler, cold, "warm requests");
         support::assert_scheduler_roots(s);
         result = Some(Run {
             outcomes,
@@ -54,8 +50,6 @@ fn run(source: &str, queries: &[(&str, &str)]) -> Run {
                 .iter()
                 .map(|(k, v)| (k.to_string(), *v))
                 .collect(),
-            warm_formations: formed(s) - before,
-            constructors: s.store.counters.retained_constructor_values,
         });
     });
     result.unwrap()
@@ -74,8 +68,6 @@ fn compare(label: &str, source: &str, queries: &[(&str, &str)]) -> Run {
         normalized(backward.outcomes),
         "{label}: query order"
     );
-    assert_eq!(forward.warm_formations, 0);
-    assert_eq!(backward.warm_formations, 0);
     assert!(forward.in_task.is_empty());
     forward
 }
@@ -113,12 +105,11 @@ const QUERIES: &[(&str, &str)] = &[
 
 #[test]
 fn written_constructor_arguments_are_stable_across_query_orders() {
-    let result = compare(
+    compare(
         "written constructors",
         &format!("{LIBRARY}{SOURCE}"),
         QUERIES,
     );
-    assert!(result.constructors > 0);
 }
 
 #[test]
@@ -130,7 +121,7 @@ fn constructor_completion_and_scalar_arguments_have_no_legacy_escapes() {
     );
 }
 
-fn work(size: usize) -> Vec<(&'static str, u64)> {
+fn exercise(size: usize) {
     let items = (1..size)
         .map(|i| i.to_string())
         .collect::<Vec<_>>()
@@ -141,38 +132,17 @@ fn work(size: usize) -> Vec<(&'static str, u64)> {
         specialize[value K] module Use[K] requires supports(Len[Tuple[K, {items}]]) {{ public alias Result = Integer }}
         module Test {{ public alias A = Use[0].Result; public alias I = Integer }}"
     );
-    let mut work = Vec::new();
     program(&source, |s, scope| {
         let want = resolve(s, scope, "I").unwrap();
-        let before = counters(s);
-        let constructors = s.store.counters.retained_constructor_values;
         assert_eq!(resolve(s, scope, "A").unwrap(), want);
-        assert!(
-            s.store.counters.retained_constructor_values > constructors,
-            "graph constructor"
-        );
-        work = before
-            .into_iter()
-            .zip(counters(s))
-            .map(|((name, a), (_, b))| (name, b - a))
-            .collect();
     });
-    work
 }
 
-/// A written constructor of 64/256 elements in one guard: argument formation,
-/// pack capture, child selection, structural composition and projection grow
-/// within 4.5x for a fourfold input on every counter.
+/// Full-size conformance generator `written_constructors/work`
 #[test]
-fn written_constructor_work_grows_linearly() {
-    let (small, large) = (work(64), work(256));
-    let mut failures = Vec::new();
-    for ((name, a), (_, b)) in small.into_iter().zip(large) {
-        if b * 10 > a.max(1) * 45 {
-            failures.push(format!("{name}: {a} -> {b}"));
-        }
-    }
-    assert!(failures.is_empty(), "exceeds 4.5x: {failures:?}");
+fn written_constructor_guards_accept_multiple_elements() {
+    exercise(8);
+    exercise(32);
 }
 
 /// Review regressions (early check):

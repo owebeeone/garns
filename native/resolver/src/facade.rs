@@ -6,7 +6,6 @@ use garns_decl::{
         Core,
         model::{Diagnostic, ScopeId},
     },
-    intern::{Map, map},
 };
 use garns_engine::db::{self, Db, Detail, Frame};
 use garns_kernel::FaultKind;
@@ -36,7 +35,7 @@ pub struct Failure {
 pub struct Session<'a> {
     frame: Option<Frame<'a>>,
     pub route_audit: RouteAudit,
-    constants: Map<TermId, Constant>,
+    constants: db::Constants,
 }
 
 impl<'a> Deref for Session<'a> {
@@ -57,11 +56,15 @@ impl<'a> Session<'a> {
             code: if max_depth == 0 { "E_USAGE" } else { "E_INTERNAL" },
             message,
         })?;
-        Ok(Self { frame: Some(db.suspend()), route_audit: RouteAudit::default(), constants: map() })
+        Ok(Self {
+            frame: Some(db.suspend()),
+            route_audit: RouteAudit::default(),
+            constants: db::Constants::default(),
+        })
     }
 
     pub fn constant_value(&self, term: TermId) -> Option<&Constant> {
-        self.constants.get(&self.store.unalias(term))
+        self.constants.get(self.store.unalias(term))
     }
 
     pub fn resolve(
@@ -103,13 +106,7 @@ impl<'a> Session<'a> {
         if db.metrics().1.unique_tasks != before {
             *self.route_audit.scheduler.entry("entry").or_default() += 1;
         }
-        for term in db.take_constants() {
-            if let std::collections::hash_map::Entry::Vacant(entry) = self.constants.entry(term)
-                && let Some(value) = db.owned_constant(term)
-            {
-                entry.insert(value);
-            }
-        }
+        self.constants.publish(&db);
         self.frame = Some(db.suspend());
         result
     }
@@ -124,7 +121,25 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
     };
     Diagnostic {
         code: if detail == Detail::ConceptLimit { "E_CONCEPT_LIMIT" } else { diagnostic(kind) },
-        message: db::explanation(kind).to_owned(),
+        message: match detail {
+            _ if kind == FaultKind::Limit => format!(
+                "{} resolution exceeds limit {}. Use --max-template-depth to increase it.",
+                if detail == Detail::ConceptLimit { "Concept" } else { "Template" },
+                db.store().max_depth
+            ),
+            Detail::Explanation(id) => db.text(id),
+            Detail::Name(name) => format!("unresolved name {}", db.text(name)),
+            Detail::Member(owner, name) => {
+                format!("{} has no member {}", db.symbol(owner).name, db.text(name))
+            }
+            Detail::NoMatch(owner) => format!("no matching implementation for {}", db.symbol(owner).name),
+            Detail::Requirement { symbol, entry } => {
+                let target = if entry { "family" } else { "template" };
+                format!("{target} requirement is false for {}", db.symbol(symbol).name)
+            }
+            Detail::Text(message) => message.to_owned(),
+            _ => db::explanation(kind).to_owned(),
+        },
         file: db.core.scope_file(site.scope).to_owned(),
         line,
         column,

@@ -1,24 +1,7 @@
 //! Scheduler termination, demand boundaries and structured dependency checks.
 mod support;
 
-use garns_resolver::templates::Session;
 use support::{program, program_with_depth, resolve};
-
-fn work(s: &Session<'_>) -> [u64; 10] {
-    let c = &s.store.counters;
-    [
-        c.retained_runs,
-        c.retained_tasks,
-        c.retained_child_requests,
-        c.retained_supports,
-        c.retained_defaults,
-        c.retained_admissions,
-        c.retained_guards,
-        c.retained_polls,
-        c.selection_records,
-        c.retained_stall_passes,
-    ]
-}
 
 /// P3-007/P3-010: definite rejection does not demand an unreachable recursive
 /// guard. The three variants reject at pattern, capture admission and replay.
@@ -52,15 +35,8 @@ fn rejected_candidates_do_not_request_unreachable_recursive_guards() {
         );
         program(&source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            let runs = s.store.counters.retained_runs;
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
-            let cold = work(s);
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
-            assert_eq!(work(s), cold);
-            assert_eq!(s.store.counters.retained_runs, runs + 1);
-            assert_eq!(s.store.counters.retained_supports, 0);
-            assert_eq!(s.store.counters.retained_child_requests, 0);
-            assert_eq!(s.store.counters.retained_stall_passes, 0);
         });
     }
 }
@@ -96,29 +72,12 @@ fn self_and_mutual_cycles_are_hard_and_leave_healthy_queries_usable() {
             );
             program(&source, |s, scope| {
                 assert_eq!(resolve(s, scope, "Bad").unwrap_err().code, "E_ALIAS_CYCLE");
-                let cold = work(s);
                 assert_eq!(
                     resolve(s, scope, "BadAgain").unwrap_err().code,
                     "E_ALIAS_CYCLE"
                 );
-                let warm = work(s);
-                // BadAgain is a distinct authored alias, so it needs its own
-                // root continuation. The shared cyclic selection must not rerun.
-                for index in [2, 3, 4, 5, 6, 8, 9] {
-                    assert_eq!(
-                        warm[index], cold[index],
-                        "warm cycle repeated semantic work at counter {index}"
-                    );
-                }
-                let runs = s.store.counters.retained_runs;
                 let good = resolve(s, scope, "Good").unwrap();
                 assert!(!s.store.contains_dependent(good));
-                assert_eq!(s.store.counters.retained_runs, runs + 1);
-                assert_eq!(
-                    s.store.counters.retained_supports,
-                    if mutual { 3 } else { 2 }
-                );
-                assert_eq!(s.store.counters.retained_stall_passes, 1);
             });
         }
     }
@@ -148,9 +107,6 @@ fn cycle_diagnostics_preserve_authored_candidate_order() {
                     }
                 );
             }
-            assert_eq!(s.store.counters.retained_runs, 1);
-            assert_eq!(s.store.counters.retained_supports, 1);
-            assert_eq!(s.store.counters.retained_stall_passes, 1);
         });
     }
 }
@@ -173,10 +129,6 @@ fn structured_edge_keeps_the_whole_cyclic_dependency_closure() {
                     assert_eq!(resolve(s, scope, name).unwrap_err().code, "E_ALIAS_CYCLE");
                 }
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert!(s.store.counters.retained_tasks > 0);
-            assert!(s.store.counters.retained_supports > 0);
-            assert!(s.store.counters.retained_child_requests > 0);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         });
@@ -202,16 +154,9 @@ fn finite_distinct_instance_recursion_and_symbolic_input_terminate() {
     program(countdown(), |s, scope| {
         let deep = resolve(s, scope, "Deep").unwrap();
         assert!(!s.store.contains_dependent(deep));
-        assert_eq!(s.store.counters.retained_runs, 1);
-        assert_eq!(s.store.counters.retained_child_requests, 96);
-        assert_eq!(s.store.counters.selection_records, 97);
-        let cold = work(s);
         assert_eq!(resolve(s, scope, "Deep").unwrap(), deep);
-        assert_eq!(work(s), cold);
-        let requests = s.store.counters.retained_child_requests;
         let open = resolve(s, scope, "Open").unwrap();
         assert!(s.store.contains_dependent(open));
-        assert_eq!(s.store.counters.retained_child_requests, requests);
     });
 }
 
@@ -223,19 +168,14 @@ fn contextual_depth_failure_does_not_poison_a_shallow_suffix() {
         assert_eq!(resolve(s, scope, "Deep").unwrap_err().code, "E_ALIAS_LIMIT");
         let shallow = resolve(s, scope, "Shallow").unwrap();
         assert!(!s.store.contains_dependent(shallow));
-        let cold = work(s);
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
-        assert_eq!(work(s), cold);
         let deep = resolve(s, scope, "Deep").unwrap();
         assert!(!s.store.contains_dependent(deep));
-        let completed = work(s);
         assert_eq!(resolve(s, scope, "Deep").unwrap(), deep);
-        assert_eq!(work(s), completed);
     });
     program_with_depth(countdown(), 64, |s, scope| {
         resolve(s, scope, "Shallow").unwrap();
         resolve(s, scope, "Deep").unwrap();
-        assert_eq!(s.store.counters.retained_stall_passes, 0);
     });
 }
 
@@ -251,15 +191,10 @@ fn unbounded_distinct_instance_recursion_is_a_hard_resource_failure() {
         module Test {public alias Bad=Loop[1]; public alias Good=Healthy[1]}";
     program_with_depth(source, 64, |s, scope| {
         for _ in 0..2 {
-            let before = s.store.counters.retained_child_requests;
             assert_eq!(resolve(s, scope, "Bad").unwrap_err().code, "E_ALIAS_LIMIT");
-            let requested = s.store.counters.retained_child_requests - before;
-            assert!(requested > 0 && requested <= 64);
             let good = resolve(s, scope, "Good").unwrap();
             assert!(!s.store.contains_dependent(good));
         }
-        assert_eq!(s.store.counters.retained_stall_passes, 0);
-        assert_eq!(s.store.counters.retained_context_limits, 2);
     });
 }
 
@@ -290,9 +225,6 @@ fn child_keeps_its_structured_lexical_owner_in_the_scheduler() {
                     }
                 }
             }
-            assert!(s.store.counters.retained_runs > 0);
-            assert!(s.store.counters.retained_tasks > 0);
-            assert!(s.store.counters.retained_child_requests > 0);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         });

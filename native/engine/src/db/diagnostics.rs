@@ -4,6 +4,12 @@ use super::{Db, Dep, FaultKind, Stop, SymbolId, q};
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Detail {
     Plain,
+    Name(q::Name),
+    Explanation(q::Name),
+    Member(SymbolId, q::Name),
+    NoMatch(SymbolId),
+    Requirement { symbol: SymbolId, entry: bool },
+    Text(&'static str),
     ConceptLimit,
     Duplicate([SymbolId; 2]),
 }
@@ -11,7 +17,10 @@ pub type Diagnostic = (FaultKind, q::Site, Detail);
 
 impl Db<'_> {
     pub(crate) fn fail(&self, kind: FaultKind, at: q::Site, d: Dep) -> Stop {
-        Stop::Failed(self.failure((kind, at, Detail::Plain), d))
+        self.fail_with(kind, at, d, Detail::Plain)
+    }
+    pub(crate) fn fail_with(&self, kind: FaultKind, at: q::Site, d: Dep, detail: Detail) -> Stop {
+        Stop::Failed(self.failure((kind, at, detail), d))
     }
     pub(crate) fn failure(&self, diagnostic: Diagnostic, d: Dep) -> q::FailureReport {
         let kind = diagnostic.0;
@@ -62,7 +71,7 @@ impl Db<'_> {
         let (kind, at, _) = self.diagnostic(f);
         (kind, at)
     }
-    pub(super) fn diagnostic(&self, f: &q::Issue) -> Diagnostic {
+    pub(crate) fn diagnostic(&self, f: &q::Issue) -> Diagnostic {
         match f {
             q::Issue::Rejectable(i) | q::Issue::Fixed(i) | q::Issue::Limit(i) | q::Issue::Cycle(_, i) => {
                 self.ids.borrow().faults.get(i.0).0

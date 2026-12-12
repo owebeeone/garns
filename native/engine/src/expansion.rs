@@ -2,7 +2,7 @@
 //! authored pattern in an environment shadowing each pack by its element.
 use crate::{
     catalogue as q,
-    db::{Cx, Db, Eval, Fact, Scalar, Stop, Uses},
+    db::{Cx, Db, Detail, Eval, Fact, Scalar, Stop, Uses},
 };
 use garns_decl::cst::nodes;
 use garns_kernel as k;
@@ -259,21 +259,25 @@ fn decorate(db: &Db<'_>, mut fact: Fact, selection: Dep) -> Fact {
     fact
 }
 
+fn list_range(db: &Db<'_>, suffix: q::Site, cause: Dep) -> Stop {
+    let detail = Detail::Text("constant list index out of range");
+    Stop::Failed(db.failure((FaultKind::ConstantInvalidValue, suffix, detail), cause))
+}
+
 fn position(db: &Db<'_>, index: Fact, at: q::Site, suffix: q::Site, pack: bool) -> Eval<Option<usize>> {
+    let negative = || {
+        if pack {
+            db.fail(FaultKind::PackIndex, at, index.deps[Payload])
+        } else {
+            list_range(db, suffix, index.deps[Payload])
+        }
+    };
     let term = db.unalias(index.term);
     match db.scalar(term) {
-        Some(Scalar::Int(n)) => usize::try_from(n).map(Some).map_err(|_| {
-            if pack {
-                db.fail(FaultKind::PackIndex, at, index.deps[Payload])
-            } else {
-                db.fail(FaultKind::ConstantInvalidValue, suffix, index.deps[Payload])
-            }
-        }),
+        Some(Scalar::Int(n)) => usize::try_from(n).map(Some).map_err(|_| negative()),
         Some(Scalar::Wide(garns_values::Constant::Integer(n))) => {
             if n < Default::default() {
-                let (kind, anchor) =
-                    if pack { (FaultKind::PackIndex, at) } else { (FaultKind::ConstantInvalidValue, suffix) };
-                Err(db.fail(kind, anchor, index.deps[Payload]))
+                Err(negative())
             } else {
                 // Positive values beyond addressable storage exceed every concrete sequence.
                 Ok(Some(usize::try_from(n).unwrap_or(usize::MAX)))
@@ -336,7 +340,7 @@ pub(crate) async fn failed_list(
 ) -> Eval<()> {
     let (index, offset) = list_operand(cx, suffix, env, true, None).await?;
     if offset.is_some_and(|i| i >= length) {
-        return Err(cx.db().fail(FaultKind::ConstantInvalidValue, suffix, index.deps[Payload]));
+        return Err(list_range(cx.db(), suffix, index.deps[Payload]));
     }
     Ok(())
 }
@@ -366,10 +370,7 @@ pub(crate) async fn index(
     let (index, offset) = index?;
     let selection = db.union(receiver.deps[Shape], index.deps[Payload]);
     let mut result = if let (Some(i), Some(items)) = (offset, list) {
-        let term = items
-            .get(i)
-            .copied()
-            .ok_or_else(|| db.fail(FaultKind::ConstantInvalidValue, suffix, selection))?;
+        let term = items.get(i).copied().ok_or_else(|| list_range(db, suffix, selection))?;
         child(db, receiver, i, term)
     } else {
         Fact::closed(db.intern(Term::PendingIndex { receiver: receiver.term, index: index.term }))

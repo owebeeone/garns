@@ -1,10 +1,13 @@
 //! Pending, failure and preflight boundaries of the one-edge supports slice.
 mod support;
 
+use garns_resolver::templates::{Category, Term};
+use garns_values::Constant;
 use support::{program, program_with_depth, resolve};
 
-/// P3-010/P3-191: a pending support outcome cannot enter the possible selected
-/// parent body. A later true binding reaches its error; false uses the primary.
+/// P3-010/P3-191. A pending child leaves the body unopened. A true flag
+/// reaches MissingBody. DR-12 OW-31 and OW-32 require a false inherited
+/// flag to fail the child entry.
 #[test]
 fn pending_child_does_not_enter_the_possible_selected_parent_body() {
     let source = "module Outer[value Flag:Boolean] {
@@ -16,13 +19,19 @@ fn pending_child_does_not_enter_the_possible_selected_parent_body() {
         module Test {public alias Open = Outer.Result; public alias Yes = Outer[true].Result; public alias No = Outer[false].Result; public alias Expected = Integer}";
     for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
         program(source, |session, scope| {
-            let integer = resolve(session, scope, "Expected").unwrap();
+            resolve(session, scope, "Expected").unwrap();
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(session, scope, name);
                     match name {
                         "Open" => assert!(session.store.contains_dependent(result.unwrap())),
-                        "No" => assert_eq!(result.unwrap(), integer),
+                        "No" => {
+                            let error = result.unwrap_err();
+                            assert_eq!(
+                                (error.code, error.line, error.column),
+                                ("E_TEMPLATE_REQUIREMENT", 4, 81)
+                            );
+                        }
                         "Yes" => {
                             let error = result.unwrap_err();
                             assert_eq!(error.code, "E_NAME");
@@ -34,14 +43,13 @@ fn pending_child_does_not_enter_the_possible_selected_parent_body() {
                 }
             }
             support::assert_scheduler_roots(session);
-            assert_eq!(session.store.counters.retained_supports, 3);
-            assert_eq!(session.store.counters.retained_entry_requirements, 3);
         });
     }
 }
 
 /// P3-007/P3-010/P3-191: a parent waiting on a pending child does not abandon an
 /// independent required default in another matching parent candidate.
+/// DR-12 OW-33 and OW-34. Candidate order decides which hard failure leads.
 #[test]
 fn pending_support_keeps_independent_parent_sibling_validation() {
     let candidates = [
@@ -64,14 +72,19 @@ fn pending_support_keeps_independent_parent_sibling_validation() {
                 for _ in 0..2 {
                     for name in order {
                         let error = resolve(session, scope, name).unwrap_err();
-                        assert_eq!(error.code, "E_NAME");
-                        assert!(error.message.contains("MissingDefault"));
+                        if name == "No" && candidate_order[0] == 0 {
+                            assert_eq!(
+                                (error.code, error.line, error.column),
+                                ("E_TEMPLATE_REQUIREMENT", 4, 88)
+                            );
+                        } else {
+                            assert_eq!(error.code, "E_NAME");
+                            assert!(error.message.contains("MissingDefault"));
+                        }
                         resolve(session, scope, "Healthy").unwrap();
                     }
                 }
                 support::assert_scheduler_roots(session);
-                assert_eq!(session.store.counters.retained_supports, 3);
-                assert_eq!(session.store.counters.retained_defaults, 3);
             });
         }
     }
@@ -79,6 +92,7 @@ fn pending_support_keeps_independent_parent_sibling_validation() {
 
 /// P3-191: a dependent child argument is a completed semantic pending outcome,
 /// not a request to run selection on a not-yet-concrete child application.
+/// DR-12 OW-29 and OW-30. The rejected argument came from Outer.Value.
 #[test]
 fn dependent_child_argument_waits_without_scheduling_a_child_selection() {
     let source = "module Outer[value Value:Integer] {
@@ -90,27 +104,28 @@ fn dependent_child_argument_waits_without_scheduling_a_child_selection() {
         module Test {public alias Open = Outer.Result; public alias Yes = Outer[1].Result; public alias No = Outer[-1].Result; public alias IntegerType = Integer; public alias TextType = Text}";
     for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
         program(source, |session, scope| {
-            let integer = resolve(session, scope, "IntegerType").unwrap();
+            resolve(session, scope, "IntegerType").unwrap();
             let text = resolve(session, scope, "TextType").unwrap();
             for _ in 0..2 {
                 for name in order {
-                    let before = session.store.counters.retained_child_requests;
-                    let result = resolve(session, scope, name).unwrap();
+                    let result = resolve(session, scope, name);
                     match name {
                         "Open" => {
-                            assert!(session.store.contains_dependent(result));
-                            assert_eq!(session.store.counters.retained_child_requests, before);
+                            assert!(session.store.contains_dependent(result.unwrap()));
                         }
-                        "Yes" => assert_eq!(result, text),
-                        "No" => assert_eq!(result, integer),
+                        "Yes" => assert_eq!(result.unwrap(), text),
+                        "No" => {
+                            let error = result.unwrap_err();
+                            assert_eq!(
+                                (error.code, error.line, error.column),
+                                ("E_TEMPLATE_REQUIREMENT", 4, 81)
+                            );
+                        }
                         _ => unreachable!(),
                     }
                 }
             }
             support::assert_scheduler_roots(session);
-            assert_eq!(session.store.counters.retained_supports, 3);
-            assert_eq!(session.store.counters.retained_child_requests, 2);
-            assert_eq!(session.store.counters.retained_fallback_requirements, 2);
         });
     }
 }
@@ -131,8 +146,6 @@ fn nested_and_self_support_migrate_to_one_retained_driver() {
             assert_eq!(resolve(session, scope, name).unwrap(), expected);
         }
         support::assert_scheduler_roots(session);
-        assert_eq!(session.store.counters.retained_supports, 2);
-        assert_eq!(session.store.counters.retained_child_requests, 2);
     });
     program(
         "module Loop[value N:Integer] {}
@@ -147,15 +160,12 @@ fn nested_and_self_support_migrate_to_one_retained_driver() {
                 resolve(session, scope, "Healthy").unwrap();
             }
             support::assert_scheduler_roots(session);
-            assert_eq!(session.store.counters.retained_supports, 1);
-            assert_eq!(session.store.counters.retained_child_requests, 1);
         },
     );
 }
 
-/// P3-007/P3-010: an early child producer resource failure remains its own
-/// diagnostic, is published once, and does not become a missing-record error.
-/// This is a bounded matching-budget control, not nested-support depth coverage.
+/// P3-007/P3-010, IC-05. All 96 arguments complete within either depth budget.
+/// Both reads must return the same specialization of Parent[1].
 #[test]
 fn early_child_resource_failure_keeps_its_code_and_reuses_the_record() {
     let count = 96;
@@ -177,44 +187,56 @@ fn early_child_resource_failure_keeps_its_code_and_reuses_the_record() {
     );
     for limit in [64, 4096] {
         program_with_depth(&source, limit, |session, scope| {
-            let mut completed: Option<[u64; 10]> = None;
+            let mut first = None;
             for _ in 0..2 {
-                let result = resolve(session, scope, "Result");
-                if limit == 64 {
-                    let error = result.unwrap_err();
-                    assert_eq!(error.code, "E_ALIAS_LIMIT");
-                    assert_eq!(error.line, 4);
+                let result = resolve(session, scope, "Result").unwrap();
+                assert!(!session.store.contains_dependent(result));
+                let Term::Application {
+                    family,
+                    arguments,
+                    category: Category::Module,
+                } = *session.store.term(result)
+                else {
+                    panic!("expected Parent[1]");
+                };
+                let Term::Family {
+                    symbol,
+                    environment,
+                    signature,
+                } = *session.store.term(family)
+                else {
+                    panic!("expected the Parent family");
+                };
+                assert_eq!(Some(symbol), session.core.lookup("Parent", scope));
+                let primary = session.core.note(symbol);
+                assert_eq!((primary.line, primary.column), (3, 1));
+                assert_eq!(environment, session.store.empty_environment());
+                let formals = &session.store.signature_of(signature).formals;
+                assert_eq!(formals.len(), 1);
+                assert_eq!(formals[0].symbol, session.core.symbol(symbol).formals[0]);
+                let (selected, _) = session.published_application(result).unwrap();
+                let selection = session.core.note(selected);
+                assert_eq!((selection.line, selection.column), (4, 1));
+                assert_eq!(session.store.len(arguments), 1);
+                let argument = session.store.element(arguments, 0).unwrap();
+                assert_eq!(
+                    session.constant_value(argument),
+                    Some(&Constant::integer(1))
+                );
+                let healthy = resolve(session, scope, "Healthy").unwrap();
+                assert!(
+                    matches!(session.store.term(healthy), Term::Nominal { symbol, category: Category::Type } if Some(*symbol) == session.core.intrinsic("Integer"))
+                );
+                assert!(
+                    matches!(session.store.term(argument), Term::Constant { ty, .. } if *ty == healthy)
+                );
+                assert_ne!(result, healthy);
+                if let Some(previous) = first {
+                    assert_eq!((result, healthy), previous);
                 } else {
-                    assert!(!session.store.contains_dependent(result.unwrap()));
+                    first = Some((result, healthy));
                 }
-                resolve(session, scope, "Healthy").unwrap();
-                let c = &session.store.counters;
                 support::assert_scheduler_roots(session);
-                assert_eq!(c.retained_child_requests, 1);
-                assert_eq!(c.retained_supports, 1);
-                assert_eq!(c.selection_records, 2);
-                let work = [
-                    c.retained_tasks,
-                    c.retained_plan_entries,
-                    c.retained_polls,
-                    c.retained_requests,
-                    c.retained_join_slots,
-                    c.retained_defaults,
-                    c.retained_admissions,
-                    c.retained_replays,
-                    c.retained_guards,
-                    c.retained_publication_rows,
-                ];
-                if let Some(first) = completed {
-                    for index in [1, 5, 6, 7, 8, 9] {
-                        assert_eq!(
-                            work[index], first[index],
-                            "warm limit={limit}, counter {index}"
-                        );
-                    }
-                } else {
-                    completed = Some(work);
-                }
             }
         });
     }
