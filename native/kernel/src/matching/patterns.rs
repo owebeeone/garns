@@ -1,7 +1,7 @@
 //! Registration, alpha-normalization and capture substitution.
 use super::{Candidate, Captures};
 use crate::declarations::model::SymbolId;
-use crate::intern::{Map, map};
+use crate::intern::{Interner, Map, map};
 use crate::{Category, Domain, NameId, PackId, Result, Store, Term, TermId};
 use std::collections::hash_map::Entry;
 
@@ -222,10 +222,16 @@ impl Store {
         &mut self,
         pattern: TermId,
     ) -> Result<(PatternKey, Map<SymbolId, u32>)> {
-        let mut shapes = Vec::new();
+        let mut shapes = Interner::default();
         let mut variables = map();
         self.normalize(pattern, &mut variables, &mut map(), &mut shapes, 0)?;
-        Ok((PatternKey(shapes), variables))
+        // First traversal order fixes the alpha numbering. Only canonical
+        // nodes appear in the key, even when different authored subtrees
+        // become identical after transparent wrappers are stripped.
+        let order = (0..shapes.len())
+            .map(|i| shapes.get(i as u32).clone())
+            .collect();
+        Ok((PatternKey(order), variables))
     }
 
     fn normalize(
@@ -233,7 +239,7 @@ impl Store {
         term: TermId,
         variables: &mut Map<SymbolId, u32>,
         memo: &mut Map<TermId, u32>,
-        shapes: &mut Vec<Shape>,
+        shapes: &mut Interner<Shape>,
         depth: usize,
     ) -> Result<u32> {
         if let Some(&id) = memo.get(&term) {
@@ -314,8 +320,7 @@ impl Store {
             }
             _ => Shape::Atom(term),
         };
-        let id = shapes.len() as u32;
-        shapes.push(shape);
+        let (id, _) = shapes.intern(shape);
         memo.insert(term, id);
         Ok(id)
     }
@@ -325,7 +330,7 @@ impl Store {
         elements: PackId,
         variables: &mut Map<SymbolId, u32>,
         memo: &mut Map<TermId, u32>,
-        shapes: &mut Vec<Shape>,
+        shapes: &mut Interner<Shape>,
         depth: usize,
     ) -> Result<Vec<u32>> {
         let mut result = Vec::with_capacity(self.len(elements));
