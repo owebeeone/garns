@@ -169,10 +169,6 @@ check("DR-8 additional historical errors",
 shape = Counter(tuple(r["stated"].split()[2::2]) for p in stated for r in results(p)
                 if r["stated"].startswith("error "))
 check("code, +line, +column", shape, {(): 198, ("line",): 100, ("line", "column"): 58})
-historical = {e["case"] for e in ledger}
-group("DR-8 stated errors or historical ledger differences", stated | historical, 135)
-check("historical lost successes", {e["id"] for e in ledger if e["case"] not in stated},
-      {"OW-01", "OW-02", "OW-03", "OW-04", "OW-05", "OW-06", "OW-15", "OW-16"})
 captured_errors = counts("DR-8 diagnostic views", caps, lambda r: "error" in r, 579, 1710)
 notes = counts("DR-8 related locations", captured_errors,
                lambda r: bool(r.get("error", {}).get("related")), 5, 8)

@@ -6,7 +6,7 @@ use garns_kernel::dependence::{
     Facet::{Kind, Member, Shape, Type, Validity, Value},
     Facets, Failure, Fault,
     InputPath::*,
-    Operand::{self, Failed, Known, Pending},
+    Operand::{self, Failed, Known, Pending, PendingValidation},
     Path,
 };
 use std::hash::{Hash, Hasher};
@@ -294,9 +294,62 @@ fn boolean_validation_continues_after_a_failure_unless_every_condition_is_fixed(
         Failed(c.clone()),
     ];
     assert_eq!(db.decisive(And, operands), Failed(all));
-    assert_eq!(db.decisive(Or, [Pending, Failed(a)]), Pending);
+    assert_eq!(
+        db.decisive(Or, [Pending, Failed(a.clone())]),
+        PendingValidation(a)
+    );
     let fixed = db.and(&b, &c);
     let first = Operand::Failed(fixed.clone());
     let operands = std::iter::once(first).chain(std::iter::from_fn(|| panic!("fixed")));
     assert_eq!(db.decisive(Or, operands), Failed(fixed));
+}
+
+#[test]
+fn pending_boolean_validates_fixed_siblings_without_committing_a_value() {
+    let mut db = Db::default();
+    let fixed = Failure::one(Missing(2), Dep::default());
+    for op in [And, Or, Implies] {
+        for rhs in [true, false] {
+            let answer = db.decisive::<Cause>(op, [Pending, Known(rhs, Facets::default())]);
+            assert_eq!(answer, Pending);
+        }
+        let answer = db.decisive(op, [Pending, Failed(fixed.clone())]);
+        assert_eq!(answer, Failed(fixed.clone()));
+    }
+    for (op, stop) in [(And, false), (Or, true)] {
+        let values = [Pending, Known(stop, Facets::default())]
+            .into_iter()
+            .chain(std::iter::from_fn(|| panic!("past short circuit")));
+        assert_eq!(db.decisive::<Cause>(op, values), Pending);
+    }
+}
+
+#[test]
+fn pending_guard_can_defer_only_caller_dependent_validation() {
+    let mut db = Db::default();
+    let formal = db.path(Root(1));
+    let caller = db.path(Root(2));
+    let argument = inputs(&mut db, caller);
+    let supplied = db.site([(formal, argument)]);
+    let literal = db.site([(formal, Facets::default())]);
+    let first = Failure::one(Missing(1), db.atom(formal, Member));
+    let check = db.decisive(And, [Pending, Failed(first)]);
+    let PendingValidation(reasons) = &check else {
+        panic!("validation lost")
+    };
+    let owned = db.project(supplied, reasons);
+    assert!(db.classify(&owned, &[2]).soft);
+    let closed = db.project(literal, reasons);
+    let result = db.classify(&closed, &[2]);
+    assert_eq!((result.soft, result.fault), (false, Missing(1)));
+
+    let sibling = Failure::one(Missing(2), Dep::default());
+    let combined = db.decisive(And, [check, Failed(sibling)]);
+    let PendingValidation(reasons) = combined else {
+        panic!("validation lost")
+    };
+    assert_eq!(reasons.conditions().len(), 2);
+    let owned = db.project(supplied, &reasons);
+    let result = db.classify(&owned, &[2]);
+    assert_eq!((result.soft, result.fault), (false, Missing(2)));
 }

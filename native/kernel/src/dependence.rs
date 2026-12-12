@@ -623,21 +623,27 @@ pub enum Boolean {
 pub enum Operand<F> {
     Known(bool, Facets<Dep>),
     Pending,
+    /// Pending value plus validation still to discharge at the owning boundary.
+    /// Project the conditions for that caller. If all are soft, keep Pending
+    /// and recheck on binding. Otherwise report the first hard fault.
+    PendingValidation(Failure<F>),
     Failed(Failure<F>),
 }
 
 impl Db {
-    /// R15. Consume a lazy conjunction, disjunction or binary implication.
-    /// After a non-fixed failure every remaining operand is mandatory.
+    /// R15 determines the value. D-17 independently requires validation.
+    /// A pending value cannot become a known value from a later operand,
+    /// but neither can it suppress an independent error in that operand.
     pub fn decisive<F: Fault>(
         &mut self,
         op: Boolean,
         operands: impl IntoIterator<Item = Operand<F>>,
     ) -> Operand<F> {
         use Facet::{Validity, Value};
-        use Operand::{Failed, Known, Pending};
+        use Operand::{Failed, Known, Pending, PendingValidation};
         let mut deps = Facets::default();
         let mut failures = Vec::new();
+        let mut pending = false;
         let mut count = 0usize;
         for operand in operands {
             self.work.node_visits += 1;
@@ -649,15 +655,25 @@ impl Db {
                     }
                     failures.push(failure);
                 }
-                _ if !failures.is_empty() => {}
-                Pending => return Pending,
+                PendingValidation(checks) => {
+                    pending |= failures.is_empty();
+                    failures.push(checks);
+                }
+                _ if !failures.is_empty() && !pending => {}
+                Pending => pending = true,
                 Known(value, facets) => {
-                    deps[Validity] = self.union(deps[Validity], facets[Validity]);
                     let decides = match op {
                         Boolean::And => !value,
                         Boolean::Or => value,
                         Boolean::Implies => value == (count == 2),
                     };
+                    if pending {
+                        if decides {
+                            break;
+                        }
+                        continue;
+                    }
+                    deps[Validity] = self.union(deps[Validity], facets[Validity]);
                     if decides {
                         deps[Value] = facets[Value];
                         return Known(op != Boolean::And, deps);
@@ -666,17 +682,27 @@ impl Db {
                 }
             }
         }
-        if let [failure] = failures.as_slice() {
-            return Failed(failure.clone());
-        }
         if !failures.is_empty() {
-            return Failed(self.and_all(&failures));
+            let reasons = if failures.len() == 1 {
+                failures.pop().unwrap()
+            } else {
+                self.and_all(&failures)
+            };
+            return if pending {
+                PendingValidation(reasons)
+            } else {
+                Failed(reasons)
+            };
         }
         assert!(
             count > 0 && (op != Boolean::Implies || count == 2),
             "missing Boolean operand"
         );
-        Known(op == Boolean::And, deps)
+        if pending {
+            Pending
+        } else {
+            Known(op == Boolean::And, deps)
+        }
     }
 
     fn fixed<F: Fault>(&mut self, failure: &Failure<F>) -> bool {
