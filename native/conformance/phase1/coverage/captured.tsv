@@ -1,0 +1,43 @@
+source	step	cases	order_dependent	focus
+tests/application_graph.rs	4.20	17	10	Application sessions including Apply and component contexts
+tests/containment.rs	4.5	13	0	Fallback after several candidates reject
+tests/g6au_admission.rs	4.1	7	0	Structural and nominal slot checks
+tests/g6au_decisions.rs	4.3	28	0	Duplicate registration, ranking and unresolved guards
+tests/g6au_nested_supports.rs	4.14	20	0	Nested proof composition, defaults and siblings
+tests/g6au_nested_supports_resources.rs	4.18	17	4	Contextual depth, recursion and suffix reuse
+tests/g6au_retained_boundaries.rs	4.6	10	0	Per-caller classification of defaults and exhausted selection
+tests/g6au_retained_concept_permissions.rs	4.11	16	0	Concept failures under evaluate and supports
+tests/g6au_retained_concept_resources.rs	4.17	34	0	Entry-specific concept cycles and recovery
+tests/g6au_retained_concepts.rs	4.10	27	0	Concept selection, truth and validity
+tests/g6au_retained_packs.rs	4.12	34	0	Peeling, tails and constructor selection
+tests/g6au_retained_requirements.rs	4.5	46	0	Entry and fallback requirements and exhaustion
+tests/g6au_retained_selection.rs	4.3	26	0	Default, replay and pending guard ranking
+tests/g6au_retained_supports.rs	4.6	22	0	Shared children and distinct caller permissions
+tests/g6au_retained_supports_edges.rs	4.14	12	0	Nested dependencies and deferred children
+tests/library_entry.rs	4.16	5	0	Root publication across files and aliases
+tests/probe_sources.rs	4.6	77	0	Dependence of written and supplied operands in probes
+tests/reproductions.rs	4.19	10	0	Diagnostic stability under candidate addition and reordering
+tests/resolved_graph.rs	4.20	30	0	Sessions behind resolved graph roots
+tests/resolved_graph_direct_rules_probe.rs	4.20	5	0	Graph sessions before direct validation
+tests/resolved_graph_oneof.rs	4.20	1	0	Graph session before oneof validation
+tests/resolved_graph_rules_probe.rs	4.20	4	0	Graph sessions before binding and link validation
+tests/retained_argument_values.rs	4.2	21	0	Value argument and default formation
+tests/retained_formal_members.rs	4.15	23	2	Formal member reads, contexts and failure sites
+tests/retained_member_values.rs	4.15	27	0	Type and value members across calls
+tests/retained_pack_expressions.rs	4.13	25	0	Expansion expressions and structural composition
+tests/retained_signature_defaults.rs	4.2	4	0	Ordered visibility and omitted versus supplied arguments
+tests/retained_structural_paths.rs	4.14	30	0	Nested constructor captures under probes
+tests/retained_written_constructors.rs	4.8	10	0	Written constructors with scalar arguments
+tests/review_closeout.rs	4.4	22	0	Family signatures, forwarding and variadic actuals
+tests/route_audit.rs	4.15	2	0	Target member and option queries
+tests/scheduler_aliases.rs	4.6	10	0	Alias projections and enclosing permissions
+tests/scheduler_components.rs	4.16	48	0	Creation, owner identity and read-only effects
+tests/scheduler_growth.rs	4.12	6	0	Small prefix and tail proof sessions only
+tests/scheduler_pending.rs	4.7	6	0	Boolean scheduling and pending operand validation
+tests/scheduler_review_regressions.rs	4.13	137	0	Mandatory expansion siblings and projected zip failures
+tests/scheduler_variadics.rs	4.12	54	0	Pack indexing, peeling, forwarding and builtins
+tests/selection_records.rs	4.3	19	0	Viability, dominance and per-use causes
+tests/template_goldens.rs	4.20	2	0	Peeling sessions behind the graph golden
+tests/template_sources.rs	4.9	60	0	List typing, constant indexing and related template source expressions
+tests/variadic_closeout.rs	4.4	16	0	Signature contracts and family defaults
+tests/variadic_coverage_reconciliation.rs	4.3	3	0	Variadic pattern coverage and selection
