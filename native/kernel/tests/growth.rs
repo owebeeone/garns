@@ -7,6 +7,8 @@ use garns_kernel::dependence::{
 };
 use std::collections::HashSet;
 
+#[path = "growth/overlap.rs"]
+mod overlap;
 #[path = "growth/reuse.rs"]
 mod reuse;
 #[path = "growth/wide.rs"]

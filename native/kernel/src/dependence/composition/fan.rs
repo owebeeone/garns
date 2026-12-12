@@ -1,151 +1,191 @@
-//! Join several projections of one producer without visiting all its
-//! unchanged conditions for every consumer. This index lives for one
-//! conjunction only. Keys are exact atoms and canonical set nodes.
-use super::{Chain, Changes, Maps, Rows};
+//! Join projections of one producer. For each condition emit the earliest
+//! call for each distinct restriction of the caller map to that condition.
+//! The last conjunction still removes exact duplicates in authored order.
+use super::{Action, Chain, Changes, Maps, Rows};
 use crate::dependence::{Atom, ConditionKind, Db, Dep, Fault, Node};
-use std::collections::{BTreeSet, HashMap, HashSet, hash_map::Entry};
+use std::collections::{BTreeMap, HashMap};
+use std::hash::Hash;
+use std::rc::Rc;
 
+// A partition groups calls by what they substitute on a set of atoms.
+// Missing entries are identity uses. Keep the sparse form so that n
+// callers changing one different atom each do not create an n by n table.
 #[derive(Default)]
+struct Partition {
+    calls: Vec<(usize, usize)>,
+    representatives: Vec<usize>,
+}
+
+type Classes = Rc<Partition>;
+
+impl Partition {
+    // The input arrives in call order. Assign nonzero labels for explicit
+    // changes. Call zero already contributes every row of its first view.
+    fn build<T: Eq + Hash>(
+        db: &mut Db,
+        count: usize,
+        changes: impl IntoIterator<Item = (usize, T)>,
+    ) -> Classes {
+        let mut classes = HashMap::new();
+        let mut result = Self::default();
+        let mut first_identity = 0;
+        for (call, change) in changes {
+            db.work().node_visits += 1;
+            if call == first_identity {
+                first_identity += 1;
+            }
+            let label = *classes.entry(change).or_insert_with(|| {
+                result.representatives.push(call);
+                call + 1
+            });
+            result.calls.push((call, label));
+        }
+        if first_identity < count {
+            result.representatives.push(first_identity);
+        }
+        // A shared explicit replacement is as constant across calls as
+        // an unchanged ambient dependency. Neither distinguishes a row.
+        if result.representatives.len() <= 1 {
+            return Classes::default();
+        }
+        result.representatives.retain(|&i| i != 0);
+        Rc::new(result)
+    }
+
+    fn refine(db: &mut Db, count: usize, a: Classes, b: Classes) -> Classes {
+        if a.calls.is_empty() {
+            return b;
+        }
+        if b.calls.is_empty() || Rc::ptr_eq(&a, &b) {
+            return a;
+        }
+        let mut pairs = BTreeMap::<usize, (usize, usize)>::new();
+        db.work().node_visits += (a.calls.len() + b.calls.len()) as u64;
+        for &(call, label) in &a.calls {
+            pairs.entry(call).or_default().0 = label;
+        }
+        for &(call, label) in &b.calls {
+            pairs.entry(call).or_default().1 = label;
+        }
+        Self::build(db, count, pairs)
+    }
+}
+
+// Share the partition of a canonical set subtree across all the rows
+// containing it. Ordinary and zip projections filter their uses differently.
 struct Index {
-    leaf: HashMap<Atom, Dep>,
-    parents: HashMap<Dep, Vec<Dep>>,
-    positions: HashMap<Dep, Vec<usize>>,
+    count: usize,
+    atoms: HashMap<Atom, Classes>,
+    memo: HashMap<Dep, Classes>,
 }
 
 impl Index {
-    fn insert(&mut self, db: &mut Db, position: usize, root: Dep) {
-        db.work().node_visits += 1;
-        if root == Dep::default() {
-            return;
-        }
-        self.positions.entry(root).or_default().push(position);
-        let mut stack = vec![(root, None)];
-        while let Some((dep, parent)) = stack.pop() {
-            db.work().node_visits += 1;
-            // Shared subtrees have several parents. Link each incoming
-            // edge, but expand the subtree only on its first visit.
-            match self.parents.entry(dep) {
-                Entry::Occupied(mut old) => {
-                    old.get_mut().extend(parent);
-                    continue;
-                }
-                Entry::Vacant(new) => {
-                    new.insert(parent.into_iter().collect());
-                }
-            }
-            match db.node(dep) {
-                Node::Leaf(atom) => {
-                    self.leaf.insert(atom, dep);
-                }
-                Node::Fork(a, b) => {
-                    for child in [a, b] {
-                        if child != Dep::default() {
-                            stack.push((child, Some(dep)));
-                        }
-                    }
-                }
+    fn new(db: &mut Db, calls: &[&Changes], shapes: bool) -> Self {
+        let mut inputs = HashMap::<Atom, Vec<(usize, Dep)>>::new();
+        for (call, changes) in calls.iter().enumerate() {
+            let edits = if shapes {
+                &changes.shapes
+            } else {
+                &changes.ordinary
+            };
+            db.work().node_visits += edits.len() as u64;
+            for &(atom, image) in &**edits {
+                inputs.entry(atom).or_default().push((call, image));
             }
         }
-    }
-
-    fn collect(&self, db: &mut Db, changes: &[(Atom, Dep)], output: &mut BTreeSet<usize>) {
-        let mut seen = HashSet::new();
-        let mut stack: Vec<Dep> = Vec::new();
-        for (atom, _) in changes {
-            db.work().node_visits += 1;
-            stack.push(self.leaf[atom]);
-        }
-        while let Some(dep) = stack.pop() {
-            db.work().node_visits += 1;
-            if !seen.insert(dep) {
-                continue;
-            }
-            if let Some(positions) = self.positions.get(&dep) {
-                db.work().node_visits += positions.len() as u64;
-                output.extend(positions);
-            }
-            stack.extend(&self.parents[&dep]);
-        }
-    }
-}
-
-struct Source<F> {
-    rows: Rows<F>,
-    ordinary: Index,
-    shapes: Index,
-    unseen: BTreeSet<usize>,
-}
-
-impl<F: Fault> Source<F> {
-    fn new(db: &mut Db, rows: Rows<F>, first: &Changes) -> Self {
-        let mut ordinary = Index::default();
-        let mut shapes = Index::default();
-        for (i, row) in rows.iter().enumerate() {
-            match &row.kind {
-                ConditionKind::AnyOf(dep) => ordinary.insert(db, i, *dep),
-                ConditionKind::Zip(entries) => {
-                    for &(_, dep) in &**entries {
-                        shapes.insert(db, i, dep);
-                    }
-                }
-            }
-        }
-        // The first full view already supplied the original form of
-        // every row except those touched by its map.
-        let mut unseen = BTreeSet::new();
-        ordinary.collect(db, &first.ordinary, &mut unseen);
-        shapes.collect(db, &first.shapes, &mut unseen);
-        Self {
-            rows,
-            ordinary,
-            shapes,
-            unseen,
-        }
-    }
-
-    fn project(&mut self, db: &mut Db, changes: &Changes) -> Rows<F> {
-        let mut positions = BTreeSet::new();
-        self.ordinary.collect(db, &changes.ordinary, &mut positions);
-        self.shapes.collect(db, &changes.shapes, &mut positions);
-        // Emit each untouched original once, at the first site that
-        // leaves it untouched. All changed rows still need exact dedup.
-        db.work().node_visits += self.unseen.len() as u64;
-        self.unseen.retain(|&i| !positions.insert(i));
-        let mut maps = Maps::default();
-        maps.compose(&mut db.shared.borrow_mut(), changes);
-        positions
+        let count = calls.len();
+        let atoms = inputs
             .into_iter()
-            .map(|i| maps.apply(&db.shared, &self.rows[i]))
-            .collect()
+            .map(|(atom, changes)| (atom, Partition::build(db, count, changes)))
+            .collect();
+        Self {
+            count,
+            atoms,
+            memo: HashMap::new(),
+        }
     }
+
+    fn classes(&mut self, db: &mut Db, dep: Dep) -> Classes {
+        db.work().node_visits += 1;
+        if dep == Dep::default() || self.atoms.is_empty() {
+            return Classes::default();
+        }
+        if let Some(answer) = self.memo.get(&dep) {
+            return answer.clone();
+        }
+        let result = match db.node(dep) {
+            Node::Leaf(atom) => self.atoms.get(&atom).cloned().unwrap_or_default(),
+            Node::Fork(a, b) => {
+                let left = self.classes(db, a);
+                let right = self.classes(db, b);
+                Partition::refine(db, self.count, left, right)
+            }
+        };
+        self.memo.insert(dep, result.clone());
+        result
+    }
+}
+
+fn select<F>(db: &mut Db, rows: &Rows<F>, calls: &[&Changes]) -> Vec<Vec<usize>> {
+    let mut selected = vec![Vec::new(); calls.len()];
+    let mut ordinary = Index::new(db, calls, false);
+    let mut shapes = Index::new(db, calls, true);
+    for (position, row) in rows.iter().enumerate() {
+        let classes = match &row.kind {
+            ConditionKind::AnyOf(dep) => ordinary.classes(db, *dep),
+            ConditionKind::Zip(entries) => {
+                let mut result = Classes::default();
+                for &(_, dep) in &**entries {
+                    let entry = shapes.classes(db, dep);
+                    result = Partition::refine(db, calls.len(), result, entry);
+                }
+                result
+            }
+        };
+        db.work().node_visits += classes.representatives.len() as u64;
+        for &call in &classes.representatives {
+            selected[call].push(position);
+        }
+    }
+    selected
 }
 
 pub(in crate::dependence) fn partials<'a, F: Fault + 'a>(
     db: &mut Db,
-    chains: impl Iterator<Item = Option<&'a Chain<F>>>,
+    chains: impl ExactSizeIterator<Item = Option<&'a Chain<F>>>,
 ) -> Vec<Option<Rows<F>>> {
-    let mut seen = HashMap::new();
-    let mut sparse = HashMap::new();
-    chains
-        .map(|chain| {
-            let chain = chain?;
-            let last = chain.last.as_ref()?;
-            let super::Action::Map(parent, changes) = &last.action else {
-                return None;
-            };
-            let first = match seen.entry(*parent) {
-                Entry::Vacant(entry) => {
-                    entry.insert(changes);
-                    return None;
-                }
-                Entry::Occupied(entry) => *entry.get(),
-            };
-            let source = sparse.entry(*parent).or_insert_with(|| {
-                let mut prior = chain.clone();
-                prior.last = last.previous.clone();
-                Source::new(db, prior.resolve(), first)
-            });
-            Some(source.project(db, changes))
-        })
-        .collect()
+    let mut result = vec![None; chains.len()];
+    let mut related = HashMap::<u64, Vec<_>>::new();
+    for (position, chain) in chains.enumerate() {
+        let Some(chain) = chain else {
+            continue;
+        };
+        if let Some(step) = &chain.last
+            && let Action::Map(parent, changes) = &step.action
+        {
+            related
+                .entry(*parent)
+                .or_default()
+                .push((position, chain, changes));
+        }
+    }
+    for group in related.into_values().filter(|g| g.len() > 1) {
+        let mut prior = group[0].1.clone();
+        prior.last = prior.last.as_ref().unwrap().previous.clone();
+        let rows = prior.resolve();
+        let calls: Vec<_> = group.iter().map(|&(_, _, changes)| changes).collect();
+        let positions = select(db, &rows, &calls);
+        // Keep the first full chain available as the conjunction base.
+        for ((position, _, changes), selected) in group.into_iter().zip(positions).skip(1) {
+            let mut maps = Maps::default();
+            maps.compose(&mut db.shared.borrow_mut(), changes);
+            result[position] = Some(
+                selected
+                    .into_iter()
+                    .map(|i| maps.apply(&db.shared, &rows[i]))
+                    .collect(),
+            );
+        }
+    }
+    result
 }
