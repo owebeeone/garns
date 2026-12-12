@@ -39,8 +39,8 @@ fn recorded_failure_keeps_only_the_decisive_input_property() {
     assert!(!record.matched);
     assert!(record.captures.is_empty());
     assert_eq!(record.reason, Some(MatchReason::Kind));
-    assert_eq!(record.causes.len(), 1);
-    let (path, facet) = record.causes[0];
+    assert_eq!(record.first_walk_causes.len(), 1);
+    let (path, facet) = record.first_walk_causes[0];
     assert_eq!(facet, Facet::Kind);
     assert_eq!(store.db.input(path), InputPath::Root(11));
     assert_eq!(store.db.metrics().matcher_steps - before, ordinary_steps);
@@ -69,8 +69,8 @@ fn recorded_repeated_capture_failure_retains_both_occurrence_sites() {
     let (deduction, record) = store.deduce_recorded(pattern, actual, &roots).unwrap();
     assert!(deduction.is_none());
     assert_eq!(record.reason, Some(MatchReason::RepeatedCapture));
-    assert_eq!(record.causes.len(), 2);
-    for (index, &(path, facet)) in record.causes.iter().enumerate() {
+    assert_eq!(record.first_walk_causes.len(), 2);
+    for (index, &(path, facet)) in record.first_walk_causes.iter().enumerate() {
         assert_eq!(facet, Facet::Value);
         assert_eq!(store.db.input(path), InputPath::Root(10 + index as u32));
     }
@@ -126,8 +126,8 @@ fn recorded_sequence_tail_is_shared_and_deferred_checks_keep_their_site() {
     let (deduction, record) = store.deduce_recorded(deferred, actual, &[root]).unwrap();
     assert_eq!(deduction.unwrap().checks, [(member, value_pack)]);
     assert!(record.replay);
-    assert_eq!(record.deferred.len(), 1);
-    assert_eq!(record.deferred[0], (member, value_pack, parent));
+    assert_eq!(record.first_walk_deferred.len(), 1);
+    assert_eq!(record.first_walk_deferred[0], (member, value_pack, parent));
 }
 
 #[test]
@@ -162,8 +162,8 @@ fn recorded_shared_pairs_keep_one_semantic_walk_and_linear_record_growth() {
         );
         assert_eq!(record.captures.len(), 1);
         assert_eq!(store.db.path_count(), n);
-        assert_eq!(record.causes.len(), 2 * (n - 1));
-        (steps, store.db.path_count(), record.causes.len())
+        assert_eq!(record.first_walk_causes.len(), 2 * (n - 1));
+        (steps, store.db.path_count(), record.first_walk_causes.len())
     }
     let small = measured(64);
     let large = measured(256);
@@ -187,7 +187,7 @@ fn recorded_depth_limit_has_no_rejection_cause() {
     };
     assert_eq!(failure.kind, FaultKind::Limit);
     assert!(!record.matched);
-    assert!(record.causes.is_empty());
+    assert!(record.first_walk_causes.is_empty());
     assert!(record.captures.is_empty());
     assert_eq!(record.reason, None);
 }
@@ -251,9 +251,12 @@ fn recorded_application_projects_family_and_argument_independently() {
         let head = db.path(InputPath::Family(inner));
         let arg = db.path(InputPath::Argument(inner, 0));
         assert_eq!(record.captures, [(captured, arg)]);
-        assert_eq!(record.causes, [(head, Facet::Value), (arg, Facet::Kind)]);
+        assert_eq!(
+            record.first_walk_causes,
+            [(head, Facet::Value), (arg, Facet::Kind)]
+        );
         let mut choice = Dep::default();
-        for (path, facet) in record.causes {
+        for (path, facet) in record.first_walk_causes {
             let fact = db.atom(path, facet);
             choice = db.union(choice, fact);
         }
@@ -300,17 +303,20 @@ fn signature_mismatch_rejects_but_malformed_signatures_stay_hard() {
     });
     let (deduction, record) = store.deduce_recorded(pattern, good, &[root]).unwrap();
     assert!(deduction.is_some());
-    assert_eq!(record.causes, [(path, Facet::Kind), (path, Facet::Type)]);
+    assert_eq!(
+        record.first_walk_causes,
+        [(path, Facet::Kind), (path, Facet::Type)]
+    );
     let (deduction, record) = store.deduce_recorded(pattern, short, &[root]).unwrap();
     assert!(deduction.is_none());
     assert_eq!(record.reason, Some(MatchReason::FamilySignature));
-    assert_eq!(record.causes, [(path, Facet::Type)]);
+    assert_eq!(record.first_walk_causes, [(path, Facet::Type)]);
     let (failure, record) = store
         .deduce_recorded(pattern, invalid, &[root])
         .unwrap_err();
     assert_eq!(failure.kind, FaultKind::Duplicate);
     assert_eq!(record.reason, None);
-    assert!(record.captures.is_empty() && record.causes.is_empty());
+    assert!(record.captures.is_empty() && record.first_walk_causes.is_empty());
 }
 
 #[test]
@@ -441,7 +447,7 @@ fn d9_repeated_typed_capture_keeps_each_kind_and_both_values() {
         assert_eq!(captures[&ignore], outer);
         assert_eq!(record.captures, [(a, x), (ignore, m)]);
         assert_eq!(
-            record.causes,
+            record.first_walk_causes,
             [
                 (x, Facet::Kind),
                 (y, Facet::Kind),
@@ -457,7 +463,10 @@ fn d9_repeated_typed_capture_keeps_each_kind_and_both_values() {
     assert!(deduction.is_none());
     assert!(record.captures.is_empty());
     assert_eq!(record.reason, Some(MatchReason::RepeatedCapture));
-    assert_eq!(record.causes, [(x, Facet::Value), (y, Facet::Value)]);
+    assert_eq!(
+        record.first_walk_causes,
+        [(x, Facet::Value), (y, Facet::Value)]
+    );
 }
 
 #[test]
@@ -508,7 +517,7 @@ fn family_in_a_pack_reads_the_target_signature_and_captures_the_supplied_term() 
         assert_eq!(deduction.unwrap().captures[&symbol], supplied);
         assert_eq!(record.captures, [(symbol, site)]);
         assert_eq!(
-            record.causes,
+            record.first_walk_causes,
             [
                 (parent, Facet::Shape),
                 (site, Facet::Kind),
@@ -529,7 +538,7 @@ fn family_in_a_pack_reads_the_target_signature_and_captures_the_supplied_term() 
         assert!(deduction.is_none());
         assert!(record.captures.is_empty());
         assert_eq!(record.reason, Some(reason));
-        assert_eq!(record.causes, [(site, facet)]);
+        assert_eq!(record.first_walk_causes, [(site, facet)]);
     }
 }
 
@@ -568,7 +577,7 @@ fn repeated_family_aliases_share_the_signature_check_and_keep_all_sites() {
                 causes.extend([(first, Facet::Value), (site, Facet::Value)]);
             }
         }
-        assert_eq!(record.causes, causes);
+        assert_eq!(record.first_walk_causes, causes);
         assert_eq!(store.db.path_count(), n);
     }
 }
@@ -616,4 +625,157 @@ fn ordering_recognizes_variable_domains_and_members_through_aliases() {
         assert!(store.subsumes(general, supplied).unwrap());
         assert!(store.match_pattern(general, supplied).unwrap().is_none());
     }
+}
+
+fn holder(store: &mut Store, family: TermId, item: TermId) -> TermId {
+    let arguments = store.pack([item]);
+    store.intern(Term::Application {
+        family,
+        arguments,
+        category: Category::Module,
+    })
+}
+
+#[test]
+fn shared_constructor_keeps_the_second_argument_kind_and_value() {
+    let s = &mut Store::new(128).unwrap();
+    let family = nominal(s, 1, Category::Family);
+    let integer = nominal(s, 2, Category::Type);
+    let alias_int = alias(s, 3, Category::Type, integer);
+    let ty = s.intern(Term::Variable {
+        symbol: SymbolId::from_index(4),
+        domain: Domain::only(Category::Type),
+    });
+    let alias_ty = alias(s, 5, Category::Type, ty);
+    let [plain, named] = [integer, alias_int].map(|t| holder(s, family, t));
+    let roots = [10, 11].map(SymbolId::from_index);
+    for v in [ty, alias_ty] {
+        let repeated = packed(s, [v, v]);
+        let pair = packed(s, [integer, integer]);
+        let (_, direct) = s.deduce_recorded(repeated, pair, &roots).unwrap();
+        assert!(direct.matched);
+        assert_eq!(direct.inputs().count(), 2);
+        for position in direct.inputs() {
+            assert_eq!(position.facets(), [Facet::Kind, Facet::Value]);
+        }
+        let part = holder(s, family, v);
+        let pattern = packed(s, [part, part]);
+        for second in [plain, named] {
+            let actual = packed(s, [plain, second]);
+            let (_, record) = s.deduce_recorded(pattern, actual, &roots).unwrap();
+            assert!(record.matched);
+            let db = &mut s.db;
+            let outer = db.path(InputPath::Root(20));
+            let elem = db.path(InputPath::Element(outer, 0));
+            let mut use_ = Facets::default();
+            use_[Facet::Kind] = db.atom(elem, Facet::Kind);
+            use_[Facet::Value] = db.atom(elem, Facet::Value);
+            let mut facts = Dep::default();
+            let mut bindings = Vec::new();
+            assert_eq!(record.inputs().count(), 2);
+            for (i, root) in record.inputs().enumerate() {
+                assert!(root.facets().is_empty());
+                assert_eq!(root.path, db.path(InputPath::Root(10 + i as u32)));
+                let head = root.child(db, 0).unwrap();
+                let arg = root.child(db, 1).unwrap();
+                assert_eq!(db.input(head.path), InputPath::Family(root.path));
+                assert_eq!(db.input(arg.path), InputPath::Argument(root.path, 0));
+                assert_eq!(head.facets(), [Facet::Value]);
+                assert_eq!(arg.facets(), [Facet::Kind, Facet::Value]);
+                for child in [head, arg] {
+                    for &facet in child.facets() {
+                        let atom = db.atom(child.path, facet);
+                        facts = db.union(facts, atom);
+                    }
+                }
+                bindings.push((head.path, Facets::default()));
+                bindings.push((arg.path, if i == 0 { Facets::default() } else { use_ }));
+            }
+            let site = db.site(bindings);
+            let expected = db.union(use_[Facet::Kind], use_[Facet::Value]);
+            assert_eq!(db.project(site, &facts), expected);
+        }
+    }
+}
+
+#[test]
+fn replay_visits_each_position_but_uses_a_single_semantic_check() {
+    let s = &mut Store::new(128).unwrap();
+    let family = nominal(s, 1, Category::Family);
+    let integer = nominal(s, 2, Category::Type);
+    let held = holder(s, family, integer);
+    let actual = packed(s, [integer, integer, held, held]);
+    let name = s.name("Item");
+    let member = s.intern(Term::Member {
+        receiver: family,
+        name,
+    });
+    let pending = s.intern(Term::PendingValue {
+        syntax: 7,
+        environment: s.empty_environment(),
+    });
+    let roots = [10, 11, 12, 13].map(SymbolId::from_index);
+    for check in [member, pending] {
+        let nested = holder(s, family, check);
+        let pattern = packed(s, [check, check, nested, nested]);
+        let (deduction, record) = s.deduce_recorded(pattern, actual, &roots).unwrap();
+        assert_eq!(deduction.unwrap().checks, [(check, integer)]);
+        assert_eq!(record.inputs().count(), 4);
+        for (i, root) in record.inputs().enumerate() {
+            let expected = s.db.path(InputPath::Root(10 + i as u32));
+            let (item, path) = if i < 2 {
+                (root, expected)
+            } else {
+                (
+                    root.child(&mut s.db, 1).unwrap(),
+                    s.db.path(InputPath::Argument(expected, 0)),
+                )
+            };
+            assert_eq!(item.path, path);
+            assert_eq!(item.deferred(), Some((check, integer)));
+            assert!(item.facets().is_empty());
+        }
+        let wrong = packed(s, [integer, integer, held, integer]);
+        let (deduction, record) = s.deduce_recorded(pattern, wrong, &roots).unwrap();
+        assert!(deduction.is_none() && !record.replay);
+        let mut inputs = record.inputs();
+        let only = inputs.next().unwrap();
+        assert_eq!(only.path, s.db.path(InputPath::Root(13)));
+        assert_eq!(only.facets(), [Facet::Kind]);
+        assert!(only.deferred().is_none() && inputs.next().is_none());
+    }
+}
+
+#[test]
+fn one_path_through_a_shared_binary_dag_takes_linear_space() {
+    let s = &mut Store::new(128).unwrap();
+    let variable = s.intern(Term::Variable {
+        symbol: SymbolId::from_index(0),
+        domain: Domain::only(Category::Type),
+    });
+    let integer = nominal(s, 1, Category::Type);
+    let [pattern, actual] = [variable, integer].map(|mut term| {
+        for _ in 0..64 {
+            term = packed(s, [term, term]);
+        }
+        packed(s, [term])
+    });
+    let (_, record) = s
+        .deduce_recorded(pattern, actual, &[SymbolId::from_index(10)])
+        .unwrap();
+    assert!(record.matched);
+    assert_eq!(s.db.metrics().matcher_steps, 130);
+    assert_eq!(s.db.path_count(), 129);
+    let mut cursor = record.inputs().next().unwrap();
+    for _ in 0..64 {
+        assert_eq!(cursor.child_count(), 2);
+        assert_eq!(cursor.facets(), [Facet::Shape]);
+        let parent = cursor.path;
+        cursor = cursor.child(&mut s.db, 1).unwrap();
+        assert_eq!(s.db.input(cursor.path), InputPath::Element(parent, 1));
+    }
+    assert_eq!(cursor.facets(), [Facet::Kind, Facet::Value]);
+    assert_eq!(cursor.child_count(), 0);
+    assert_eq!(s.db.path_count(), 192);
+    assert_eq!(s.db.metrics().matcher_steps, 130);
 }

@@ -12,6 +12,8 @@ use crate::{
     Domain, Facet, Failure, InputPath, PackId, Path, Result, SignatureId, Store, Term, TermId,
 };
 
+mod inputs;
+pub use inputs::MatchInput;
 mod patterns;
 pub use patterns::{PatternKey, Registry};
 
@@ -20,7 +22,8 @@ pub type Captures = Map<SymbolId, TermId>;
 #[derive(Debug)]
 pub struct Deduction {
     pub captures: Captures,
-    /// Non-deduced member paths, replayed only after captures are complete.
+    /// Distinct semantic checks, evaluated after deduction. For every replay
+    /// occurrence and its input position, follow MatchRecord::inputs().
     pub checks: Vec<(TermId, TermId)>,
 }
 
@@ -48,12 +51,14 @@ enum Mode {
 #[derive(Clone, Debug)]
 pub struct MatchRecord {
     pub captures: Vec<(SymbolId, Path)>,
-    pub causes: Vec<(Path, Facet)>,
+    /// Direct facts from the first walks. Use inputs() for the complete proof.
+    pub first_walk_causes: Vec<(Path, Facet)>,
+    inputs: Box<inputs::Inputs>,
     pub matched: bool,
     pub replay: bool,
     pub reason: Option<MatchReason>,
-    /// Deferred checks retain their input sites for the later replay slice.
-    pub deferred: Vec<(TermId, TermId, Path)>,
+    /// Direct replay sites. Enclosing shared structures are followed by inputs().
+    pub first_walk_deferred: Vec<(TermId, TermId, Path)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,11 +82,11 @@ impl MatchRecorder<'_> {
     fn domain_inputs(&mut self, pattern: &Term, path: Path) {
         match pattern {
             Term::Variable { domain, .. } if *domain != Domain::ANY => {
-                self.record.causes.push((path, Facet::Kind));
+                self.record.first_walk_causes.push((path, Facet::Kind));
             }
             Term::FamilyVariable { .. } => {
                 self.record
-                    .causes
+                    .first_walk_causes
                     .extend([(path, Facet::Kind), (path, Facet::Type)]);
             }
             _ => {}
@@ -108,8 +113,16 @@ impl MatchState<'_> {
         }
     }
 
+    fn path(&mut self, db: &mut Db, step: InputPath) -> Path {
+        let path = db.path(step);
+        if let Some(recorder) = &mut self.recorder {
+            recorder.record.inputs.add(step, path);
+        }
+        path
+    }
+
     fn element_path(
-        &self,
+        &mut self,
         db: &mut Db,
         parent: Option<Path>,
         index: usize,
@@ -124,7 +137,40 @@ impl MatchState<'_> {
                 InputPath::Root(u32::try_from(symbol.index()).expect("symbol IDs fit in u32"))
             }
         };
-        Some(db.path(step))
+        Some(self.path(db, step))
+    }
+
+    fn defer(&mut self, pattern: TermId, actual: TermId, path: Option<Path>) {
+        // Evaluate each semantic pair once, retaining every use for replay.
+        if self.matched.insert((pattern, actual), path).is_none() {
+            self.checks.push((pattern, actual));
+        }
+        if let Some(recorder) = &mut self.recorder {
+            recorder.record.replay = true;
+            if let Some(path) = path {
+                recorder
+                    .record
+                    .first_walk_deferred
+                    .push((pattern, actual, path));
+            }
+        }
+    }
+
+    fn repeated(&mut self, pattern: &Term, prior: Option<Path>, path: Option<Path>) -> bool {
+        if !matches!(
+            pattern,
+            Term::Variable { .. } | Term::FamilyVariable { .. } | Term::DependentPack(_)
+        ) {
+            if let (Some(recorder), Some(here), Some(first)) = (&mut self.recorder, path, prior) {
+                recorder.record.inputs.reuse(here, first);
+            }
+            return true;
+        }
+        self.proof(
+            true,
+            MatchReason::RepeatedCapture,
+            &[(prior, Facet::Value), (path, Facet::Value)],
+        )
     }
 
     fn proof(
@@ -135,10 +181,10 @@ impl MatchState<'_> {
     ) -> bool {
         if let Some(recorder) = &mut self.recorder {
             if !success {
-                recorder.record.causes.clear();
+                recorder.record.first_walk_causes.clear();
                 recorder.record.reason = Some(reason);
             }
-            recorder.record.causes.extend(
+            recorder.record.first_walk_causes.extend(
                 causes
                     .iter()
                     .filter_map(|&(path, facet)| path.map(|path| (path, facet))),
@@ -184,11 +230,12 @@ impl Store {
             captures: map(),
             record: MatchRecord {
                 captures: Vec::new(),
-                causes: Vec::new(),
+                first_walk_causes: Vec::new(),
+                inputs: Box::default(),
                 matched: false,
                 replay: false,
                 reason: None,
-                deferred: Vec::new(),
+                first_walk_deferred: Vec::new(),
             },
         });
         let matched = self.match_at(pattern, actual, &mut state, None, 0);
@@ -202,8 +249,9 @@ impl Store {
             Err(failure) => {
                 // A resource or unsupported failure propagates as a hard error.
                 // Earlier successful checks cannot supply a dependence for that failure.
-                record.causes.clear();
+                record.first_walk_causes.clear();
                 record.reason = None;
+                record.finish_inputs();
                 return Err((failure, record));
             }
         };
@@ -221,6 +269,7 @@ impl Store {
             record.captures.clear();
             None
         };
+        record.finish_inputs();
         Ok((deduction, record))
     }
 
@@ -270,6 +319,18 @@ impl Store {
     ) -> Result<bool> {
         self.frame(depth)?;
         self.db.work().matcher_steps += 1;
+        if matches!(state.mode, Mode::Deduction)
+            && matches!(
+                self.term(pattern),
+                Term::Member { .. }
+                    | Term::PendingValue { .. }
+                    | Term::PendingPackIndex { .. }
+                    | Term::PendingReference { .. }
+            )
+        {
+            state.defer(pattern, actual, path);
+            return Ok(true);
+        }
         if let (Some(recorder), Some(site)) = (&mut state.recorder, path) {
             recorder.domain_inputs(self.term(pattern), site);
         }
@@ -281,34 +342,14 @@ impl Store {
             actual
         };
         if let Some(&prior) = state.matched.get(&(pattern, inspected)) {
-            return Ok(state.proof(
-                true,
-                MatchReason::Value,
-                &[(prior, Facet::Value), (path, Facet::Value)],
-            ));
+            return Ok(state.repeated(self.term(pattern), prior, path));
         }
         // Test variable domains before descending through declared terms.
         // A capture records the whole supplied term and its original site.
         let result = match (self.term(pattern), self.term(actual)) {
             (&Term::Surface(left), &Term::Surface(right)) => {
-                let child = path.map(|p| self.db.path(InputPath::Surface(p)));
+                let child = path.map(|p| state.path(&mut self.db, InputPath::Surface(p)));
                 self.match_at(left, right, state, child, depth + 1)
-            }
-            (
-                Term::Member { .. }
-                | Term::PendingValue { .. }
-                | Term::PendingPackIndex { .. }
-                | Term::PendingReference { .. },
-                _,
-            ) if matches!(state.mode, Mode::Deduction) => {
-                state.checks.push((pattern, actual));
-                if let Some(recorder) = &mut state.recorder {
-                    recorder.record.replay = true;
-                    if let Some(path) = path {
-                        recorder.record.deferred.push((pattern, actual, path));
-                    }
-                }
-                Ok(true)
             }
             (&Term::Variable { symbol, domain }, _) => {
                 let accepts = match self.category(actual) {
@@ -332,10 +373,10 @@ impl Store {
                 Term::Pack(_) | Term::Sequence { .. } | Term::DependentPack(_),
             ) => Ok(self.capture(state, symbol, actual, path)),
             (Term::Alias { .. }, _) => {
-                self.match_at(self.unalias(pattern), actual, state, path, depth + 1)
+                return self.match_at(self.unalias(pattern), actual, state, path, depth + 1);
             }
             (_, Term::Alias { .. }) => {
-                self.match_at(pattern, self.unalias(actual), state, path, depth + 1)
+                return self.match_at(pattern, self.unalias(actual), state, path, depth + 1);
             }
             (
                 &Term::PendingReference { template: left, .. },
@@ -363,11 +404,14 @@ impl Store {
                 },
             ) => {
                 let (inner, child) = if transparent {
-                    (target, path.map(|p| self.db.path(InputPath::Target(p))))
+                    (
+                        target,
+                        path.map(|p| state.path(&mut self.db, InputPath::Target(p))),
+                    )
                 } else {
                     (
                         reference,
-                        path.map(|p| self.db.path(InputPath::Reference(p))),
+                        path.map(|p| state.path(&mut self.db, InputPath::Reference(p))),
                     )
                 };
                 self.match_at(pattern, inner, state, child, depth + 1)
@@ -440,7 +484,7 @@ impl Store {
                 if pc != ac {
                     return Ok(state.proof(false, MatchReason::Kind, &[(path, Facet::Kind)]));
                 }
-                let family = path.map(|p| self.db.path(InputPath::Family(p)));
+                let family = path.map(|p| state.path(&mut self.db, InputPath::Family(p)));
                 if !self.match_at(pf, af, state, family, depth)? {
                     return Ok(false);
                 }
@@ -553,7 +597,7 @@ impl Store {
             } else {
                 self.intern(Term::Pack(rest))
             };
-            let child = path.map(|p| self.db.path(InputPath::Slice(p, k, n)));
+            let child = path.map(|p| state.path(&mut self.db, InputPath::Slice(p, k, n)));
             return self.match_at(tail, remaining, state, child, depth);
         }
         Ok(true)

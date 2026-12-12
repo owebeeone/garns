@@ -18,7 +18,8 @@ pub use terms::*;
 pub mod execution;
 pub mod matching;
 pub use matching::{
-    Candidate, Captures, Deduction, MatchReason, MatchRecord, PatternKey, Registry, Selection,
+    Candidate, Captures, Deduction, MatchInput, MatchReason, MatchRecord, PatternKey, Registry,
+    Selection,
 };
 
 mod binder;
