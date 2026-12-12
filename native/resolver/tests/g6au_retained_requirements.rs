@@ -38,6 +38,7 @@ fn entry_false_or_error_stops_before_candidates_and_local_requirement() {
                         assert_eq!(error.line, line, "{name}: {error:?}");
                     }
                 }
+                assert!(session.metrics().1.unique_tasks > 0);
             });
         }
     }
@@ -71,6 +72,7 @@ fn unknown_entry_keeps_independent_candidate_validation_required() {
                     }
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -109,6 +111,7 @@ fn unknown_entry_cannot_publish_a_viable_candidate_body() {
                     _ => unreachable!(),
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -164,6 +167,7 @@ fn candidate_outcomes_bypass_the_fallback_local_requirement() {
                         }
                     }
                 }
+                assert!(session.metrics().1.unique_tasks > 0);
             });
         }
     }
@@ -204,6 +208,7 @@ fn exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_o
                         assert_eq!(error.line, if name == "First" { 4 } else { 5 }, "{error:?}");
                     }
                 }
+                assert!(session.metrics().1.unique_tasks > 0);
             });
         }
     }
@@ -255,6 +260,7 @@ fn unknown_fallback_requirement_rechecks_true_and_false_bindings() {
                         _ => unreachable!(),
                     }
                 }
+                assert!(session.metrics().1.unique_tasks > 0);
             });
         }
     }
@@ -288,6 +294,9 @@ fn closed_local_failure_cannot_borrow_an_earlier_true_entry_cause() {
                     }
                 }
             }
+            let (store, runtime, _) = session.metrics();
+            assert!(runtime.unique_tasks > 0);
+            assert!(store.work.node_visits > 0);
         });
     }
 }
@@ -311,6 +320,7 @@ fn hard_candidate_failure_does_not_borrow_a_successful_entry_cause() {
                     assert_eq!(error.line, 2);
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -347,6 +357,7 @@ fn unknown_entry_defers_ambiguity_until_its_binding_is_known() {
                     _ => unreachable!(),
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -389,6 +400,9 @@ fn exhaustion_projects_both_rejection_and_primary_causes_without_rerunning() {
                     }
                 }
             }
+            let (store, runtime, _) = session.metrics();
+            assert!(runtime.unique_tasks > 0);
+            assert!(store.work.node_visits > 0);
         });
     }
 }
@@ -447,6 +461,7 @@ fn unknown_entry_keeps_reached_fallback_failures_and_defers_local_success() {
                             }
                         }
                     }
+                    assert!(session.metrics().1.unique_tasks > 0);
                 });
             }
         }

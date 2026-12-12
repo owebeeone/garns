@@ -1,7 +1,19 @@
 //! Scheduler termination, demand boundaries and structured dependency checks.
 mod support;
 
+use garns_resolver::templates::Session;
 use support::{program, program_with_depth, resolve};
+
+fn work(s: &mut Session<'_>) -> [u64; 5] {
+    let m = s.metrics().1;
+    [
+        m.unique_tasks,
+        m.polls,
+        m.requests,
+        m.stall_passes,
+        m.limits,
+    ]
+}
 
 /// P3-007/P3-010: definite rejection does not demand an unreachable recursive
 /// guard. The three variants reject at pattern, capture admission and replay.
@@ -35,8 +47,13 @@ fn rejected_candidates_do_not_request_unreachable_recursive_guards() {
         );
         program(&source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
+            let initial = s.metrics().1;
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
+            assert!(s.metrics().1.unique_tasks > initial.unique_tasks);
+            assert_eq!(s.metrics().1.stall_passes, 0);
+            let cold = work(s);
             assert_eq!(resolve(s, scope, "Actual").unwrap(), expected);
+            assert_eq!(work(s), cold);
         });
     }
 }
@@ -72,12 +89,21 @@ fn self_and_mutual_cycles_are_hard_and_leave_healthy_queries_usable() {
             );
             program(&source, |s, scope| {
                 assert_eq!(resolve(s, scope, "Bad").unwrap_err().code, "E_ALIAS_CYCLE");
+                let (store, cold, _) = s.metrics();
+                assert_eq!(cold.stall_passes, 1);
                 assert_eq!(
                     resolve(s, scope, "BadAgain").unwrap_err().code,
                     "E_ALIAS_CYCLE"
                 );
+                let (next_store, next, _) = s.metrics();
+                assert_eq!(next.stall_passes, cold.stall_passes);
+                assert_eq!(next.stall_graph_visits, cold.stall_graph_visits);
+                assert_eq!(next_store.work.matcher_steps, store.work.matcher_steps);
                 let good = resolve(s, scope, "Good").unwrap();
                 assert!(!s.store.contains_dependent(good));
+                let healthy = s.metrics().1;
+                assert!(healthy.unique_tasks > next.unique_tasks);
+                assert_eq!(healthy.stall_passes, 1);
             });
         }
     }
@@ -106,6 +132,7 @@ fn cycle_diagnostics_preserve_authored_candidate_order() {
                         "E_ALIAS_CYCLE"
                     }
                 );
+                assert_eq!(s.metrics().1.stall_passes, 1);
             }
         });
     }
@@ -129,6 +156,9 @@ fn structured_edge_keeps_the_whole_cyclic_dependency_closure() {
                     assert_eq!(resolve(s, scope, name).unwrap_err().code, "E_ALIAS_CYCLE");
                 }
             }
+            let m = s.metrics().1;
+            assert!(m.unique_tasks > 0 && m.requests > 0);
+            assert!(m.stall_passes > 0);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         });
@@ -154,7 +184,10 @@ fn finite_distinct_instance_recursion_and_symbolic_input_terminate() {
     program(countdown(), |s, scope| {
         let deep = resolve(s, scope, "Deep").unwrap();
         assert!(!s.store.contains_dependent(deep));
+        assert!(s.metrics().1.unique_tasks > 96);
+        let cold = work(s);
         assert_eq!(resolve(s, scope, "Deep").unwrap(), deep);
+        assert_eq!(work(s), cold);
         let open = resolve(s, scope, "Open").unwrap();
         assert!(s.store.contains_dependent(open));
     });
@@ -166,16 +199,23 @@ fn finite_distinct_instance_recursion_and_symbolic_input_terminate() {
 fn contextual_depth_failure_does_not_poison_a_shallow_suffix() {
     program_with_depth(countdown(), 64, |s, scope| {
         assert_eq!(resolve(s, scope, "Deep").unwrap_err().code, "E_ALIAS_LIMIT");
+        assert!(s.metrics().1.limits > 0);
         let shallow = resolve(s, scope, "Shallow").unwrap();
         assert!(!s.store.contains_dependent(shallow));
+        let cold = work(s);
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
+        assert_eq!(work(s), cold);
         let deep = resolve(s, scope, "Deep").unwrap();
         assert!(!s.store.contains_dependent(deep));
+        let completed = work(s);
         assert_eq!(resolve(s, scope, "Deep").unwrap(), deep);
+        assert_eq!(work(s), completed);
     });
     program_with_depth(countdown(), 64, |s, scope| {
         resolve(s, scope, "Shallow").unwrap();
         resolve(s, scope, "Deep").unwrap();
+        let m = s.metrics().1;
+        assert_eq!((m.stall_passes, m.limits), (0, 0));
     });
 }
 
@@ -191,10 +231,17 @@ fn unbounded_distinct_instance_recursion_is_a_hard_resource_failure() {
         module Test {public alias Bad=Loop[1]; public alias Good=Healthy[1]}";
     program_with_depth(source, 64, |s, scope| {
         for _ in 0..2 {
+            let before = s.metrics().1;
             assert_eq!(resolve(s, scope, "Bad").unwrap_err().code, "E_ALIAS_LIMIT");
+            let bad = s.metrics().1;
+            assert!(bad.requests > before.requests);
+            assert_eq!(bad.peak_depth, 64);
+            assert_eq!(bad.limits, before.limits + 1);
             let good = resolve(s, scope, "Good").unwrap();
             assert!(!s.store.contains_dependent(good));
         }
+        let m = s.metrics().1;
+        assert_eq!((m.stall_passes, m.limits), (0, 2));
     });
 }
 
@@ -215,6 +262,7 @@ fn child_keeps_its_structured_lexical_owner_in_the_scheduler() {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
             let two = resolve(s, scope, "Two").unwrap();
+            let before = s.metrics().1;
             for _ in 0..2 {
                 for name in order {
                     let actual = resolve(s, scope, name).unwrap();
@@ -225,6 +273,9 @@ fn child_keeps_its_structured_lexical_owner_in_the_scheduler() {
                     }
                 }
             }
+            let after = s.metrics().1;
+            assert!(after.unique_tasks > before.unique_tasks);
+            assert!(after.requests > before.requests);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         });

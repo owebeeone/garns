@@ -95,11 +95,23 @@ impl<'a> Session<'a> {
         self.query(|db| db.apply_in(receiver, db.site(at, scope), env))
     }
 
+    fn resume(&mut self) -> Db<'a> {
+        self.frame.take().expect("one active entry per session").resume()
+    }
+
+    /// Read the engine counters without starting a query or changing the route audit.
+    pub fn metrics(&mut self) -> (garns_kernel::StoreMetrics, garns_kernel::execution::Metrics, [u64; 7]) {
+        let db = self.resume();
+        let metrics = db.metrics();
+        self.frame = Some(db.suspend());
+        metrics
+    }
+
     fn query(
         &mut self,
         execute: impl FnOnce(&Db<'a>) -> Result<TermId, db::Diagnostic>,
     ) -> Result<TermId, Diagnostic> {
-        let db = self.frame.take().expect("one active entry per session").resume();
+        let db = self.resume();
         let before = db.metrics().1.unique_tasks;
         db.track_constants();
         let result = execute(&db).map_err(|error| report(&db, error));

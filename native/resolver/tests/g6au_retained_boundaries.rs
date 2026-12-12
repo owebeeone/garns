@@ -26,6 +26,7 @@ fn rejected_capture_does_not_form_a_default_that_requires_that_capture() {
                 assert_eq!(resolve(session, scope, name).unwrap(), expected);
                 assert_eq!(resolve(session, scope, name).unwrap(), expected);
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -51,6 +52,7 @@ fn rejected_capture_still_validates_an_independent_later_default() {
                     assert_eq!(diagnostic.line, 2);
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -82,8 +84,10 @@ fn cached_no_implementation_projects_to_each_callers_boundary_without_rerunning(
                             "E_NO_SPECIALIZATION"
                         );
                     }
+                    assert!(session.metrics().1.unique_tasks > 0);
                 }
             }
+            assert!(session.metrics().0.work.node_visits > 0);
         });
     }
 }
@@ -119,6 +123,7 @@ fn cached_default_value_projects_to_dependent_and_closed_consumers_without_rerun
                             "E_TEMPLATE_REQUIREMENT"
                         );
                     }
+                    assert!(session.metrics().1.unique_tasks > 0);
                 }
             }
         });
@@ -144,6 +149,7 @@ fn structured_actuals_and_ambient_defaults_are_excluded_before_retained_work() {
             let expected = resolve(session, scope, "Expected").unwrap();
             for _ in 0..2 {
                 assert_eq!(resolve(session, scope, "Result").unwrap(), expected);
+                assert!(session.metrics().1.unique_tasks > 0);
                 support::assert_scheduler_roots(session);
             }
         });

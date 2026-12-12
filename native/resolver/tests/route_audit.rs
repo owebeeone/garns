@@ -25,6 +25,8 @@ fn audit(source: &str, checks: &[(&str, &str)]) {
         );
         assert!(s.route_audit.scheduler.get("entry").copied().unwrap_or(0) > 0);
         let cold = s.route_audit.scheduler.clone();
+        let before = s.metrics().1;
+        assert!(before.unique_tasks > 0 && before.polls > 0);
         for &(alias, expected) in checks.iter().rev() {
             assert_eq!(
                 resolve(s, scope, alias).unwrap(),
@@ -36,6 +38,9 @@ fn audit(source: &str, checks: &[(&str, &str)]) {
             s.route_audit.scheduler, cold,
             "warm roots must reuse their completed producers"
         );
+        let after = s.metrics().1;
+        assert_eq!(after.unique_tasks, before.unique_tasks);
+        assert_eq!(after.polls, before.polls);
         assert!(s.route_audit.root.is_empty());
         assert!(s.route_audit.in_task.is_empty());
     });

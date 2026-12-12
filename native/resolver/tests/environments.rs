@@ -75,22 +75,44 @@ fn f2_source(shape: Shape, per_group: usize, probe: bool) -> String {
     format!("module Target[{formals}] {{}} module Box[type T] {{}} {test}")
 }
 
-fn f2_run(shape: Shape, per_group: usize, probe: bool) -> f64 {
+#[derive(Default)]
+struct F2Run {
+    steps: u64,
+    names: u64,
+    seconds: f64,
+}
+
+fn f2_run(shape: Shape, per_group: usize, probe: bool) -> F2Run {
     let source = f2_source(shape, per_group, probe);
     let start = Instant::now();
+    let mut run = F2Run::default();
     program(&source, |s, scope| {
         let a = resolve(s, scope, "A").expect("the F2 program is valid");
         if probe {
             assert_eq!(Some(a), resolve(s, scope, "B").ok(), "the probe succeeds");
         }
+        let (store, _, declarations) = s.metrics();
+        run.steps = store.work.environment_steps;
+        run.names = declarations[0];
     });
-    start.elapsed().as_secs_f64()
+    run.seconds = start.elapsed().as_secs_f64();
+    run
 }
 
-fn check_f2(shape: Shape, sizes: &[usize]) {
+fn check_steps(small: u64, large: u64) {
+    assert!(small > 0, "environment lookups must do counted work");
+    assert!(
+        large * 2 <= small * 9,
+        "environment steps grew from {small} to {large}"
+    );
+}
+
+fn check_f2(shape: Shape, sizes: &[(usize, usize)]) {
     for probe in [false, true] {
-        for &size in sizes {
-            f2_run(shape, size, probe);
+        for &(small, large) in sizes {
+            let a = f2_run(shape, small, probe);
+            let b = f2_run(shape, large, probe);
+            check_steps(a.steps, b.steps);
         }
     }
 }
@@ -98,14 +120,14 @@ fn check_f2(shape: Shape, sizes: &[usize]) {
 #[test]
 fn defaults_resolve_distinct_earlier_bindings() {
     let _serial = serial();
-    check_f2(Shape::Defaults, &[128, 512, 256, 1_024]);
+    check_f2(Shape::Defaults, &[(128, 512), (256, 1_024)]);
 }
 
 #[test]
 fn constraints_and_nested_signatures_resolve_earlier_bindings() {
     let _serial = serial();
-    check_f2(Shape::Constraints, &[128, 512]);
-    check_f2(Shape::Families, &[128, 512]);
+    check_f2(Shape::Constraints, &[(128, 512)]);
+    check_f2(Shape::Families, &[(128, 512)]);
 }
 
 /// Use the minimum of three alternating samples at each size.
@@ -122,11 +144,17 @@ fn f2_programs_keep_coarse_time_linear() {
             for (small, large) in [(128, 512), (256, 1_024)] {
                 let (mut a, mut b) = (f2_run(shape, small, probe), f2_run(shape, large, probe));
                 for _ in 0..2 {
-                    a = a.min(f2_run(shape, small, probe));
-                    b = b.min(f2_run(shape, large, probe));
+                    a.seconds = a.seconds.min(f2_run(shape, small, probe).seconds);
+                    b.seconds = b.seconds.min(f2_run(shape, large, probe).seconds);
                 }
                 let label = format!("{label}, probe {probe}, {small} -> {large} per group");
-                assert_clock(&label, a, b);
+                assert!(
+                    b.names * 2 <= a.names * 9,
+                    "{label}: name lookups grew from {} to {}",
+                    a.names,
+                    b.names
+                );
+                assert_clock(&label, a.seconds, b.seconds);
             }
         }
     }
@@ -167,7 +195,8 @@ fn deep_source(per_group: usize, depth: usize, probe: bool, lookups: bool) -> St
     format!("module Tuple[...Zs] {{}} {target} {test}")
 }
 
-fn check_deep(per_group: usize, depth: usize, probe: bool, lookups: bool) {
+fn deep_steps(per_group: usize, depth: usize, probe: bool, lookups: bool) -> u64 {
+    let mut steps = 0;
     program(
         &deep_source(per_group, depth, probe, lookups),
         |s, scope| {
@@ -175,8 +204,10 @@ fn check_deep(per_group: usize, depth: usize, probe: bool, lookups: bool) {
             if probe {
                 assert_eq!(Some(a), resolve(s, scope, "B").ok(), "the probe succeeds");
             }
+            steps = s.metrics().0.work.environment_steps;
         },
     );
+    steps
 }
 
 /// State P2-1: side branches of six and eight binding layers under every prefix layer,
@@ -187,8 +218,10 @@ fn long_side_branches_preserve_earlier_bindings() {
     for (depth, lookups) in [(6, false), (8, false), (6, true)] {
         for probe in [false, true] {
             for (small, large) in [(64, 256), (128, 512)] {
-                check_deep(small, depth, probe, lookups);
-                check_deep(large, depth, probe, lookups);
+                check_steps(
+                    deep_steps(small, depth, probe, lookups),
+                    deep_steps(large, depth, probe, lookups),
+                );
             }
         }
     }

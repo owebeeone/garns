@@ -70,3 +70,18 @@ pub fn assert_scheduler_roots(s: &Session<'_>) {
         s.route_audit.in_task
     );
 }
+
+/// Repeating the same authored roots must reuse completed answers.
+#[allow(dead_code)]
+pub fn assert_warm<'a>(s: &mut Session<'a>, mut check: impl FnMut(&mut Session<'a>)) {
+    let before = s.metrics().1;
+    check(s);
+    let cold = s.metrics().1;
+    assert!(cold.unique_tasks > before.unique_tasks);
+    check(s);
+    let warm = s.metrics().1;
+    assert_eq!(warm.unique_tasks, cold.unique_tasks);
+    assert_eq!(warm.polls, cold.polls);
+    assert_eq!(warm.requests, cold.requests);
+    assert!(warm.completed_hits > cold.completed_hits);
+}

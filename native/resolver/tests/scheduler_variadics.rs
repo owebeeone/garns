@@ -16,6 +16,18 @@ fn scheduled(s: &mut Session<'_>, scope: ScopeId, name: &str) -> TermId {
     s.store.unalias(term)
 }
 
+fn check_warm_read(s: &mut Session<'_>, scope: ScopeId, name: &str, expected: TermId) {
+    let entries = s.route_audit.scheduler.get("entry").copied();
+    let (cold, before, _) = s.metrics();
+    assert_eq!(scheduled(s, scope, name), expected);
+    let (warm, after, _) = s.metrics();
+    assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
+    assert_eq!(after.unique_tasks, before.unique_tasks);
+    assert_eq!(after.polls, before.polls);
+    assert_eq!(warm.work.matcher_steps, cold.work.matcher_steps);
+    assert_eq!(warm.work.ordering_pairs, cold.work.ordering_pairs);
+}
+
 #[test]
 fn peeling_enters_and_finishes_in_the_scheduler() {
     let source = include_str!("data/templates/peeling.garns");
@@ -42,6 +54,7 @@ fn peeling_enters_and_finishes_in_the_scheduler() {
             }
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
+            assert!(s.metrics().1.unique_tasks > 0);
             assert_eq!(
                 s.route_audit.scheduler.get("entry").copied(),
                 Some(2),
@@ -84,9 +97,7 @@ fn early_review_regressions_are_scheduler_only() {
     );
     support::program(include_str!("data/templates/peeling.garns"), |s, scope| {
         let value = scheduled(s, scope, "many");
-        let entries = s.route_audit.scheduler.get("entry").copied();
-        assert_eq!(scheduled(s, scope, "many"), value);
-        assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
+        check_warm_read(s, scope, "many", value);
         assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
         assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
     });
@@ -176,9 +187,7 @@ fn concept_warm_reads_reuse_completed_semantic_work() {
                 s.constant_value(value),
                 Some(&garns_values::Constant::Boolean(true))
             );
-            let entries = s.route_audit.scheduler.get("entry").copied();
-            assert_eq!(scheduled(s, scope, "A"), value);
-            assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
+            check_warm_read(s, scope, "A", value);
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
         },

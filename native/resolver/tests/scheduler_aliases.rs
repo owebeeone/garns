@@ -1,6 +1,12 @@
 //! Semantic aliases have one producer; their callers project separate causes.
 mod support;
+use garns_resolver::templates::Session;
 use support::{program, resolve};
+
+fn execution(s: &mut Session<'_>) -> (u64, u64) {
+    let runtime = s.metrics().1;
+    (runtime.unique_tasks, runtime.polls)
+}
 
 #[test]
 fn authored_alias_calls_share_one_body_per_semantic_binding() {
@@ -15,9 +21,11 @@ fn authored_alias_calls_share_one_body_per_semantic_binding() {
             assert_eq!(resolve(s, scope, "A").unwrap(), integer);
             assert_eq!(resolve(s, scope, "B").unwrap(), integer);
             assert_eq!(resolve(s, scope, "C").unwrap(), text);
+            let cold = execution(s);
             for name in ["B", "C", "A"] {
                 resolve(s, scope, name).unwrap();
             }
+            assert_eq!(execution(s), cold);
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
         },
@@ -61,6 +69,7 @@ fn alias_cycle_waits_on_the_existing_producer_and_leaves_healthy_work_usable() {
         module Test {public alias A=Choose[Known]; public alias B=Integer}",
         |s, scope| {
             assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_ALIAS_CYCLE");
+            assert!(s.metrics().1.stall_passes > 0);
             resolve(s, scope, "B").unwrap();
             assert!(s.route_audit.root.is_empty());
             assert!(s.route_audit.in_task.is_empty());
@@ -88,6 +97,7 @@ fn shared_alias_results_do_not_share_private_access_permissions() {
         program(source, |s, scope| {
             let one = resolve(s, scope, "One").unwrap();
             let yes = resolve(s, scope, "Yes").unwrap();
+            let mut cold = None;
             for _ in 0..2 {
                 for name in order {
                     let result = resolve(s, scope, name);
@@ -96,6 +106,10 @@ fn shared_alias_results_do_not_share_private_access_permissions() {
                         "Inside" => assert_eq!(result.unwrap(), yes),
                         _ => assert_eq!(result.unwrap_err().code, "E_VISIBILITY", "{name}"),
                     }
+                }
+                let work = execution(s);
+                if let Some(first) = cold.replace(work) {
+                    assert_eq!(work, first);
                 }
             }
             assert!(s.route_audit.root.is_empty());

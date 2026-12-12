@@ -35,7 +35,7 @@ fn nested_values_defaults_and_false_specialization_are_stable() {
         ],
     ] {
         program(source, |s, scope| {
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let term = resolve(s, scope, name).unwrap();
                     let expected = !matches!(name, "Negative" | "SelectedFalse");
@@ -45,7 +45,7 @@ fn nested_values_defaults_and_false_specialization_are_stable() {
                         "{name}"
                     );
                 }
-            }
+            });
         });
     }
 }
@@ -70,7 +70,7 @@ fn false_concept_value_is_not_an_invalid_application() {
         program(source, |s, scope| {
             let integer = resolve(s, scope, "IntegerType").unwrap();
             let text = resolve(s, scope, "TextType").unwrap();
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let term = resolve(s, scope, name).unwrap();
                     match name {
@@ -82,7 +82,7 @@ fn false_concept_value_is_not_an_invalid_application() {
                         ),
                     }
                 }
-            }
+            });
         });
     }
 }
@@ -111,7 +111,7 @@ fn concept_truth_and_validity_proofs_keep_distinct_causes() {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if soft && name != "Direct" {
@@ -132,7 +132,7 @@ fn concept_truth_and_validity_proofs_keep_distinct_causes() {
                             );
                         }
                     }
-                }
+                });
                 support::assert_scheduler_roots(s);
             });
         }
@@ -158,7 +158,7 @@ fn pending_concept_guards_rebind_without_entering_a_possible_body() {
     ] {
         program(source, |s, scope| {
             let integer = resolve(s, scope, "Expected").unwrap();
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let result = resolve(s, scope, name);
                     match name {
@@ -179,7 +179,7 @@ fn pending_concept_guards_rebind_without_entering_a_possible_body() {
                         _ => unreachable!(),
                     }
                 }
-            }
+            });
         });
     }
 }
@@ -202,7 +202,7 @@ fn selected_concept_body_errors_remain_hard_for_every_caller() {
     ] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let result = resolve(s, scope, name);
                     if name == "Good" {
@@ -213,7 +213,7 @@ fn selected_concept_body_errors_remain_hard_for_every_caller() {
                         assert_eq!(error.line, 1);
                     }
                 }
-            }
+            });
         });
     }
 }
@@ -258,7 +258,7 @@ fn boolean_conditions_preserve_short_circuit_modes_and_pending_order() {
             if reverse {
                 order.reverse();
             }
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in &order {
                     let result = resolve(s, scope, name);
                     if *name == "InvalidMode" {
@@ -276,7 +276,7 @@ fn boolean_conditions_preserve_short_circuit_modes_and_pending_order() {
                         );
                     }
                 }
-            }
+            });
         });
     }
 }
@@ -305,6 +305,10 @@ fn scalar_operands_do_not_eagerly_demand_later_concepts_after_a_hard_error() {
                 "E_CONSTANT_OPERAND_TYPE"
             );
         }
+        let cold = s.metrics().1;
+        assert!(cold.unique_tasks > 0);
+        assert_eq!(cold.stall_passes, 0);
+        assert_eq!(cold.components, 0);
     });
     for order in [
         ["First", "Chain", "Second", "Pending"],
@@ -371,7 +375,7 @@ fn boolean_supports_preserve_inner_permission_without_borrowed_causes() {
         for order in [["One", "Zero"], ["Zero", "One"]] {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if soft || name == "Zero" {
@@ -382,7 +386,7 @@ fn boolean_supports_preserve_inner_permission_without_borrowed_causes() {
                             assert_eq!(error.line, 3);
                         }
                     }
-                }
+                });
             });
         }
     }

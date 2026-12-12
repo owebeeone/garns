@@ -299,7 +299,15 @@ fn recursive_family_forwarding_work(n: usize) {
         let actual = resolve(s, scope, "A");
         let expected = resolve(s, scope, "Expected");
         assert_eq!(s.store.unalias(actual), s.store.unalias(expected));
+        let cold = s.metrics().0;
         assert_eq!(resolve(s, scope, "A"), actual);
+        let warm = s.metrics().0;
+        assert_eq!(warm.work.pack_elements, cold.work.pack_elements);
+        assert_eq!(warm.packs.stored_elements, cold.packs.stored_elements);
+        assert_eq!(
+            warm.semantic_packs.stored_elements,
+            cold.semantic_packs.stored_elements
+        );
         assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
         assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
     });
@@ -307,8 +315,9 @@ fn recursive_family_forwarding_work(n: usize) {
 
 #[test]
 fn recursive_formed_family_forwarding_shares_captured_tails() {
-    // scheduler/family_forwarding
-    for n in [4, 16] {
+    // scheduler/family_forwarding measures the whole script. Check the
+    // additional work of the final read separately at both original sizes.
+    for n in [64, 256] {
         recursive_family_forwarding_work(n);
     }
 }

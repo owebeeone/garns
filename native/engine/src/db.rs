@@ -78,6 +78,7 @@ struct Ids<'a> {
     data: Interner<Rc<crate::selection::Data>>,
     trees: Interner<Rc<Children>>,
     packs: Interner<k::PackId>,
+    singletons: Map<TermId, k::PackId>,
     signatures: Interner<k::SignatureId>,
     slots: Interner<k::Slot>,
     faults: Interner<(Diagnostic, bool)>,
@@ -331,6 +332,14 @@ impl<'a> Db<'a> {
     }
     pub(crate) fn slot(&self, id: q::SlotId) -> k::Slot {
         self.ids.borrow().slots.get(id.0).clone()
+    }
+    // Registration and linked queries form each pattern independently.
+    // Only the one-element array identity is shared, after formation.
+    pub(crate) fn pattern_pack(&self, values: &[TermId]) -> k::PackId {
+        let [term] = values else {
+            return self.store().pack(values.iter().copied());
+        };
+        *self.ids.borrow_mut().singletons.entry(*term).or_insert_with(|| self.store().pack([*term]))
     }
     pub(crate) fn pack_id(&self, id: k::PackId) -> q::Pack {
         q::Pack(self.ids.borrow_mut().packs.intern(id).0)

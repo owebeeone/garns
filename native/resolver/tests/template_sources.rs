@@ -789,24 +789,31 @@ fn nested_specializations_register_in_the_selected_bodys_lexical_scope() {
 
 #[test]
 fn discovering_many_nested_specializations_has_linear_work_counts() {
-    fn exercise(n: usize) {
+    fn exercise(n: usize) -> u64 {
+        const SPECIALIZATION_NODES: usize = 6;
         let mut source = String::from("module Outer[value N:Integer];\n");
         for i in 0..n {
             source.push_str(&format!("specialize module Outer[{i}] {{ public module Inner[type T]; specialize module Inner[Text] {{ public alias Result = Integer }} }}\n"));
         }
         source.push_str("module Test { public alias A = Outer[0].Inner[Text].Result }");
+        let mut nodes = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
+            // Include discovery during session construction.
+            nodes = s.metrics().2[SPECIALIZATION_NODES];
         });
+        nodes
     }
-    exercise(64);
-    exercise(256);
+    let small = exercise(64);
+    let large = exercise(256);
+    assert!(large * 10 <= small * 45, "{small} -> {large}");
 }
 
 #[test]
 fn source_pack_peeling_reaches_the_empty_case() {
     program(include_str!("data/templates/peeling.garns"), |s, scope| {
         let many = resolve(s, scope, "many").unwrap();
+        assert_eq!(s.metrics().0.packs.comparisons, 0);
         assert_eq!(many, resolve(s, scope, "empty").unwrap());
     });
 }
@@ -915,7 +922,7 @@ fn a_selected_body_error_never_falls_back_to_the_primary_body() {
 /// Full-size conformance generator `template_sources/registration`
 #[test]
 fn specialization_search_finds_the_last_candidate() {
-    fn exercise(n: usize) {
+    fn exercise(n: usize) -> u64 {
         let mut source = String::from("module Choice[module M];\n");
         for i in 0..n {
             source.push_str(&format!("module M{i} {{}}\nspecialize module Choice[M{i}] {{ public alias Result = Integer }}\n"));
@@ -924,17 +931,24 @@ fn specialization_search_finds_the_last_candidate() {
             "module Test {{ public alias A = Choice[M{}].Result }}",
             n - 1
         ));
+        let mut steps = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
+            steps = s.metrics().0.work.matcher_steps;
         });
+        steps
     }
-    exercise(8);
-    exercise(32);
+    // The kernel counts normalization and matching together.
+    let small = exercise(64);
+    let large = exercise(256);
+    assert!(small > 0);
+    assert_eq!(large, 4 * small);
 }
 
 #[test]
 fn many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain() {
-    fn exercise(n: usize) {
+    fn exercise(n: usize) -> u64 {
+        const LOOKUPS: usize = 0;
         let mut source = String::from("module Many[type T0 = Integer");
         for i in 1..n {
             source.push_str(&format!(", type T{i} = T0"));
@@ -943,12 +957,17 @@ fn many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain() {
             "] {{ public alias Result = T{} }}\nmodule Test {{ public alias A = Many[].Result }}",
             n - 1
         ));
+        let mut lookups = 0;
         program(&source, |s, scope| {
+            let before = s.metrics().2[LOOKUPS];
             resolve(s, scope, "A").unwrap();
+            lookups = s.metrics().2[LOOKUPS] - before;
         });
+        lookups
     }
-    exercise(256);
-    exercise(1024);
+    let small = exercise(256);
+    let large = exercise(1024);
+    assert!(large * 10 <= small * 45, "{small} -> {large}");
 }
 
 #[test]

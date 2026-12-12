@@ -38,7 +38,7 @@ fn failed_concept_requirements_keep_evaluate_and_supports_permissions_separate()
             if reverse {
                 order.reverse();
             }
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for &index in &order {
                     let result = resolve(s, scope, &format!("Query{index}"));
                     if matches!(index, 4 | 6) {
@@ -50,7 +50,7 @@ fn failed_concept_requirements_keep_evaluate_and_supports_permissions_separate()
                         assert_eq!(error.column, if index == 2 { 87 } else { 69 });
                     }
                 }
-            }
+            });
         });
     }
 }
@@ -72,7 +72,7 @@ fn concept_candidates_keep_defaults_replay_and_independent_failures_ordered() {
         );
         for order in [["Good", "Replay", "Bad"], ["Bad", "Replay", "Good"]] {
             program(&source, |s, scope| {
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if independent_failure {
@@ -88,7 +88,7 @@ fn concept_candidates_keep_defaults_replay_and_independent_failures_ordered() {
                             );
                         }
                     }
-                }
+                });
             });
         }
     }
@@ -107,13 +107,13 @@ fn concept_results_do_not_lend_input_type_permission_to_arithmetic() {
         );
         for order in [["Yes", "No"], ["No", "Yes"]] {
             program(&source, |s, scope| {
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let error = resolve(s, scope, name).unwrap_err();
                         assert_eq!(error.code, "E_CONSTANT_OPERAND_TYPE", "{body} {name}");
                         assert_eq!(error.line, 3);
                     }
-                }
+                });
             });
         }
     }
@@ -134,7 +134,7 @@ fn failed_concept_argument_admission_preserves_the_argument_origin() {
     );
     for order in [["Captured", "Local"], ["Local", "Captured"]] {
         program(source, |s, scope| {
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let error = resolve(s, scope, name).unwrap_err();
                     assert_eq!(error.code, "E_CONSTANT_OPERAND_TYPE");
@@ -143,7 +143,7 @@ fn failed_concept_argument_admission_preserves_the_argument_origin() {
                         if name == "Captured" { (3, 71) } else { (5, 80) }
                     );
                 }
-            }
+            });
         });
     }
 }
@@ -167,14 +167,14 @@ fn pending_concept_candidate_does_not_hide_an_independent_sibling_error() {
         );
         for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
             program(&source, |s, scope| {
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let error = resolve(s, scope, name).unwrap_err();
                         assert_eq!(error.code, "E_NAME");
                         assert_eq!((error.line, error.column), (3, 48));
                         assert!(error.message.contains("MissingIndependent"));
                     }
-                }
+                });
             });
         }
     }

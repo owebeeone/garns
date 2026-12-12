@@ -19,6 +19,7 @@ fn test_aliases(source: &mut String, expression: &str, expected: &str) {
 fn check(case: Case) {
     program(&case.source, |session, scope| {
         let expected = resolve(session, scope, "Expected").unwrap();
+        let (initial_store, initial_runtime, _) = session.metrics();
         for index in 0..case.queries {
             let actual = resolve(session, scope, &format!("Cold{index}"));
             if let Some(code) = case.error {
@@ -27,6 +28,17 @@ fn check(case: Case) {
                 assert_eq!(actual.unwrap(), expected);
             }
         }
+        let (cold_store, cold_runtime, _) = session.metrics();
+        assert_eq!(cold_runtime.limits, initial_runtime.limits);
+        assert_eq!(cold_runtime.stall_passes, initial_runtime.stall_passes);
+        assert_eq!(
+            cold_runtime.stall_graph_visits,
+            initial_runtime.stall_graph_visits
+        );
+        assert_eq!(
+            cold_store.work.ordering_pairs,
+            initial_store.work.ordering_pairs
+        );
         for prefix in ["Warm", "Cold"] {
             for index in (0..case.queries).rev() {
                 let actual = resolve(session, scope, &format!("{prefix}{index}"));
@@ -86,7 +98,7 @@ fn chain(count: usize, carried: bool, value: bool, mixed: bool) -> Case {
 fn closed_and_carried_concept_chains_have_linear_work() {
     for carried in [false, true] {
         for value in [false, true] {
-            for count in [4, 16] {
+            for count in [256, 1024] {
                 check(chain(count, carried, value, false));
             }
         }
@@ -99,7 +111,7 @@ fn closed_and_carried_concept_chains_have_linear_work() {
 fn alternating_concept_and_module_support_chains_have_linear_work() {
     for carried in [false, true] {
         for value in [false, true] {
-            for count in [4, 16] {
+            for count in [256, 1024] {
                 check(chain(count, carried, value, true));
             }
         }
@@ -135,7 +147,7 @@ fn shared(count: usize, validity: bool) -> Case {
 #[test]
 fn many_consumers_share_one_false_concept_without_confusing_value_and_validity() {
     for validity in [false, true] {
-        for count in [4, 16] {
+        for count in [256, 1024] {
             check(shared(count, validity));
         }
     }
@@ -185,7 +197,7 @@ fn ambient(count: usize, validity: bool, value: bool) -> Case {
 fn distinct_ambient_value_and_validity_witnesses_do_not_copy_every_suffix() {
     for validity in [false, true] {
         for value in [false, true] {
-            for count in [4, 16] {
+            for count in [256, 1024] {
                 check(ambient(count, validity, value));
             }
         }
@@ -226,9 +238,11 @@ fn scalar_bridge(count: usize) {
 /// Registry keys `concept/scalar_bridge`, `concept/arithmetic:flat`, `concept/arithmetic:nested`.
 #[test]
 fn scalar_bridge_and_pure_numeric_leaves_have_linear_work() {
-    for count in [4, 16] {
+    for count in [256, 1024] {
         scalar_bridge(count);
         check(arithmetic(count, false));
+    }
+    for count in [4, 16] {
         check(arithmetic(count, true));
     }
 }

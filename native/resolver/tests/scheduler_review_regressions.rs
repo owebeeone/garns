@@ -1,5 +1,6 @@
 //! Counterexamples from the independent phase-two Code/State review.
 mod support;
+use garns_resolver::templates::Session;
 use support::{program, program_with_depth, resolve};
 
 #[test]
@@ -157,9 +158,13 @@ fn increasing_requirement_expansions_hit_a_resource_limit() {
                         for name in order {
                             let entries =
                                 s.route_audit.scheduler.get("entry").copied().unwrap_or(0);
+                            let before = s.metrics().1;
                             let result = resolve(s, scope, name);
+                            let after = s.metrics().1;
+                            assert!(after.unique_tasks - before.unique_tasks < 10_000);
                             if name == "A" {
                                 assert_eq!(result.unwrap_err().code, "E_ALIAS_LIMIT");
+                                assert!(after.limits > before.limits, "no new limit for {entry}");
                                 assert_eq!(
                                     s.route_audit.scheduler.get("entry").copied(),
                                     Some(entries + 1),
@@ -350,6 +355,16 @@ fn alias_zip_witness_must_survive_different_caller_input_ownership() {
     });
 }
 
+// Completed successes and failures should require no new task or poll.
+fn check_warm_pass<'a>(s: &mut Session<'a>, run: impl Fn(&mut Session<'a>)) {
+    run(s);
+    let cold = s.metrics().1;
+    run(s);
+    let warm = s.metrics().1;
+    assert_eq!(warm.unique_tasks, cold.unique_tasks);
+    assert_eq!(warm.polls, cold.polls);
+}
+
 #[test]
 fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
     let source = concat!(
@@ -369,7 +384,7 @@ fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
     );
     for order in [["A", "B", "C"], ["C", "B", "A"]] {
         program(source, |s, scope| {
-            for _ in 0..2 {
+            check_warm_pass(s, |s| {
                 for name in order {
                     let result = resolve(s, scope, name);
                     if name == "C" {
@@ -378,7 +393,7 @@ fn shared_zip_failure_keeps_fixed_contradictions_across_query_orders() {
                         assert_eq!(result.unwrap_err().code, "E_PACK_LENGTH_MISMATCH", "{name}");
                     }
                 }
-            }
+            });
             support::assert_scheduler_roots(s);
         });
     }
@@ -414,7 +429,7 @@ fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
                 );
                 for order in [["A", "Good"], ["Good", "A"]] {
                     program(&source, |s, scope| {
-                        for _ in 0..2 {
+                        check_warm_pass(s, |s| {
                             for name in order {
                                 let result = resolve(s, scope, name);
                                 if name == "A" && !both_eligible {
@@ -427,7 +442,7 @@ fn canonical_alias_retains_each_failed_mandatory_zip_operation() {
                                     result.unwrap();
                                 }
                             }
-                        }
+                        });
                         support::assert_scheduler_roots(s);
                     });
                 }
@@ -455,7 +470,7 @@ fn failed_zip_index_retains_independent_receiver_type_failure() {
         );
         for order in [["A", "Good"], ["Good", "A"]] {
             program(&source, |s, scope| {
-                for _ in 0..2 {
+                check_warm_pass(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if name == "A" && receiver == "1" {
@@ -465,7 +480,7 @@ fn failed_zip_index_retains_independent_receiver_type_failure() {
                             assert_eq!(actual, resolve(s, scope, "Good").unwrap());
                         }
                     }
-                }
+                });
                 support::assert_scheduler_roots(s);
             });
         }

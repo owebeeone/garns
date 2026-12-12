@@ -96,7 +96,7 @@ async fn sequence(cx: &Cx<'_, '_>, rest: &[q::Site], env: EnvironmentId) -> Eval
             fixed.push(element(cx, site, env, None).await?);
         }
     }
-    let fixed = db.store().pack(fixed);
+    let fixed = db.pattern_pack(&fixed);
     Ok(db.intern(Term::Sequence { fixed, tail }))
 }
 
@@ -131,7 +131,7 @@ async fn complete(cx: &Cx<'_, '_>, key: q::Patterns, items: Items) -> Eval<PackI
             values.push(match &items {
                 Items::Written(args) => sequence(cx, args.get(index..).unwrap_or_default(), env).await?,
                 Items::Forwarded(terms, tail) => {
-                    let fixed = db.store().pack(terms.get(index..).unwrap_or_default().iter().copied());
+                    let fixed = db.pattern_pack(terms.get(index..).unwrap_or_default());
                     db.intern(Term::Sequence { fixed, tail: *tail })
                 }
             });
@@ -157,7 +157,7 @@ async fn complete(cx: &Cx<'_, '_>, key: q::Patterns, items: Items) -> Eval<PackI
         local = db.store().extend_environment(local, vec![(formal.symbol, value)]);
         values.push(value);
     }
-    Ok(db.store().pack(values))
+    Ok(db.pattern_pack(&values))
 }
 
 fn forward(db: &Db<'_>, signature: k::SignatureId, arguments: PackId) -> Items {

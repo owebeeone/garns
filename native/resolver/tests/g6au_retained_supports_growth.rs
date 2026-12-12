@@ -53,6 +53,10 @@ fn check(count: usize, one_root: bool) {
                 );
             }
         }
+        let (store, runtime, _) = session.metrics();
+        assert_eq!(store.work.ordering_pairs, 0);
+        assert_eq!(runtime.stall_passes, 0);
+        assert_eq!(runtime.stall_graph_visits, 0);
         if one_root {
             resolve(session, scope, "Warm").unwrap();
             resolve(session, scope, "Cold").unwrap();
@@ -73,7 +77,7 @@ fn check(count: usize, one_root: bool) {
 #[test]
 fn shared_child_work_scales_for_one_root_and_sequential_precompleted_consumers() {
     for one_root in [true, false] {
-        for count in [4, 16] {
+        for count in [256, 1024] {
             check(count, one_root);
         }
     }
@@ -92,6 +96,7 @@ fn positive(count: usize) {
     }
     source.push('}');
     program(&source, |session, scope| {
+        let initial = session.metrics().0.work;
         let expected = resolve(session, scope, "Expected").unwrap();
         for index in 0..count {
             assert_eq!(
@@ -99,6 +104,9 @@ fn positive(count: usize) {
                 expected
             );
         }
+        let cold = session.metrics().0.work;
+        assert_eq!(cold.ordering_pairs, initial.ordering_pairs);
+        assert!(cold.node_visits > initial.node_visits);
         for index in (0..count).rev() {
             assert_eq!(
                 resolve(session, scope, &format!("Warm{index}")).unwrap(),
@@ -111,7 +119,7 @@ fn positive(count: usize) {
 /// P3-004/P3-005. Registry key `supports/positive`.
 #[test]
 fn successful_child_interface_proof_is_aggregated_once_for_many_parents() {
-    for count in [4, 16] {
+    for count in [256, 1024] {
         positive(count);
     }
 }

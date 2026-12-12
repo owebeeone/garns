@@ -228,9 +228,12 @@ fn caller_order_and_warm_repeats_reuse_completed_structural_work() {
                     check(s, scope, item, label);
                 }
                 let cold = s.route_audit.scheduler.clone();
+                let cold_tasks = s.metrics().1.unique_tasks;
+                assert!(cold_tasks > 0, "{label}: cold");
                 for &item in &order {
                     check(s, scope, item, label);
                 }
+                assert_eq!(s.metrics().1.unique_tasks, cold_tasks, "{label}: warm");
                 assert_eq!(cold, s.route_audit.scheduler, "{label}: warm");
             });
         }

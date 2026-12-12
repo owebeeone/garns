@@ -22,7 +22,7 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
             program(&source, |s, scope| {
                 let integer = resolve(s, scope, "IntegerType").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if argument == "0" {
@@ -36,7 +36,7 @@ fn nested_closed_failure_does_not_borrow_any_enclosing_payload() {
                             );
                         }
                     }
-                }
+                });
                 support::assert_scheduler_roots(s);
             });
         }
@@ -63,7 +63,7 @@ fn nested_pending_rebinds_without_entering_a_possible_body() {
             program(&source, |s, scope| {
                 resolve(s, scope, "IntegerType").unwrap();
                 let text = resolve(s, scope, "TextType").unwrap();
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         match name {
@@ -85,7 +85,7 @@ fn nested_pending_rebinds_without_entering_a_possible_body() {
                             _ => unreachable!(),
                         }
                     }
-                }
+                });
                 support::assert_scheduler_roots(s);
             });
         }
@@ -108,11 +108,11 @@ fn nested_diamond_shares_the_leaf_and_separates_actuals() {
     for order in [["First", "Second"], ["Second", "First"]] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     assert_eq!(resolve(s, scope, name).unwrap(), expected);
                 }
-            }
+            });
             support::assert_scheduler_roots(s);
         });
     }
@@ -137,7 +137,7 @@ fn nested_pending_keeps_independent_sibling_failures() {
         }}
         module Test {{public alias Open=Outer.Result; public alias Yes=Outer[true].Result; public alias No=Outer[false].Result}}", candidates[order[0]], candidates[order[1]]);
         program(&source, |s, scope| {
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in ["Open", "Yes", "No"] {
                     let error = resolve(s, scope, name).unwrap_err();
                     if name == "No" && order[0] == 0 {
@@ -150,7 +150,7 @@ fn nested_pending_keeps_independent_sibling_failures() {
                         assert!(error.message.contains("MissingDefault"));
                     }
                 }
-            }
+            });
             support::assert_scheduler_roots(s);
         });
     }
@@ -177,7 +177,7 @@ fn nested_success_proof_keeps_only_values_the_leaf_actually_reads() {
         for order in [["Direct", "Consumer"], ["Consumer", "Direct"]] {
             program(&source, |s, scope| {
                 let expected = resolve(s, scope, "Expected").unwrap();
-                for _ in 0..2 {
+                support::assert_warm(s, |s| {
                     for name in order {
                         let result = resolve(s, scope, name);
                         if name == "Consumer" && soft {
@@ -186,7 +186,7 @@ fn nested_success_proof_keeps_only_values_the_leaf_actually_reads() {
                             assert_eq!(result.unwrap_err().code, "E_MEMBER");
                         }
                     }
-                }
+                });
                 support::assert_scheduler_roots(s);
             });
         }
@@ -213,7 +213,7 @@ fn captured_local_default_literal_and_child_default_keep_distinct_permissions() 
     for order in [["C", "W", "L", "D"], ["D", "L", "W", "C"]] {
         program(source, |s, scope| {
             let expected = resolve(s, scope, "Expected").unwrap();
-            for _ in 0..2 {
+            support::assert_warm(s, |s| {
                 for name in order {
                     let result = resolve(s, scope, name);
                     if matches!(name, "C" | "L") {
@@ -224,7 +224,7 @@ fn captured_local_default_literal_and_child_default_keep_distinct_permissions() 
                         assert_eq!(error.line, if name == "W" { 5 } else { 9 });
                     }
                 }
-            }
+            });
             support::assert_scheduler_roots(s);
         });
     }

@@ -135,7 +135,7 @@ fn p3_006_dominated_candidates_do_not_lend_their_guard_dependence_to_the_winner(
     }
 }
 
-fn rejection_work(count: usize) {
+fn rejection_work(count: usize) -> u64 {
     let mut source = String::from("module F[value N:Integer] {}\n");
     for value in 0..count {
         source.push_str(&format!("specialize module F[{value}] {{}}\n"));
@@ -143,19 +143,33 @@ fn rejection_work(count: usize) {
     source.push_str("module Choose[value N:Integer] {public alias R=Integer}\n\
         specialize[value N:Integer] module Choose[N] requires supports(F[N].Missing) {public alias R=Text}\n\
         module Test {public alias A=Choose[-1].R; public alias B=Choose[-1].R; public alias I=Integer}");
+    let mut cold = 0;
     program(&source, |s, scope| {
         assert_eq!(
             resolve(s, scope, "A").unwrap(),
             resolve(s, scope, "I").unwrap()
         );
+        cold = s.metrics().0.work.matcher_steps;
+        assert!(cold > 0, "cold selection must exercise the matcher");
         let b = resolve(s, scope, "B").unwrap();
         assert_eq!(resolve(s, scope, "A").unwrap(), b);
+        assert_eq!(
+            s.metrics().0.work.matcher_steps,
+            cold,
+            "projection must not rematch candidates"
+        );
     });
+    cold
 }
 
-// Full work comparison is registered as selection_records/rejection_work.
+// The registry checks the full selection_records/rejection_work script.
+// Sample the cold prefix separately so warm projection cannot hide rematching.
 #[test]
 fn p3_004_rejection_records_preserve_the_warm_result() {
-    rejection_work(64);
-    rejection_work(256);
+    let small = rejection_work(64);
+    let large = rejection_work(256);
+    assert!(
+        large * 10 <= small * 45,
+        "cold matcher steps grew from {small} to {large}"
+    );
 }

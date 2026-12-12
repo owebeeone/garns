@@ -22,6 +22,7 @@ fn check(case: Case) {
             Outcome::Expected => Some(resolve(session, scope, "Expected").unwrap()),
             _ => None,
         };
+        let (initial_store, initial, _) = session.metrics();
         let cold_result = resolve(session, scope, "Cold");
         match case.outcome {
             Outcome::Expected => assert_eq!(cold_result.as_ref().unwrap(), &expected.unwrap()),
@@ -34,6 +35,15 @@ fn check(case: Case) {
             }
             Outcome::Error(code) => assert_eq!(cold_result.as_ref().unwrap_err().code, code),
         }
+        let (cold_store, cold, _) = session.metrics();
+        assert!(cold.unique_tasks > initial.unique_tasks);
+        assert_eq!(cold.limits, initial.limits);
+        assert_eq!(
+            cold_store.work.ordering_pairs,
+            initial_store.work.ordering_pairs
+        );
+        assert_eq!(cold.stall_passes, initial.stall_passes);
+        assert_eq!(cold.stall_graph_visits, initial.stall_graph_visits);
         for name in ["Warm", "Cold"] {
             let warm_result = resolve(session, scope, name);
             match &cold_result {
@@ -41,6 +51,11 @@ fn check(case: Case) {
                 Err(error) => assert_eq!(warm_result.unwrap_err().code, error.code),
             }
         }
+        let (warm_store, warm, _) = session.metrics();
+        assert_eq!(warm_store.work.matcher_steps, cold_store.work.matcher_steps);
+        assert_eq!(warm.stall_passes, cold.stall_passes);
+        assert_eq!(warm.stall_graph_visits, cold.stall_graph_visits);
+        assert_eq!(warm.limits, cold.limits);
     });
 }
 
@@ -70,7 +85,7 @@ fn negative_wide(count: usize) -> Case {
 /// P3-004/P3-005. Registry key `nested/negative_wide`.
 #[test]
 fn shared_negative_child_proof_is_aggregated_once_for_many_guards() {
-    for count in [4, 16] {
+    for count in [256, 1024] {
         check(negative_wide(count));
     }
 }
@@ -115,7 +130,7 @@ fn chain(count: usize, carried: bool, success: bool) -> Case {
 fn closed_and_carried_success_and_failure_chains_have_linear_work() {
     for carried in [false, true] {
         for success in [true, false] {
-            for count in [4, 16] {
+            for count in [256, 1024] {
                 check(chain(count, carried, success));
             }
         }
@@ -169,7 +184,7 @@ fn ambient(count: usize, success: bool) -> Case {
 /// P3-004/P3-005. Registry key `nested/ambient:success`.
 #[test]
 fn distinct_captured_success_witnesses_do_not_copy_every_suffix() {
-    for count in [4, 16] {
+    for count in [256, 1024] {
         check(ambient(count, true));
     }
 }
@@ -177,7 +192,7 @@ fn distinct_captured_success_witnesses_do_not_copy_every_suffix() {
 /// Registry key `nested/ambient:rejection`.
 #[test]
 fn distinct_captured_rejection_witnesses_do_not_copy_every_suffix() {
-    for count in [4, 16] {
+    for count in [256, 1024] {
         check(ambient(count, false));
     }
 }
@@ -193,23 +208,39 @@ fn cyclic_fanout(count: usize) {
     }
     source.push_str("module Test {public alias Cold = Parent[1]; public alias Warm = Parent[1]}");
     program(&source, |session, scope| {
+        let (initial_store, initial, _) = session.metrics();
         assert_eq!(
             resolve(session, scope, "Cold").unwrap_err().code,
             "E_ALIAS_CYCLE"
         );
+        let (cold_store, cold, _) = session.metrics();
+        assert!(cold.unique_tasks > initial.unique_tasks);
+        assert_eq!(cold.limits, initial.limits);
+        assert_eq!(
+            cold_store.work.ordering_pairs,
+            initial_store.work.ordering_pairs
+        );
+        assert_eq!(cold.stall_passes, initial.stall_passes + 1);
+        assert!(cold.stall_graph_visits > initial.stall_graph_visits);
         for name in ["Warm", "Cold"] {
             assert_eq!(
                 resolve(session, scope, name).unwrap_err().code,
                 "E_ALIAS_CYCLE"
             );
         }
+        let (warm_store, warm, _) = session.metrics();
+        assert_eq!(warm_store.work.matcher_steps, cold_store.work.matcher_steps);
+        assert_eq!(warm.stall_passes, cold.stall_passes);
+        assert_eq!(warm.stall_graph_visits, cold.stall_graph_visits);
+        assert_eq!(warm.limits, cold.limits);
     });
 }
 
 /// P3-004/P3-007. Registry key `nested/cyclic_fanout`.
+/// Check the stall before and after both repeats at the registry sizes.
 #[test]
 fn simultaneous_waiters_on_one_cyclic_child_have_linear_retirement_work() {
-    for count in [4, 16] {
+    for count in [4, 16, 256, 1024] {
         cyclic_fanout(count);
     }
 }

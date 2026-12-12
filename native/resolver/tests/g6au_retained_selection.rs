@@ -213,9 +213,24 @@ fn pending_candidate_does_not_abandon_an_independent_sibling_default_failure() {
                     }
                     resolve(s, scope, "Unrelated").unwrap();
                 }
+                assert!(s.metrics().1.unique_tasks > 0);
             });
         }
     }
+}
+
+// Completed hits increase even when a repeated root schedules no work.
+fn scheduler_work(runtime: garns_kernel::execution::Metrics) -> [u64; 8] {
+    [
+        runtime.unique_tasks,
+        runtime.polls,
+        runtime.requests,
+        runtime.join_slot_updates,
+        runtime.notifications,
+        runtime.peak_live_tasks as u64,
+        runtime.stall_passes,
+        runtime.stall_graph_visits,
+    ]
 }
 
 /// P3-007/P3-008/P3-191. Conformance measures selection/scalar_defaults at 256 and 1024.
@@ -253,7 +268,9 @@ fn retained_scalar_defaults_form_once_per_environment_with_linear_task_growth() 
         program(&source, |session, scope| {
             let yes = resolve(session, scope, "Expected").unwrap();
             let no = resolve(session, scope, "Zero").unwrap();
+            let initial = session.metrics().1;
             for name in ["Open", "Yes", "No"] {
+                let before = session.metrics().1;
                 let term = resolve(session, scope, name).unwrap();
                 match name {
                     "Open" => assert!(session.store.contains_dependent(term)),
@@ -261,14 +278,30 @@ fn retained_scalar_defaults_form_once_per_environment_with_linear_task_growth() 
                     "No" => assert_eq!(term, no),
                     _ => unreachable!(),
                 }
+                let cold = session.metrics().1;
+                assert!(cold.unique_tasks > before.unique_tasks, "{name}");
+                assert!(cold.polls > before.polls, "{name}");
                 assert_eq!(resolve(session, scope, name).unwrap(), term);
+                assert_eq!(
+                    scheduler_work(session.metrics().1),
+                    scheduler_work(cold),
+                    "{name} repeated work"
+                );
             }
+            let warm = session.metrics().1;
+            assert!(warm.requests > initial.requests);
+            assert!(warm.join_slot_updates > initial.join_slot_updates);
+            assert!(warm.notifications > initial.notifications);
+            assert!(warm.peak_live_tasks > initial.peak_live_tasks);
+            assert_eq!(warm.stall_passes, 0);
+            assert_eq!(warm.stall_graph_visits, 0);
             for name in ["No", "Open", "Yes", "Open", "No"] {
                 resolve(session, scope, name).unwrap();
             }
+            assert_eq!(scheduler_work(session.metrics().1), scheduler_work(warm));
         });
     }
-    for count in [4, 16] {
+    for count in [256, 1024] {
         check(count);
     }
 }
@@ -298,6 +331,7 @@ fn dependent_default_rejection_does_not_hide_a_later_independent_default_failure
                     assert_eq!(diagnostic.line, 3);
                 }
             }
+            assert!(session.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -321,11 +355,13 @@ fn dependent_default_failure_alone_rejects_the_candidate() {
     for order in [["Open", "Yes", "No"], ["No", "Yes", "Open"]] {
         program(source, |session, scope| {
             let zero = resolve(session, scope, "Zero").unwrap();
+            let before = session.metrics().1.unique_tasks;
             for _ in 0..2 {
                 for name in order {
                     assert_eq!(resolve(session, scope, name).unwrap(), zero);
                 }
             }
+            assert!(session.metrics().1.unique_tasks > before);
         });
     }
 }
@@ -357,6 +393,7 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
         );
         for order in [["First", "Second"], ["Second", "First"]] {
             program(&source, |session, scope| {
+                let mut first = None;
                 for _ in 0..2 {
                     for name in order {
                         let diagnostic = resolve(session, scope, name).unwrap_err();
@@ -369,6 +406,13 @@ fn cached_hard_failures_preserve_declaration_and_caller_diagnostic_origins() {
                             6
                         };
                         assert_eq!(diagnostic.line, expected_line, "{name}: {diagnostic:?}");
+                        let (store, runtime, _) = session.metrics();
+                        assert!(runtime.unique_tasks > 0);
+                        // A different caller can start tasks, but the shared
+                        // application must not be matched and ranked again.
+                        let work = (store.work.matcher_steps, store.work.ordering_pairs);
+                        assert!(store.work.matcher_steps > 0);
+                        assert_eq!(work, *first.get_or_insert(work), "{name}");
                     }
                 }
             });
@@ -405,9 +449,11 @@ fn dominated_unknown_guard_cannot_delay_an_unconditional_more_specific_winner() 
         ] {
             program(&source, |session, scope| {
                 let expected = resolve(session, scope, "Expected").unwrap();
+                let before = session.metrics().1.unique_tasks;
                 for name in query_order {
                     assert_eq!(resolve(session, scope, name).unwrap(), expected, "{name}");
                 }
+                assert!(session.metrics().1.unique_tasks > before);
             });
         }
     }

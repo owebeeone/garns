@@ -7,6 +7,17 @@ use garns_syntax::Parser;
 use garns_values::Constant;
 use support::{program, program_with_depth, resolve};
 
+fn work(s: &mut Session<'_>) -> [u64; 5] {
+    let m = s.metrics().1;
+    [
+        m.unique_tasks,
+        m.polls,
+        m.requests,
+        m.stall_passes,
+        m.limits,
+    ]
+}
+
 /// P4-002/P4-037: instance cycles are hard and release their active execution
 /// state. Opposite entries of a mutual cycle retain different closing-edge sites.
 /// I5 may repeat contextual cycle work; it cannot reuse one entry's diagnostic
@@ -32,9 +43,13 @@ fn self_and_mutual_concept_cycles_leave_healthy_instances_usable() {
                         assert_eq!(error.line, if mutual && name == "Bad" { 2 } else { 1 });
                         let healthy = resolve(s, scope, "Good").unwrap();
                         assert_eq!(s.constant_value(healthy), Some(&Constant::Boolean(true)));
+                        let completed = work(s);
                         assert_eq!(resolve(s, scope, "Good").unwrap(), healthy);
+                        assert_eq!(work(s), completed);
                     }
                 }
+                let m = s.metrics().1;
+                assert!(m.unique_tasks > 0 && m.stall_passes > 0);
             });
         }
     }
@@ -71,6 +86,8 @@ fn mixed_cycles_preserve_the_entry_specific_code_and_origin() {
                     assert_eq!(s.constant_value(healthy), Some(&Constant::Boolean(true)));
                 }
             }
+            let m = s.metrics().1;
+            assert!(m.unique_tasks > 0 && m.stall_passes > 0);
         });
     }
     // P is declared before Q, but M demands Q first. The closing edge follows
@@ -97,6 +114,8 @@ fn mixed_cycles_preserve_the_entry_specific_code_and_origin() {
                 assert_eq!((error.code, error.line, error.column), (code, line, column));
                 resolve(s, scope, "Good").unwrap();
             }
+            let m = s.metrics().1;
+            assert!(m.unique_tasks > 0 && m.stall_passes > 0);
         });
     }
 }
@@ -124,7 +143,7 @@ fn shared_mixed_cycle_keeps_each_candidates_entry_diagnostic() {
             guards[0], guards[1]
         );
         program(&source, |s, scope| {
-            for name in ["Bad", "Again", "Bad"] {
+            for (index, name) in ["Bad", "Again", "Bad"].into_iter().enumerate() {
                 let error = resolve(s, scope, name).unwrap_err();
                 assert_eq!(
                     (error.code, error.line, error.column),
@@ -134,8 +153,13 @@ fn shared_mixed_cycle_keeps_each_candidates_entry_diagnostic() {
                         ("E_ALIAS_CYCLE", 1, 40)
                     }
                 );
+                if index == 0 {
+                    assert_eq!(s.metrics().1.stall_passes, 1);
+                }
                 resolve(s, scope, "Good").unwrap();
             }
+            let m = s.metrics().1;
+            assert!(m.unique_tasks > 0 && m.stall_passes > 0);
         });
     }
 }
@@ -168,6 +192,7 @@ fn concept_guard_cycles_do_not_mask_earlier_candidate_errors() {
                 );
                 resolve(s, scope, "Good").unwrap();
             }
+            assert!(s.metrics().1.unique_tasks > 0);
         });
     }
 }
@@ -192,7 +217,12 @@ fn rejected_concept_candidates_never_demand_their_recursive_guard() {
         program(&source, |s, scope| {
             let value = resolve(s, scope, "Value").unwrap();
             assert_eq!(s.constant_value(value), Some(&Constant::Boolean(true)));
+            let m = s.metrics().1;
+            assert!(m.unique_tasks > 0);
+            assert_eq!(m.stall_passes, 0);
+            let cold = work(s);
             assert_eq!(resolve(s, scope, "Value").unwrap(), value);
+            assert_eq!(work(s), cold);
         });
     }
 }
@@ -214,11 +244,15 @@ fn concept_depth_limits_allow_later_shallow_queries() {
         assert_eq!(error.code, "E_CONCEPT_LIMIT");
         assert!(error.message.contains("limit 64"));
         assert!(error.message.contains("--max-template-depth"));
+        assert!(s.metrics().1.limits > 0);
         let shallow = resolve(s, scope, "Shallow").unwrap();
         assert_eq!(s.constant_value(shallow), Some(&Constant::Boolean(true)));
+        let cold = work(s);
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
+        assert_eq!(work(s), cold);
         let open = resolve(s, scope, "Open").unwrap();
         assert!(s.store.contains_dependent(open));
+        assert_eq!(s.metrics().1.stall_passes, 0);
     });
     program_with_depth(countdown(), 64, |s, scope| {
         let shallow = resolve(s, scope, "Shallow").unwrap();
@@ -226,7 +260,10 @@ fn concept_depth_limits_allow_later_shallow_queries() {
         assert_eq!(error.code, "E_CONCEPT_LIMIT");
         assert!(error.message.contains("limit 64"));
         assert!(error.message.contains("--max-template-depth"));
+        assert!(s.metrics().1.limits > 0);
+        let completed = work(s);
         assert_eq!(resolve(s, scope, "Shallow").unwrap(), shallow);
+        assert_eq!(work(s), completed);
     });
 }
 
@@ -239,13 +276,18 @@ fn unbounded_concept_instances_fail_with_the_concept_budget_and_recover() {
         module Test {public alias Bad=Loop[1]; public alias Good=Healthy[1]}";
     program_with_depth(source, 64, |s, scope| {
         for _ in 0..2 {
+            let before = s.metrics().1;
             assert_eq!(
                 resolve(s, scope, "Bad").unwrap_err().code,
                 "E_CONCEPT_LIMIT"
             );
+            let bad = s.metrics().1;
+            assert!(bad.limits > before.limits);
+            assert_eq!(bad.peak_depth, 64);
             let good = resolve(s, scope, "Good").unwrap();
             assert_eq!(s.constant_value(good), Some(&Constant::Boolean(true)));
         }
+        assert_eq!(s.metrics().1.stall_passes, 0);
     });
 }
 
@@ -277,7 +319,13 @@ fn deep_countdown_uses_one_retained_driver_on_a_fixed_stack() {
             let mut s = Session::new(core, 65_536).unwrap();
             let value = resolve(&mut s, scope, "Cold").unwrap();
             assert_eq!(s.constant_value(value), Some(&Constant::Boolean(true)));
+            let (store, cold, _) = s.metrics();
+            assert!(cold.unique_tasks > 4096);
+            assert_eq!((cold.limits, cold.stall_passes), (0, 0));
             assert_eq!(resolve(&mut s, scope, "Warm").unwrap(), value);
+            let (next_store, warm, _) = s.metrics();
+            assert_eq!((warm.limits, warm.stall_passes), (0, 0));
+            assert_eq!(next_store.work.matcher_steps, store.work.matcher_steps);
         })
         .unwrap()
         .join()
@@ -436,9 +484,13 @@ fn distinct_cycle_components_do_not_collide_at_the_same_source_location() {
                             },
                             "literal_first={literal_first}, query={name}"
                         );
+                        let completed = work(s);
                         assert_eq!(resolve(s, scope, "Good").unwrap(), healthy);
+                        assert_eq!(work(s), completed);
                     }
                 }
+                let m = s.metrics().1;
+                assert!(m.unique_tasks > 0 && m.stall_passes > 0);
             });
         }
     }
