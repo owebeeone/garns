@@ -11,6 +11,7 @@ use garns_kernel::{
     intern::{Map, map},
 };
 pub(crate) mod affine;
+mod ranges;
 const ALL: [Facet; 6] =
     [Facet::Value, Facet::Kind, Facet::Type, Facet::Validity, Facet::Shape, Facet::Member];
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
@@ -346,6 +347,10 @@ impl Db<'_> {
             if rewritten.contains_key(&id) {
                 continue;
             }
+            if !ready && let Some(result) = self.project_run(id, &project)? {
+                rewritten.insert(id, result);
+                continue;
+            }
             let view = self.children(id).expect("nonempty child view");
             if !ready {
                 stack.push((id, true));
@@ -420,6 +425,9 @@ impl Db<'_> {
             garns_kernel::Term::PendingExpansion { .. }));
         if !pack && let Some(site) = self.affine_site(&value, bindings) {
             return self.apply_site(value, site);
+        }
+        if let Some(result) = self.project_ranges(&value, bindings, pack) {
+            return result;
         }
         let mut paths: Map<Path, Uses> = map();
         let mut indices = map();

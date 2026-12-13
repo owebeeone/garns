@@ -77,8 +77,12 @@ impl<F: Fault> Failure<F> {
     pub fn conditions(&self) -> &[Condition<F>] {
         self.rows()
     }
-}
 
+    /// Do not force a deferred conjunction just to check its length.
+    pub fn single_condition(&self) -> Option<&Condition<F>> {
+        (self.weight() == 1).then(|| &self.conditions()[0])
+    }
+}
 impl<F> Failure<F> {
     pub fn has_limit(&self) -> bool {
         self.0.has_limit

@@ -1,7 +1,7 @@
 //! Compose substitutions backwards. Each use is expanded once
 //! into the final coordinates even when many conditions share its atoms.
 //! Keep the active and full supports current for validation and R14/R18.
-use super::{Atom, Condition, ConditionKind, Db, Dep, Fault, Node, Sets, Site, atom_prefix};
+use super::{Atom, Condition, ConditionKind, Db, Dep, Fault, Node, Sets, Site};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -235,7 +235,7 @@ impl Translation {
             if self.images.insert(atom, dep) == Some(dep) {
                 continue;
             }
-            let mut prefix = atom_prefix(atom);
+            let mut prefix = sets.key(atom).0;
             while prefix != 0 {
                 sets.work.path_steps += 1;
                 if self.changed.insert(prefix, self.version) == Some(self.version) {
@@ -271,7 +271,18 @@ impl Translation {
         }
         sets.work.projection_misses += 1;
         let (ambient, mapped) = match sets.node(dep) {
-            Node::Leaf(atom) => (Dep::default(), self.images[&atom]),
+            Node::Leaf(base, r) => {
+                let mut mapped = Dep::default();
+                for atom in sets.expand(base, r) {
+                    let dest = self
+                        .images
+                        .get(&atom)
+                        .copied()
+                        .unwrap_or_else(|| sets.atom(atom.0, atom.1));
+                    mapped = sets.union(mapped, dest);
+                }
+                (Dep::default(), mapped)
+            }
             Node::Fork(a, b) => {
                 let (aa, ma) = self.substitute(sets, a, prefix * 2);
                 let (ab, mb) = self.substitute(sets, b, prefix * 2 + 1);
@@ -368,16 +379,18 @@ impl Db {
                 }
             }
             match self.node(dep) {
-                Node::Leaf(atom) => {
-                    let mut use_dep = self.sites[site.0]
-                        .uses
-                        .get(&atom.0)
-                        .expect("missing bound input path")[atom.1];
-                    if shapes {
-                        use_dep = self.shape_only(use_dep);
-                    }
-                    if self.shared.borrow().singletons[&atom] != use_dep {
-                        out.push((atom, use_dep));
+                Node::Leaf(base, r) => {
+                    for atom in self.expand(base, r) {
+                        let mut use_dep = self.sites[site.0]
+                            .uses
+                            .get(&atom.0)
+                            .expect("missing bound input path")[atom.1];
+                        if shapes {
+                            use_dep = self.shape_only(use_dep);
+                        }
+                        if !self.is_singleton(use_dep, atom) {
+                            out.push((atom, use_dep));
+                        }
                     }
                 }
                 Node::Fork(a, b) => {

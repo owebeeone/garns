@@ -7,7 +7,7 @@ pub use messages::explanation;
 mod diagnostics;
 pub use diagnostics::{Detail, Diagnostic};
 mod view;
-use crate::projection::Children;
+mod children;
 // One linked program. The runtime is the sole owner of completed answers.
 use crate::{catalogue as q, driver::Answer};
 use garns_decl::cst::{Grammar, after_token, position};
@@ -76,7 +76,7 @@ struct Ids<'a> {
     formed: Option<Vec<TermId>>,
     descriptions: Interner<(garns_values::validity::ValidType, bool)>,
     data: Interner<Rc<crate::selection::Data>>,
-    trees: Interner<Rc<Children>>,
+    trees: children::Trees,
     coordinates: Map<crate::projection::affine::Coordinates, (Dep, k::dependence::Site)>,
     packs: Interner<k::PackId>,
     singletons: Map<TermId, k::PackId>,
@@ -568,15 +568,6 @@ impl<'r, 'a> Cx<'r, 'a> {
             site,
         )
         .await
-    }
-}
-
-impl Db<'_> {
-    pub(crate) fn children_id(&self, c: Children) -> u32 {
-        self.ids.borrow_mut().trees.intern(Rc::new(c)).0 + 1
-    }
-    pub(crate) fn children(&self, id: u32) -> Option<Rc<Children>> {
-        id.checked_sub(1).map(|i| self.ids.borrow().trees.get(i).clone())
     }
 }
 

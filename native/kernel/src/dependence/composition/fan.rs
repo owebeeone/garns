@@ -2,6 +2,7 @@
 //! call for each distinct restriction of the caller map to that condition.
 //! The last conjunction still removes exact duplicates in authored order.
 use super::{Action, Chain, Changes, Maps, Rows};
+use crate::dependence::runs::Point;
 use crate::dependence::{Atom, ConditionKind, Db, Dep, Fault, Node};
 use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
@@ -70,7 +71,7 @@ impl Partition {
 // containing it. Ordinary and zip projections filter their uses differently.
 struct Index {
     count: usize,
-    atoms: HashMap<Atom, Id>,
+    atoms: HashMap<u128, BTreeMap<Point, Id>>,
     memo: HashMap<Dep, Id>,
     partitions: Vec<Partition>,
     refinements: HashMap<(Id, Id), Id>,
@@ -100,7 +101,8 @@ impl Index {
         };
         for (atom, changes) in inputs {
             let id = index.store(Partition::build(db, count, changes));
-            index.atoms.insert(atom, id);
+            let (column, i) = db.shared.borrow().key(atom);
+            index.atoms.entry(column).or_default().insert(i, id);
         }
         index
     }
@@ -141,7 +143,30 @@ impl Index {
             return *answer;
         }
         let result = match db.node(dep) {
-            Node::Leaf(atom) => self.atoms.get(&atom).copied().unwrap_or_default(),
+            Node::Leaf(base, r) => {
+                // An unrelated column, or a position outside this run,
+                // cannot distinguish two callers. Avoid realizing its paths.
+                let key = super::super::atom_prefix(base);
+                let Some(changes) = self.atoms.get(&key) else {
+                    return Id::default();
+                };
+                if r == 0 {
+                    return changes[&(0, 0)];
+                }
+                let spans = db.shared.borrow().runs.ranges[r as usize - 1].clone();
+                let mut hits = Vec::new();
+                for span in spans.iter() {
+                    db.work().node_visits += 1;
+                    for (&point, &id) in changes.range(span.at(0)..=span.at(span.n - 1)) {
+                        db.work().node_visits += 1;
+                        if span.index(point).is_some() {
+                            hits.push(id);
+                        }
+                    }
+                }
+                hits.into_iter()
+                    .fold(Id::default(), |a, b| self.refine(db, a, b))
+            }
             Node::Fork(a, b) => {
                 let left = self.classes(db, a);
                 let right = self.classes(db, b);

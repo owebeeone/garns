@@ -12,6 +12,7 @@ use std::rc::Rc;
 mod composition;
 #[path = "recipe_sets.rs"]
 mod recipe_sets;
+mod runs;
 pub use recipe_sets::{Cursor, SetMetrics};
 mod groups;
 pub use groups::Failure;
@@ -77,7 +78,7 @@ pub struct Dep(u32);
 
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
 enum Node {
-    Leaf(Atom),
+    Leaf(Atom, u32),
     Fork(Dep, Dep),
 }
 
@@ -116,8 +117,7 @@ pub struct Work {
 pub struct Db {
     serial: u64,
     mappings: composition::Mappings,
-    paths: Vec<InputPath>,
-    ids: HashMap<InputPath, Path>,
+
     shapes: HashMap<Dep, Dep>,
     sites: Vec<Bindings>,
     projections: HashMap<(Site, Dep), (Dep, Dep)>,
@@ -130,10 +130,13 @@ pub struct Db {
 struct Sets {
     nodes: Vec<Node>,
     sizes: Vec<usize>,
+    packed: Vec<bool>,
     observations: SetMetrics,
     sets: HashMap<Node, Dep>,
     unions: HashMap<(Dep, Dep), Dep>,
-    singletons: HashMap<Atom, Dep>,
+    paths: Vec<InputPath>,
+    ids: HashMap<InputPath, Path>,
+    runs: runs::Runs,
     work: Work,
 }
 
@@ -149,8 +152,15 @@ impl Sets {
                 }
             };
             self.sizes.push(match node {
-                Node::Leaf(_) => 1,
-                Node::Fork(a, b) => len(a) + len(b),
+                Node::Leaf(_, r) => self.runs.len(r),
+                Node::Fork(a, b) => len(a)
+                    .checked_add(len(b))
+                    .expect("dependency size overflow"),
+            });
+            let packed = |d: Dep| d.0 != 0 && self.packed[d.0 as usize - 1];
+            self.packed.push(match node {
+                Node::Leaf(..) => *self.sizes.last().unwrap() > 1,
+                Node::Fork(a, b) => packed(a) || packed(b),
             });
             self.nodes.push(node);
             Dep(self.nodes.len().try_into().expect("dependence store full"))
@@ -171,8 +181,9 @@ impl Sets {
     /// Fixed 32 root, 32 path and three facet bits. Leading with the root
     /// lets projection share entire untouched ambient subtrees.
     pub fn atom(&mut self, path: Path, facet: Facet) -> Dep {
-        let key = atom_prefix((path, facet));
-        let mut dep = self.intern(Node::Leaf((path, facet)));
+        self.run((path, facet), 1, false)
+    }
+    fn wrap(&mut self, key: u128, mut dep: Dep) -> Dep {
         for bit in 0..ATOM_BITS {
             dep = if key & (1 << bit) == 0 {
                 self.intern(Node::Fork(dep, Dep::default()))
@@ -180,17 +191,16 @@ impl Sets {
                 self.intern(Node::Fork(Dep::default(), dep))
             };
         }
-        self.singletons.insert((path, facet), dep);
         dep
     }
 
-    pub fn atoms(&self, dep: Dep) -> Vec<Atom> {
+    pub fn atoms(&mut self, dep: Dep) -> Vec<Atom> {
         let mut stack = vec![dep];
         let mut atoms = Vec::new();
         while let Some(set) = stack.pop() {
             if set != Dep::default() {
                 match self.node(set) {
-                    Node::Leaf(atom) => atoms.push(atom),
+                    Node::Leaf(atom, r) => atoms.extend(self.expand(atom, r)),
                     Node::Fork(a, b) => stack.extend([b, a]),
                 }
             }
@@ -213,6 +223,10 @@ impl Sets {
         if let Some(&answer) = self.unions.get(&pair) {
             return answer;
         }
+        if let (Node::Leaf(base, x), Node::Leaf(_, y)) = (self.node(a), self.node(b)) {
+            let id = self.runs.merge(x, y, &mut self.work);
+            return self.intern(Node::Leaf(base, id));
+        }
         let (Node::Fork(al, ar), Node::Fork(bl, br)) = (self.node(a), self.node(b)) else {
             panic!("distinct atoms at the same trie position");
         };
@@ -233,21 +247,26 @@ impl Db {
     }
 
     pub fn input(&self, path: Path) -> InputPath {
-        self.paths[path.id as usize]
+        self.shared.borrow().paths[path.id as usize]
     }
 
     pub fn path_count(&self) -> usize {
-        self.paths.len()
+        self.shared.borrow().paths.len()
     }
 
     /// Normalise indices through a view once, when interning the path. A
     /// previously interned slice already has a non-slice parent.
     pub fn path(&mut self, input: InputPath) -> Path {
+        self.shared.borrow_mut().path(input)
+    }
+}
+impl Sets {
+    fn path(&mut self, input: InputPath) -> Path {
         use InputPath::*;
-        self.work().path_steps += 1;
+        self.work.path_steps += 1;
         let input = match input {
             Element(p, i) | Slice(p, i, _) => {
-                self.work().path_steps += 1;
+                self.work.path_steps += 1;
                 if let Slice(base, offset, _) = self.paths[p.id as usize] {
                     let shift = |i| offset.checked_add(i).expect("path offset overflow");
                     if let Slice(_, _, end) = input {
@@ -275,10 +294,12 @@ impl Db {
             };
             let id = self.paths.len().try_into().expect("path store full");
             self.paths.push(input);
+            self.runs.register(input, Path { id, root }, &self.paths);
             Path { id, root }
         })
     }
-
+}
+impl Db {
     fn node(&self, dep: Dep) -> Node {
         self.shared.borrow().node(dep)
     }
@@ -291,7 +312,11 @@ impl Db {
         self.shared.borrow_mut().atom(path, facet)
     }
     pub fn atoms(&self, dep: Dep) -> Vec<Atom> {
-        self.shared.borrow().atoms(dep)
+        let mut sets = self.shared.borrow_mut();
+        let before = sets.work;
+        let atoms = sets.atoms(dep);
+        sets.work = before;
+        atoms
     }
     pub fn union(&mut self, a: Dep, b: Dep) -> Dep {
         self.shared.borrow_mut().union(a, b)
@@ -351,13 +376,22 @@ impl Db {
             }
         }
         let answer = match self.node(dep) {
-            Node::Leaf((path, facet)) => {
-                self.work().path_steps += 1;
-                let uses = &self.sites[site.0].uses;
-                (
-                    Dep::default(),
-                    uses.get(&path).expect("missing bound input path")[facet],
-                )
+            Node::Leaf(base, r) => {
+                let pieces = self.shared.borrow_mut().split_run(base, r);
+                if let Some((a, b)) = pieces {
+                    let (_, l) = self.substitute(site, a, 0);
+                    let (_, r) = self.substitute(site, b, 0);
+                    (Dep::default(), self.union(l, r))
+                } else {
+                    let mut result = Dep::default();
+                    for (path, facet) in self.expand(base, r) {
+                        self.work().path_steps += 1;
+                        let uses = &self.sites[site.0].uses;
+                        let use_dep = uses.get(&path).expect("missing bound input path")[facet];
+                        result = self.union(result, use_dep);
+                    }
+                    (Dep::default(), result)
+                }
             }
             Node::Fork(a, b) => {
                 let (l, r) = if (1..ROOT_DEPTH).contains(&prefix) {
@@ -388,8 +422,8 @@ impl Db {
             return answer;
         }
         let answer = match self.node(dep) {
-            Node::Leaf((_, Facet::Shape)) => dep,
-            Node::Leaf(_) => Dep::default(),
+            Node::Leaf((_, Facet::Shape), _) => dep,
+            Node::Leaf(..) => Dep::default(),
             Node::Fork(a, b) => {
                 let a = self.shape_only(a);
                 let b = self.shape_only(b);

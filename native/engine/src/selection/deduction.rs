@@ -71,6 +71,46 @@ fn at_path(db: &Db<'_>, path: k::Path) -> Uses {
 
 /// Walk every recorded occurrence. A shared semantic pair has one query
 /// but each path contributes its own projection and replay cause.
+// Repeated prototype edges have identical descendants, but each occurrence
+// still observes its own input. Keep those coordinates as consecutive runs.
+fn repeated(db: &mut k::dependence::Db, input: k::MatchInput<'_>) -> Option<Dep> {
+    let count = input.child_count();
+    if count < 2 || input.facets() != [Facet::Shape] || !matches!(db.input(input.path), k::InputPath::Root(_))
+    {
+        return None;
+    }
+    let first = input.child(db, 0)?;
+    for i in 0..count {
+        let child = input.child(db, i)?;
+        if child.prototype != first.prototype || db.input(child.path) != k::InputPath::Element(input.path, i)
+        {
+            return None;
+        }
+    }
+    let mut cause = Dep::default();
+    let mut stack = vec![first];
+    while let Some(row) = stack.pop() {
+        if row.deferred().is_some() {
+            return None;
+        }
+        for &facet in row.facets() {
+            let atom = (row.path, facet);
+            db.position(atom)?;
+            let part = db.run(atom, count, false);
+            cause = db.union(cause, part);
+        }
+        for i in 0..row.child_count() {
+            let child = row.child(db, i)?;
+            if !matches!(db.input(child.path),k::InputPath::Argument(p,0)|k::InputPath::Family(p) if p==row.path)
+            {
+                return None;
+            }
+            stack.push(child);
+        }
+    }
+    Some(cause)
+}
+
 fn proof(db: &Db<'_>, record: &k::MatchRecord, data: &mut Data) -> Eval<Dep> {
     let mut pending: Vec<_> = record.inputs().collect();
     pending.reverse();
@@ -101,6 +141,14 @@ fn proof(db: &Db<'_>, record: &k::MatchRecord, data: &mut Data) -> Eval<Dep> {
             let all = store.db.path(k::InputPath::Slice(input.path, 0, input.child_count()));
             let atom = store.db.atom(all, Facet::Value);
             cause = store.db.union(cause, atom);
+            continue;
+        }
+        if record.matched
+            && !record.replay
+            && input.deferred().is_none()
+            && let Some(part) = repeated(&mut store.db, input)
+        {
+            cause = store.db.union(cause, part);
             continue;
         }
         if let Some((term, actual)) = input.deferred() {
