@@ -100,12 +100,61 @@ dependencies = [
 ]
 
 [[package]]
-name = "garns_resolver"
+name = "garns_cases"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "garns_conformance"
+version = "0.1.0"
+dependencies = [
+ "garns_cases",
+ "garns_decl",
+ "garns_engine",
+ "garns_kernel",
+ "garns_syntax",
+ "serde_json",
+]
+
+[[package]]
+name = "garns_decl"
 version = "0.1.0"
 dependencies = [
  "garns_syntax",
- "garns_values",
  "serde_json",
+]
+
+[[package]]
+name = "garns_engine"
+version = "0.1.0"
+dependencies = [
+ "garns_decl",
+ "garns_kernel",
+ "garns_syntax",
+ "garns_values",
+]
+
+[[package]]
+name = "garns_kernel"
+version = "0.1.0"
+dependencies = [
+ "garns_decl",
+]
+
+[[package]]
+name = "garns_resolver"
+version = "0.1.0"
+dependencies = [
+ "garns_decl",
+ "garns_engine",
+ "garns_kernel",
+ "garns_syntax",
+ "garns_values",
+ "serde",
+ "serde_json",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -425,6 +474,12 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aee1b19627c7c60102ab80d3a9cbe18de90bfe03bfa6c3715447681f0e8c8af6"
 
 [[package]]
 name = "zmij"

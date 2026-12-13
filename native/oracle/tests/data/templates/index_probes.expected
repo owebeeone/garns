@@ -1,0 +1,10 @@
+fixed_short = Integer
+fixed_long = Text
+indexed = Text
+indexed_far = Integer
+forwarded = Text
+forwarded_far = Integer
+literal = Text
+matrix = Text
+matrix_value = 30
+unreached_expected_type = Integer

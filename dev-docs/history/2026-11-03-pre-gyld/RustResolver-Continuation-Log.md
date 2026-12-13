@@ -1783,3 +1783,468 @@ closeout report and continuation/backlog notes. Preserve independent review of
 this pass and X-14/X-15/X-17 as TODOs; no formal acceptance or ARCH closure is
 implied. Validation remains as recorded above; no implementation changed during
 checkpoint preparation. This supersedes the prior uncommitted/unpushed status.
+
+
+## Resolver-unification lane: deferred review findings corrected — 2 November 2026
+
+The operator requested a separate review, then authorized correcting its three
+findings in the new lane. GWZ created resolver-unification at
+`/Volumes/projects/limbo/garns-wz-resolver-unification` from the pushed checkpoint.
+Both repos use `codex/resolver-unification`; branch metadata was committed/pushed
+at workspace `6603db6`, member `e6f7502`. These subsequent corrections are
+uncommitted/unpushed. Original root implementation was left unchanged.
+
+Scope: R1–R3 resolver corrections, scheduler-only regressions and handoff notes.
+Grammar/parser, syntax/values, Python, external dependencies and original goldens
+remain unchanged. General production migration was not added to this repair.
+
+R1 preserves public-only Surface lookup and prevents lexical-private success
+from entering the semantic compatibility memo. R2 reuses one pattern argument
+completer to rebind formal defaults/pack slots into supplied signatures, including
+extra, dependent and contextually typed defaults. R3 uses the existing resumable
+binder for the definite prefix before preserving an unknown expansion. Typed
+formation now consumes the already-prepared slot in written/default requests.
+Family-view forwarding is iterative and budgeted; no second binder/evaluator or
+legacy fallback was added.
+
+The separate reviewer accepted these affected corrections, with no additional
+actionable P0/P1/P2. Original named X-14/X-15/X-17 review checks passed 14 focused
+tests without another actionable proof finding. The bounded review TODOs are
+discharged; no formal ARCH/global finding closure is claimed. See
+[RustResolver-Deferred-Review.md](RustResolver-Deferred-Review.md) (original findings
+and appended correction review) and
+[ResolverUnification-Review-Repairs.md](ResolverUnification-Review-Repairs.md).
+
+Final validation on the corrected code:
+- Full resolver suite: **460 passed, 0 failed, 1 existing timing ignore**, 49 result
+  records. All four formerly held semantic tests are active scheduler tests.
+- Affected debug targets: **69 passed, 0 failed, 0 ignored**.
+- Exact-composition verification, scheduler semantic targets: **46 passed**.
+- Release review/growth targets: **19 passed**, including all 10 growth checks.
+- Changed Rust format/syntax and whitespace checks pass. No conditional attributes
+  were added; source_binding.rs retains CRLF. Original fixtures/answers and all
+  performance bounds are unchanged.
+
+Outcome two still owns the production scheduler entry and duplicate-route
+retirement; outcome three owns graph/application integration. Fixes are ready as
+a reviewed checkpoint on the new lane; no further increment was started.
+
+
+## Resolver-unification repair checkpoint authorized — 2 November 2026
+
+The operator requested commit and push of the reviewed R1–R3 corrections and
+handoff notes through GWZ on codex/resolver-unification. The recorded 460-test
+regression, 69 affected checks, 46 exact-composition checks and 19 release checks
+cover the frozen source. No implementation changed during checkpoint preparation.
+This supersedes the preceding uncommitted/unpushed repair status; no production
+entry migration, global finding or ARCH acceptance closure is implied.
+
+
+## Resolved graph text specification draft — 2 November 2026
+
+The operator requested formal text output for the Rust-owned resolved graph and
+asked about JSON/XML alternatives and prior YIDL/JSON usage. Documentation-only
+scope: ResolvedGraphText-DRAFT.md, three illustrative JSON documents, links from
+ResolvedGraphAPI.md and the migration backlog, and this log. Resolver/parser,
+grammar, Python, dependencies and existing goldens are unchanged.
+
+The draft recommends JSON v1, with typed node/reference and shared-sequence
+records, exact values, source locations, explicit root/result states, diagnostics
+and generic dependencies. It preserves the existing graph API as the semantic
+authority and prohibits serializer-side resolution or a Python graph copy.
+Canonical sequence/proof normalization, root/result and pending-data API additions,
+position units and diagnostic framing are explicitly identified for reconciliation;
+no implemented serializer, graph production, executable JSON Schema or coverage
+acceptance is claimed. Examples are illustrative rather than compiler output.
+
+Current GARNS imports YIDL Dataclass for lifecycle/model construction; no
+dataclasses-json integration was found. The pinned YIDL README was inspected
+read-only through GitHub; existing CST, diagnostics, parity and migration JSON
+are distinct formats. The backlog now records the operator's graph-first
+remaining sequence, retaining completed work and historical milestone labels.
+This draft and its format/API choices remain review proposals, not new language
+features or an implementation authorization. Nothing committed or pushed.
+
+Draft validation: all three JSON examples pass strict syntax, envelope, reference,
+sequence-length and result-state checks. Unknown versions, dangling references,
+false-success state, duplicate keys and nonfinite JSON are rejected by the
+temporary example checker. These are document consistency checks, not tests of
+an implemented Rust serializer or a complete schema engine. Whitespace checks
+pass; no compiler tests were rerun for this documentation-only change.
+
+### Hash-ID amendment and collision policy — 2 November 2026
+
+The operator requested hash-based semantic node IDs, then explicitly relaxed
+absolute stability for genuine hash collisions. The text draft now specifies
+full SHA-256 IDs, full-key comparison before sharing, and numbered collision
+suffixes. Suffix order may depend on discovery order across fresh builds; this
+exception must not block delivery. Repeated references retain their assigned ID
+within a published graph. Ordinary semantic identities should remain stable,
+without line numbers, allocation order or task order in their keys.
+
+The amendment is documentation-only. Per-node key mapping/encoding remains an
+explicit API reconciliation item; hashing must not flatten shared pack tails.
+Illustrative examples keep abbreviated symbolic labels, explicitly distinguished
+from literal hash wire IDs. No serializer, hash implementation or compiler
+coverage is claimed, and nothing was committed or pushed.
+
+### Serializer/deserializer step added — 2 November 2026
+
+The operator requested an explicit implementation step for both directions of
+the proposed graph text format. Section 13 of ResolvedGraphText-DRAFT.md and the
+graph-first backlog now place that work in the first production graph slice,
+with coverage expanding through the same production API. The API note links
+the reader's purpose: reconstruct Rust ownership and shared/cyclic links, then
+validate and publish read-only, without re-resolution or a Python graph copy.
+
+Required evidence includes a real source -> scheduler -> graph -> export ->
+import round trip, direct identity-sharing checks, malformed-input rejection,
+pending/failed state preservation, re-export consistency and measured work.
+Normal live access does not require JSON reload. This is a documentation-only
+plan amendment; no reader, writer, resolver or dependency implementation changed.
+
+The operator also requested Python bindings. The same first slice now explicitly
+includes live/imported Rust graph views and import/export bindings, with Python
+round-trip, ownership/lifetime, sharing and read-only checks. No parallel Python
+dataclass graph or Python resolver is introduced. This addition is recorded in
+the text draft and backlog; bindings remain unimplemented by this doc task.
+
+### Formal Taut flat-record definition — 2 November 2026
+
+The operator requested the formal transport definition in Taut, then asked that
+the matching-payload validation limitation be highlighted. Added
+`schemas/resolved_graph.taut.py` and `schemas/ResolvedGraphTaut-DRAFT.md` under
+dev-docs, linked from the graph text draft, graph API note and migration backlog.
+Boundary: authored schema and documentation only; Taut, native dependencies,
+resolver, parser, Python implementation and existing goldens remain read-only.
+
+The schema defines 44 messages and 15 enums covering every proposed node family,
+the envelope, root outcomes, sequence views, diagnostics and pending dependencies.
+Only NodeRef IDs represent graph edges. Taut has no oneof: the mapping note
+prominently requires the graph validator to check matching payloads and reject
+missing/extra/mismatched arms, with explicit zero-arm cases. Required-nullable
+Taut fields do not change GARNS optionality or language null semantics.
+
+Validation used the existing local Taut toolchain at
+`3c6d07ecb4cdb2496dd1a7524e270f8cc11a7640`, without installation or dependency
+changes. Schema validation and IR export/reload pass; generated Python types
+load; generated Rust types compile. Scratch projections of the complete,
+pending and failed illustrations round-trip through the existing Python CBOR/
+JSON codecs. Generated Rust decodes/re-encodes the same Python CBOR byte-for-byte
+for all three, retaining the shared type ID. These are transport feasibility
+checks, not source-to-production-graph acceptance.
+
+Source inspection found the current `taut.wire.jsoncodec` and `tautc json` bridge
+despite the README's deferred-profile statement. The mapping note records its
+differences from our flatter JSON proposal, including integer strings, payload
+arms and strict-validation requirements. No Taut README/source was changed.
+Generated files and check harnesses remain external scratch, not new maintained
+Rust/Python record definitions. The actual graph producer, JSON projection,
+graph validator, reader/writer and bindings are still implementation work.
+
+### Taut adoption and two Python surfaces — 2 November 2026
+
+The operator selected Taut for portable-record read/write, with Rust responsible
+for production graph import. Explicitly recorded both Python graph bindings
+(Rust-owned read-only views) and schema-derived flat-record read/write (inspection
+and synthetic test fixture generation, without a Python resolver/graph copy).
+Both languages must use the same graph JSON projection. Added cross-language
+fixture/import/export checks to the first slice. `resolved-graph.garns.json` is
+the proposed default artifact name; envelope format/version remain authoritative.
+Only schema documentation/plan text changed; no codec or binding implementation,
+dependency adoption, commit or push occurred in this amendment.
+
+The operator challenged keeping the adopted schema source in dev-docs. Moved
+the authored definition to member-root `schemas/resolved_graph.taut.py`, shared
+by the intended Rust/Python consumers, and updated links/generation instructions.
+The explanation stays in dev-docs; no generated implementation was moved into
+the source tree by that relocation.
+
+The operator then questioned the separate top-level schemas directory. The
+definition is now colocated with its owning format component at
+`native/resolver/src/resolved_graph/resolved_graph.taut.py`; both language
+generators consume that single source. Documentation links/commands were updated.
+
+The operator selected checked-in generated source: ordinary builds must not
+require Taut, while schema development/regeneration does. Recorded that policy
+in the schema note, graph text draft and backlog, including required codec runtime
+artifacts, a pinned development toolchain and explicit regeneration/drift checks.
+This does not claim the scratch-generated bindings are already integrated.
+
+## First native graph and Taut transport slice — 2 November 2026
+
+The operator authorized one real parsed-record graph, then extended it to
+checked-in generated Rust/Python records and a JSON round trip, including Python
+fixture generation. Scope and evidence are recorded in
+[ResolvedGraph-FirstSlice.md](ResolvedGraph-FirstSlice.md). The authored Taut
+schema is colocated at `native/resolver/src/resolved_graph/resolved_graph.taut.py`.
+Normal builds do not invoke Taut; explicit generation/drift checking uses the
+pinned developer toolchain. Required generated codec runtime and MIT notice are
+included. Existing locked Serde/SHA-256 versions are now direct resolver
+dependencies; no external dependency source or parser/grammar was changed.
+
+The new graph uses existing declaration metadata and strict scheduler demands;
+its public read-only views own their data independently of parser/session
+lifetimes. Two distinct fields share one scalar type identity. Every new source
+case audits zero old-route transitions. A fixed parsed-source/JSON golden now
+tests the graph API and transport, rather than a bespoke term rendering.
+
+Rust import allocates IDs, validates/links, then publishes the same read-only
+graph API without parsing GARNS or running resolution. It preserves external
+IDs using a counted canonical-encoding cache. Full hash IDs exclude source
+coordinates and use the operator-approved suffix policy on real collisions.
+Python generated records plus record I/O support both Rust-produced data and
+independently authored synthetic fixtures; they are not a Python semantic graph.
+
+Validation on the final implementation: **472 passed, 0 failed, 1 existing timing
+ignore** in the full resolver suite; **4 Python binding tests passed**. This
+includes 11 graph integration tests, a forced-collision unit check, schema/source
+drift checks, source-to-JSON golden equality, two-way Python fixture interop,
+malformed input rejection, graph lifetimes and bounded 64 -> 256 field growth.
+Formatting/whitespace pass, no conditional attributes were introduced, and the
+existing lib.rs retains CRLF. No existing goldens or growth bounds were weakened.
+
+The supported transport subset is complete plain-record library roots with
+scalar builtin field types and item sequences. Expressions, worlds/resources,
+generic bindings, pending/failed artifacts, slice/concat representations, cycles
+and live Python graph views remain future work. This is not full graph acceptance
+or old-evaluator retirement. Independent review remains TODO; nothing committed
+or pushed by this implementation task.
+
+### Graph round-trip checkpoint authorization — 2 November 2026
+
+The operator requested commit, then push, of the tested graph/transport slice and
+its schema, generated sources, fixtures and documentation. This supersedes the
+preceding uncommitted/unpushed status. Independent review remains an explicit
+TODO; checkpointing does not claim review completion, full graph coverage,
+old-evaluator retirement or ARCH acceptance. The recorded 472-native/4-Python
+verification covers the unchanged implementation; only checkpoint notes changed.
+
+### Checkpoint review waived — 2 November 2026
+
+After the graph/transport checkpoint was committed and pushed, the operator
+explicitly chose to skip its separate independent review and move on. The
+review TODO for this checkpoint is therefore waived, not marked as reviewed.
+Existing test evidence and scope limits stand; later batch review policy and
+formal acceptance requirements are unchanged. Only these planning/status notes
+changed in response; no new implementation phase has started.
+
+### Short noncryptographic identity hash selected — 2 November 2026
+
+During Python-view implementation the operator explicitly replaced the
+conservative SHA-256 text IDs with XXH3-64: 64 bits rendered as 16 lowercase hex
+characters. The operator chose to proceed without an algorithm benchmark; no
+local speedup factor is claimed. Identity-key profile 2 makes the transition
+explicit. Full-key collision comparison and numbered suffixes are unchanged.
+Only the source-to-JSON golden IDs are intentionally refreshed; semantic answers
+and growth bounds are unchanged. Reader support for earlier long IDs is passive
+reference preservation, with no old hashing writer or evaluation fallback.
+Parser/grammar security fingerprints remain unchanged. The Taut schema needs no
+change because the reference fields are strings. These updates are not committed
+or pushed yet; the preceding checkpoint's review waiver remains recorded.
+
+
+### Python native graph views and focused hash verification
+
+The follow-on exposes frozen Rust-owned graph/root/type/field/identity handles
+to Python for both live resolution and JSON import. Existing ABC registration
+and explicit library roots preserve the consumer boundary; no Python semantic
+graph copy, JSON reload on live access or resolver fallback was added. See
+`ResolvedGraph-PythonViews.md` for the supported subset and development setup.
+
+Focused evidence: 12 Rust graph tests, 7 real-extension Python graph tests and
+4 Python flat-record tests passed. The 9 existing native-parser compatibility
+tests and generated-code drift check also passed. The operator waived further
+broader regression and requested moving on with the focused change; the wider
+resolver run was interrupted, not reported as passing. No benchmark was required.
+The first-slice graph/transport review waiver remains recorded separately.
+These follow-on changes are not committed or pushed.
+
+### Schema-side graph-rule probe — uncommitted
+
+The operator requested exploring Taut-side semantic metadata before continuing
+complete Rust publication. `GRAPH_RULES_PROBE` in the existing schema now drives
+a GARNS development generator that emits compiled Rust macro calls. Four Rust
+checks and four generator checks pass; existing generated transport sources are
+unchanged and both drift checks pass. The positive Rust fixture is produced by
+the strict scheduler, not an older evaluator. This proves reference/category and
+tagged-payload rule generation, not full graph publication or compiler semantic
+inference. Taut, grammar, parser behavior and dependency sources remain unchanged.
+See `ResolvedGraph-CompleteOutput.md` for scope, commands/files and limitations.
+No changes from this probe have been committed or pushed.
+
+### Taut property placement comparison — isolated and uncommitted
+
+Taut was cloned and registered into the active workspace with GWZ at the
+operator's request. They explicitly confirmed this is still a design probe.
+Taut's production source/IR/codecs/generators remain unchanged; isolated helpers
+in its `probes/application_properties` directory carry field/message-local
+namespaced properties through the existing DSL. GARNS's comparison script
+round-trips those properties through an explicit probe envelope and emits the
+same compiled Rust checks as the original table. Focused evidence: 9 Taut tests,
+5 generator tests, 4 compiled Rust tests, and both graph-codegen drift checks
+pass. Normal generated types and wire bytes remain unchanged. Full graph
+publication is still pending; no production annotation API, semantic policy,
+IR extension or release was adopted. No commits or pushes were made.
+
+### Fully specified reference-generation probe — uncommitted
+
+At the operator's instruction, the second annotation probe now declares the
+index, identity key, outer/nested tagged-payload mapping, target path and null/
+error policies explicitly. `tools/probes/explicit_graph_contract.py` compiles
+through the sibling Taut isolated generic compiler into direct typed Rust checks.
+No handwritten GARNS-aware runtime validator is supplied. Four strict-scheduler
+source/malformed-copy integration checks pass; seven Taut generator checks pass,
+including compiling/executing Rust for a differently named graph. Direct drift
+check passes. This proves the bounded reference case and corrects the first
+probe's overstatement; full graph publication and remaining semantics stay open.
+All changes remain isolated, uncommitted and unpushed.
+
+### Explicit validation lifecycle and revised API proposal — uncommitted
+
+The operator requested mutable drafts and caller-selected validation, with a
+revised proposal for field-local oneof syntax and backward-compatible API
+exposure. The sibling Taut note `OneOf-ExplicitValidation-PROPOSAL.md` recommends
+separate generated validator modules and no new implicit constructor/codec
+semantic checks. Public Case/report APIs remain proposed, not implemented.
+The direct Rust probe now passes five tests, including invalid oneof construction,
+existing record-codec round trip, explicit failure, in-place repair, explicit
+success and failure again after later mutation. Validation preserves the input.
+Production Taut source/IR/codecs, GARNS production publication/import, parser,
+grammar and dependency pins remain unchanged; no commit or push was made.
+
+### Explicit OneOf(enum) field and Case nominations — isolated syntax probe
+
+The operator clarified that the discriminator F must itself declare
+OneOf(Ref.Enum), with payload F declarations nominating it and an enum choice.
+The sibling Taut revised proposal now documents that exact API. A self-contained
+executable example and separate generated Rust validator are under its
+`probes/application_properties/oneof_fields*` files. Six focused checks pass,
+including Rust compilation/execution, nullable storage equivalence, normalized
+metadata retention, explicit validation and zero/false/empty/unit payloads.
+Seven earlier generic contract checks pass; generated-validator drift checks
+pass. This is a local DSL shim only: production DSL/IR and Python/report APIs
+remain unimplemented, and this first syntax probe rejects multiple groups.
+Ordinary construction/codecs and GARNS production publication are unchanged.
+No commit or push was made.
+
+### Qualified enum references and keyword Case nominations — isolated
+
+The operator requested defining ContentKind before schema and replacing both
+Case strings with Case(kind=ContentKind.text). The sibling Taut probe now
+supports named referenceable enum objects, OneOf(ContentKind), qualified members
+and exactly one keyword field nomination. Eight syntax/normalization checks pass,
+including rejecting a member from another enum with the same name. Generated
+Rust output remains unchanged under the drift check. The revised proposal
+records the API and compares Protobuf's implicit oneof case with the current
+explicit discriminator/opt-in validator policy. All work remains uncommitted.
+
+### Opt-in cross-language validation report probe — complete, uncommitted
+
+The operator specified OneOf(enum, virtual=False/True), then resumed the bounded
+validation implementation. The sibling Taut isolated probe now generates separate
+Rust/Python validator modules returning snapshot ValidationReport objects. They
+are called explicitly; normal data construction and codecs do not invoke them.
+Non-virtual groups require a stored enum discriminator. Virtual discriminators
+are removed from runtime/wire data and receive no first-cut validation or inferred
+case selection. No virtual-only validator is generated.
+
+All 37 focused Taut probe tests pass. Fifteen common cases have matching Rust/
+Python validity, issue codes, structured paths and messages. Tests cover repair,
+serialization before validation, unchanged input and old report snapshots,
+zero/false/empty/unit payloads, multiple issues and selected nested oneof paths.
+Unsupported nested constraint containers/wrappers fail generation. Older/new
+validator artifacts and normal GARNS Taut record artifacts pass drift checks.
+No production Taut DSL/IR/codecs/generator, dependency pin, GARNS resolver/graph
+producer, grammar or parser changed. This completes the probe, not full graph
+publication or production validation adoption. Everything remains uncommitted
+and unpushed. See the sibling OneOf-ExplicitValidation-PROPOSAL.md for the API.
+
+### Taut descriptor/oneof design checkpoint — publication requested
+
+The operator requested commit/push of the pending probes and documentation across
+Taut, GARNS and the workspace. The consolidated Taut build proposal completed the
+review-loop skill: independent Consistency+Surface and Safety GO/GO, zero findings,
+no remediation. See sibling taut/dev-docs/OneOf-ExplicitValidation-BuildProposal.md
+and TautBuild-Verdict.md. Exact reviewed bytes/checksum are recorded there.
+
+Latest contract: mandatory versioned descriptors on every newly generated message;
+optional instance validation methods; shared general reports; Boolean/report and
+local/recursive paths; schema-kind tags plus linked child descriptors; no mandatory
+message base/interface or reflection; explicit incompatible old-artifact errors;
+Python-first descriptor engine, all-nine completion; C++ noexcept and deliberate
+new-contract goldens. This is design acceptance only. Concrete adapter ABIs and
+runtime import wiring remain implementation-stage work.
+
+The implementation is to occur in a separate Taut-focused workspace, not in this
+GARNS lane. No such workspace is created by this checkpoint, no production feature
+implementation or version bump is claimed, and no feature release has occurred.
+The 42 focused probe tests are prior limited evidence, not production acceptance.
+
+## Native Taut oneof transport integration — 2 November 2026
+
+The GARNS schema now uses native OneOf/Case rules for all seven tagged record
+families. Regeneration uses the sibling source compiler, with an explicit
+checkout override and no installed-compiler fallback. Rust and Python records,
+descriptors, validators and their runtime closure are checked into the source
+layout; normal builds and isolated Python fixture writers need no Taut install.
+
+Record I/O explicitly rejects invalid or incomplete generated validation reports.
+25 focused Rust integration tests and seven Python record tests pass, including
+the unchanged source/JSON golden and Python fixture interoperability. No broad
+regression or independent review was requested for this integration. Changes are
+uncommitted. Full publication remains open: the existing producer supports plain
+records and scalar types, not every node family declared in the transport schema.
+Parser, grammar and Taut implementation were unchanged by this GARNS batch.
+
+## Graph golden migration and stable ABI — 2 November 2026
+
+Five of ten shared fixture groups now compare production resolved-graph JSON:
+peeling, alias_patterns, argument_probes, family_probes and nested_probes (102
+scalar alias roots). Both native and Python imports preserve shared target
+identity. Node/object ordering and logical source filename requirements are
+explicit, with reversed traversal and separate-process/hash-seed checks.
+
+48 focused Rust tests pass. One built stable-ABI wheel passes the same 17 Python
+tests plus 12 subtests under Python 3.11 and 3.14. The operator authorized ABI3;
+`abi3-py310` retains the extension's existing minimum without changing GARNS'
+Python 3.11 requirement. Earlier development-test crashes were an interpreter
+ABI mismatch, corrected by explicit build/interpreter selection and proper wheel
+packaging. No Taut source or parser semantics changed. Generated drift checks pass.
+
+The other five fixture groups and inline text goldens remain active and still
+need publication of values, applications/families and per-root diagnostics. Full
+graph publication and golden migration are not complete. New work is uncommitted
+and has not been pushed. See ResolvedGraph-GoldenMigration.md for the inventory.
+
+## Exact value-node publication checkpoint — 2 November 2026
+
+The normal graph producer now publishes scalar integer, Boolean and text alias
+targets. Rust-owned value views retain shared identity and lifetime; JSON and
+Python views preserve exact values, including zero, false, empty text and a
+5,000-digit integer. Import validates canonical numbers/text without evaluation.
+The alias_probes and index_probes groups plus two inline scalar cases now compare
+whole graph JSON. Seven of ten shared groups and two inline cases are migrated;
+applications, captured families and per-root failures remain open.
+
+49 focused Rust tests and 19 Python tests with 16 subtests pass. Regeneration drift
+and whitespace checks pass. The operator requested a local commit, without push.
+No parser/grammar or Taut implementation changes are part of this value slice.
+
+## Complete existing golden-corpus migration — 2 November 2026
+
+All ten shared resolver fixtures and ten inline cases now compare whole graph
+JSON (176 root outcomes). Custom result renderers are removed; routing, identity
+and causal assertions remain. Closed applications/families retain bindings and
+argument packs. Equal-path specialization formals retain distinct identities.
+Selected-root failures preserve diagnostics and successful siblings. A nullable
+Taut RootOutcome source reference restores failed-root entry files independently
+of diagnostic origins. Native graph API 2 rejects older graph binaries; parser
+API and grammar remain unchanged.
+
+53 focused Rust tests pass. The same ABI3 wheel passes 24 Python tests with 23
+subtests on Python 3.11 and 3.14. Frozen snapshots, historical outcome comparison,
+regeneration drift and whitespace checks pass. Full language/node-family graph
+publication and older-evaluator retirement remain open; see the rewritten
+ResolvedGraph-GoldenMigration.md for the admitted slice and remaining limitations.
+The operator authorized committing and pushing this checkpoint.

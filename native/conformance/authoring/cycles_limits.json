@@ -1,0 +1,290 @@
+{
+  "group": "cycles_limits",
+  "about": "Plan \u00a72.8 derivations of the pinned cycle and limit tests, which the plan reviews cite as counterexamples, and the constructed limit script of review round 2.",
+  "cases": [
+    {
+      "name": "self_concept_cycle",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, g6au_retained_concept_resources.rs:46-86, self",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/self_and_mutual_concept_cycles_leave_healthy_instances_usable",
+      "sessions": [
+        0,
+        1
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 1",
+        "Peer": "error E_CONCEPT_CYCLE line 1",
+        "Good": "true"
+      }
+    },
+    {
+      "name": "mutual_concept_cycle",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :46-86, mutual: Bad re-entered at line 2, Peer at line 1",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/self_and_mutual_concept_cycles_leave_healthy_instances_usable",
+      "sessions": [
+        2,
+        3
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 2",
+        "Peer": "error E_CONCEPT_CYCLE line 1",
+        "Good": "true"
+      }
+    },
+    {
+      "name": "mixed_cycle_entries",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :91-150 part 1; review round 1 consistency, round 2 consistency",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/mixed_cycles_preserve_the_entry_specific_code_and_origin",
+      "sessions": [
+        0,
+        1
+      ],
+      "expect": {
+        "Concept": "error E_CONCEPT_CYCLE line 3 column 60",
+        "Module": "error E_ALIAS_CYCLE line 1 column 40",
+        "Good": "true"
+      }
+    },
+    {
+      "name": "mixed_cycle_root_C",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :91-150 part 2",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/mixed_cycles_preserve_the_entry_specific_code_and_origin",
+      "sessions": [
+        2,
+        2
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 3 column 40",
+        "Again": "error E_CONCEPT_CYCLE line 3 column 40",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "mixed_cycle_root_P",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :91-150 part 2",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/mixed_cycles_preserve_the_entry_specific_code_and_origin",
+      "sessions": [
+        3,
+        3
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 3 column 40",
+        "Again": "error E_CONCEPT_CYCLE line 3 column 40",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "mixed_cycle_root_M",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :91-150 part 2",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/mixed_cycles_preserve_the_entry_specific_code_and_origin",
+      "sessions": [
+        4,
+        4
+      ],
+      "expect": {
+        "Bad": "error E_ALIAS_CYCLE line 1 column 40",
+        "Again": "error E_ALIAS_CYCLE line 1 column 40",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "mixed_cycle_root_Q",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :91-150 part 2",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/mixed_cycles_preserve_the_entry_specific_code_and_origin",
+      "sessions": [
+        5,
+        5
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 5 column 60",
+        "Again": "error E_CONCEPT_CYCLE line 5 column 60",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "shared_cycle_concept_first",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :156-195, concept first",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/shared_mixed_cycle_keeps_each_candidates_entry_diagnostic",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE line 3 column 60",
+        "Again": "error E_CONCEPT_CYCLE line 3 column 60",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "shared_cycle_module_first",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :156-195, otherwise",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/shared_mixed_cycle_keeps_each_candidates_entry_diagnostic",
+      "sessions": [
+        1,
+        1
+      ],
+      "expect": {
+        "Bad": "error E_ALIAS_CYCLE line 1 column 40",
+        "Again": "error E_ALIAS_CYCLE line 1 column 40",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "distinct_components_literal_first",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :580-625 literal first; review round 3 and 4 consistency",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/distinct_cycle_components_do_not_collide_at_the_same_source_location",
+      "sessions": [
+        0,
+        1
+      ],
+      "expect": {
+        "Zero": "error E_CONCEPT_CYCLE line 4 column 60",
+        "ConceptZero": "error E_CONCEPT_CYCLE line 4 column 60",
+        "One": "error E_ALIAS_CYCLE line 1 column 40",
+        "ConceptOne": "error E_CONCEPT_CYCLE line 4 column 60",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "distinct_components_generic_first",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "plan \u00a72.8 derivations, :580-625 generic first",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/distinct_cycle_components_do_not_collide_at_the_same_source_location",
+      "sessions": [
+        2,
+        3
+      ],
+      "expect": {
+        "Zero": "error E_ALIAS_CYCLE line 1 column 40",
+        "ConceptZero": "error E_CONCEPT_CYCLE line 3 column 60",
+        "One": "error E_ALIAS_CYCLE line 1 column 40",
+        "ConceptOne": "error E_CONCEPT_CYCLE line 3 column 60",
+        "Good": "Integer"
+      }
+    },
+    {
+      "name": "stable_error_before_cycle",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "review round 2 consistency: g6au_retained_concept_resources.rs:198-228, a Stable E_NAME before a Run cycle",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/concept_guard_cycles_do_not_mask_earlier_candidate_errors",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "Bad": "error E_NAME",
+        "Good": "true"
+      }
+    },
+    {
+      "name": "cycle_before_stable_error",
+      "rule": "plan \u00a72.8 cycles",
+      "cite": "same test, guards exchanged",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/concept_guard_cycles_do_not_mask_earlier_candidate_errors",
+      "sessions": [
+        1,
+        1
+      ],
+      "expect": {
+        "Bad": "error E_CONCEPT_CYCLE",
+        "Good": "true"
+      }
+    },
+    {
+      "name": "completed_suffix_deep_first",
+      "rule": "plan \u00a72.8 limits",
+      "cite": "plan \u00a72.8 limits derivation, g6au_nested_supports_resources.rs:220-240; review round 1 safety",
+      "from": "conformance/cases/captured/g6au_nested_supports_resources/contextual_depth_failure_does_not_poison_a_shallow_suffix",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "Deep": [
+          "error E_ALIAS_LIMIT",
+          "Loop[96, true]",
+          "Loop[96, true]"
+        ],
+        "Shallow": "Loop[48, true]"
+      }
+    },
+    {
+      "name": "completed_suffix_shallow_first",
+      "rule": "plan \u00a72.8 limits",
+      "cite": "plan \u00a72.8 limits derivation, same test, second program",
+      "from": "conformance/cases/captured/g6au_nested_supports_resources/contextual_depth_failure_does_not_poison_a_shallow_suffix",
+      "sessions": [
+        1,
+        1
+      ],
+      "expect": {
+        "Deep": "Loop[96, true]",
+        "Shallow": "Loop[48, true]"
+      }
+    },
+    {
+      "name": "concept_countdown_deep_first",
+      "rule": "plan \u00a72.8 limits",
+      "cite": "plan \u00a72.8: the concept countdown does not flip, g6au_retained_concept_resources.rs:271-298",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/concept_depth_limits_allow_later_shallow_queries",
+      "sessions": [
+        0,
+        0
+      ],
+      "expect": {
+        "Deep": "error E_CONCEPT_LIMIT",
+        "Shallow": "true",
+        "Open": "dependent"
+      }
+    },
+    {
+      "name": "concept_countdown_shallow_first",
+      "rule": "plan \u00a72.8 limits",
+      "cite": "same test, second program",
+      "from": "conformance/cases/captured/g6au_retained_concept_resources/concept_depth_limits_allow_later_shallow_queries",
+      "sessions": [
+        1,
+        1
+      ],
+      "expect": {
+        "Deep": "error E_CONCEPT_LIMIT",
+        "Shallow": "true"
+      }
+    },
+    {
+      "name": "completed_outcome_is_free",
+      "rule": "plan \u00a72.8 limits",
+      "basis": "oracle (\u00a70 default)",
+      "max_depth": 64,
+      "order": "oracle_order_dependent",
+      "agreeing": [
+        "recorded:cold"
+      ],
+      "cite": "plan \u00a72.8 constructed script (Shallow, then a deeper Loop that only a free answer from the completed Loop[48] keeps under the limit); review round 2 consistency P3-15. The plan's figure Loop[112, true] assumed one level per Loop step from the root; the oracle charges the root about four more levels, a point no decided rule fixes, so the edge follows c9255ad (plan \u00a70 default: oracle behaviour where the rules are silent; rule-index gap 'root depth charge', for steps 1.5 and 4.18). After Shallow: Loop[108, true] exceeds the limit and Loop[107, true] succeeds; a cold Deep = Loop[96, true] fails (see contextual_depth cases), so the success is the free answer. Recorded order only.",
+      "program": "module Loop[value N:Integer,value More:Boolean];\n    specialize[value K:Integer] module Loop[K,false] {}\n    specialize[value K:Integer] module Loop[K,true] requires supports(Loop[K-1,K>1]) {}\n    module Outer[value N:Integer] {\n        public module Pending[value X:Integer];\n        specialize[value K:Integer] module Pending[K] requires supports(Loop[N,true]) {}\n        public alias Result = Pending[1]\n    }\n    module Test {public alias Deep=Loop[96,true]; public alias Shallow=Loop[48,true]; public alias Open=Outer.Result; public alias Edge=Loop[108,true]; public alias Deeper=Loop[107,true]}",
+      "queries": [
+        [
+          "Shallow",
+          "Loop[48, true]"
+        ],
+        [
+          "Edge",
+          "error E_ALIAS_LIMIT"
+        ],
+        [
+          "Deeper",
+          "Loop[107, true]"
+        ]
+      ]
+    }
+  ]
+}

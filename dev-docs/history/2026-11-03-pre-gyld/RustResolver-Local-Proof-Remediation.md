@@ -130,20 +130,24 @@ an error in the supported member-value cases. No new expected outcome was
 weakened to accept that diagnostic, and no extra language form was implemented
 as part of this repair. It does not block the named X-14/X-15 growth cases.
 
-## TODO: deferred independent review
+## Independent review — completed for the bounded repairs
 
-Per explicit operator direction, preserve the tested local repairs in a commit
-now and hold off on independent review. No additional review is required before
-this checkpoint commit, and no final acceptance or global finding closure is
-implied. Review remains outstanding:
+The initial checkpoint was committed with review deferred at the operator's
+request. The operator subsequently requested a separate agent review. That review
+is now complete: the named X-14/X-15/X-17 repairs have no additional actionable
+finding, and 14 independent focused checks pass. See
+[RustResolver-Deferred-Review.md](RustResolver-Deferred-Review.md).
 
-- [ ] X-14: member support/value cache separation, canonical cause sharing,
+- [x] X-14: member support/value cache separation, canonical cause sharing,
   caller-specific diagnostics and captured-module success/failure growth.
-- [ ] X-15: fixed-formal context isolation, pack mapper eligibility and counted
+- [x] X-15: fixed-formal context isolation, pack mapper eligibility and counted
   signature/projection/reporting work, using the approved two-counter 6x limit.
-- [ ] X-17: production certificates, exact witnesses across preparation histories,
+- [x] X-17: production certificates, exact witnesses across preparation histories,
   shortened-input rejection and hard/soft failure boundaries.
 
-Assess these specific repairs separately from general production migration and
-legacy evaluator retirement. This instruction authorizes committing the local
-checkpoint; no push of this new checkpoint has been requested.
+The same review found three separate coverage-closeout defects. Their bounded
+corrections in the resolver-unification lane have received an affected review,
+with no new actionable P0/P1/P2 and 69 focused tests passing. See
+[the repair handoff](ResolverUnification-Review-Repairs.md). These completed reviews
+do not close global findings or ARCH acceptance rows, nor establish arbitrary
+program complexity or production legacy retirement.

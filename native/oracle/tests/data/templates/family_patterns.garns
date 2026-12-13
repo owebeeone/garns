@@ -1,0 +1,29 @@
+module Box[type T] {}
+module Tuple[...Xs] {}
+module Pair[type T, type U] {}
+module Store[type T = Integer] {}
+
+module Pick[...Args];
+specialize[module N[type T]] module Pick[N] { public alias Result = Integer }
+specialize[module N[...Xs]] module Pick[N] { public alias Result = Text }
+
+module Kind[...Args];
+specialize[module M] module Kind[M] { public alias Result = Integer }
+specialize[module F[type T]] module Kind[F] { public alias Result = Text }
+module Applied[module Item];
+specialize[module F[type T], type X] module Applied[F[X]] { public alias Family = F; public alias Item = X; public alias Again = F[Text] }
+module AppliedPack[module Item];
+specialize[module F[...Ts], ...Xs] module AppliedPack[F[Xs...]] { public alias Count = pack_length[Xs...] }
+
+module Test {
+    public alias fixed = Pick[Box].Result
+    public alias variadic = Pick[Tuple].Result
+    public alias incompatible = Pick[Pair].Result
+    public alias captured_family = Kind[Store].Result
+    public alias captured_application = Kind[Store[]].Result
+    public alias applied_family = Applied[Box[Integer]].Family
+    public alias applied_item = Applied[Box[Integer]].Item
+    public alias reapplied_family = Applied[Box[Integer]].Again
+    public alias applied_pack = AppliedPack[Tuple[Integer, Text]].Count
+    public alias incompatible_application = Applied[Pair[Integer, Text]].Item
+}

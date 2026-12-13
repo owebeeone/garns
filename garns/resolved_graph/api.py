@@ -190,6 +190,14 @@ class World(Declaration):
 
 
 class ResolvedGraph(ABC):
+    def roots(self):
+        """Explicit selected root outcomes, including library roots.
+
+        Existing adapters without this capability must report it, not invent
+        worlds or silently return an empty inventory.
+        """
+        raise NotImplementedError("this graph adapter does not expose root outcomes")
+
     @abstractmethod
     def worlds(self):
         """Selected worlds, once per identity."""

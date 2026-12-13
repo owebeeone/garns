@@ -1,0 +1,204 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Box[type T] {}\nmodule Tuple[...Xs] {}\nmodule Pair[type T, type U] {}\nmodule Store[type T = Integer] {}\n\nmodule Pick[...Args];\nspecialize[module N[type T]] module Pick[N] { public alias Result = Integer }\nspecialize[module N[...Xs]] module Pick[N] { public alias Result = Text }\n\nmodule Kind[...Args];\nspecialize[module M] module Kind[M] { public alias Result = Integer }\nspecialize[module F[type T]] module Kind[F] { public alias Result = Text }\nmodule Applied[module Item];\nspecialize[module F[type T], type X] module Applied[F[X]] { public alias Family = F; public alias Item = X; public alias Again = F[Text] }\nmodule AppliedPack[module Item];\nspecialize[module F[...Ts], ...Xs] module AppliedPack[F[Xs...]] { public alias Count = pack_length[Xs...] }\n\nmodule Test {\n    public alias fixed = Pick[Box].Result\n    public alias variadic = Pick[Tuple].Result\n    public alias incompatible = Pick[Pair].Result\n    public alias captured_family = Kind[Store].Result\n    public alias captured_application = Kind[Store[]].Result\n    public alias applied_family = Applied[Box[Integer]].Family\n    public alias applied_item = Applied[Box[Integer]].Item\n    public alias reapplied_family = Applied[Box[Integer]].Again\n    public alias applied_pack = AppliedPack[Tuple[Integer, Text]].Count\n    public alias incompatible_application = Applied[Pair[Integer, Text]].Item\n}\n"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/data/templates/family_patterns.expected",
+    "name": "family_patterns",
+    "session": 0
+  },
+  "rule": "R19",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "fixed",
+        "column": 26,
+        "file": "/p/main.garns",
+        "line": 19
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "variadic",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 20
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_NO_SPECIALIZATION"
+        }
+      },
+      "query": {
+        "alias": "incompatible",
+        "column": 33,
+        "file": "/p/main.garns",
+        "line": 21
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "captured_family",
+        "column": 36,
+        "file": "/p/main.garns",
+        "line": 22
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "captured_application",
+        "column": 41,
+        "file": "/p/main.garns",
+        "line": 23
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Box"
+        }
+      },
+      "query": {
+        "alias": "applied_family",
+        "column": 35,
+        "file": "/p/main.garns",
+        "line": 24
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "applied_item",
+        "column": 33,
+        "file": "/p/main.garns",
+        "line": 25
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Box[Text]"
+        }
+      },
+      "query": {
+        "alias": "reapplied_family",
+        "column": 37,
+        "file": "/p/main.garns",
+        "line": 26
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "2"
+        }
+      },
+      "query": {
+        "alias": "applied_pack",
+        "column": 33,
+        "file": "/p/main.garns",
+        "line": 27
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_NO_SPECIALIZATION"
+        }
+      },
+      "query": {
+        "alias": "incompatible_application",
+        "column": 45,
+        "file": "/p/main.garns",
+        "line": 28
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

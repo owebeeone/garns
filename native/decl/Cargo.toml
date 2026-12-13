@@ -1,0 +1,11 @@
+[package]
+name = "garns_decl"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+description = "Shared GARNS declarations and syntax views"
+publish = false
+
+[dependencies]
+garns_syntax = { path = "../syntax" }
+serde_json = "1"

@@ -8,6 +8,7 @@ import sys
 
 from ..diagnostics import SCHEMA, human, location, record
 from .model import walk
+from .import_paths import import_path_error
 
 PARSER = Path(__file__).resolve().parents[1] / "parser.py"
 
@@ -105,8 +106,16 @@ def load(paths, cache=None):
                         for n in node["children"]
                         if n.get("token") == "STRING"
                     )
+                    imported_path = json.loads(value)
+                    message = import_path_error(imported_path)
+                    if message:
+                        span = node["span"]
+                        errors.append(LoadDiagnostic(record(
+                            "E_IMPORT_PATH", message, path, span["line"], span["column"]
+                        )))
+                        continue
                     pending.append(
-                        (path.parent / json.loads(value), (path, node["span"]))
+                        (path.parent / imported_path, (path, node["span"]))
                     )
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
             if origin:

@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Lead[type A, ...Rest] {}\nmodule F[...Xs] { public alias R = Lead[Xs..., Integer, Text] }\nmodule Test { public alias ftp = F[].R; public alias Good = Integer }"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "bm4_fixed_formal_then_pack_receiver_after_an_empty_expansion",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Lead[Integer, Text]"
+        }
+      },
+      "query": {
+        "alias": "ftp",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 3
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 61,
+        "file": "/p/main.garns",
+        "line": 3
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

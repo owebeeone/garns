@@ -1,0 +1,132 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pair[module X, type Y] {}\nmodule Holder[...Ys] {\npublic module Select[...Items] {public alias Result=Text}\nspecialize[...Items] module Select[Items...] requires supports(Bag[Ys..., Items.Missing..., Empty.Missing]) {public alias Result=Integer}\npublic alias Result=Select[Empty].Result\n}\nmodule Test {public alias A=Holder.Result; public alias Good=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/scheduler_review_regressions.rs",
+    "name": "pending_pack_does_not_hide_a_hard_sibling_after_soft_formation_failure",
+    "session": 16
+  },
+  "rule": "D-17",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 62,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_MEMBER line 6"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 62,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 62,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_MEMBER line 6"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 62,
+        "file": "/p/main.garns",
+        "line": 9
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

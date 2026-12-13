@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias direct = Need[Good].R\n    public alias through = Need[Names.G].R\n    public alias bad_direct = Need[Wrong].R\n    public alias bad_through = Need[Names.W].R\n}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "aa_alias_argument_answer_does_not_depend_on_query_order",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "direct",
+        "column": 27,
+        "file": "/p/main.garns",
+        "line": 13
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "through",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 14
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "bad_direct",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 15
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTRAINT"
+        }
+      },
+      "query": {
+        "alias": "bad_through",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 16
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

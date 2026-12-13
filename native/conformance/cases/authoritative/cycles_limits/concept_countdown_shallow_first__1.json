@@ -1,0 +1,78 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "concept Countdown[value N:Integer] = evaluate(Countdown[N-1])\n    specialize concept Countdown[0] = evaluate(true)\n    module Outer[value N:Integer] {public alias Value=Countdown[N]}\n    module Test {public alias Deep=Countdown[96]; public alias Shallow=Countdown[8]; public alias Open=Outer.Value}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_retained_concept_resources.rs",
+    "name": "concept_depth_limits_allow_later_shallow_queries",
+    "session": 1
+  },
+  "rule": "plan §2.8 limits",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "true"
+        }
+      },
+      "query": {
+        "alias": "Shallow",
+        "column": 72,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_LIMIT"
+        }
+      },
+      "query": {
+        "alias": "Deep",
+        "column": 36,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "true"
+        }
+      },
+      "query": {
+        "alias": "Shallow",
+        "column": 72,
+        "file": "/p/main.garns",
+        "line": 4
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 64,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

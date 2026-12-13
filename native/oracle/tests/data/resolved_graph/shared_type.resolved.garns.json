@@ -1,0 +1,201 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n-03108264918d2883": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-ce94b0f1e51e6807"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "record",
+      "name": "User",
+      "origin": {
+        "column": 12,
+        "end_column": 6,
+        "end_line": 5,
+        "line": 2,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "User"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-673a467daf6e701e": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-d87a1187eb6321d2"
+        }
+      },
+      "kind": "field",
+      "name": "id",
+      "origin": {
+        "column": 9,
+        "end_column": 19,
+        "end_line": 3,
+        "line": 3,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "User",
+        "id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    },
+    "n-ce94b0f1e51e6807": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n-673a467daf6e701e"
+          },
+          {
+            "ref": "n-f62b0234f9f5a3ba"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-d87a1187eb6321d2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "n-f1611dea775bc5aa"
+        },
+        "requires": {
+          "ref": "n-f1611dea775bc5aa"
+        }
+      },
+      "kind": "builtin_type",
+      "name": "Integer",
+      "origin": null,
+      "path": [
+        "Integer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "type"
+    },
+    "n-f1611dea775bc5aa": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "n-f62b0234f9f5a3ba": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "bindings": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n-d87a1187eb6321d2"
+        }
+      },
+      "kind": "field",
+      "name": "owner_id",
+      "origin": {
+        "column": 9,
+        "end_column": 25,
+        "end_line": 4,
+        "line": 4,
+        "source": "s-39523462b0476d6a"
+      },
+      "path": [
+        "Data",
+        "User",
+        "owner_id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "template_requirements": {
+        "ref": "n-f1611dea775bc5aa"
+      },
+      "view": "field"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n-03108264918d2883"
+      },
+      "role": "library",
+      "selector": [
+        "Data",
+        "User"
+      ],
+      "source": "s-39523462b0476d6a",
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-39523462b0476d6a",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

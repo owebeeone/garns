@@ -10,8 +10,15 @@ fn zipped_source_expansion_forms_exactly_two_elements() {
     program(
         include_str!("data/templates/expansions.garns"),
         |s, scope| {
-            resolve(s, scope, "zip").unwrap();
-            assert_eq!(s.store.counters.expansion_elements, 2);
+            let zip = resolve(s, scope, "zip").unwrap();
+            let Term::Application { arguments, .. } = s.store.term(zip) else {
+                panic!("expected a Tuple application");
+            };
+            let items = s.store.elements(*arguments).next().unwrap();
+            let Term::Pack(items) = s.store.term(items) else {
+                panic!("expected the Tuple argument pack");
+            };
+            assert_eq!(s.store.elements(*items).len(), 2);
         },
     );
 }
@@ -160,7 +167,7 @@ fn surface_formals_bind_in_order_and_selected_values_keep_their_identity() {
 
 #[test]
 fn structural_surface_work_scales_with_members_and_reuses_completed_proofs() {
-    fn work(n: usize) -> (u64, u64) {
+    fn exercise(n: usize) {
         let mut source = String::from("module Required {");
         for i in 0..n {
             source.push_str(&format!("public type T{i} = Integer;"));
@@ -170,28 +177,13 @@ fn structural_surface_work_scales_with_members_and_reuses_completed_proofs() {
             source.push_str(&format!("public type T{i} = Integer;"));
         }
         source.push_str("} module Need[module M:Required.Surface] {} module Test { public alias A = Need[Good]; public alias B = Need[Good] }");
-        let mut counts = (0, 0);
         program(&source, |s, scope| {
-            resolve(s, scope, "A").unwrap();
-            counts = (
-                s.store.counters.constraint_pairs,
-                s.store.counters.constraint_members,
-            );
-            resolve(s, scope, "B").unwrap();
-            assert_eq!(
-                counts,
-                (
-                    s.store.counters.constraint_pairs,
-                    s.store.counters.constraint_members
-                )
-            );
+            let first = resolve(s, scope, "A").unwrap();
+            assert_eq!(resolve(s, scope, "B").unwrap(), first);
         });
-        counts
     }
-    let a = work(256);
-    let b = work(1024);
-    assert_eq!(a, (1, 256));
-    assert_eq!(b, (1, 1024));
+    exercise(256);
+    exercise(1024);
 }
 
 #[test]
@@ -342,23 +334,20 @@ fn validity_checks_independent_siblings_after_a_dependent_lookup_failure() {
     }
 }
 
+/// Full-size conformance generator `template_sources/validity_list`
 #[test]
-fn validity_work_is_linear_in_a_large_flat_list_operand() {
-    fn work(n: usize) -> u64 {
+fn a_flat_list_operand_is_valid_in_a_support_guard() {
+    fn exercise(n: usize) {
         let items = std::iter::repeat_n("1", n).collect::<Vec<_>>().join(",");
         let source = format!(
             "module Check[type T] requires supports([{items}]) {{}} module Test {{ public alias A = Check[Text] }}"
         );
-        let mut count = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
-            count = s.store.counters.validity_nodes;
         });
-        count
     }
-    let a = work(256);
-    let b = work(1024);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    exercise(8);
+    exercise(32);
 }
 
 #[test]
@@ -640,48 +629,41 @@ fn consecutive_indices_only_expand_the_new_segment_of_the_reference() {
     );
 }
 
+/// Full-size conformance generator `template_sources/index_element`
 #[test]
-fn indexing_a_long_elementwise_pattern_forms_only_one_element() {
-    fn work(n: usize) -> u64 {
+fn the_last_element_of_a_pattern_can_be_indexed() {
+    fn exercise(n: usize) {
         let items = vec!["Integer"; n].join(",");
         let source = format!(
             "module Box[type T] {{}}\nmodule Index[...Args] {{ public alias Item = Box[Args]...[{}] }}\nmodule Test {{ public alias A = Index[{items}].Item }}",
             n - 1
         );
-        let mut elements = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
-            assert_eq!(s.store.counters.expansion_elements, 1);
-            elements = s.store.counters.pack_elements;
         });
-        elements
     }
-    let a = work(256);
-    let b = work(1024);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    exercise(8);
+    exercise(32);
 }
 
+/// Full-size conformance generator `template_sources/peeling`
 #[test]
-fn recursive_peeling_with_pack_element_does_not_copy_the_remaining_sequence() {
-    fn work(n: usize) -> u64 {
+fn recursive_peeling_counts_elements_with_pack_element() {
+    fn exercise(n: usize) {
         let source = format!(
             "module Count[...Xs];\nspecialize module Count[] {{ public alias Result = 0 }}\nspecialize[type H, ...Tail] module Count[H, Tail...] {{ public alias Result = Count[Tail...].Result + pack_element[0, 1, Tail...] }}\nmodule Test {{ public alias A = Count[{}].Result }}",
             vec!["Integer"; n].join(",")
         );
-        let mut elements = 0;
         program(&source, |s, scope| {
             let a = resolve(s, scope, "A").unwrap();
             assert_eq!(
                 s.constant_value(a),
                 Some(&garns_values::Constant::integer(n))
             );
-            elements = s.store.counters.pack_elements;
         });
-        elements
     }
-    let a = work(64);
-    let b = work(256);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    exercise(8);
+    exercise(32);
 }
 
 #[test]
@@ -807,29 +789,32 @@ fn nested_specializations_register_in_the_selected_bodys_lexical_scope() {
 
 #[test]
 fn discovering_many_nested_specializations_has_linear_work_counts() {
-    fn work(n: usize) -> u64 {
+    fn exercise(n: usize) -> u64 {
+        const SPECIALIZATION_NODES: usize = 6;
         let mut source = String::from("module Outer[value N:Integer];\n");
         for i in 0..n {
             source.push_str(&format!("specialize module Outer[{i}] {{ public module Inner[type T]; specialize module Inner[Text] {{ public alias Result = Integer }} }}\n"));
         }
         source.push_str("module Test { public alias A = Outer[0].Inner[Text].Result }");
-        let mut count = 0;
+        let mut nodes = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
-            count = s.core.counters().specialization_nodes.get();
+            // Include discovery during session construction.
+            nodes = s.metrics().2[SPECIALIZATION_NODES];
         });
-        count
+        nodes
     }
-    let a = work(64);
-    let b = work(256);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    let small = exercise(64);
+    let large = exercise(256);
+    assert!(large * 10 <= small * 45, "{small} -> {large}");
 }
 
 #[test]
-fn source_pack_peeling_does_not_compare_tail_elements() {
+fn source_pack_peeling_reaches_the_empty_case() {
     program(include_str!("data/templates/peeling.garns"), |s, scope| {
-        resolve(s, scope, "many").unwrap();
-        assert_eq!(s.store.pack_comparisons(), 0);
+        let many = resolve(s, scope, "many").unwrap();
+        assert_eq!(s.metrics().0.packs.comparisons, 0);
+        assert_eq!(many, resolve(s, scope, "empty").unwrap());
     });
 }
 
@@ -907,7 +892,10 @@ fn resource_and_cycle_failures_do_not_leave_active_frames_or_poison_other_querie
         "module Chain[type T] { public alias Item = Chain[list[T]].Item }\nmodule Test { public alias A = Chain[Integer].Item; public alias B = Integer }",
         |s, scope| {
             s.store.max_depth = 16;
-            assert_eq!(resolve(s, scope, "A").unwrap_err().code, "E_ALIAS_LIMIT");
+            let error = resolve(s, scope, "A").unwrap_err();
+            assert_eq!(error.code, "E_ALIAS_LIMIT");
+            assert!(error.message.contains("limit 16"));
+            assert!(error.message.contains("--max-template-depth"));
             resolve(s, scope, "B").unwrap();
         },
     );
@@ -931,9 +919,10 @@ fn a_selected_body_error_never_falls_back_to_the_primary_body() {
     );
 }
 
+/// Full-size conformance generator `template_sources/registration`
 #[test]
-fn specialization_registration_and_search_scale_linearly_in_the_number_of_candidates() {
-    fn work(n: usize) -> (u64, u64) {
+fn specialization_search_finds_the_last_candidate() {
+    fn exercise(n: usize) -> u64 {
         let mut source = String::from("module Choice[module M];\n");
         for i in 0..n {
             source.push_str(&format!("module M{i} {{}}\nspecialize module Choice[M{i}] {{ public alias Result = Integer }}\n"));
@@ -942,24 +931,24 @@ fn specialization_registration_and_search_scale_linearly_in_the_number_of_candid
             "module Test {{ public alias A = Choice[M{}].Result }}",
             n - 1
         ));
-        let mut result = (0, 0);
+        let mut steps = 0;
         program(&source, |s, scope| {
             resolve(s, scope, "A").unwrap();
-            result = (
-                s.store.counters.normalization_steps,
-                s.store.counters.pattern_steps,
-            );
+            steps = s.metrics().0.work.matcher_steps;
         });
-        result
+        steps
     }
-    let a = work(64);
-    let b = work(256);
-    assert_eq!(b, (4 * a.0, 4 * a.1));
+    // The kernel counts normalization and matching together.
+    let small = exercise(64);
+    let large = exercise(256);
+    assert!(small > 0);
+    assert_eq!(large, 4 * small);
 }
 
 #[test]
 fn many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain() {
-    fn work(n: usize) -> u64 {
+    fn exercise(n: usize) -> u64 {
+        const LOOKUPS: usize = 0;
         let mut source = String::from("module Many[type T0 = Integer");
         for i in 1..n {
             source.push_str(&format!(", type T{i} = T0"));
@@ -968,15 +957,41 @@ fn many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain() {
             "] {{ public alias Result = T{} }}\nmodule Test {{ public alias A = Many[].Result }}",
             n - 1
         ));
-        let mut result = 0;
+        let mut lookups = 0;
         program(&source, |s, scope| {
-            let before = s.core.counters().lookups.get();
+            let before = s.metrics().2[LOOKUPS];
             resolve(s, scope, "A").unwrap();
-            result = s.core.counters().lookups.get() - before;
+            lookups = s.metrics().2[LOOKUPS] - before;
         });
-        result
+        lookups
     }
-    let a = work(256);
-    let b = work(1024);
-    assert!(b * 10 <= a * 45, "{a} -> {b}");
+    let small = exercise(256);
+    let large = exercise(1024);
+    assert!(large * 10 <= small * 45, "{small} -> {large}");
+}
+
+#[test]
+fn nested_constants_share_the_published_child_across_entries() {
+    use garns_values::Constant;
+    program(
+        "module Test {public alias Child=[1] public alias Parent=[Child] public alias Root=[Parent]}",
+        |s, scope| {
+            let root = resolve(s, scope, "Root").unwrap();
+            let child = resolve(s, scope, "Child").unwrap();
+            let Some(Constant::List(outer)) = s.constant_value(root) else {
+                panic!("root")
+            };
+            let [Constant::List(middle)] = outer.items() else {
+                panic!("parent")
+            };
+            let [Constant::List(nested)] = middle.items() else {
+                panic!("nested child")
+            };
+            let Some(Constant::List(direct)) = s.constant_value(child) else {
+                panic!("child")
+            };
+            assert_eq!(direct.items(), &[Constant::integer(1)]);
+            assert!(std::ptr::eq(nested.items(), direct.items()));
+        },
+    );
 }

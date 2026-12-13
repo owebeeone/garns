@@ -1,0 +1,5 @@
+# Development-only compiler; normal builds use checked-in generated sources.
+# Install in a virtual environment, then run python tools/generate_resolved_graph.py.
+taut-proto==0.11.1
+# Normal builds use the checked-in generated records and runtime sources.
+# This exact package pin records the development compiler version.

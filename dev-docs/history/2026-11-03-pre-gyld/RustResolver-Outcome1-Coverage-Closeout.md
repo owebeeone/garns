@@ -7,15 +7,17 @@ closeout after GARNS `f37cd7d` / workspace `761a438`. It changes only
 `native/resolver`, synthetic tests and these development notes. Grammar/parser,
 syntax/values, Python and external dependencies remain reference-only. No new
 old-evaluator tests, fallback, golden answer changes or acceptance exceptions
-were introduced. Independent review remains deferred by operator instruction.
-The operator authorized committing and pushing this tested checkpoint after
-the original held tests were aligned. Independent review remains a TODO.
+were introduced. The initial operator instruction deferred review and authorized
+committing/pushing the tested checkpoint. The operator then requested independent
+review and correction of its findings on the resolver-unification lane.
 
 The requested finite scheduler coverage is implemented and passing. That covers
 the four previously held semantic obligations, the recorded family-result and
 alias-pattern default cases, and recursive formed-family forwarding growth.
-This is the implementation/coverage closeout for the first outcome; independent
-review and formal acceptance remain TODOs. It does not close ARCH rows, remove
+Independent review identified three correctness defects beyond the original
+finite cases. Their corrections now pass the affected review; see the current
+[repair handoff](ResolverUnification-Review-Repairs.md). Formal acceptance remains
+separate from this implementation and coverage evidence. It does not close ARCH rows, remove
 the production legacy entry, or establish a complexity bound for arbitrary
 programs. Those are distinct from the completed finite tests below.
 
@@ -136,9 +138,10 @@ conditional-compilation attributes or unbraced control-flow bodies were added.
 
 ## Remaining work and deferred review
 
-- Independent review of this coverage pass and of X-14/X-15/X-17 remains deferred.
-  The named repairs have tests; global finding/acceptance states are not silently
-  promoted to closed.
+- Independent review of the named X-14/X-15/X-17 repairs is complete. The three
+  coverage findings (R1–R3) have corrected, affected-reviewed implementations in
+  the new lane. Global finding/acceptance states are not silently promoted to
+  closed; the current repair handoff records final validation provenance.
 - The four original semantic tests are now active scheduler-only tests, with
   both query orders, warm repeats, pending/concrete controls and empty root/nested
   legacy-route audits. Duplicate replacements were consolidated. The only

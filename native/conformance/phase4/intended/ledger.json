@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "id": "IC-01",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/g6au_nested_supports_resources/self_and_mutual_cycles_are_hard_and_leave_healthy_queries_usable__2.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 4096, zero-based positions 0, 1 change from E_ALIAS_CYCLE at 2:78 to E_ALIAS_CYCLE at 4:110 on all six passes. Report the re-entry associated with this application. Preserve all other cycle and healthy results.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept entry-specific cycle locations for the listed application and passes.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-02",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/g6au_nested_supports_resources/self_and_mutual_cycles_are_hard_and_leave_healthy_queries_usable__3.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 4096, zero-based positions 0, 1 change from E_ALIAS_CYCLE at 3:62 to E_ALIAS_CYCLE at 4:110 on all six passes. Report the re-entry associated with this application. Preserve all other cycle and healthy results.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept entry-specific cycle locations for the listed application and passes.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-03",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/g6au_nested_supports_resources/structured_edge_keeps_the_whole_cyclic_dependency_closure__0.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 4096, zero-based positions 0, 2 change from E_ALIAS_CYCLE at 2:67 to E_ALIAS_CYCLE at 4:67 on recorded:cold, recorded:warm. Report the re-entry associated with this application. Preserve all other cycle and healthy results.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept entry-specific cycle locations for the listed application and passes.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-04",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/g6au_nested_supports_resources/structured_edge_keeps_the_whole_cyclic_dependency_closure__1.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 4096, zero-based positions 0, 2 change from E_ALIAS_CYCLE at 4:67 to E_ALIAS_CYCLE at 2:67 on recorded:cold, recorded:warm. Report the re-entry associated with this application. Preserve all other cycle and healthy results.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept entry-specific cycle locations for the listed application and passes.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-05",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/g6au_retained_supports_edges/early_child_resource_failure_keeps_its_code_and_reuses_the_record__0.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 64, zero-based positions 0, 2 change from E_ALIAS_LIMIT at 4:69 to the completed Parent[1] application selecting the specialization on line 4 on all six passes. The 96 written inputs are siblings. Both Result queries share one application distinct from Healthy.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept successful completion of the shallow 96-input application at limit 64.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-06",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/retained_formal_members/signature_sites_and_depth_limits_follow_the_contract__2.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 16, zero-based position 0 changes from E_ALIAS_LIMIT at 19:28 to E_ALIAS_LIMIT at 19:96 on recorded:warm, reverse:cold, reverse:warm. Completed answers are free. Reuse after B moves the limit site for A. Recorded cold, isolated queries and B retain their captured locations.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept the listed limit location after reuse without changing the configured limit.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-07",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/retained_formal_members/signature_sites_and_depth_limits_follow_the_contract__3.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 20, zero-based position 0 changes from E_ALIAS_LIMIT at 19:101 to E_ALIAS_LIMIT at 19:96 on recorded:warm, reverse:cold, reverse:warm. Completed answers are free. Reuse after B moves the limit site for A. Recorded cold, isolated queries and B retain their captured locations.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept the listed limit location after reuse without changing the configured limit.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-08",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/retained_formal_members/signature_sites_and_depth_limits_follow_the_contract__4.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 24, zero-based position 0 changes from E_ALIAS_LIMIT at 19:101 to E_ALIAS_LIMIT at 19:112 on recorded:warm, reverse:cold, reverse:warm. Completed answers are free. Reuse after B moves the limit site for A. Recorded cold, isolated queries and B retain their captured locations.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept the listed limit location after reuse without changing the configured limit.",
+      "normalisation": null
+    },
+    {
+      "id": "IC-09",
+      "class": "intended_change",
+      "state": "closed",
+      "case": "captured/retained_formal_members/signature_sites_and_depth_limits_follow_the_contract__5.json",
+      "rule": "owner ruling 2026-12-13",
+      "evidence": "At depth limit 28, zero-based position 0 changes from E_ALIAS_LIMIT at 19:28 to E_ALIAS_LIMIT at 2:30 on recorded:warm, reverse:cold, reverse:warm. Completed answers are free. Reuse after B moves the limit site for A. Recorded cold, isolated queries and B retain their captured locations.",
+      "filed_by": "implementer, Phase 4 diagnostic differences",
+      "closed_by": "Owner, 2026-12-13, limited to the recorded positions and passes",
+      "decision": "OwnerApproval and AcceptedResults in phase4/approval.gyld.py, 2026-12-13, applying DiagnosticDifferences in phase4/review.gyld.py. Accept the listed limit location after reuse without changing the configured limit.",
+      "normalisation": null
+    }
+  ],
+  "findings": [],
+  "freeze": []
+}

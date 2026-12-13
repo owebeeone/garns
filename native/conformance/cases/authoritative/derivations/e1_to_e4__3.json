@@ -1,0 +1,42 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Positive[value N:Integer] requires all evaluate(N > 0) requires evaluate(false) {} module Choose[value N:Integer] {} specialize[value N:Integer] module Choose[N] requires supports(Positive[N]) {} module Test {public alias A = Choose[1]}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/probe_sources.rs",
+    "name": "evaluated_primary_guards_keep_closed_false_conditions_hard",
+    "session": 3
+  },
+  "rule": "D-9",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_TEMPLATE_REQUIREMENT"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 234,
+        "file": "/p/main.garns",
+        "line": 1
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

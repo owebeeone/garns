@@ -7,9 +7,25 @@ the parser, resolver, backends and external dependencies are unchanged.
 ## Purpose
 
 The resolved GARNS graph API exposes the existing resolved creation directly.
-Consumers start from GARNS source. There is no separately exported IR model,
-JSON contract or JSON reload requirement. Backend golden tests compare GARNS
-input with the backend's produced output.
+Consumers start from GARNS source. There is no separate resolved IR model or
+mandatory JSON round trip for live access. A proposed versioned text observation of
+this same production graph/result API is described in
+[ResolvedGraphText-DRAFT.md](ResolvedGraphText-DRAFT.md). JSON v1 is recommended
+there, with alternatives and API reconciliation explicitly marked as draft;
+the complete format remains draft. The bounded native slice below now implements
+graph JSON writing/import for plain records. The
+operator-requested serializer/deserializer step is recorded in its section 13:
+the reader reconstructs a Rust-owned graph behind this same read-only interface,
+preserving shared identities and cycles without rerunning resolution. The
+operator-requested [Taut flat-record contract](../native/resolver/src/resolved_graph/resolved_graph.taut.py)
+and [projection/validation note](schemas/ResolvedGraphTaut-DRAFT.md) define the
+transport records; generated transport types do not replace graph-view bindings.
+The selected Taut-based Python record reader/writer can also create synthetic
+JSON fixtures without constructing a Python semantic graph. Production graph
+import/reconstruction stays in Rust, with the same read-only views in Python.
+Backend
+golden tests compare GARNS input with the backend's produced output. The planned
+resolver acceptance path also observes the production graph directly.
 
 The API preserves original names and case, structured name components,
 declaration identity, created-instance identity, template bindings, expression
@@ -19,6 +35,26 @@ decisions belong to the backend. Introducing such decisions here would require
 every backend to understand additional semantics and could discard information.
 
 ## Explorer access
+
+### Native first slice
+
+`native/resolver/src/resolved_graph` now publishes owned read-only plain-record
+graphs through `resolve_program`/`resolve_documents`. Field type links are strict
+scheduler results; two fields of one builtin type share identity. The graph and
+its declaration views survive parser/session destruction. `to_json`/`from_json`
+and generated Taut records support the bounded complete-record transport slice.
+Python `garns.resolved_graph.records` reads/writes those flat records; it is not
+the existing semantic adapter or a new Python graph copy. The native extension
+now exposes frozen graph/root/type/field handles for this subset through the
+existing Python ABCs. `resolve_sources` resolves live source pairs in Rust;
+`from_graph_json` and `read_graph_json` return the same Rust-owned view classes
+after import. Library roots use `graph.roots()`; no world is fabricated.
+See [binding scope and checks](ResolvedGraph-PythonViews.md).
+
+See [scope, layout and limits](ResolvedGraph-FirstSlice.md). The broader accessor
+design below remains the target contract; this slice does not implement it all.
+
+### Target accessor design
 
 Proposed accessors, not current callable Python APIs:
 

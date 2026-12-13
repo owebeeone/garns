@@ -1,0 +1,96 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "concept Loop[value N:Integer] = evaluate(Loop[N])\n            concept Pick[value N:Integer] = evaluate(true)\n            specialize[value K:Integer] concept Pick[K] requires evaluate(Loop[K]) = evaluate(false)\n            specialize[value K:Integer] concept Pick[K] requires evaluate(Missing) = evaluate(false)\n            module Test {public alias Bad=Pick[1]; public alias Good=(true)}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/g6au_retained_concept_resources.rs",
+    "name": "concept_guard_cycles_do_not_mask_earlier_candidate_errors",
+    "session": 1
+  },
+  "rule": "plan §2.8 cycles",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE"
+        }
+      },
+      "query": {
+        "alias": "Bad",
+        "column": 43,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "true"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 70,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONCEPT_CYCLE"
+        }
+      },
+      "query": {
+        "alias": "Bad",
+        "column": 43,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "true"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 70,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

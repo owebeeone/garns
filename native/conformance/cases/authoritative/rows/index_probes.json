@@ -1,0 +1,204 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Short { public alias values = [10, 20]; public alias offset = (1) }\nmodule Long { public alias values = [10, 20, 30]; public alias offset = (2) }\nmodule Far { public alias values = [10, 20]; public alias offset = (2) }\nalias ValueAt[value Ns:list[Integer], value I:Integer] = Ns[I]\n\nmodule Fixed[module M] { public alias Result = Integer }\nspecialize[module M] module Fixed[M] requires supports(M.values[2]) { public alias Result = Text }\nmodule Indexed[module M] { public alias Result = Integer }\nspecialize[module M] module Indexed[M] requires supports(M.values[M.offset]) { public alias Result = Text }\nmodule Forwarded[module M] { public alias Result = Integer }\nspecialize[module M] module Forwarded[M] requires supports(ValueAt[M.values, M.offset]) { public alias Result = Text }\nmodule Literal[module M] { public alias Result = Integer }\nspecialize[module M] module Literal[M] requires supports([M.offset, 1][0] + 1) { public alias Result = Text }\nmodule Matrix[module M] { public alias Result = Integer }\nspecialize[module M] module Matrix[M] requires supports([[M.offset], [1, 2]][0][0]) { public alias Result = Text }\nmodule Unreached[module M] { public alias Result = Integer }\nspecialize[module M] module Unreached[M] requires supports(M.Missing[[]]) { public alias Result = Text }\n\nmodule Test {\n    public alias fixed_short = Fixed[Short].Result\n    public alias fixed_long = Fixed[Long].Result\n    public alias indexed = Indexed[Short].Result\n    public alias indexed_far = Indexed[Far].Result\n    public alias forwarded = Forwarded[Short].Result\n    public alias forwarded_far = Forwarded[Far].Result\n    public alias literal = Literal[Short].Result\n    public alias matrix = Matrix[Short].Result\n    public alias matrix_value = ValueAt[Long.values, Long.offset]\n    public alias unreached_expected_type = Unreached[Short].Result\n}\n"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/data/templates/index_probes.expected",
+    "name": "index_probes",
+    "session": 0
+  },
+  "rule": "R7",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "fixed_short",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 20
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "fixed_long",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 21
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "indexed",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 22
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "indexed_far",
+        "column": 32,
+        "file": "/p/main.garns",
+        "line": 23
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "forwarded",
+        "column": 30,
+        "file": "/p/main.garns",
+        "line": 24
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "forwarded_far",
+        "column": 34,
+        "file": "/p/main.garns",
+        "line": 25
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "literal",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 26
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "matrix",
+        "column": 27,
+        "file": "/p/main.garns",
+        "line": 27
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "30"
+        }
+      },
+      "query": {
+        "alias": "matrix_value",
+        "column": 33,
+        "file": "/p/main.garns",
+        "line": 28
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "unreached_expected_type",
+        "column": 44,
+        "file": "/p/main.garns",
+        "line": 29
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

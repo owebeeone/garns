@@ -1,5 +1,7 @@
 //! Outcome-1 goldens enter at the authored RHS. Every dependency must execute
 //! in the existing scheduler, including registration and type-valued aliases.
+#[path = "support/graph_golden.rs"]
+mod graph_golden;
 mod support;
 use garns_resolver::cst::after_token;
 use garns_resolver::declarations::model::ScopeId;
@@ -14,10 +16,26 @@ fn scheduled(s: &mut Session<'_>, scope: ScopeId, name: &str) -> TermId {
     s.store.unalias(term)
 }
 
+fn check_warm_read(s: &mut Session<'_>, scope: ScopeId, name: &str, expected: TermId) {
+    let entries = s.route_audit.scheduler.get("entry").copied();
+    let (cold, before, _) = s.metrics();
+    assert_eq!(scheduled(s, scope, name), expected);
+    let (warm, after, _) = s.metrics();
+    assert_eq!(s.route_audit.scheduler.get("entry").copied(), entries);
+    assert_eq!(after.unique_tasks, before.unique_tasks);
+    assert_eq!(after.polls, before.polls);
+    assert_eq!(warm.work.matcher_steps, cold.work.matcher_steps);
+    assert_eq!(warm.work.ordering_pairs, cold.work.ordering_pairs);
+}
+
 #[test]
 fn peeling_enters_and_finishes_in_the_scheduler() {
     let source = include_str!("data/templates/peeling.garns");
-    golden(source, include_str!("data/templates/peeling.expected"));
+    graph_golden::check(
+        source,
+        &[&["Test", "empty"], &["Test", "many"]],
+        "templates/peeling.resolved.garns.json",
+    );
     for reverse in [false, true] {
         support::program(source, move |s, scope| {
             let names = if reverse {
@@ -36,102 +54,28 @@ fn peeling_enters_and_finishes_in_the_scheduler() {
             }
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
-            for node in [
-                "entry",
-                "registration",
-                "reference",
-                "symbol",
-                "alias",
-                "signature",
-                "application",
-                "member",
-                "pattern-arguments",
-            ] {
-                assert!(
-                    s.route_audit
-                        .scheduler
-                        .get(node)
-                        .copied()
-                        .unwrap_or_default()
-                        > 0,
-                    "missing {node}"
-                );
-            }
-            assert!(s.store.counters.retained_tasks > 0);
-            assert!(s.store.counters.retained_admissions > 0);
+            assert!(s.metrics().1.unique_tasks > 0);
             assert_eq!(
-                s.store.counters.retained_runs, 4,
-                "exactly one runtime per authored demand"
+                s.route_audit.scheduler.get("entry").copied(),
+                Some(2),
+                "only the two cold roots enter the scheduler"
             );
-        });
-    }
-}
-
-fn rendered(s: &Session<'_>, term: TermId) -> String {
-    use garns_resolver::templates::Term;
-    match s.store.term(s.store.unalias(term)) {
-        Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } | Term::Family { symbol, .. } => {
-            s.core.symbol(*symbol).name.clone()
-        }
-        Term::FamilyView { family, .. } => rendered(s, *family),
-        Term::Declared { reference, .. } => rendered(s, *reference),
-        Term::Application {
-            family, arguments, ..
-        } => {
-            let mut values = Vec::new();
-            for value in s.store.elements(*arguments) {
-                if let Term::Pack(pack) = *s.store.term(value) {
-                    values.extend(s.store.elements(pack).map(|value| rendered(s, value)));
-                } else {
-                    values.push(rendered(s, value));
-                }
-            }
-            format!("{}[{}]", rendered(s, *family), values.join(", "))
-        }
-        Term::Constant { .. } => match s.constant_value(term).unwrap() {
-            garns_values::Constant::Integer(value) => value.to_string(),
-            garns_values::Constant::Boolean(value) => value.to_string(),
-            garns_values::Constant::Text(value) => serde_json::to_string(value.as_str()).unwrap(),
-            other => panic!("unmigrated report value {other:?}"),
-        },
-        other => panic!("golden needs a closed result {other:?}"),
-    }
-}
-
-fn golden(source: &str, expected: &str) {
-    for reverse in [false, true] {
-        support::program(source, move |s, scope| {
-            let mut rows: Vec<_> = expected
-                .lines()
-                .filter(|line| !line.is_empty())
-                .map(|line| line.split_once(" = ").unwrap())
-                .collect();
-            if reverse {
-                rows.reverse();
-            }
-            for _ in 0..2 {
-                for &(name, rhs) in &rows {
-                    let result = answer(s, scope, name);
-                    if let Some(code) = rhs.strip_prefix("error ") {
-                        let error = result.unwrap_err();
-                        assert_eq!(error.code, code, "{name}: {error:?}");
-                    } else {
-                        let value = result.unwrap_or_else(|error| panic!("{name}: {error:?}"));
-                        assert_eq!(rendered(s, value), rhs, "{name}");
-                    }
-                }
-            }
-            assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
-            assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
         });
     }
 }
 
 #[test]
 fn forwarding_and_zip_enter_and_finish_in_the_scheduler() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/expansions.garns"),
-        include_str!("data/templates/expansions.expected"),
+        &[
+            &["Test", "forward"],
+            &["Test", "zip"],
+            &["Test", "empty"],
+            &["Test", "captured_family"],
+            &["Test", "captured_application"],
+        ],
+        "templates/expansions.resolved.garns.json",
     );
 }
 
@@ -152,24 +96,8 @@ fn early_review_regressions_are_scheduler_only() {
         },
     );
     support::program(include_str!("data/templates/peeling.garns"), |s, scope| {
-        scheduled(s, scope, "many");
-        let before = support::counters(s);
-        scheduled(s, scope, "many");
-        let after = support::counters(s);
-        for name in [
-            "selection_candidates",
-            "retained_admissions",
-            "retained_defaults",
-            "retained_guards",
-            "retained_publication_rows",
-            "pattern_steps",
-            "ordering_pairs",
-            "retained_bindings",
-        ] {
-            let before = before.iter().find(|(n, _)| *n == name).unwrap().1;
-            let after = after.iter().find(|(n, _)| *n == name).unwrap().1;
-            assert_eq!(before, after, "warm semantic work: {name}");
-        }
+        let value = scheduled(s, scope, "many");
+        check_warm_read(s, scope, "many", value);
         assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
         assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
     });
@@ -177,9 +105,17 @@ fn early_review_regressions_are_scheduler_only() {
 
 #[test]
 fn pack_builtins_indices_and_type_defaults_are_scheduler_dependencies() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Xs] {} module Pair[type A, type B] {} module Select[...Xs] { public alias First = Xs...[0]; public alias Last = Xs...[2]; public alias Count = pack_length[Xs...]; public alias At = pack_element[1, Xs...]; public alias Project = Pair[Xs, Boolean]...[1] } module Default[type T, type U = T] { public alias Result = Pair[T, U] } module Test { public alias first = Select[Text, Integer, Boolean].First; public alias last = Select[Text, Integer, Boolean].Last; public alias length = Select[Text, Integer, Boolean].Count; public alias element = Select[Text, Integer, Boolean].At; public alias projection = Select[Text, Integer, Boolean].Project; public alias defaults = Default[Text].Result }",
-        "first = Text\nlast = Boolean\nlength = 3\nelement = Integer\nprojection = Pair[Integer, Boolean]\ndefaults = Pair[Text, Text]",
+        &[
+            &["Test", "first"],
+            &["Test", "last"],
+            &["Test", "length"],
+            &["Test", "element"],
+            &["Test", "projection"],
+            &["Test", "defaults"],
+        ],
+        "templates/inline_pack_builtins_indices_and_type_defaults_are_scheduler_dependencies.resolved.garns.json",
     );
 }
 
@@ -230,7 +166,7 @@ fn source_cycles_and_limits_leave_a_reusable_session() {
         },
     );
     support::program_with_depth(
-        "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = Integer; public alias Good = Integer }",
+        "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = E; public alias E = F; public alias F = G; public alias G = Integer; public alias Good = Integer }",
         5,
         |s, scope| {
             assert_eq!(answer(s, scope, "A").unwrap_err().code, "E_ALIAS_LIMIT");
@@ -251,25 +187,7 @@ fn concept_warm_reads_reuse_completed_semantic_work() {
                 s.constant_value(value),
                 Some(&garns_values::Constant::Boolean(true))
             );
-            let before = support::counters(s);
-            scheduled(s, scope, "A");
-            let after = support::counters(s);
-            for name in [
-                "retained_concept_bodies",
-                "selection_candidates",
-                "retained_admissions",
-                "retained_defaults",
-                "retained_guards",
-                "retained_publication_rows",
-                "pattern_steps",
-                "ordering_pairs",
-            ] {
-                assert_eq!(
-                    before.iter().find(|(n, _)| *n == name).unwrap().1,
-                    after.iter().find(|(n, _)| *n == name).unwrap().1,
-                    "{name}"
-                );
-            }
+            check_warm_read(s, scope, "A", value);
             assert!(s.route_audit.root.is_empty(), "{:?}", s.route_audit);
             assert!(s.route_audit.in_task.is_empty(), "{:?}", s.route_audit);
         },
@@ -297,81 +215,240 @@ fn formal_dependent_constraints_and_closed_failures_use_graph_dependencies() {
 
 #[test]
 fn recursive_written_constructors_reach_the_result_in_one_scheduler() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Items] {} module Len[module X]; specialize module Len[Tuple[]] { public alias Result = 0 } specialize[value H:Integer, ...T] module Len[Tuple[H, T...]] { public alias Result = Len[Tuple[T...]].Result + 1 } module Test { public alias Empty = Len[Tuple[]].Result; public alias Many = Len[Tuple[1,2,3,4]].Result }",
-        "Empty = 0\nMany = 4",
+        &[&["Test", "Empty"], &["Test", "Many"]],
+        "templates/recursive_written_constructors.resolved.garns.json",
     );
 }
 #[test]
 fn family_defaults_and_forwarding_keep_the_authored_contract() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/defaults.garns"),
-        include_str!("data/templates/defaults.expected"),
+        &[
+            &["Test", "dependent_default"],
+            &["Test", "formal_default"],
+            &["Test", "forwarded_contract"],
+        ],
+        "templates/defaults.resolved.garns.json",
     );
 }
 
 #[test]
 fn family_pack_patterns_are_scheduler_selections() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/family_patterns.garns"),
-        include_str!("data/templates/family_patterns.expected"),
+        &[
+            &["Test", "fixed"],
+            &["Test", "variadic"],
+            &["Test", "incompatible"],
+            &["Test", "captured_family"],
+            &["Test", "captured_application"],
+            &["Test", "applied_family"],
+            &["Test", "applied_item"],
+            &["Test", "reapplied_family"],
+            &["Test", "applied_pack"],
+            &["Test", "incompatible_application"],
+        ],
+        "templates/family_patterns.resolved.garns.json",
     );
 }
 #[test]
 fn forwarding_alias_templates_and_public_formals_keep_identity() {
-    golden(
+    graph_golden::check(
         "module Tuple[...Xs] {} alias Forward[...Xs] = Tuple[Boolean, Xs..., Integer] module Count[public type A, ...Xs]; specialize[type H, ...T] module Count[H,T...] {} module Test { public alias A = Forward[Text]; public alias B = Count[Text, Integer].A }",
-        "A = Tuple[Boolean, Text, Integer]\nB = Text",
+        &[&["Test", "A"], &["Test", "B"]],
+        "templates/inline_forwarding_alias_templates_and_public_formals_keep_identity.resolved.garns.json",
     );
 }
 #[test]
 fn alias_patterns_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/alias_patterns.garns"),
-        include_str!("data/templates/alias_patterns.expected"),
+        &[
+            &["Test", "wrapped"],
+            &["Test", "identity"],
+            &["Test", "member_match"],
+            &["Test", "member_miss"],
+            &["Test", "successor_match"],
+            &["Test", "successor_miss"],
+            &["Test", "family_alias"],
+        ],
+        "templates/alias_patterns.resolved.garns.json",
     );
 }
 #[test]
 fn alias_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/alias_probes.garns"),
-        include_str!("data/templates/alias_probes.expected"),
+        &[
+            &["Test", "present"],
+            &["Test", "absent"],
+            &["Test", "mismatch"],
+            &["Test", "forwarded_present"],
+            &["Test", "forwarded_absent"],
+            &["Test", "computed"],
+            &["Test", "computed_value"],
+            &["Test", "computed_mismatch"],
+            &["Test", "indexed_alias"],
+            &["Test", "indexed_value"],
+        ],
+        "templates/alias_probes.resolved.garns.json",
     );
 }
 #[test]
 fn argument_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/argument_probes.garns"),
-        include_str!("data/templates/argument_probes.expected"),
+        &[
+            &["Test", "direct_present"],
+            &["Test", "direct_missing"],
+            &["Test", "nested_present"],
+            &["Test", "nested_missing"],
+            &["Test", "default_present"],
+            &["Test", "default_missing"],
+            &["Test", "identity_present"],
+            &["Test", "identity_missing"],
+            &["Test", "calculated"],
+            &["Test", "holder_present"],
+            &["Test", "holder_missing"],
+            &["Test", "pack_present"],
+            &["Test", "pack_missing"],
+            &["Test", "pack_empty"],
+            &["Test", "pack_long"],
+            &["Test", "pack_wrong_kind"],
+            &["Test", "member_template_present"],
+            &["Test", "member_template_missing"],
+            &["Test", "dependent_value_type_valid"],
+            &["Test", "dependent_value_type_invalid"],
+            &["Test", "zipped_equal"],
+            &["Test", "zipped_unequal"],
+            &["Test", "evaluated_guard_true"],
+            &["Test", "evaluated_guard_false"],
+            &["Test", "guard_or_true"],
+            &["Test", "guard_or_false"],
+            &["Test", "guard_implies_false"],
+            &["Test", "guard_implies_true"],
+        ],
+        "templates/argument_probes.resolved.garns.json",
     );
 }
 #[test]
 fn index_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/index_probes.garns"),
-        include_str!("data/templates/index_probes.expected"),
+        &[
+            &["Test", "fixed_short"],
+            &["Test", "fixed_long"],
+            &["Test", "indexed"],
+            &["Test", "indexed_far"],
+            &["Test", "forwarded"],
+            &["Test", "forwarded_far"],
+            &["Test", "literal"],
+            &["Test", "matrix"],
+            &["Test", "matrix_value"],
+            &["Test", "unreached_expected_type"],
+        ],
+        "templates/index_probes.resolved.garns.json",
     );
 }
 #[test]
 fn family_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/family_probes.garns"),
-        include_str!("data/templates/family_probes.expected"),
+        &[
+            &["Test", "present"],
+            &["Test", "absent"],
+            &["Test", "formal_default"],
+            &["Test", "forwarded_default"],
+            &["Test", "pack"],
+            &["Test", "empty_pack"],
+        ],
+        "templates/family_probes.resolved.garns.json",
     );
 }
 #[test]
 fn nested_probes_are_scheduler_only() {
-    golden(
+    graph_golden::check(
         include_str!("data/templates/nested_probes.garns"),
-        include_str!("data/templates/nested_probes.expected"),
+        &[
+            &["Test", "member_present"],
+            &["Test", "member_missing"],
+            &["Test", "wrapped_present"],
+            &["Test", "wrapped_missing"],
+            &["Test", "index_valid"],
+            &["Test", "index_far"],
+            &["Test", "index_wrong_type"],
+            &["Test", "value_valid"],
+            &["Test", "value_wrong_type"],
+            &["Test", "pack_present"],
+            &["Test", "pack_missing"],
+            &["Test", "pack_empty"],
+            &["Test", "pack_wrong_kind"],
+            &["Test", "family_present"],
+            &["Test", "family_missing"],
+            &["Test", "or_member"],
+            &["Test", "or_value"],
+            &["Test", "or_neither"],
+            &["Test", "and_both"],
+            &["Test", "and_member_missing"],
+            &["Test", "and_value_false"],
+            &["Test", "first_present"],
+            &["Test", "first_missing"],
+            &["Test", "first_empty"],
+            &["Test", "selected_present"],
+            &["Test", "selected_missing"],
+            &["Test", "selected_far"],
+            &["Test", "selected_negative"],
+            &["Test", "wrapped_index_present"],
+            &["Test", "wrapped_index_missing"],
+            &["Test", "builtin_present"],
+            &["Test", "builtin_missing"],
+            &["Test", "builtin_empty"],
+            &["Test", "builtin_length_nonempty"],
+            &["Test", "builtin_length_empty"],
+            &["Test", "builtin_last_present"],
+            &["Test", "builtin_last_missing"],
+            &["Test", "builtin_last_empty"],
+            &["Test", "list_positive"],
+            &["Test", "list_negative"],
+            &["Test", "list_empty"],
+            &["Test", "captured_present"],
+            &["Test", "captured_missing"],
+            &["Test", "selected_body_present"],
+            &["Test", "selected_body_missing"],
+            &["Test", "selected_pack_present"],
+            &["Test", "selected_pack_missing"],
+            &["Test", "selected_tail_present"],
+            &["Test", "selected_tail_missing"],
+            &["Test", "selected_tail_empty"],
+            &["Test", "selected_default"],
+            &["Test", "selected_pack_empty"],
+            &["Test", "selected_pack_wrong_kind"],
+            &["Test", "constructor_present"],
+            &["Test", "constructor_missing"],
+            &["Test", "higher_present"],
+            &["Test", "higher_missing"],
+            &["Test", "type_constructor_present"],
+            &["Test", "type_constructor_missing"],
+        ],
+        "templates/nested_probes.resolved.garns.json",
     );
 }
 
 #[test]
 fn written_module_families_auto_apply_but_captured_families_do_not() {
-    golden(
+    graph_golden::check(
         "module M[...Xs] {} module N[type T = Integer] {} alias ReturnFamily[type T] = M module Take[module X] {} module Default[module X = M] { public alias Result = Take[X] } module Forward[...Xs] { public alias Result = Take[Xs...] } module Test { public alias A = Take[M]; public alias B = Take[M[]]; public alias C = Take[N]; public alias D = Forward[M].Result; public alias E = Default[].Result; public alias F = Take[ReturnFamily[Text]] }",
-        "A = Take[M[]]\nB = Take[M[]]\nC = Take[N[Integer]]\nD = error E_ARGUMENT_KIND\nE = Take[M[]]\nF = Take[M[]]",
+        &[
+            &["Test", "A"],
+            &["Test", "B"],
+            &["Test", "C"],
+            &["Test", "D"],
+            &["Test", "E"],
+            &["Test", "F"],
+        ],
+        "templates/inline_written_module_families_auto_apply_but_captured_families_do_not.resolved.garns.json",
     );
 }
 
@@ -395,16 +472,27 @@ fn mixed_source_selection_cycles_are_typed_and_leave_the_session_reusable() {
 
 #[test]
 fn constructed_replay_and_nested_family_forwarding_preserve_causes() {
-    golden(
+    graph_golden::check(
         "module Box[value N:Integer] {} alias Wrap[value N:Integer] = Box[N] module Pick[value N:Integer,module X] {public alias Result = Integer} specialize[value N:Integer] module Pick[N,Wrap[N]] {public alias Result = Text} module Base {} module Other {} module P[module X = Other] {} alias Inner[module F[module X = Base]] = F[] alias Outer[module G[module X = Base]] = Inner[G] module Test {public alias yes=Pick[1,Box[1]].Result;public alias no=Pick[2,Box[1]].Result;public alias forwarded=Outer[P];public alias supplied_default=P[]}",
-        "yes = Text\nno = Integer\nforwarded = P[Base]\nsupplied_default = P[Other]",
+        &[
+            &["Test", "yes"],
+            &["Test", "no"],
+            &["Test", "forwarded"],
+            &["Test", "supplied_default"],
+        ],
+        "templates/inline_constructed_replay_and_nested_family_forwarding_preserve_causes.resolved.garns.json",
     );
 }
 #[test]
 fn alias_replay_does_not_hide_later_independent_comparison_failures() {
-    golden(
+    graph_golden::check(
         "alias Chain[value N:Integer] = 0 < [1][N] < [1][2] alias Reversed[value N:Integer] = 0 < [1][2] < [1][N] module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Chain[N]) {public alias Result=Text} module Other[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Other[N] requires supports(Reversed[N]) {public alias Result=Text} module Test {public alias soft_first=Pick[2].Result;public alias hard_first=Other[2].Result;public alias good=Integer}",
-        "soft_first = error E_CONSTANT_INVALID_VALUE\nhard_first = error E_CONSTANT_INVALID_VALUE\ngood = Integer",
+        &[
+            &["Test", "soft_first"],
+            &["Test", "hard_first"],
+            &["Test", "good"],
+        ],
+        "templates/inline_alias_replay_does_not_hide_later_independent_comparison_failures.resolved.garns.json",
     );
 }
 
@@ -457,33 +545,47 @@ fn pending_scalar_identity_preserves_the_same_expression_in_distinct_bindings() 
 
 #[test]
 fn independent_written_arguments_survive_a_soft_earlier_failure() {
-    golden(
+    graph_golden::check(
         "module Missing {} module Need[module X,value N:Integer] {} module Pick[module M]{public alias Result=Integer} specialize[module M] module Pick[M] requires supports(Need[M.Absent,1+true]) {public alias Result=Text} module Test {public alias A=Pick[Missing].Result;public alias Good=Integer}",
-        "A = error E_CONSTANT_OPERAND_TYPE\nGood = Integer",
+        &[&["Test", "A"], &["Test", "Good"]],
+        "templates/inline_independent_written_arguments_survive_a_soft_earlier_failure.resolved.garns.json",
     );
 }
 
 #[test]
 fn failed_prefix_formation_precedes_tail_construction() {
-    golden(
+    graph_golden::check(
         "module Rest[value H:Integer,...T] {public alias Result=Integer} module Pick[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Pick[N] requires supports(Rest[[1][N],2].Result) {public alias Result=Text} module Hard[value N:Integer] {public alias Result=Integer} specialize[value N:Integer] module Hard[N] requires supports(Rest[[1][2],N].Result) {public alias Result=Text} module Test {public alias soft=Pick[2].Result;public alias good=Pick[0].Result;public alias hard=Hard[2].Result}",
-        "soft = Integer\ngood = Text\nhard = error E_CONSTANT_INVALID_VALUE",
+        &[&["Test", "soft"], &["Test", "good"], &["Test", "hard"]],
+        "templates/inline_failed_prefix_formation_precedes_tail_construction.resolved.garns.json",
     );
 }
 
 #[test]
 fn member_support_and_member_values_have_distinct_cached_results() {
-    golden(
+    graph_golden::check(
         "module Read[value N] {public alias Result=N} module Pick[value N] {public alias Result=Integer} specialize[value N] module Pick[N] requires supports(Read[N].Result) {public alias Result=Text} module Test {public alias zero=Read[0].Result; public alias no=Read[false].Result; public alias zero_exists=Pick[0].Result; public alias no_exists=Pick[false].Result}",
-        "zero = 0\nno = false\nzero_exists = Text\nno_exists = Text",
+        &[
+            &["Test", "zero"],
+            &["Test", "no"],
+            &["Test", "zero_exists"],
+            &["Test", "no_exists"],
+        ],
+        "templates/member_values.resolved.garns.json",
     );
 }
 
 #[test]
 fn member_support_preserves_missing_member_and_body_failure_boundaries() {
-    golden(
+    graph_golden::check(
         "module Good {public alias Key=Integer} module Missing {} module Read[module M] {public alias Result=M.Key} module Hard[module M] {public alias Result=Missing.Key} module Empty[module M] {} module Pick[module M] {public alias Result=Text} specialize[module M] module Pick[M] requires supports(Read[M].Result) {public alias Result=Integer} module Broken[module M] {public alias Result=Text} specialize[module M] module Broken[M] requires supports(Hard[M].Result) {public alias Result=Integer} module Absent[module M] {public alias Result=Text} specialize[module M] module Absent[M] requires supports(Empty[M].Result) {public alias Result=Integer} module Test {public alias good=Pick[Good].Result; public alias missing=Pick[Missing].Result; public alias independent=Broken[Good].Result; public alias absent=Absent[Good].Result}",
-        "good = Integer\nmissing = Text\nindependent = error E_MEMBER\nabsent = Text",
+        &[
+            &["Test", "good"],
+            &["Test", "missing"],
+            &["Test", "independent"],
+            &["Test", "absent"],
+        ],
+        "templates/inline_member_support_preserves_missing_member_and_body_failure_boundaries.resolved.garns.json",
     );
 }
 

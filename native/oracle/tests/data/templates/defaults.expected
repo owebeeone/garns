@@ -1,0 +1,3 @@
+dependent_default = Pair[Integer, Integer]
+formal_default = Pair[Boolean, Integer]
+forwarded_contract = Pair[Boolean, Integer]

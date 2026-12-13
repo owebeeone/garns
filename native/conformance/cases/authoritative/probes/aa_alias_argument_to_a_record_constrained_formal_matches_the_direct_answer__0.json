@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Shapes { public record P { x: Integer } public record Q { x: Integer } }\nmodule Names { public alias Qa = Shapes.Q }\nmodule Need[type T:Shapes.P] { public alias R = Integer }\nmodule Test {\n    public alias direct = Need[Shapes.Q].R\n    public alias through = Need[Names.Qa].R\n}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "aa_alias_argument_to_a_record_constrained_formal_matches_the_direct_answer",
+    "session": 0
+  },
+  "rule": "DR-13",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "direct",
+        "column": 27,
+        "file": "/p/main.garns",
+        "line": 5
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "through",
+        "column": 28,
+        "file": "/p/main.garns",
+        "line": 6
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

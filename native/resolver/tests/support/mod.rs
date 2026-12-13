@@ -28,9 +28,6 @@ pub fn program_with_depth(
             .members()
             .unwrap();
         let mut session = Session::new(core, max_depth).unwrap();
-        // Differential evidence for X-12: every deferred composition is also
-        // composed eagerly and compared when this variable is set.
-        session.verify_deferred_composition = std::env::var_os("G6AU_VERIFY_COMPOSITION").is_some();
         work(&mut session, scope);
     })
     .unwrap();
@@ -60,137 +57,31 @@ pub fn resolve(
     reference(session, scope, name).map(|term| session.store.unalias(term))
 }
 
-/// Every work counter, including the Cell counters (omitting those once hid
-/// a quadratic), for growth checks.
+/// Each uncached authored root owns one runtime; children stay in that runtime.
+pub fn assert_scheduler_roots(s: &Session<'_>) {
+    assert!(
+        s.route_audit.root.is_empty(),
+        "legacy root transitions: {:?}",
+        s.route_audit.root
+    );
+    assert!(
+        s.route_audit.in_task.is_empty(),
+        "legacy nested transitions: {:?}",
+        s.route_audit.in_task
+    );
+}
+
+/// Repeating the same authored roots must reuse completed answers.
 #[allow(dead_code)]
-pub fn counters(s: &Session<'_>) -> Vec<(&'static str, u64)> {
-    let c = &s.store.counters;
-    vec![
-        ("reporting_roots", c.reporting_roots),
-        ("reporting_nodes", c.reporting_nodes.get()),
-        ("reporting_path_steps", c.reporting_path_steps.get()),
-        ("uses_evidence_steps", s.uses.evidence_steps),
-        ("uses_environment_steps", s.uses.environment_steps),
-        ("uses_pack_evidence_steps", s.uses.pack_evidence_steps),
-        ("uses_pack_union_steps", s.uses.pack_union_steps),
-        ("uses_lookup_records", s.uses.environment_lookup_state()),
-        ("uses_retained_records", s.uses.retained_records()),
-        ("projection_path_steps", c.projection_path_steps),
-        ("composition_summary_steps", c.composition_summary_steps),
-        ("pack_summary_nodes", c.pack_summary_nodes),
-        ("retained_preflight_nodes", c.retained_preflight_nodes.get()),
-        ("environment_steps", c.environment_steps.get()),
-        ("constraint_pairs", c.constraint_pairs),
-        ("constraint_members", c.constraint_members),
-        ("validity_nodes", c.validity_nodes),
-        ("causal_value_nodes", c.causal_value_nodes),
-        ("terms", c.terms),
-        ("environments", c.environments),
-        ("instances", c.instances),
-        ("bindings", c.bindings),
-        ("expansion_elements", c.expansion_elements),
-        ("pack_elements", c.pack_elements),
-        ("pattern_steps", c.pattern_steps),
-        ("selection_records", c.selection_records),
-        ("selection_candidates", c.selection_candidates),
-        ("selection_causes", c.selection_causes),
-        ("selection_paths", c.selection_paths),
-        ("selection_projections", c.selection_projections),
-        ("retained_tasks", c.retained_tasks),
-        ("retained_runs", c.retained_runs),
-        ("retained_concept_bodies", c.retained_concept_bodies),
-        ("retained_concept_requests", c.retained_concept_requests),
-        ("retained_expression_tasks", c.retained_expression_tasks),
-        ("retained_scalar_operators", c.retained_scalar_operators),
-        (
-            "retained_scalar_source_visits",
-            c.retained_scalar_source_visits,
-        ),
-        ("retained_boolean_operands", c.retained_boolean_operands),
-        ("retained_operator_nodes", c.retained_operator_nodes),
-        ("retained_operator_lookups", c.retained_operator_lookups),
-        ("retained_plan_entries", c.retained_plan_entries),
-        ("retained_plan_lookups", c.retained_plan_lookups),
-        ("retained_preflight_requests", c.retained_preflight_requests),
-        ("retained_preflight_headers", c.retained_preflight_headers),
-        ("retained_preflight_edges", c.retained_preflight_edges),
-        (
-            "retained_preflight_propagations",
-            c.retained_preflight_propagations,
-        ),
-        (
-            "retained_failure_recipe_visits",
-            c.retained_failure_recipe_visits,
-        ),
-        ("retained_child_requests", c.retained_child_requests),
-        ("retained_context_limits", c.retained_context_limits),
-        ("retained_set_node_visits", c.retained_set_node_visits),
-        ("retained_set_nodes", c.retained_set_nodes),
-        ("retained_set_unions", c.retained_set_unions),
-        ("retained_set_lookups", c.retained_set_lookups),
-        ("retained_set_iterations", c.retained_set_iterations),
-        ("retained_set_conversions", c.retained_set_conversions),
-        ("retained_max_depth", c.retained_max_depth),
-        ("retained_supports", c.retained_supports),
-        ("support_formation_slots", c.support_formation_slots),
-        ("support_rebase_slots", c.support_rebase_slots),
-        ("support_structural_atoms", c.support_structural_atoms),
-        ("composition_deferred", c.composition_deferred),
-        ("retained_member_calls", c.retained_member_calls),
-        ("retained_member_roots", c.retained_member_roots),
-        (
-            "retained_formal_member_reads",
-            c.retained_formal_member_reads,
-        ),
-        (
-            "retained_deferred_selections",
-            c.retained_deferred_selections,
-        ),
-        ("retained_slot_nodes", c.retained_slot_nodes),
-        ("retained_signature_nodes", c.retained_signature_nodes),
-        ("retained_argument_values", c.retained_argument_values),
-        ("retained_default_values", c.retained_default_values),
-        ("retained_constructor_values", c.retained_constructor_values),
-        ("composition_root_visits", c.composition_root_visits),
-        (
-            "composition_materializations",
-            c.composition_materializations,
-        ),
-        (
-            "composition_materialized_atoms",
-            c.composition_materialized_atoms,
-        ),
-        ("composition_map_descriptors", c.composition_map_descriptors),
-        ("composition_map_segments", c.composition_map_segments),
-        ("composition_map_hashing", c.composition_map_hashing),
-        ("composition_map_comparisons", c.composition_map_comparisons),
-        ("composition_map_steps", c.composition_map_steps),
-        ("composition_map_hits", c.composition_map_hits),
-        ("composition_map_entries", c.composition_map_entries),
-        ("support_interface_visits", c.support_interface_visits),
-        ("retained_publication_rows", c.retained_publication_rows),
-        ("retained_polls", c.retained_polls),
-        ("retained_requests", c.retained_requests),
-        ("retained_join_slots", c.retained_join_slots),
-        ("retained_notifications", c.retained_notifications),
-        ("retained_stall_passes", c.retained_stall_passes),
-        ("retained_stall_graph_visits", c.retained_stall_graph_visits),
-        ("retained_peak_live_tasks", c.retained_peak_live_tasks),
-        ("retained_defaults", c.retained_defaults),
-        ("retained_admissions", c.retained_admissions),
-        ("retained_replays", c.retained_replays),
-        ("retained_guards", c.retained_guards),
-        ("retained_entry_requirements", c.retained_entry_requirements),
-        (
-            "retained_fallback_requirements",
-            c.retained_fallback_requirements,
-        ),
-        ("retained_markers", c.retained_markers),
-        ("retained_bindings", c.retained_bindings),
-        ("recipe_abstractions", c.recipe_abstractions),
-        ("recipe_instantiations", c.recipe_instantiations),
-        ("ordering_pairs", c.ordering_pairs),
-        ("normalization_steps", c.normalization_steps),
-        ("frames", c.frames),
-    ]
+pub fn assert_warm<'a>(s: &mut Session<'a>, mut check: impl FnMut(&mut Session<'a>)) {
+    let before = s.metrics().1;
+    check(s);
+    let cold = s.metrics().1;
+    assert!(cold.unique_tasks > before.unique_tasks);
+    check(s);
+    let warm = s.metrics().1;
+    assert_eq!(warm.unique_tasks, cold.unique_tasks);
+    assert_eq!(warm.polls, cold.polls);
+    assert_eq!(warm.requests, cold.requests);
+    assert!(warm.completed_hits > cold.completed_hits);
 }

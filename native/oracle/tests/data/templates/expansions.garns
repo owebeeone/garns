@@ -1,0 +1,20 @@
+module Tuple[...Items] {}
+module Pair[type K, type V] {}
+
+module Forward[...Xs] {
+    public alias Result = Tuple[Text, Xs..., Integer, Xs...]
+}
+
+module Outer[...Ks] {
+    public module Inner[...Vs] {
+        public alias Result = Tuple[Pair[Ks, Vs]...]
+    }
+}
+
+module Test {
+    public alias forward = Forward[Integer, Boolean].Result
+    public alias zip = Outer[Integer, Text].Inner[Text, Integer].Result
+    public alias empty = Outer[].Inner[].Result
+    public alias captured_family = Tuple[Outer]
+    public alias captured_application = Tuple[Outer[]]
+}

@@ -1,0 +1,130 @@
+{
+  "IC-01": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_CYCLE",
+        "column": 110,
+        "file": "/p/main.garns",
+        "line": 4,
+        "message": "cyclic retained selection dependency",
+        "related": []
+      }
+    }
+  },
+  "IC-02": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_CYCLE",
+        "column": 110,
+        "file": "/p/main.garns",
+        "line": 4,
+        "message": "cyclic retained selection dependency",
+        "related": []
+      }
+    }
+  },
+  "IC-03": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_CYCLE",
+        "column": 67,
+        "file": "/p/main.garns",
+        "line": 4,
+        "message": "cyclic retained selection dependency",
+        "related": []
+      }
+    }
+  },
+  "IC-04": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_CYCLE",
+        "column": 67,
+        "file": "/p/main.garns",
+        "line": 2,
+        "message": "cyclic retained selection dependency",
+        "related": []
+      }
+    }
+  },
+  "IC-05": {
+    "class": 1,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "term": "Application(family=Family(symbol=Sym(path=\"Parent\",kind=module,at=Pos(file=\"/p/main.garns\",line=3,column=1)),environment=Context(owner=none,instance=none,bindings={},parent=none),signature=Signature(formals=[Fixed(symbol=Sym(path=\"Parent.N\",kind=parameter,at=Pos(file=\"/p/main.garns\",line=3,column=15)),domain={value},constraint=Spelling(tokens=[\"Integer\"]),default=none,family=none)])),arguments=[Constant(value=1,type=Nominal(symbol=Sym(path=\"Integer\",kind=builtin_type,at=builtin),category=type))],category=module,selected=Sym(path=\"Parent\",kind=module,at=Pos(file=\"/p/main.garns\",line=4,column=1)))"
+    }
+  },
+  "IC-06": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_LIMIT",
+        "column": 96,
+        "file": "/p/main.garns",
+        "line": 19,
+        "message": "template resolution exceeds limit 16; use --max-template-depth to increase it",
+        "related": []
+      }
+    }
+  },
+  "IC-07": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_LIMIT",
+        "column": 96,
+        "file": "/p/main.garns",
+        "line": 19,
+        "message": "template resolution exceeds limit 20; use --max-template-depth to increase it",
+        "related": []
+      }
+    }
+  },
+  "IC-08": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_LIMIT",
+        "column": 112,
+        "file": "/p/main.garns",
+        "line": 19,
+        "message": "template resolution exceeds limit 24; use --max-template-depth to increase it",
+        "related": []
+      }
+    }
+  },
+  "IC-09": {
+    "class": 0,
+    "dependent": false,
+    "equivalent_to": [],
+    "result": {
+      "error": {
+        "code": "E_ALIAS_LIMIT",
+        "column": 30,
+        "file": "/p/main.garns",
+        "line": 2,
+        "message": "template resolution exceeds limit 28; use --max-template-depth to increase it",
+        "related": []
+      }
+    }
+  }
+}

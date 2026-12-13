@@ -1,0 +1,644 @@
+{
+  "group": "probes",
+  "about": "The 26 probes of the code-base review (plan \u00a71.1, \u00a73.6): one case per check call, run in the probe file's orders (written, reverse, each alone; cold then warm). W1 and W2 under DR-13, W3 under DR-7.",
+  "cases": [
+    {
+      "name": "bm4_one_element_expansion_then_written_argument_binds_two_fixed_formals__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:157; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_one_element_expansion_then_written_argument_binds_two_fixed_formals",
+        "session": 0
+      },
+      "program": "module Pair[type A, type B] {}\nmodule F[...Xs] { public alias R = Pair[Xs..., Integer] }\nmodule Test { public alias one = F[Text].R; public alias Good = Integer }",
+      "queries": [
+        [
+          "one",
+          "Pair[Text, Integer]"
+        ],
+        [
+          "Good",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_empty_expansion_then_two_written_arguments_binds_two_fixed_formals__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:168; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_empty_expansion_then_two_written_arguments_binds_two_fixed_formals",
+        "session": 0
+      },
+      "program": "module Pair[type A, type B] {}\nmodule F[...Xs] { public alias R = Pair[Xs..., Integer, Text] }\nmodule Test { public alias zero = F[].R; public alias Good = Integer }",
+      "queries": [
+        [
+          "zero",
+          "Pair[Integer, Text]"
+        ],
+        [
+          "Good",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_written_expansion_written_binds_three_fixed_formals__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:179; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_written_expansion_written_binds_three_fixed_formals",
+        "session": 0
+      },
+      "program": "module Triple[type A, type B, type C] {}\nmodule F[...Xs] { public alias R = Triple[Boolean, Xs..., Integer] }\nmodule Test { public alias mid = F[Text].R; public alias Good = Integer }",
+      "queries": [
+        [
+          "mid",
+          "Triple[Boolean, Text, Integer]"
+        ],
+        [
+          "Good",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_value_formals_after_an_expansion__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:190; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_value_formals_after_an_expansion",
+        "session": 0
+      },
+      "program": "module Pair[value A:Integer, value B:Integer] {}\nmodule F[...Xs] { public alias R = Pair[Xs..., 7] }\nmodule Test { public alias val = F[3].R; public alias Good = Integer }",
+      "queries": [
+        [
+          "val",
+          "Pair[3, 7]"
+        ],
+        [
+          "Good",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_fixed_formal_then_pack_receiver_after_an_empty_expansion__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:201; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_fixed_formal_then_pack_receiver_after_an_empty_expansion",
+        "session": 0
+      },
+      "program": "module Lead[type A, ...Rest] {}\nmodule F[...Xs] { public alias R = Lead[Xs..., Integer, Text] }\nmodule Test { public alias ftp = F[].R; public alias Good = Integer }",
+      "queries": [
+        [
+          "ftp",
+          "Lead[Integer, Text]"
+        ],
+        [
+          "Good",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:212; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole",
+        "session": 0
+      },
+      "program": "module Tuple[...Items] {}\nmodule F[...Xs] { public alias R = Tuple[Xs..., Integer] }\nmodule Test { public alias ctl = F[Text].R }",
+      "queries": [
+        [
+          "ctl",
+          "Tuple[Text, Integer]"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole__1",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:212; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole",
+        "session": 1
+      },
+      "program": "module Pair[type A, type B] {}\nmodule F[...Xs] { public alias R = Pair[Integer, Xs...] }\nmodule Test { public alias ctl = F[Text].R }",
+      "queries": [
+        [
+          "ctl",
+          "Pair[Integer, Text]"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole__2",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:212; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_control_neighbouring_shapes_that_do_not_hit_the_cursor_hole",
+        "session": 2
+      },
+      "program": "module Pair[type A, type B] {}\nmodule F[...Xs] { public alias R = Pair[Xs...] }\nmodule Test { public alias ctl = F[Text, Integer].R }",
+      "queries": [
+        [
+          "ctl",
+          "Pair[Text, Integer]"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_through_the_production_graph_entry__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:237; production graph entry: the root query of the request as a session query. The graph-level assertion (state complete, no diagnostics) has no case form; it stays in the probe source and is checked at step 5.4 (control)",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_through_the_production_graph_entry",
+        "session": 0
+      },
+      "program": "module Pair[type A, type B] { public alias Second = B }\nmodule F[...Xs] { public alias R = Pair[Integer, Xs...].Second }\nmodule Test { public alias one = F[Text].R }",
+      "queries": [
+        [
+          "one",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "bm4_through_the_production_graph_entry__1",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:237; production graph entry: the root query of the request as a session query. The graph-level assertion (state complete, no diagnostics) has no case form; it stays in the probe source and is checked at step 5.4 (subject)",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "bm4_through_the_production_graph_entry",
+        "session": 1
+      },
+      "program": "module Pair[type A, type B] { public alias Second = B }\nmodule F[...Xs] { public alias R = Pair[Xs..., Integer].Second }\nmodule Test { public alias one = F[Text].R }",
+      "queries": [
+        [
+          "one",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "f5_alias_template_dependent_failure_first_must_not_hide_the_fixed_failure__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:276; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_alias_template_dependent_failure_first_must_not_hide_the_fixed_failure",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken[...Cs]=Bag[Cs.Missing..., Bs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Empty].Broken[Xs...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_alias_template_fixed_failure_first_is_hard__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:288; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_alias_template_fixed_failure_first_is_hard",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken[...Cs]=Bag[Bs.AlsoMissing..., Cs.Missing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Empty].Broken[Xs...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_alias_template_fixed_failure_alone_is_hard__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:300; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_alias_template_fixed_failure_alone_is_hard",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken[...Cs]=Bag[Cs..., Bs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Empty].Broken[Xs...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_alias_template_two_dependent_failures_reject_the_candidate__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:312; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_alias_template_two_dependent_failures_reject_the_candidate",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken[...Cs]=Bag[Cs.Missing..., Cs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Empty].Broken[Xs...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "Text"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_member_alias_only_as_supplied_dependent_failure_first__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:326; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_member_alias_only_as_supplied_dependent_failure_first",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[As.Missing..., Bs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Xs...].Inner[Empty].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_member_alias_only_as_supplied_fixed_failure_first__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:338; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_member_alias_only_as_supplied_fixed_failure_first",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[Bs.AlsoMissing..., As.Missing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Xs...].Inner[Empty].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_member_alias_only_bs_supplied_dependent_failure_first__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:350; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_member_alias_only_bs_supplied_dependent_failure_first",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[Bs.AlsoMissing..., As.Missing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Xs...].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_member_alias_only_bs_supplied_fixed_failure_first__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:362; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_member_alias_only_bs_supplied_fixed_failure_first",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[As.Missing..., Bs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Xs...].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_inline_fixed_sibling_is_hard_in_both_argument_orders__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:376; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_inline_fixed_sibling_is_hard_in_both_argument_orders",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nspecialize[...Xs] module Pick[Xs...] requires supports(Bag[Xs.Missing..., Empty.AlsoMissing]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_control_inline_fixed_sibling_is_hard_in_both_argument_orders__1",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:376; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_control_inline_fixed_sibling_is_hard_in_both_argument_orders",
+        "session": 1
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nspecialize[...Xs] module Pick[Xs...] requires supports(Bag[Empty.AlsoMissing, Xs.Missing...]) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "f5_two_callers_of_one_alias_each_keep_their_own_fixed_failure__0",
+      "rule": "DR-7",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:395; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "f5_two_callers_of_one_alias_each_keep_their_own_fixed_failure",
+        "session": 0
+      },
+      "program": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[As.Missing..., Bs.AlsoMissing...]\n}}\nmodule PickB[...Xs] {public alias Result=Text}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Xs...].Inner[Empty].Broken) {public alias Result=Integer}\nspecialize[...Xs] module PickB[Xs...] requires supports(Outer[Empty].Inner[Xs...].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias B=PickB[Empty].Result; public alias Good=Text}",
+      "queries": [
+        [
+          "A",
+          "error E_MEMBER"
+        ],
+        [
+          "B",
+          "error E_MEMBER"
+        ],
+        [
+          "Good",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "aa_control_direct_module_argument_to_a_surface_constrained_formal__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:431; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_control_direct_module_argument_to_a_surface_constrained_formal",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias direct = Need[Good].R\n    public alias bad_direct = Need[Wrong].R\n    public alias applied_direct = Need[Holder[Integer]].R\n}",
+      "queries": [
+        [
+          "direct",
+          "Integer"
+        ],
+        [
+          "bad_direct",
+          "error E_CONSTRAINT"
+        ],
+        [
+          "applied_direct",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "aa_alias_argument_to_a_surface_constrained_formal__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:450; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_alias_argument_to_a_surface_constrained_formal",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias through = Need[Names.G].R\n    public alias bad_through = Need[Names.W].R\n}",
+      "queries": [
+        [
+          "through",
+          "Integer"
+        ],
+        [
+          "bad_through",
+          "error E_CONSTRAINT"
+        ]
+      ]
+    },
+    {
+      "name": "aa_alias_argument_answer_does_not_depend_on_query_order__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:466; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_alias_argument_answer_does_not_depend_on_query_order",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias direct = Need[Good].R\n    public alias through = Need[Names.G].R\n    public alias bad_direct = Need[Wrong].R\n    public alias bad_through = Need[Names.W].R\n}",
+      "queries": [
+        [
+          "direct",
+          "Integer"
+        ],
+        [
+          "through",
+          "Integer"
+        ],
+        [
+          "bad_direct",
+          "error E_CONSTRAINT"
+        ],
+        [
+          "bad_through",
+          "error E_CONSTRAINT"
+        ]
+      ]
+    },
+    {
+      "name": "aa_alias_template_argument_to_a_surface_constrained_formal__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:487; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_alias_template_argument_to_a_surface_constrained_formal",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias tmpl = Need[Names.Id[Good]].R\n    public alias tmpl_bad = Need[Names.Id[Wrong]].R\n    public alias applied = Need[Names.H[Integer]].R\n    public alias applied_bad = Need[Names.H[Text]].R\n}",
+      "queries": [
+        [
+          "tmpl",
+          "Integer"
+        ],
+        [
+          "tmpl_bad",
+          "error E_CONSTRAINT"
+        ],
+        [
+          "applied",
+          "Integer"
+        ],
+        [
+          "applied_bad",
+          "error E_CONSTRAINT"
+        ]
+      ]
+    },
+    {
+      "name": "aa_control_alias_forwarded_through_a_formal_or_a_pack__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:508; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_control_alias_forwarded_through_a_formal_or_a_pack",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias fwd = Fwd[Names.G].R\n    public alias fwd_pack = FwdP[Names.G].R\n    public alias fwd_bad = Fwd[Names.W].R\n    public alias fwd_pack_bad = FwdP[Names.W].R\n}",
+      "queries": [
+        [
+          "fwd",
+          "Integer"
+        ],
+        [
+          "fwd_pack",
+          "Integer"
+        ],
+        [
+          "fwd_bad",
+          "error E_CONSTRAINT"
+        ],
+        [
+          "fwd_pack_bad",
+          "error E_CONSTRAINT"
+        ]
+      ]
+    },
+    {
+      "name": "aa_closed_alias_argument_inside_a_probe__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:531; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_closed_alias_argument_inside_a_probe",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Choose[module M] { public alias R = Integer }\nspecialize[module M] module Choose[M] requires supports(Need[Names.G]) { public alias R = Text }\nmodule Test { public alias A = Choose[Good].R }",
+      "queries": [
+        [
+          "A",
+          "Text"
+        ]
+      ]
+    },
+    {
+      "name": "aa_alias_argument_to_a_signature_constrained_formal_matches_the_direct_answer__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:544; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_alias_argument_to_a_signature_constrained_formal_matches_the_direct_answer",
+        "session": 0
+      },
+      "program": "module Sigs { public signature S { function next() : Text } }\nmodule Impl {}\nmodule Names { public alias I = Impl }\nmodule Need[module M:Sigs.S] { public alias R = Integer }\nmodule Test {\n    public alias direct = Need[Impl].R\n    public alias through = Need[Names.I].R\n}",
+      "queries": [
+        [
+          "direct",
+          "error E_CONSTRAINT"
+        ],
+        [
+          "through",
+          "error E_CONSTRAINT"
+        ]
+      ]
+    },
+    {
+      "name": "aa_alias_argument_to_a_record_constrained_formal_matches_the_direct_answer__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:564; test-capture-inventory.md \u00a77",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_alias_argument_to_a_record_constrained_formal_matches_the_direct_answer",
+        "session": 0
+      },
+      "program": "module Shapes { public record P { x: Integer } public record Q { x: Integer } }\nmodule Names { public alias Qa = Shapes.Q }\nmodule Need[type T:Shapes.P] { public alias R = Integer }\nmodule Test {\n    public alias direct = Need[Shapes.Q].R\n    public alias through = Need[Names.Qa].R\n}",
+      "queries": [
+        [
+          "direct",
+          "Integer"
+        ],
+        [
+          "through",
+          "Integer"
+        ]
+      ]
+    },
+    {
+      "name": "aa_through_the_production_graph_entry__0",
+      "rule": "DR-13",
+      "cite": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs:580; production graph entry: the root query of the request as a session query. The graph-level assertion (state complete, no diagnostics) has no case form; it stays in the probe source and is checked at step 5.4",
+      "provenance": {
+        "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+        "name": "aa_through_the_production_graph_entry",
+        "session": 0
+      },
+      "program": "module Required { public type T = Integer }\nmodule Good { public type T = Integer }\nmodule Wrong { public type T = Text }\nmodule Holder[type V] { public type T = V }\nmodule Names {\n    public alias G = Good; public alias W = Wrong\n    public alias Id[module M] = M; public alias H[type V] = Holder[V]\n}\nmodule Need[module M:Required.Surface] { public alias R = Integer }\nmodule Fwd[module X] { public alias R = Need[X].R }\nmodule FwdP[...Xs] { public alias R = Need[Xs...].R }\nmodule Test {\n    public alias direct = Need[Good].R\n    public alias through = Need[Names.G].R\n}",
+      "queries": [
+        [
+          "direct",
+          "Integer"
+        ],
+        [
+          "through",
+          "Integer"
+        ]
+      ]
+    }
+  ]
+}

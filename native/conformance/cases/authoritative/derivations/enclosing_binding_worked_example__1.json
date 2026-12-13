@@ -1,0 +1,168 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module TypeKey {public alias Key=Integer}\n        module ValueKey {public alias Key=\"key\"}\n        module Outer[module M] {\n            public module Pick[value N:Integer] {public alias Result=0}\n            specialize[value N:Integer] module Pick[N] requires evaluate(M.Key==\"key\") {public alias Result=1}\n            public alias Result=Pick[1].Result\n        }\n        module Use[module M] {public alias Result=Text}\n        specialize[module M] module Use[M] requires supports(Outer[M].Result) {public alias Result=Integer}\n        module Test {public alias Direct=Outer[TypeKey].Result;public alias Probe=Use[TypeKey].Result;\n            public alias Good=Use[ValueKey].Result;public alias I=Integer;public alias T=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/scheduler_aliases.rs",
+    "name": "enclosing_bindings_respect_each_candidates_rejection_permission",
+    "session": 1
+  },
+  "rule": "D-25",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "I",
+        "column": 67,
+        "file": "/p/main.garns",
+        "line": 11
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "T",
+        "column": 90,
+        "file": "/p/main.garns",
+        "line": 11
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 11
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Probe",
+        "column": 83,
+        "file": "/p/main.garns",
+        "line": 10
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTANT_RUNTIME"
+        }
+      },
+      "query": {
+        "alias": "Direct",
+        "column": 42,
+        "file": "/p/main.garns",
+        "line": 10
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Integer"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 31,
+        "file": "/p/main.garns",
+        "line": 11
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Probe",
+        "column": 83,
+        "file": "/p/main.garns",
+        "line": 10
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_CONSTANT_RUNTIME"
+        }
+      },
+      "query": {
+        "alias": "Direct",
+        "column": 42,
+        "file": "/p/main.garns",
+        "line": 10
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

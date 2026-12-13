@@ -1,0 +1,19 @@
+id	frozen_rule	steps	cases	families	ledger
+R4	R4	4.2	1	rows/defaults	-
+R7	R7	4.9	1	rows/index_probes	-
+R10	R10	4.13	1	rows/expansions	-
+R12	R12	4.8 4.11	4	derivations/concept_result_type	-
+R14	R14	4.4 4.6 4.14	3	rows/argument_probes rows/family_probes rows/nested_probes	-
+R19	R19	4.3 4.4 4.12	2	rows/family_patterns rows/peeling	-
+R20	R20	4.3 4.6	2	rows/alias_patterns rows/alias_probes	-
+C2	C2	4.13 4.19	2	derivations/fixed_zip_lengths derivations/fixed_zip_lengths_constructed	-
+D-9	D-9	4.6	27	derivations/d9_row derivations/d9_trailing_program derivations/e1_to_e4 derivations/structural_constraint_closed derivations/structural_constraint_owned	-
+D-17	D-17	4.13	36	derivations/pending_pack_hard_sibling derivations/pending_pack_soft_sibling	-
+D-22	D-22	4.1	1	derivations/value_slot_constraint	-
+D-25	D-25	4.14	3	derivations/closed_member_probe derivations/enclosing_binding_worked_example	OW-17
+DR-7	DR-7	4.6 4.13 4.14	11	probes/f5_*	OW-07 OW-08 OW-09 OW-10
+DR-12	DR-12	4.6 4.13	25	derivations/ambient_zip_participants derivations/inherited_binding_at_candidate_probe	OW-18
+DR-13	DR-13	4.1 4.13 4.20	19	probes/aa_* probes/bm4_*	OW-01 OW-02 OW-03 OW-04 OW-05 OW-06 OW-11 OW-12 OW-13 OW-14 OW-15 OW-16
+CC-7	contract line 7	4.5 4.6 4.7 4.9	5	derivations/e5 derivations/mandatory_boolean_operand derivations/receiver_type_failure derivations/shared_constructor_small	OW-19
+CYCLE	plan §2.8 cycles	4.17	18	cycles_limits/cycle_before_stable_error cycles_limits/distinct_components_generic_first cycles_limits/distinct_components_literal_first cycles_limits/mixed_cycle_entries cycles_limits/mixed_cycle_root_C cycles_limits/mixed_cycle_root_M cycles_limits/mixed_cycle_root_P cycles_limits/mixed_cycle_root_Q cycles_limits/mutual_concept_cycle cycles_limits/self_concept_cycle cycles_limits/shared_cycle_concept_first cycles_limits/shared_cycle_module_first cycles_limits/stable_error_before_cycle	-
+LIMIT	plan §2.8 limits	4.18	5	cycles_limits/completed_outcome_is_free cycles_limits/completed_suffix_deep_first cycles_limits/completed_suffix_shallow_first cycles_limits/concept_countdown_deep_first cycles_limits/concept_countdown_shallow_first	-

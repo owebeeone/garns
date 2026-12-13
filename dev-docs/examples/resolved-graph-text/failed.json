@@ -1,0 +1,45 @@
+{
+  "diagnostics": [
+    {
+      "candidates": [],
+      "code": "E_MEMBER",
+      "id": "d0",
+      "message": "module Input has no member Schema",
+      "origin": {
+        "column": 9,
+        "end_column": null,
+        "end_line": null,
+        "line": 4,
+        "source": "s0"
+      },
+      "provenance": null,
+      "related": [],
+      "severity": "error"
+    }
+  ],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {},
+  "roots": [
+    {
+      "diagnostics": [
+        "d0"
+      ],
+      "generic_dependencies": [],
+      "node": null,
+      "role": "library",
+      "selector": [
+        "Bad"
+      ],
+      "state": "failed"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s0",
+      "path": "main.garns"
+    }
+  ],
+  "state": "failed",
+  "version": 1
+}

@@ -1,0 +1,240 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Pair[value A:Integer,value B:Integer] {}\nmodule Bag[...Items] {}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[Pair[As, Bs]...]\npublic alias Wrapped=Broken\npublic module Pick[...Cs] {public alias Result=Text}\nspecialize[...Cs] module Pick[Cs...] requires supports(Broken) {public alias Result=Integer}\npublic module ViaWrapper[...Cs] {public alias Result=Text}\nspecialize[...Cs] module ViaWrapper[Cs...] requires supports(Wrapped) {public alias Result=Integer}\npublic module Inline[...Cs] {public alias Result=Text}\nspecialize[...Cs] module Inline[Cs...] requires supports(Bag[Pair[As, Bs]...]) {public alias Result=Integer}\n}}\nmodule Test {\npublic alias A=Outer[1].Inner[1,2].Pick[3].Result\npublic alias B=Outer[1].Inner[1,2].Inline[3].Result\npublic alias C=Outer[1].Inner[1,2].ViaWrapper[3].Result\npublic alias Good=Text\n}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "tests/scheduler_review_regressions.rs",
+    "name": "transparent_aliases_do_not_soften_independent_zip_failures",
+    "session": 1
+  },
+  "rule": "DR-12",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "C",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 16
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "B",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 15
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 14
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "C",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 16
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "B",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 15
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_PACK_LENGTH_MISMATCH"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 16,
+        "file": "/p/main.garns",
+        "line": 14
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 19,
+        "file": "/p/main.garns",
+        "line": 17
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

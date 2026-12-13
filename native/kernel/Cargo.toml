@@ -1,0 +1,10 @@
+[package]
+name = "garns_kernel"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+description = "Shared resolution kernel for the GARNS resolver"
+publish = false
+
+[dependencies]
+garns_decl = { path = "../decl" }

@@ -1,0 +1,177 @@
+//! Member queries resolve the receiver's declaration and bindings. Lookup
+//! failures stay relative to the requester until the referring step projects them.
+use crate::{
+    catalogue as q,
+    db::{Cx, Db, Eval, Fact, Stop},
+};
+use garns_kernel::{
+    EnvironmentId, FaultKind, Term, TermId,
+    declarations::{
+        kinds::{Kind, Visibility},
+        model::{Entity, ScopeId, ScopeRole, SymbolId},
+    },
+    dependence::Dep,
+};
+
+const REQUESTER: q::Site = q::Site(0);
+
+fn declaration(db: &Db<'_>, mut base: TermId) -> Option<SymbolId> {
+    loop {
+        base = match db.node(db.unalias(base)) {
+            Term::Component { definition, .. } => definition,
+            Term::Application { family, .. }
+            | Term::PendingApplication { family, .. }
+            | Term::FamilyView { family, .. } => family,
+            Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } | Term::Family { symbol, .. } => {
+                return Some(symbol);
+            }
+            _ => return None,
+        };
+    }
+}
+
+// Surface projects only the public contract of a module. It does not select
+// a candidate merely to obtain the family-wide public names.
+fn surface(db: &Db<'_>, receiver: TermId) -> Option<Eval<Fact>> {
+    let symbol = declaration(db, receiver)?;
+    if db.symbol(symbol).kind() != Kind::Module {
+        return None;
+    }
+    if matches!(db.node(receiver), Term::Family { .. })
+        && db.candidates.get(&symbol).is_some_and(|v| !v.is_empty())
+    {
+        return Some(Err(db.fail(FaultKind::FamilySurface, REQUESTER, Dep::default())));
+    }
+    Some(Ok(Fact::closed(db.intern(Term::Surface(receiver)))))
+}
+
+fn inside(db: &Db<'_>, mut scope: ScopeId, owner: SymbolId) -> bool {
+    loop {
+        let view = db.core.scope(scope);
+        if view.role == ScopeRole::Owned(owner) {
+            return true;
+        }
+        let Some(parent) = view.parent else { return false };
+        scope = parent;
+    }
+}
+
+fn lookup(
+    db: &Db<'_>,
+    requester: ScopeId,
+    name: &str,
+    owner: SymbolId,
+    primary: Option<SymbolId>,
+    public_only: bool,
+) -> Eval<SymbolId> {
+    let find = |id| db.symbol(id).members().and_then(|scope| db.core.names(scope).get(name));
+    let missing = || {
+        let detail = crate::db::Detail::Member(primary.unwrap_or(owner), db.name(name));
+        db.fail_with(FaultKind::Member, REQUESTER, Dep::default(), detail)
+    };
+    // A specialization may supply its own member. A public parameter of
+    // the primary remains available even when the selected body omits it.
+    let child = find(owner)
+        .or_else(|| {
+            let id = find(primary?)?;
+            let s = db.symbol(id);
+            (s.visibility == Visibility::Public && matches!(s.entity, Entity::Formal(_))).then_some(id)
+        })
+        .ok_or_else(missing)?;
+    if db.symbol(child).visibility != Visibility::Public {
+        if public_only {
+            return Err(missing());
+        }
+        if !inside(db, requester, owner) {
+            return Err(db.fail(FaultKind::Visibility, REQUESTER, Dep::default()));
+        }
+    }
+    Ok(child)
+}
+
+fn context(db: &Db<'_>, symbol: SymbolId, parent: EnvironmentId) -> (SymbolId, EnvironmentId) {
+    (symbol, db.store().owned_environment(parent, symbol, vec![]))
+}
+
+pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
+    let db = cx.db();
+    let mut base = db.unalias(db.tid(key.receiver));
+    let name = db.text(key.name);
+    if name == "Surface"
+        && let Some(answer) = surface(db, base)
+    {
+        return answer;
+    }
+    // A declared type keeps its own member namespace, even when its target
+    // is transparent for type equivalence.
+    while let Term::Declared { reference, .. } = db.node(base) {
+        base = db.unalias(reference);
+    }
+    let public_only = if let Term::Surface(inner) = db.node(base) {
+        base = inner;
+        true
+    } else {
+        false
+    };
+    let mut selected = None;
+    let mut primary = None;
+    let phase = q::Phase::Member { probe: key.probe, name: key.name };
+    let missing = || db.fail(FaultKind::Member, REQUESTER, Dep::default());
+    let (owner, env) = match db.node(base) {
+        Term::Component { instance, definition } => {
+            primary = declaration(db, definition);
+            crate::creation::owner(db, instance)
+        }
+        Term::Application { family, arguments, .. } => {
+            let symbol = declaration(db, family).ok_or_else(missing)?;
+            if symbol == db.core.type_union() {
+                return super::union::lookup(cx, key, family, arguments).await;
+            }
+            primary = Some(symbol);
+            let s = db.symbol(symbol);
+            // An intrinsic application has no selected member namespace (DR-9).
+            let Some(node) = s.origin.node() else {
+                return Err(db.fail(FaultKind::SchedulerUnsupported, REQUESTER, Dep::default()));
+            };
+            let at = db.site(node, s.scope);
+            let record = cx.get(q::Selection { application: db.term(base) }, cx.label(at, phase)).await;
+            match &record.choice {
+                q::Outcome::Known { value: (id, frame), .. } => {
+                    selected = Some(frame.clone());
+                    (db.sid(*id), db.eid(frame.environment))
+                }
+                q::Outcome::Failed(f) => return Err(Stop::Failed(f.clone())),
+                q::Outcome::Pending(p) => return Err(Stop::Pending(*p)),
+            }
+        }
+        Term::Nominal { symbol, .. } => context(db, symbol, db.empty()),
+        Term::Bound { symbol, environment, .. } | Term::Family { symbol, environment, .. } => {
+            context(db, symbol, environment)
+        }
+        _ if db.store().contains_dependent(base) => {
+            let name = db.store().name(&name);
+            return Ok(Fact::closed(db.intern(Term::Member { receiver: base, name })));
+        }
+        _ => return Err(missing()),
+    };
+    let requester = db.scope(key.scope);
+    let child = lookup(db, requester, &name, owner, primary, public_only)?;
+    let s = db.symbol(child);
+    let site = db.site(s.origin.node().ok_or_else(missing)?, s.scope);
+    let reference = q::Reference {
+        site,
+        environment: db.env(env),
+        mode: q::ReferenceMode::Symbol(db.sym(child)),
+        effects: key.effects,
+    };
+    let answer = cx.get(reference, cx.label(site, phase.alias_body())).await;
+    let result = db.decode(&answer);
+    let projected =
+        if let Some(frame) = selected { crate::selection::project(db, &frame, result) } else { result };
+    // D-25. A shared alias can be read by both an ordinary consumer
+    // and a probe. Keep its nested member failures projectable until the
+    // actual consumer. Ordinary value reads close selected-body faults.
+    let forwards = matches!(db.core.scope(requester).role,
+        ScopeRole::Owned(id) if db.symbol(id).kind() == Kind::NameAlias);
+    if key.probe || forwards { projected } else { projected.map_err(|e| db.close(e)) }
+}

@@ -2,18 +2,100 @@
 
 Date: 1 November 2026. Status: **authoritative backlog for D-31 / ARCH-1 to ARCH-6.** Each item is unfinished migration until it closes; no item authorizes a permanent fallback. Sizes are estimates from file sizes, not measurements. Steps follow the user's planning rule: phases are milestones, steps aim at under 500 LOC, and the order is foundational first and parallel-friendly.
 
+## Scheduler migration accepted — 3 November 2026
+
+The operator's phase two implements the normal Rust scheduler entry and retires the recursive plain/use evaluator, route switches and duplicate caches. The historical review stopped on insufficient canonical zip evidence after closing depth and sibling recovery. A separately authorized design and implementation now preserve complete length/Shape constraints and separate mandatory failures through shared aliases. Both final reviewers report GO with zero open findings at GARNS `23c5bc19`. See [phase two](Resolver-Scheduler-Phase2.md) and [follow-up acceptance](Resolver-ZipFailure-Implementation-ReviewVerdict.md).
+
+Verification is explicitly incremental: 54 final-source affected tests pass; the broad representation checkpoint completed with 517 unique passes, one declaration timing failure and one existing ignore, followed by a passing isolated rerun of the unchanged clock test. The only final production delta was failed-index required-check retention, verified by current-source tests and both reviewers. The original 503-test and ABI3-wheel checks remain historical evidence, not newly rerun claims. No graph goldens were regenerated.
+
+This dated record supersedes older statements below about live legacy routes and exclusions. The old stopped review is preserved as history, not rewritten. Phase-three Python application/CLI integration, release and formal acceptance rows beyond this implementation boundary remain separate.
+
+## Zip-failure design reviewed — 3 November 2026
+
+The operator authorized a new design-only review after the implementation stop.
+Consistency and Safety both reported GO with zero findings on the retained
+length/shape-constraint design. See [design acceptance](Resolver-ZipFailure-Design-ReviewVerdict.md).
+That design-only checkpoint did not itself authorize source changes. The operator subsequently supplied implementation authority; the accepted follow-up now closes the failure-evidence finding and preserves the original regression as a passing hard-error test. The historical design verdict remains unchanged. No push or release is included.
+
 ## Current outcome-one coverage disposition — 2 November 2026
 
 The finite scheduler closeout is implemented: the four held semantic obligations,
 family-result/default cases and recursive formed-family forwarding now have
 active strict scheduler tests. See [coverage evidence and remaining work](RustResolver-Outcome1-Coverage-Closeout.md).
-Independent review remains deferred by explicit operator direction; formal
-acceptance and ARCH rows are unchanged. Outcome two (production migration and
+The requested independent review is complete. Its three coverage findings have
+bounded, affected-reviewed corrections on the resolver-unification lane; see
+[repair evidence](ResolverUnification-Review-Repairs.md). Formal acceptance and
+ARCH rows are unchanged. Outcome two (production migration and
 retirement) and outcome three (graph/application integration) remain open. The
 historical inventory below is retained as migration history, not current evidence
 that the strict scheduler entry falls back.
 
+## Graph-first sequencing direction — 2 November 2026
+
+The operator challenged postponing production graph output while testing a
+separate result projection. The remaining delivery sequence is therefore
+reframed around the production graph API. Keep the reviewed variadic/scheduler
+work; do not replace the execution model or discard focused term tests.
+
+1. Define the public Rust graph/result boundary and produce a first real graph
+   from representative parsed programs. Acceptance observes that production API
+   and its text writer; a test-only graph or serializer-side resolution is not
+   sufficient. Include the operator-requested serializer/deserializer step:
+   export that graph, import it into the same Rust-owned read-only graph API,
+   and verify round-trip semantics, identity sharing and cycles. Start with the
+   first supported vertical slice and expand coverage with that API; neither
+   direction may invoke resolution or legacy fallback.
+   Include Python bindings for live/imported graph access and both text
+   operations, with Python round-trip, ownership/lifetime and read-only checks.
+   Taut is the selected common record/codec basis. Also provide Python flat-record
+   read/write for synthetic fixtures, with Python-written/Rust-imported and
+   Rust-written/Python-read JSON checks. Production graph reconstruction stays
+   in Rust; fixture records are not a second Python graph implementation.
+   Check in generated source/runtime artifacts so normal builds require no Taut;
+   pin Taut for explicit regeneration and development/CI drift checks.
+2. Expand remaining semantic coverage through the same interface, switch the
+   normal Rust resolver entry, and retire the old evaluator and duplicate caches.
+3. Complete application integration and end-to-end acceptance on that graph.
+
+The detailed M/G tasks remain the dependency checklist, not a requirement to
+finish all M-series work before any graph can be produced. Reassess actual
+prerequisites for the first vertical graph slice; document unsupported roots and
+capabilities explicitly instead of substituting legacy resolution. Historical
+"outcome one" in prior checkpoints means the variadic foundation, not the first
+remaining milestone above.
+
+The requested [text specification](ResolvedGraphText-DRAFT.md) proposes JSON v1
+as an observation of the existing graph contract. The operator selected Taut and
+JSON, while exact projection details, additive library-root/result access and
+other reconciliations remain draft recommendations. This documentation task
+does not implement those choices. No
+production migration started while this specification was written.
+
+The operator subsequently requested the formal flat-record definition in Taut.
+[resolved_graph.taut.py](../native/resolver/src/resolved_graph/resolved_graph.taut.py) is the authored structural
+contract, with its [JSON mapping and validation obligations](schemas/ResolvedGraphTaut-DRAFT.md).
+Generated transport records do not replace Rust graph ownership or Python views.
+Taut remains reference-only for this schema task; no dependency or infrastructure
+change is a prerequisite silently introduced by the definition.
+
+**Serializer/deserializer delivery step (operator requested):** section 13 of
+the text draft specifies writing shared nodes once, a private allocate/link/
+validate/publish reader, malformed-input checks and source-to-graph round-trip
+acceptance. Imported pending/failed results retain their states. The live Python
+interface remains a view over Rust ownership; JSON reload is not required for
+normal live access. This amendment records the implementation task, not a claim
+that the complete contract is implemented. The bounded implementation below
+now supplies both directions for plain records.
+
 ## Delivery and review policy — operator-approved, 1 November 2026
+
+Current graph-first implementation: [first graph/transport slice](ResolvedGraph-FirstSlice.md)
+delivers a real plain-record graph, fixed source-to-JSON golden, Rust import and
+Python generated-record I/O. The [native Python view slice](ResolvedGraph-PythonViews.md)
+adds frozen live/imported graph, root, type and field handles without a Python
+graph copy or a JSON reload for live access. This is bounded coverage, not full graph/AST,
+normal-entry migration, old-route retirement or ARCH acceptance. The next graph
+features must extend this same API/transport path rather than another test model.
 
 **Authority and scope.** The operator approved coherent delivery batches with an
 early architecture check where warranted and one final batch review, replacing
@@ -23,8 +105,9 @@ change language semantics, remove dependencies or weaken acceptance requirements
 This documentation edit changes this backlog only; implementation, examples,
 grammar, parser, dependencies and the active continuation log are reference-only.
 
-Track progress against three outcomes, retaining the detailed steps below as
-their implementation checklist:
+The original three-outcome map below is retained for historical checkpoint
+references. The graph-first direction above supersedes its remaining ordering;
+the detailed steps remain the implementation checklist:
 
 1. Complete variadic semantic coverage and its performance obligations.
 2. Complete migration to one scheduler-driven Rust resolver and retire duplicate

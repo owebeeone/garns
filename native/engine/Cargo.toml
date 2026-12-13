@@ -1,0 +1,13 @@
+[package]
+name = "garns_engine"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+description = "Typed query catalogue for the GARNS resolver"
+publish = false
+
+[dependencies]
+garns_kernel = { path = "../kernel" }
+garns_decl = { path = "../decl" }
+garns_syntax = { path = "../syntax" }
+garns_values = { path = "../values" }

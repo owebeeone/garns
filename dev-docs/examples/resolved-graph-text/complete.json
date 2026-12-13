@@ -1,0 +1,303 @@
+{
+  "diagnostics": [],
+  "format": "garns.resolved-graph",
+  "generic_dependencies": [],
+  "nodes": {
+    "n0": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "declarations": {
+          "ref": "q1"
+        }
+      },
+      "kind": "world",
+      "name": "Demo",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 1,
+        "source": "s0"
+      },
+      "path": [
+        "Demo"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "world"
+    },
+    "n1": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "constraints": {
+          "ref": "q0"
+        },
+        "fields": {
+          "ref": "q2"
+        },
+        "identity_paths": [
+          [
+            "id"
+          ]
+        ],
+        "row_type": {
+          "ref": "n2"
+        },
+        "target_name": null
+      },
+      "kind": "resource",
+      "name": "Users",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 3,
+        "source": "s0"
+      },
+      "path": [
+        "Demo",
+        "Users"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "resource"
+    },
+    "n2": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "q2"
+        },
+        "requires": {
+          "ref": "q0"
+        }
+      },
+      "kind": "record",
+      "name": "User",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 2,
+        "source": "s0"
+      },
+      "path": [
+        "Demo",
+        "User"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "type"
+    },
+    "n3": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n5"
+        }
+      },
+      "kind": "field",
+      "name": "id",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 2,
+        "source": "s0"
+      },
+      "path": [
+        "Demo",
+        "User",
+        "id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "field"
+    },
+    "n4": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "declared_type": {
+          "ref": "n5"
+        }
+      },
+      "kind": "field",
+      "name": "owner_id",
+      "origin": {
+        "column": 1,
+        "end_column": null,
+        "end_line": null,
+        "line": 2,
+        "source": "s0"
+      },
+      "path": [
+        "Demo",
+        "User",
+        "owner_id"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "field"
+    },
+    "n5": {
+      "alias_target": null,
+      "arguments": {
+        "ref": "q0"
+      },
+      "bindings": {
+        "ref": "q0"
+      },
+      "constant_value": null,
+      "details": {
+        "base_type": null,
+        "fields": {
+          "ref": "q0"
+        },
+        "requires": {
+          "ref": "q0"
+        }
+      },
+      "kind": "type",
+      "name": "Integer",
+      "origin": null,
+      "path": [
+        "Integer"
+      ],
+      "tag": "declaration",
+      "target_scopes": {
+        "ref": "q0"
+      },
+      "template_requirements": {
+        "ref": "q0"
+      },
+      "view": "type"
+    },
+    "q0": {
+      "length": "0",
+      "representation": {
+        "items": [],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "q1": {
+      "length": "4",
+      "representation": {
+        "items": [
+          {
+            "ref": "n1"
+          },
+          {
+            "ref": "n2"
+          },
+          {
+            "ref": "n3"
+          },
+          {
+            "ref": "n4"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    },
+    "q2": {
+      "length": "2",
+      "representation": {
+        "items": [
+          {
+            "ref": "n3"
+          },
+          {
+            "ref": "n4"
+          }
+        ],
+        "kind": "items"
+      },
+      "tag": "sequence"
+    }
+  },
+  "roots": [
+    {
+      "diagnostics": [],
+      "generic_dependencies": [],
+      "node": {
+        "ref": "n0"
+      },
+      "role": "world",
+      "selector": [
+        "Demo"
+      ],
+      "state": "complete"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s0",
+      "path": "main.garns"
+    }
+  ],
+  "state": "complete",
+  "version": 1
+}

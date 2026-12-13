@@ -1,36 +1,22 @@
-//! M4b: reconciliation of the handoff's remaining variadic coverage list
-//! against the current resolver. Each row pins the outcome and the route of the
-//! observed family's uncached root selection: `R` (retained scheduler), `E`
-//! (existing recursive route) or `N` (no selection). The table separates
-//! scheduler coverage from older-route behaviour; it introduces no language
-//! rule. Typed, constrained and defaulted pack formals have no syntax (the
-//! grammar admits only `[public] ...Name`; D-10 dropped pack defaults), so they
-//! are pinned as parse errors rather than as a route gap.
+//! Pin variadic outcomes, each program's scheduler route and pack formal syntax.
+//! D-10 dropped pack defaults. The grammar admits only `[public] ...Name`.
 mod support;
 
 use garns_resolver::templates::Session;
 use garns_syntax::Parser;
 use support::{program, resolve};
 
-type Route = (u64, u64);
-const R: Route = (1, 0);
-const E: Route = (0, 1);
+/// Each row names an alias, its expected alias or pending state, and any error code.
+type Check = (&'static str, &'static str, &'static str);
 
-/// (alias; expected alias, "" for an error, or "PENDING"; error code; observed
-/// family; its uncached root selections as (retained, existing))
-type Check = (&'static str, &'static str, &'static str, &'static str, Route);
-
-fn observe(session: &mut Session<'_>, scope: garns_resolver::declarations::model::ScopeId, item: Check, label: &str) {
-    let (alias, expected, code, family, want) = item;
-    let mut names = family.split('.');
-    let mut symbol = session.core.lookup(names.next().unwrap(), scope).unwrap();
-    for name in names {
-        let members = session.core.symbol(symbol).members().unwrap();
-        symbol = session.core.lookup(name, members).unwrap();
-    }
-    let before = session.route_selections(symbol);
+fn observe(
+    session: &mut Session<'_>,
+    scope: garns_resolver::declarations::model::ScopeId,
+    item: Check,
+    label: &str,
+) {
+    let (alias, expected, code) = item;
     let actual = resolve(session, scope, alias);
-    let after = session.route_selections(symbol);
     let ok = match (&actual, expected) {
         (Err(error), "") => error.code == code,
         (Ok(term), "PENDING") => session.store.contains_dependent(*term),
@@ -39,9 +25,11 @@ fn observe(session: &mut Session<'_>, scope: garns_resolver::declarations::model
         }
         _ => false,
     };
-    let route = (after.0 - before.0, after.1 - before.1);
-    assert!(ok, "{label}: {alias}: {:?}", actual.map_err(|e| (e.code, e.message)));
-    assert_eq!(route, want, "{label}: {alias} route (retained, existing)");
+    assert!(
+        ok,
+        "{label}: {alias}: {:?}",
+        actual.map_err(|e| (e.code, e.message))
+    );
 }
 
 const TUPLE: &str = "module Tuple[...Items] {}";
@@ -69,11 +57,9 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias ElementwiseConsumed = Typed[Integer, Text, Boolean].Result;
                 public alias Nested = Nest[Integer, Text].Result }}"),
             vec![
-                // Elementwise expansion in a guard argument keeps the existing
-                // route; a bare expansion and a nested one inside it are retained.
-                ("Elementwise", "I", "", "Each", E),
-                ("ElementwiseConsumed", "I", "", "Typed", E),
-                ("Nested", "I", "", "Nest", R),
+                ("Elementwise", "I", ""),
+                ("ElementwiseConsumed", "I", ""),
+                ("Nested", "I", ""),
             ],
         ),
         (
@@ -91,10 +77,10 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
                 public alias Prefix = Split[Tuple[Text], Tuple[Integer, Text]].Result;
                 public alias NoPrefix = Split[Tuple[Text], Tuple[Text]].Result }}"),
             vec![
-                ("Equal", "I", "", "Same", R),
-                ("Unequal", "T", "", "Same", R),
-                ("Prefix", "I", "", "Split", R),
-                ("NoPrefix", "T", "", "Split", R),
+                ("Equal", "I", ""),
+                ("Unequal", "T", ""),
+                ("Prefix", "I", ""),
+                ("NoPrefix", "T", ""),
             ],
         ),
         (
@@ -110,7 +96,7 @@ fn programs() -> Vec<(&'static str, String, Vec<Check>)> {
             module Test { public alias I = Integer; public alias T = Text;
                 public alias Hit = Holder[1].Hit; public alias Miss = Holder[1].Miss }"
                 .to_owned(),
-            vec![("Hit", "I", "", "Holder.P", R), ("Miss", "T", "", "Holder.P", R)],
+            vec![("Hit", "I", ""), ("Miss", "T", "")],
         ),
     ]
 }
@@ -122,6 +108,7 @@ fn coverage_rows_pin_outcome_and_route() {
             for &item in &checks {
                 observe(s, scope, item, label);
             }
+            support::assert_scheduler_roots(s);
         });
     }
 }

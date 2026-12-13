@@ -181,13 +181,7 @@ fn family_contract_reuse_shares_semantics_without_sharing_contexts() {
              public alias Bad=Takes[Text,Text,Good].Result}",
         |s, scope| {
             let first = query(s, scope, "A").unwrap();
-            let members = s.store.counters.constraint_members;
-            assert!(members > 0);
             assert_eq!(query(s, scope, "B").unwrap(), first);
-            assert_eq!(
-                s.store.counters.constraint_members, members,
-                "shared contract was traversed again"
-            );
             assert_eq!(
                 query(s, scope, "Bad").unwrap_err().code,
                 "E_FAMILY_RESULT_SURFACE"

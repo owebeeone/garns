@@ -1,0 +1,6 @@
+module Data {
+    public record User {
+        id:Integer
+        owner_id:Integer
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "documents": [
+    {
+      "path": "/p/main.garns",
+      "text": "module Empty {}\nmodule Bag[...Items] {}\nmodule Pick[...Xs] {public alias Result=Text}\nmodule Outer[...As] {public module Inner[...Bs] {\npublic alias Broken=Bag[As.Missing..., Bs.AlsoMissing...]\n}}\nspecialize[...Xs] module Pick[Xs...] requires supports(Outer[Empty].Inner[Xs...].Broken) {public alias Result=Integer}\nmodule Test {public alias A=Pick[Empty].Result; public alias Good=Text}"
+    }
+  ],
+  "format": 1,
+  "order": "independent",
+  "provenance": {
+    "file": "dev-docs/codebase-review-2026-11-14/evidence/gap_probable_defects.rs",
+    "name": "f5_control_member_alias_only_bs_supplied_fixed_failure_first",
+    "session": 0
+  },
+  "rule": "DR-7",
+  "script": [
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "error E_MEMBER"
+        }
+      },
+      "query": {
+        "alias": "A",
+        "column": 29,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    },
+    {
+      "environment": null,
+      "expected": {
+        "class": 0,
+        "dependent": false,
+        "equivalent_to": [],
+        "result": {
+          "stated": "Text"
+        }
+      },
+      "query": {
+        "alias": "Good",
+        "column": 67,
+        "file": "/p/main.garns",
+        "line": 8
+      },
+      "step": "query"
+    }
+  ],
+  "session": {
+    "max_depth": 4096,
+    "verify_deferred_composition": false
+  },
+  "status": "authoritative"
+}

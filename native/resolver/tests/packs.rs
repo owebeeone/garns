@@ -1,6 +1,7 @@
 //! Declaration-time pack rules (variadic plan D2, D3, D4; Rust plan Phase 2).
 
-use garns_resolver::declarations::{link_program, Linked};
+use garns_resolver::declarations::{link_program, Core, Linked};
+use garns_resolver::templates::Session;
 use garns_syntax::Parser;
 
 const LIBRARY: &str = "module Tuple[...Items] {}\nmodule Box[type T] {}\nmodule Pair[type K, type V] {}\nmodule Use[type T] {}\n";
@@ -124,16 +125,35 @@ fn specialization_pattern_shape_d4() {
     assert_eq!(codes(&parser, body), Vec::<&str>::new());
 }
 
+// link_program consumes the Core. Link the same input for a metrics snapshot
+// before any resolution request.
+fn pack_lookups(parser: &Parser, source: &str) -> u64 {
+    let (root, _) = parser
+        .parse(&format!("{LIBRARY}{source}"))
+        .unwrap_or_else(|_| panic!("invalid pack program"));
+    let documents = [("/p/a.garns".to_owned(), root)];
+    garns_resolver::stack::run(garns_syntax::MAX_CST_DEPTH, || {
+        let mut core = Core::new(parser, &documents).unwrap();
+        core.link_all();
+        assert!(core.diagnostics().is_empty());
+        Session::new(core, 4096).unwrap().metrics().2[5]
+    })
+    .unwrap()
+}
+
 #[test]
-fn pack_checks_are_linear_in_argument_count() {
+fn long_lists_of_pack_expansions_are_accepted() {
     let parser = parser();
     let program = |n: usize| {
         let arguments = vec!["Box[Xs]..., Xs..."; n].join(", ");
         format!("module F[...Xs] {{ create Tuple[{arguments}] as t }}")
     };
-    let small = link(&parser, &program(256));
-    let large = link(&parser, &program(1_024));
+    let small_source = program(256);
+    let large_source = program(1_024);
+    let small = link(&parser, &small_source);
+    let large = link(&parser, &large_source);
     assert!(small.diagnostics.is_empty() && large.diagnostics.is_empty());
-    let (a, b) = (small.counters.pack_lookups.get(), large.counters.pack_lookups.get());
-    assert!(a >= 512 && b as f64 <= 4.5 * a as f64, "pack lookups grew from {a} to {b}");
+    let a = pack_lookups(&parser, &small_source);
+    let b = pack_lookups(&parser, &large_source);
+    assert!(a >= 512 && b * 2 <= a * 9, "pack lookups grew from {a} to {b}");
 }
