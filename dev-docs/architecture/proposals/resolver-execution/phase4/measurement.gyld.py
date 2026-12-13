@@ -1,0 +1,30 @@
+"""Phase 4 work measurements. The replay tool does not alter the product or budget."""
+from execution_concepts import Source
+
+class GrowthRuns(Source):
+    """Pair counts refer to generators, each measured at n and 4n."""
+    driver = '38b853371181697d9736c3eb29460732f5083e0759cb013bd1f6b9f4fa1baf43'
+    measure = '67261afbc87dfb716395a5b65ffb13d8e13b0ccdd3cc13086d87cf77a8928dc8'
+    work = '64f1fc543d9cb4689673c092f64df77dc33ddee0b1a18b7d2480d9078822b916'
+    receipt = 'For an independent arithmetic check, pass the combined JSONL files to check.py LANE --work FILES. Preserve the work JSON for completed generators. Explicit stop records contain only name and stopped equal to -15 for this run. The verifier uses all 60 counters, including the 8x and 81/4 exceptions, and checks for missing pairs and changed data. A receipt match verifies the reported outcome including any failures.'
+    recipe = 'Set CARGO_TARGET_DIR to reuse a release target. Run python3 -B measure.py LANE plan, then replace plan with work NAME or orders NAME. Output is one JSON record. Work checks the real registry outcomes and 60 counters with the original limits. Orders checks the two sizes in recorded, reversed and isolated sessions, cold and warm. An excess exits nonzero even for a deferred generator. The @control orders passed and @wrong work failed as expected.'
+    inventory = '102 generators. Keep all six prior registry omissions visible. Separate the two named exceptions and require evidence for every additional family. Avoid simultaneous large pairs on a resource-constrained host.'
+    earlier = '75d652b8e1b12643da199389a367beb848c84b1b4125cfba121f78b8b7fc0c17'
+    first = 'Earlier integrated draft only. 65 passed, 26 new excesses, two previously deferred excesses, nine stopped under memory pressure. Answers agreed for all completed pairs. The full order sweep was stopped before aggravating memory pressure.'
+    first_work = '7cbde63322ed209fcb837e8ab72d1bb9feb55a5f4b58441c388baf4e47bd3d52'
+    subset = 'f22a813d08aa2a72b7af99e033f6666f5f38f361e51302c8e2358d8cc9e56556'
+    subset_work = '50190e2cb5b49564c1b1f243c2f07fa56c6ec8492ec2fcfbff9794dc10a060c2'
+    orders = 'At the intermediate source digest, 54 selected pairs passed work. 53 passed all order checks on the initial run. The supports/work:consumers order sweep exceeded a 90-second harness timeout. The isolated retry completed all 12 checks in 261 seconds. Reconstructing the earlier source digest requires changing only a comment in expansion/arguments.rs. This sample cannot certify the entire registry.'
+    retry = '59500af42c42abe15fafa501790b4a495f6535f70d8442d1b59a33562bfd1343'
+    candidate = '2d31dbd129619cb8234f8d9c7bc186b0e367b570bc50163ffe4bcded93ccbeda'
+    current_orders = '53 selected pairs were also independently rerun on the exact review draft. Both sizes passed all six order checks. The longer consumers retry above belongs to the preceding source digest.'
+    selected = 'c58bc4c14cc057da3ec27d7bb4f87c4c2dbac4b8f7a8ca6b3f6dfe6eef411dd2'
+    host = 'During the first run, simultaneous large jobs left about 465 MB free on the system volume. For the remaining pairs of the review draft, run one work job at a time and stop the child if observed resident size exceeds 1600000 KiB, free space falls below 1 GB or elapsed time exceeds 120 seconds. These are local measurement safeguards. They impose no product limit. Observed swap use later exceeded 28 GB.'
+    first_batch = 'd17f5bb8aed625bc75ff083dd8330c6237970752ba4a5d569f83cdb77d6729aa'
+    measured = 'The first 60 pairs of the review draft yielded 55 passes, four new excesses and one deferred excess. Answers agreed at both sizes. For scheduler/causal_work:x14 iteration visits grew from 217092 to 870412. The previously deferred x14_projected also passed, 378076 to 1514288. Retain both controls for final measurement.'
+    excess = 'At fourfold input, iteration visits rose from 7247850 to 117737070 for peel, 15101178 to 248142030 for fanout and 8784554 to 142760828 for constructor. These exceed the 4.5 ratio. The first is deferred. Two concept/ambient pairs also exceeded the bound.'
+    mechanism = 'A separate binding experiment observed quadratic growth in distinct slice shape paths. Reusing identical lookups reduced visits without bringing growth under the limit. This explains a possible cost source in fanout and constructor. It does not establish a common cause for all failures or authorise kernel changes.'
+    combined = 'd1f88ed10853561c92a0a690a35e9e923bcf1df3139c8ca8339f6d29e2532d7d'
+    result = 'Review draft, all 102 pairs attempted in two batches. The 92 completed pairs returned correct answers at both sizes. 69 passed all bounds, one exceeded the previously deferred peel limit and 22 exceeded other limits. Ten pairs remain unmeasured. Independent arithmetic reproduced every reported excess across the 92 pairs. Duplicate and incomplete inventories were rejected.'
+    additional = 'The 22 comprise scheduler/work fanout and constructor, scheduler causal_failure and family_forwarding, both nested/ambient pairs, all four concept/ambient pairs, formal_members/chain, ten environments/deep pairs and template_sources/peeling. The deep failures include all eight depth-six pairs and the two depth-eight width-128 pairs. The node visit ratio for depth six with true, direct and 128 was 316897739 over 39156299.'
+    incomplete = 'Each of ten jobs was stopped after crossing the local resident memory guard. They were scheduler/causal_work:x15 and x15_fixed, packs/count, member_values/chain:type and sum, pack_expressions/guarded_tail, structural_paths/nested_tail and walk, probe_sources/shared_constructor and selected_peeling. Do not substitute a result from an earlier revision. The host observations do not establish a compiler memory limit or an incorrect answer.'

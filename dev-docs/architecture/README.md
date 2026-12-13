@@ -5,6 +5,44 @@ architecture, decisions and status.** Authority depends on each record's provena
 scope and lifecycle; drafts do not grant implementation approval. See the root
 workspace [AGENTS.md](../../../AGENTS.md) and [Dev Docs index](../README.md).
 
+[Resolver redesign execution proposal](proposals/resolver-execution/execution.gyld.py)
+maps the reviewed November design to [assignments](proposals/resolver-execution/foundation.gyld.py).
+Read the [baseline](proposals/resolver-execution/baseline.gyld.py), [original questions](proposals/resolver-execution/decisions.gyld.py),
+[DR-2 and DR-8 decisions](proposals/resolver-execution/rulings/december.gyld.py), [structured diagnostics](proposals/resolver-execution/rulings/structured.gyld.py),
+[depth policy](proposals/resolver-execution/rulings/depth.gyld.py) and [alias equivalence and timing](proposals/resolver-execution/rulings/comparison.gyld.py).
+The [December mandate](proposals/resolver-execution/phase1/mandate.gyld.py) authorises Phase 1 only.
+Read the [Phase 1 outcome](proposals/resolver-execution/phase1/outcome.gyld.py) and [follow-ups](proposals/resolver-execution/phase1/followups.gyld.py).
+Earlier reviews [1](proposals/resolver-execution/phase1/review.gyld.py), [2](proposals/resolver-execution/phase1/round2.gyld.py), [3](proposals/resolver-execution/phase1/round3.gyld.py), [4](proposals/resolver-execution/phase1/round4.gyld.py) and [5](proposals/resolver-execution/phase1/round5.gyld.py) preserve the rejected revisions.
+The [Phase 2 mandate](proposals/resolver-execution/phase2/mandate.gyld.py) records the later instruction to proceed through the standalone kernel gate.
+Read the [initial kernel candidate](proposals/resolver-execution/phase2/candidate.gyld.py) with its [first review and registration correction](proposals/resolver-execution/phase2/review.gyld.py).
+The [Phase 2 outcome](proposals/resolver-execution/phase2/outcome.gyld.py) records the replay correction, both independent approvals and the standalone gate results.
+Read the [remaining limitations](proposals/resolver-execution/phase2/followups.gyld.py) before planning the engine slice.
+**[Compact resolver dependencies](proposals/resolver-execution/compact/result.gyld.py)** now pass all 102 workload pairs under the original limits. The [evidence check](proposals/resolver-execution/compact/check.py) verifies the local GWZ revisions and accepts the original growth, order, timing and comparison receipts.
+
+The [earlier engine review](proposals/resolver-execution/final/result.gyld.py) recorded 98 passing pairs and four growth failures before the kernel change. Its [checkpoint](proposals/resolver-execution/final/check.py) remains historical. The [comparison helper](proposals/resolver-execution/final/compare.py) repeats the original timings or checks the constructor result directly.
+
+**[Phase 6 retains the excluded reference engine](proposals/resolver-execution/phase6/review.gyld.py).** All 831 independently supported scripts passed. The [case review](proposals/resolver-execution/phase6/check.py) verifies 986 decisions and records 155 gaps, including 27 superseded captures. The next step in the schedule was the [deferred performance work](proposals/resolver-execution/rulings/performance.gyld.py).
+
+**[Phase 5 passed](proposals/resolver-execution/phase5/outcome.gyld.py).** The [facade](proposals/resolver-execution/phase5/facade.gyld.py), [single product switch](proposals/resolver-execution/phase5/switch.gyld.py) and [work checks and test renames](proposals/resolver-execution/phase5/work.gyld.py) are committed in the local redesign workspace. The reference engine remains excluded pending independent review. The final performance checks are still required.
+
+**[Phase 4 passed under the amended schedule](proposals/resolver-execution/phase4/outcome.gyld.py).** The owner moved the unfinished 1,024-argument measurement to the final performance task. The [step evidence](proposals/resolver-execution/phase4/steps.gyld.py) identifies the clean integrated revision, independent reviews and full comparison. The [timing record](proposals/resolver-execution/phase4/timing.gyld.py) covers 101 completed pairs and one unfinished shared-constructor check. Use the [bounded runner](proposals/resolver-execution/phase4/bounded.py) for new measurements. The [four owner approvals](proposals/resolver-execution/phase4/approval.gyld.py) cover the nine intended outcomes, union identity and deferred performance work. The [post-approval verification](proposals/resolver-execution/phase4/verification.gyld.py) documents the [full comparison](proposals/resolver-execution/phase4/replay.py) and outstanding checks. The [first candidate review](proposals/resolver-execution/phase4/review.gyld.py) and [growth evidence](proposals/resolver-execution/phase4/measurement.gyld.py) preserve the earlier hold and identify the ten measurements still required at that review. See the [single-pair replay](proposals/resolver-execution/phase4/measure.py), [continuation mandate](proposals/resolver-execution/phase4/mandate.gyld.py) and [original performance amendment](proposals/resolver-execution/rulings/performance.gyld.py).
+The [original Phase 3 report](proposals/resolver-execution/phase3/outcome.gyld.py) preserves the failed growth gate, [candidate and review history](proposals/resolver-execution/phase3/candidate.gyld.py) and [benchmark evidence](proposals/resolver-execution/phase3/comparison.gyld.py).
+The [timing helper](proposals/resolver-execution/phase3/timing.py) runs the [resolve-only comparison](proposals/resolver-execution/phase3/timing.rs) on the pinned local pair.
+Verify from this directory with the local Gyld sources and resolver-redesign checkout.
+```sh
+export PYTHONPATH=/Volumes/projects/limbo/gyld-wz/gyld/src
+python3 -B proposals/resolver-execution/verify.py --schedule
+python3 -B proposals/resolver-execution/rulings/check.py
+python3 -B proposals/resolver-execution/phase1/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/phase2/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/phase3/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/phase4/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/phase5/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/phase6/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/final/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+python3 -B proposals/resolver-execution/compact/check.py /Volumes/projects/limbo/garns-wz-resolver-redesign
+```
+
 [Draft Architecture One — Gyld entry point](draft-architecture-one/architecture.gyld.py) is a separate, unapproved greenfield proposal.
 
 [Taut shared-reference serialization — draft specification](proposals/taut-shared-references/README.md)
