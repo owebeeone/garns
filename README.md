@@ -1,6 +1,22 @@
 # GARNS parser
 
-The supported parser development path is the `garns` Python package in this repository. Its grammar, syntax parser and connected semantic frontend were promoted after review. The frontend resolves scopes and identifiers, binds and checks template applications, and manages inherited template modules. Only implementation components and generic behavioral tests were carried across; archived application studies, runtime code and generated outputs are not dependencies.
+Rust parses, checks and evaluates GARNS. Python provides the public API, file integration and output formatting.
+
+Use an active Python 3.13 virtual environment with Rust, Cargo and maturin 1.9
+or later in the 1.x series. Build the Python package and native extension
+together from the repository root. Use an empty wheel output directory.
+
+```sh
+maturin build --release --locked --out target/garns-wheel -i python
+uv pip install target/garns-wheel/garns-*.whl
+python -c 'from garns import parse_document; print(parse_document("world App {}")["schema"])'
+python -m garns parse tests/analysis_fixtures/main.garns
+```
+
+The first probe prints `garns.cst.v3`. To uninstall, run
+`uv pip uninstall garns`. Rebuild and reinstall after changing the grammar
+or native code. The Phase 5 candidate still has known graph consumer failures.
+See [the Switch evidence](dev-docs/architecture/proposals/native-migration/phase5/result.gyld.py).
 
 The [composition revision](FRONTEND_REVISION.md) adds `create`, component parameters,
 public template parameters, nested definitions, direct shared inheritance, aliases
@@ -8,14 +24,9 @@ and module-like worlds. It records migration compatibility, selected-identity
 checks and remaining implementation limits. A complete synthetic example is in
 [`tests/composition_fixtures`](tests/composition_fixtures/application.garns).
 
-Requires Python 3.11 or later and the pinned Lark dependency in `requirements.txt`. Run from this repository root:
+Run the development tests with their additional dependencies installed.
 
 ```sh
-python -m pip install -r requirements.txt
-python -m garns check tests/frontend_fixtures --require-complete
-python -m garns parse tests/fixtures
-python -m garns tests/fixtures/catalogue.garns --dump-tree
-python -m garns check examples/public-applications/kobo --require-complete
 python tools/run_tests.py
 ```
 
@@ -83,22 +94,17 @@ Exit codes are 0 for complete analysis with no coverage errors, 1 for errors, 2 
 errors and 3 for remaining dependent obligations. Target-selection switches,
 code generation and migration planning are not implemented by this command.
 
-The library exports `parse_document`, `make_parser`, `parse_text`, `tree_document`, `ValidationError` and `ParserLimitError` from `garns`. It parses complete input with a strict conflict-free LALR grammar and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
+The library exports `parse_document`, `ValidationError` and `ParserLimitError` from `garns`. It parses complete input with a strict conflict-free LALR grammar and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
 
 CST JSON uses schema `garns.cst.v3`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
 
-`parse_document(source, filename, engine="auto")` and the CLI prefer the optional
-Rust extension. If it is absent or incompatible, they use Python/Lark; native
-syntax, depth-budget and internal errors never trigger fallback. Set
-`GARNS_PARSER_ENGINE=python` or `native` to require a backend (default `auto`).
-`make_parser` and `parse_text` explicitly expose Python/Lark's raw new tree.
-Both runtimes use one grammar and return the same CST document contract. See
-[the native build instructions](native/parser/README.md) and
-[the CST v3 contract](dev-docs/LALR-CST-Contract.md).
+Call `parse_document(source, filename="<input>")` with source text to receive
+a standard GARNS document. Both the CLI and Python require the matching
+native extension. See [the CST v3 contract](dev-docs/LALR-CST-Contract.md).
 
 CST documents support 128 retained node levels, with flat Boolean chains not
 consuming artificial nesting depth. Deeper input produces `E_PARSE_LIMIT` and
-exit status 2; raw `parse_text` has no document-conversion depth check.
+exit status 2.
 
 The CLI parses each file in a subprocess with a default 30-second wall-clock deadline, including grammar loading. `--timeout` overrides that deadline. There is no file-size cap. Exit status is zero for valid input, one for syntax failure and two for input/worker/budget errors. With `--dump-tree`, stdout contains one JSON document per valid file and status goes to stderr. The in-process library API has no execution deadline or input-size enforcement.
 

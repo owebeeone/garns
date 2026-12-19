@@ -62,7 +62,11 @@ impl<'a> Library<'a> {
             .map(|(i, _)| self.session.core.symbol(i).name.clone())
             .unwrap_or_else(|| format!("{t:?}"))
     }
-    fn parameters(&mut self, id: SymbolId, env: EnvironmentId) -> Vec<(String, TermId)> {
+    pub(in crate::resolved_graph::build::library) fn parameters(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+    ) -> Vec<(String, TermId)> {
         let symbol = self.session.core.symbol(id);
         let g = self.session.core.grammar();
         let mut result = vec![];
@@ -72,11 +76,21 @@ impl<'a> Library<'a> {
             .node()
             .and_then(|at| g.first(at, "parameters"))
         {
+            let mut names = HashSet::new();
             for p in g.named(params, "parameter") {
+                let name = first_text(p).unwrap_or("");
+                if !names.insert(name) {
+                    self.fail(id, p, "E_DUPLICATE", "duplicate parameter name");
+                }
                 if let Some(ty) = after_token(p, ":")
                     && let Some(t) = self.checked_term(id, ty, scope, env)
                 {
-                    result.push((first_text(p).unwrap_or("").to_owned(), t));
+                    if let Some(value) = after_token(p, "default")
+                        && let Err(d) = self.session.field_default(value, scope, env, t)
+                    {
+                        self.record(id, d);
+                    }
+                    result.push((name.to_owned(), t));
                 }
             }
         }

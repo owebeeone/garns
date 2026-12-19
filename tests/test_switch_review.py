@@ -88,3 +88,27 @@ class SwitchReview(unittest.TestCase):
             self.assertEqual(failure.exception.code, "E_IMPORT_LOAD")
             origin = failure.exception.origin
             self.assertEqual((origin["file"], origin["line"]), (str(self.path), 2))
+
+    def test_operation_signatures(self):
+        for params, valid in [("r:R", True), ('r:Text default "ok"', True),
+                              ("r:R,r:R", False), ("r:Text default missing", False),
+                              ("r:Text default 1", False)]:
+            with self.subTest(params=params):
+                self.both("world App {record R {x:Integer} operation P(" + params
+                          + ") {effects {new R {x=1}}}}" + ROOT, valid)
+
+    def test_constraint_order(self):
+        source = ("world App {record R {id:Text x:Text} resource S of R "
+                  "{identity(id) supplied unique(id) unique(x)}}" + ROOT)
+        live = from_documents({"a": parse_document(source, "a")}, "a")
+        for graph in (live, from_graph_json(live.to_json())):
+            resource, = graph.world("App").resources()
+            first, second = resource.constraints()
+            self.assertLess(first["span"]["column"], second["span"]["column"])
+        document = json.loads(live.to_json())
+        nodes = document["nodes"]
+        resource = next(n for n in nodes.values() if n.get("view") == "resource")
+        sequence = nodes[resource["details"]["constraints"]["ref"]]
+        sequence["representation"]["items"].reverse()
+        with self.assertRaisesRegex(ValueError, "reversed resource constraints"):
+            from_graph_json(json.dumps(document))

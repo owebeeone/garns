@@ -466,10 +466,10 @@ impl<'a> Library<'a> {
         } else if !self.selected
             && kind == Kind::Operation
             && let Some(body) = g.first(at, "operation_body")
-            && g.first(at, "parameters")
-                .is_some_and(|p| nodes(p).next().is_none())
+            && g.first(at, "parameters").is_some()
             && nodes(at).all(|n| matches!(g.rule(n), "operation_body" | "name" | "parameters"))
         {
+            self.parameters(id, env);
             self.construction_body(id, env, body);
         } else if !(self.selected
             && (kind == Kind::Primitive && g.first(at, "primitive_property").is_none()

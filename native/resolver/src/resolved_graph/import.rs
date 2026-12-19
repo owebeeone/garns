@@ -156,6 +156,7 @@ impl ResolvedGraph {
                         return Err(bad("resource attachments are not yet imported"));
                     }
                     let mut constraints = vec![];
+                    let mut previous_end = None;
                     for clause in sequence(&records, &details.constraints)? {
                         let owner = declaration
                             .origin
@@ -169,6 +170,11 @@ impl ResolvedGraph {
                         {
                             return Err(bad("expected resource constraint syntax"));
                         }
+                        let start = (syntax.origin.line, syntax.origin.column);
+                        if previous_end.is_some_and(|end| start < end) {
+                            return Err(bad("overlapping or reversed resource constraints"));
+                        }
+                        previous_end = syntax.origin.end_line.zip(syntax.origin.end_column);
                         constraints.push(syntax);
                     }
                     let fields = sequence(&records, &details.fields)?;
