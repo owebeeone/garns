@@ -488,6 +488,15 @@ impl<'a> Db<'a> {
             .collect()
     }
 
+    pub fn field_default(&self, site: q::Site, env: EnvironmentId, ty: TermId) -> Result<TermId, Diagnostic> {
+        self.execute(site, q::Reference {
+            site,
+            environment: self.env(env),
+            mode: q::ReferenceMode::FieldDefault(self.term(ty)),
+            effects: false,
+        })
+    }
+
     pub fn default_argument(&self, site: q::Site, env: EnvironmentId, formal: SymbolId) -> Result<TermId, Diagnostic> {
         self.execute(site, q::Reference {
             site,

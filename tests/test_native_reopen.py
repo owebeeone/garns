@@ -2,6 +2,7 @@
 import errno
 import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,7 @@ def exercise(control):
                     native.read_graph_json(name)
                 except ValueError:
                     pass  # The pipe supplies EOF, so graph import must fail.
+                print(name, flush=True)  # Reader has closed before the next poll.
             try:
                 graph = snapshot.resolve(names[0])
             except ValueError as error:
@@ -49,7 +51,7 @@ class NativeReadTests(unittest.TestCase):
             for path in paths:
                 os.mkfifo(path)
             cmd = [sys.executable, '-B', str(Path(__file__).resolve()), control]
-            with subprocess.Popen(cmd, cwd=folder) as child:
+            with subprocess.Popen(cmd, cwd=folder, stdout=subprocess.PIPE) as child:
                 seen = []
                 deadline = time.monotonic() + 30
                 try:
@@ -63,8 +65,21 @@ class NativeReadTests(unittest.TestCase):
                                 if error.errno != errno.ENXIO:
                                     raise
                             else:
-                                seen.append(path.name)
                                 os.close(fd)
+                                if control == 'control':
+                                    # A very short writer open can finish before a
+                                    # blocked FIFO reader wakes. Retry that handshake
+                                    # until the child confirms the read has returned.
+                                    while not select.select([child.stdout], [], [], 0.02)[0]:
+                                        if time.monotonic() > deadline:
+                                            self.fail('no read completion acknowledgement')
+                                        try:
+                                            os.close(os.open(path, os.O_WRONLY | os.O_NONBLOCK))
+                                        except OSError as error:
+                                            if error.errno != errno.ENXIO:
+                                                raise
+                                    self.assertEqual(child.stdout.readline().strip(), path.name.encode())
+                                seen.append(path.name)
                         time.sleep(0.005)
                     self.assertEqual(child.returncode, 0)
                 finally:

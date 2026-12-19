@@ -239,7 +239,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                 while let Some(scope) = current {
                     let layer = db.core.scope(scope);
                     if let ScopeRole::Owned(owner) = layer.role {
-                        answer = members::inherited(cx, owner, env, member).await;
+                        answer = members::inherited(cx, owner, env, member, Some(site)).await;
                         if answer.is_some() {
                             break;
                         }

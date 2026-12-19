@@ -249,6 +249,41 @@ impl<'a> Library<'a> {
         } else if let Some(ty) = decl.declared_type {
             jobs.push((ty, scope, "type"));
         }
+        if let Some(body) = g.first(at, "module_body") {
+            for requirement in g.named(body, "module_requirement") {
+                let mut operands = Vec::new();
+                for path in g.named(requirement, "path") {
+                    match self.session.resolve_scheduled(path, scope, env) {
+                        Ok(t) => operands.push(self.session.store.unalias(t)),
+                        Err(d) => self.record(id, d),
+                    }
+                }
+                if let [left, right] = operands.as_slice() {
+                    if operands
+                        .iter()
+                        .any(|&v| self.session.store.contains_dependent(v))
+                    {
+                        self.obligation(id, requirement, "module equality", None, &fact);
+                    } else if left != right {
+                        self.fail(
+                            id,
+                            requirement,
+                            "E_INSTANCE_IDENTITY",
+                            "require module equality is not satisfied",
+                        );
+                    }
+                }
+            }
+        }
+        if depth > 0
+            && let Some(members) = self.session.core.symbol(id).members()
+        {
+            for (_, child) in self.session.core.names(members).iter() {
+                if self.session.core.symbol(child).scope == members {
+                    self.queue.push_back((child, env, depth));
+                }
+            }
+        }
         if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
             for token in ["requires", "default"] {
                 if let Some(expr) = after_token(at, token) {
@@ -259,7 +294,7 @@ impl<'a> Library<'a> {
         if kind == Kind::Field {
             for modifier in g.named(at, "field_modifier") {
                 if let Some(expr) = after_token(modifier, "default") {
-                    jobs.push((expr, scope, "expression"));
+                    jobs.push((expr, scope, "field default"));
                 }
             }
         }
@@ -312,12 +347,17 @@ impl<'a> Library<'a> {
         }
         for (site, scope, formal) in defaults {
             match self.session.default_argument(site, scope, env, formal) {
-                Ok(t) => self.observe(id, site, "default", t, depth, &mut fact),
+                Ok(t) => self.observe(id, site, "default", t, env, depth, &mut fact),
                 Err(d) => self.record(id, d),
             }
         }
+        let mut field_type = None;
         for (site, scope, role) in jobs {
-            let result = if role == "guard" {
+            let result = if role == "field default"
+                && let Some(ty) = field_type
+            {
+                self.session.field_default(site, scope, env, ty)
+            } else if role == "guard" {
                 self.session.condition(site, scope, env)
             } else {
                 self.session.resolve_scheduled(site, scope, env)
@@ -329,7 +369,12 @@ impl<'a> Library<'a> {
                     }
                     self.record(id, d);
                 }
-                Ok(t) => self.observe(id, site, role, t, depth, &mut fact),
+                Ok(t) => {
+                    if role == "type" && kind == Kind::Field {
+                        field_type = Some(t);
+                    }
+                    self.observe(id, site, role, t, env, depth, &mut fact);
+                }
             }
         }
         self.facts.push(fact);
@@ -453,50 +498,20 @@ impl<'a> Library<'a> {
         data
     }
 
-    fn keys(&mut self, id: SymbolId, site: &Value, t: TermId) {
+    fn keys(&mut self, id: SymbolId, site: &Value, t: TermId, env: EnvironmentId) {
         let core = &self.session.core;
         let Some(node) = core.symbol(id).origin.node() else {
             return;
         };
         let g = core.grammar();
-        let store = &self.session.store;
-        let mut root = t;
-        loop {
-            root = match *store.term(root) {
-                Term::Application { family, .. } => family,
-                Term::Declared { target, .. } => target,
-                _ => break,
-            };
-        }
-        let (Term::Nominal { symbol, .. }
-        | Term::Bound { symbol, .. }
-        | Term::Family { symbol, .. }) = *store.term(root)
-        else {
-            return;
-        };
-        if !matches!(
-            core.symbol(symbol).kind(),
-            Kind::Record | Kind::ValueType | Kind::Trait
-        ) {
-            self.fail(id, site, "E_TYPE", "expected a row type");
-            return;
-        }
-        let Some(scope) = core.symbol(symbol).members() else {
-            return;
-        };
+        let source = core.symbol(id).kind() == Kind::Source;
         let mut stack = vec![node];
-        let mut missing = vec![];
+        let mut clauses = vec![];
         while let Some(at) = stack.pop() {
             match g.rule(at) {
                 "identity_clause" | "unique_clause" | "collection_key" => {
                     if let Some(paths) = g.first(at, "path_list") {
-                        for path in nodes(paths) {
-                            if let Some(name) = crate::cst::first_text(path)
-                                && !core.names(scope).contains(name)
-                            {
-                                missing.push(path);
-                            }
-                        }
+                        clauses.push(paths);
                     }
                 }
                 "resource_decl" | "source_decl" | "resource_extent" | "resource_body"
@@ -504,9 +519,132 @@ impl<'a> Library<'a> {
                 _ => {}
             }
         }
-        for path in missing {
-            self.fail(id, path, "E_MEMBER", "unknown row key field");
+        if let Some((row, _)) = self.row(t, env)
+            && !matches!(
+                self.session.core.symbol(row).kind(),
+                Kind::Record | Kind::ValueType | Kind::Trait
+            )
+        {
+            self.fail(id, site, "E_TYPE", "expected a row type");
+            return;
         }
+        for paths in clauses {
+            let mut unique = HashSet::new();
+            for path in nodes(paths) {
+                let parts: Vec<_> = descendant_tokens(path)
+                    .filter(|v| v.text != ".")
+                    .map(|v| v.text.as_str())
+                    .collect();
+                if !unique.insert(parts.clone()) || !self.key_path(t, env, &parts, source) {
+                    self.fail(
+                        id,
+                        path,
+                        if source {
+                            "E_COLLECTION_KEY"
+                        } else {
+                            "E_MEMBER"
+                        },
+                        "expected distinct stored field paths with valid key types",
+                    );
+                }
+            }
+        }
+    }
+
+    fn row(&self, mut term: TermId, mut env: EnvironmentId) -> Option<(SymbolId, EnvironmentId)> {
+        loop {
+            term = self.session.store.unalias(term);
+            match *self.session.store.term(term) {
+                Term::Declared { target, .. } => term = target,
+                Term::Nominal { symbol, .. } => return Some((symbol, env)),
+                Term::Bound {
+                    symbol,
+                    environment,
+                    ..
+                } => return Some((symbol, environment)),
+                Term::Application { family, .. } => {
+                    if let Some(bound) = self.session.published_application(term) {
+                        return Some(bound);
+                    }
+                    if let Some(context) = self.session.published_application_environment(term) {
+                        env = context;
+                    }
+                    term = family;
+                }
+                Term::Family { symbol, .. } => return Some((symbol, env)),
+                _ => return None,
+            }
+        }
+    }
+
+    fn key_path(
+        &mut self,
+        mut ty: TermId,
+        mut env: EnvironmentId,
+        parts: &[&str],
+        source: bool,
+    ) -> bool {
+        for &part in parts {
+            let Some((row, bound)) = self.row(ty, env) else {
+                return self.session.store.contains_dependent(ty);
+            };
+            let core = &self.session.core;
+            let Some(scope) = core.symbol(row).members() else {
+                return false;
+            };
+            let Some(field) = core.names(scope).get(part) else {
+                return false;
+            };
+            let view = core.symbol(field);
+            if view.kind() != Kind::Field
+                || (source
+                    && view
+                        .origin
+                        .node()
+                        .is_some_and(|n| descendant_tokens(n).any(|x| x.text == "optional")))
+            {
+                return false;
+            }
+            let Some(node) = view.declaration().and_then(|d| d.declared_type) else {
+                return false;
+            };
+            let Ok(next) = self.session.resolve_scheduled(node, scope, bound) else {
+                return false;
+            };
+            ty = self.session.store.unalias(next);
+            env = bound;
+        }
+        if !source {
+            return true;
+        }
+        let mut seen = HashSet::new();
+        while seen.insert(ty) {
+            let Some((symbol, bound)) = self.row(ty, env) else {
+                return self.session.store.contains_dependent(ty);
+            };
+            let s = self.session.core.symbol(symbol);
+            match s.kind() {
+                Kind::Enum => return true,
+                Kind::BuiltinType => {
+                    return matches!(
+                        s.name.as_str(),
+                        "Text" | "Integer" | "Boolean" | "Bytes" | "ExactNumber" | "identity"
+                    );
+                }
+                Kind::Intent | Kind::ValueType | Kind::Format => {
+                    let Some(node) = s.declaration().and_then(|d| d.declared_type) else {
+                        return false;
+                    };
+                    let Ok(next) = self.session.resolve_scheduled(node, s.scope, bound) else {
+                        return false;
+                    };
+                    ty = self.session.store.unalias(next);
+                    env = bound;
+                }
+                _ => return false,
+            }
+        }
+        false
     }
 
     fn overrides(&mut self) {
@@ -563,12 +701,39 @@ impl<'a> Library<'a> {
         }
     }
 
+    fn obligation(
+        &mut self,
+        id: SymbolId,
+        site: &Value,
+        role: &str,
+        member: Option<String>,
+        fact: &Json,
+    ) {
+        let (line, column) = position(site);
+        let mut parameters = vec![];
+        let mut owner = id;
+        loop {
+            let s = self.session.core.symbol(owner);
+            for &param in &s.formals {
+                let origin = self.session.core.note(param);
+                parameters.push(json!({"id":param.index(),"owner":owner.index(),"name":origin.declaration,"file":origin.file,"line":origin.line,"column":origin.column}));
+            }
+            let ScopeRole::Owned(parent) = self.session.core.scope(s.scope).role else {
+                break;
+            };
+            owner = parent;
+        }
+        let inputs: Vec<_> = descendant_tokens(site).map(|v| v.text.as_str()).collect();
+        self.pending.push(json!({"declaration":id.index(),"member":member,"file":fact["file"],"line":line,"column":column,"parameters":parameters,"expression":inputs,"role":role}));
+    }
+
     fn observe(
         &mut self,
         id: SymbolId,
         site: &Value,
         role: &str,
         t: TermId,
+        env: EnvironmentId,
         depth: usize,
         fact: &mut Json,
     ) {
@@ -614,7 +779,18 @@ impl<'a> Library<'a> {
                             todo.extend(parents);
                         }
                     }
-                    if matches!(term, Term::PendingApplication { .. }) {
+                    // A plain type substitution (e.g. Base[list[U]]) has
+                    // a known base. A member, pack or selection still needs proof.
+                    if matches!(term, Term::PendingApplication { .. })
+                        && !pending_input(&self.session, t)
+                        && !self
+                            .session
+                            .core
+                            .symbol(symbol)
+                            .declaration()
+                            .is_some_and(|d| d.declaration_only)
+                        && nominal_base(&self.session, symbol)
+                    {
                         return;
                     }
                 } else {
@@ -686,31 +862,18 @@ impl<'a> Library<'a> {
                     | Term::PendingApplication { .. }
                     | Term::PendingValue { .. }
                     | Term::PendingIndex { .. }
+                    | Term::PendingPackIndex { .. }
+                    | Term::DependentPack(_)
                     | Term::PendingReference { .. }
                     | Term::PendingExpansion { .. }
             )
         {
-            let (line, column) = position(site);
             let member = if let Term::Member { name, .. } = term {
-                Some(self.session.store.name_text(name))
+                Some(self.session.store.name_text(name).to_owned())
             } else {
                 None
             };
-            let mut parameters = vec![];
-            let mut owner = id;
-            loop {
-                let s = self.session.core.symbol(owner);
-                for &param in &s.formals {
-                    let origin = self.session.core.note(param);
-                    parameters.push(json!({"id":param.index(),"owner":owner.index(),"name":origin.declaration,"file":origin.file,"line":origin.line,"column":origin.column}));
-                }
-                let ScopeRole::Owned(parent) = self.session.core.scope(s.scope).role else {
-                    break;
-                };
-                owner = parent;
-            }
-            let inputs: Vec<_> = descendant_tokens(site).map(|v| v.text.as_str()).collect();
-            self.pending.push(json!({"declaration":id.index(),"member":member,"file":fact["file"],"line":line,"column":column,"parameters":parameters,"expression":inputs,"role":role}));
+            self.obligation(id, site, role, member, fact);
         }
         if role == "create" {
             fact["identity"] = json!(format!("{t:?}"));
@@ -720,7 +883,7 @@ impl<'a> Library<'a> {
             if self.session.core.symbol(id).kind() == Kind::Target
                 || self.session.core.symbol(id).kind() == Kind::Source
             {
-                self.keys(id, site, t);
+                self.keys(id, site, t, env);
             }
             fact["identity"] = json!(format!("{t:?}"));
             if let Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } = term {
@@ -756,6 +919,48 @@ impl<'a> Library<'a> {
             }
         }
     }
+}
+
+fn pending_input(session: &Session<'_>, root: TermId) -> bool {
+    use crate::templates::Segment;
+    let mut todo = vec![root];
+    let mut seen = HashSet::new();
+    while let Some(term) = todo.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        match session.store.term(session.store.unalias(term)) {
+            Term::Variable { .. }
+            | Term::Nominal { .. }
+            | Term::Bound { .. }
+            | Term::Constant { .. } => {}
+            Term::Declared { target, .. } => todo.push(*target),
+            Term::PendingApplication { segments, .. } => {
+                for segment in segments {
+                    match *segment {
+                        Segment::Pending(_) => return true,
+                        Segment::Known(pack) => todo.extend(session.store.elements(pack)),
+                    }
+                }
+            }
+            Term::Application { arguments, .. } => todo.extend(session.store.elements(*arguments)),
+            _ => return true,
+        }
+    }
+    false
+}
+
+fn nominal_base(session: &Session<'_>, id: SymbolId) -> bool {
+    let core = &session.core;
+    let g = core.grammar();
+    core.symbol(id).origin.node().is_some_and(|node| {
+        !nodes(node).any(|n| {
+            matches!(
+                g.rule(n),
+                "template_requires_clause" | "template_requires_all_clause"
+            )
+        })
+    })
 }
 
 fn constant(v: &garns_values::Constant) -> Json {

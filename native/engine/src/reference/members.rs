@@ -56,6 +56,52 @@ fn inside(db: &Db<'_>, mut scope: ScopeId, owner: SymbolId) -> bool {
     }
 }
 
+// A protected grant follows lexical ownership and the transitive base chain.
+// Never rewrite a requester's cache key to impersonate the declaring scope.
+fn derives(db: &Db<'_>, mut scope: ScopeId, expected: SymbolId) -> bool {
+    let mut todo = Vec::new();
+    loop {
+        let layer = db.core.scope(scope);
+        if let ScopeRole::Owned(owner) = layer.role {
+            todo.push(owner);
+        }
+        let Some(parent) = layer.parent else { break };
+        scope = parent;
+    }
+    let mut seen = std::collections::HashSet::new();
+    while let Some(owner) = todo.pop() {
+        if owner == expected {
+            return true;
+        }
+        if !seen.insert(owner) {
+            continue;
+        }
+        let view = db.symbol(owner);
+        let Some(at) = view.origin.node() else { continue };
+        for spec in db.g().named(at, "base_spec") {
+            if let Some(base) = db.g().first(spec, "type_ref")
+                && let Ok(Some(path)) = garns_decl::declarations::references::spine(db.g(), base)
+                && let Some(mut id) = path.name.and_then(|n| db.core.lookup(n, view.members().unwrap_or(view.scope)))
+            {
+                let mut resolved = true;
+                for step in path.steps {
+                    if let garns_decl::declarations::references::Step::Member {name,..} = step {
+                        let Some(next) = db.symbol(id).members().and_then(|s| db.core.names(s).get(name)) else {
+                            resolved = false;
+                            break;
+                        };
+                        id = next;
+                    }
+                }
+                if resolved {
+                    todo.push(id);
+                }
+            }
+        }
+    }
+    false
+}
+
 fn lookup(
     db: &Db<'_>,
     requester: ScopeId,
@@ -82,7 +128,9 @@ fn lookup(
         if public_only {
             return Err(missing());
         }
-        if !inside(db, requester, owner) {
+        if !inside(db, requester, owner)
+            && !(db.symbol(child).visibility == Visibility::Protected && derives(db, requester, owner))
+        {
             return Err(db.fail(FaultKind::Visibility, REQUESTER, Dep::default()));
         }
     }
@@ -95,6 +143,7 @@ pub(super) async fn inherited(
     owner: SymbolId,
     env: EnvironmentId,
     request: impl Fn(q::Term) -> q::Member,
+    lexical_site: Option<q::Site>,
 ) -> Option<Eval<Fact>> {
     let db = cx.db();
     let s = db.symbol(owner);
@@ -103,6 +152,9 @@ pub(super) async fn inherited(
     for spec in db.g().named(s.origin.node()?, "base_spec") {
         let at = db.g().first(spec, "type_ref")?;
         let site = db.site(at, scope);
+        if lexical_site == Some(site) {
+            continue;
+        }
         let base = match cx.expr(site, env).await {
             Ok(fact) => db.unalias(fact.term),
             Err(error) => return Some(Err(error)),
@@ -110,7 +162,7 @@ pub(super) async fn inherited(
         let Some(parent) = declaration(db, base) else {
             continue;
         };
-        let mut key = request(db.term(base));
+        let key = request(db.term(base));
         let name = db.text(key.name);
         let view = db.symbol(parent);
         let child = view
@@ -124,14 +176,6 @@ pub(super) async fn inherited(
         {
             continue;
         }
-        // A derived declaration may read a protected member. Authorize
-        // before the cache lookup. Private members never receive this grant.
-        if let Some(id) = child
-            && db.symbol(id).visibility == Visibility::Protected
-            && inside(db, db.scope(key.scope), owner)
-        {
-            key.scope = db.scope_id(db.symbol(id).scope);
-        }
         if found.is_some() {
             return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
         }
@@ -142,7 +186,7 @@ pub(super) async fn inherited(
         {
             if db.symbol(id).visibility != Visibility::Public
                 && !(db.symbol(id).visibility == Visibility::Protected
-                    && inside(db, db.scope(key.scope), parent))
+                    && derives(db, db.scope(key.scope), parent))
             {
                 return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
             }
@@ -226,7 +270,7 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         .and_then(|scope| db.core.names(scope).get(&name))
         .is_none()
         && let Some(result) =
-            inherited(cx, owner, env, |receiver| q::Member { receiver, ..key }).await
+            inherited(cx, owner, env, |receiver| q::Member { receiver, ..key }, None).await
     {
         return result;
     }

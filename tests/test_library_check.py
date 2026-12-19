@@ -170,6 +170,47 @@ class LibraryCheck(unittest.TestCase):
                 self.assertEqual(len({named(report, name)['identity'] for name in 'ABEF'}), 1)
                 self.assertNotEqual(named(report, 'A')['identity'], named(report, 'C')['identity'])
 
+    def test_transitive_protected_access(self):
+        chain = ('module A {protected type T=Text} module B inherits A {} '
+                 'module C inherits B {public type X=T} ')
+        self.assertTrue(check(chain, require_complete=True)['complete'])
+        for source in ['alias Bad=C.T ' + chain, chain + 'alias Bad=C.T']:
+            report = check(source)
+            self.assertEqual(codes(report), ['E_VISIBILITY'])
+            self.assertEqual(named(report, 'X')['category'], 'Type')
+
+    def test_key_paths_and_types(self):
+        for key, status in [('id', 0), ('n.x', 0), ('n', 1), ('o', 1), ('l', 1),
+                            ('id.bad', 1), ('id,id', 1), ('n.missing', 1)]:
+            with self.subTest(key=key):
+                source = ('module M {record N {x:Text} record R {id:Integer n:N '
+                          'o:Integer optional l:list[Integer]} source S of R {key(' + key + ')}}')
+                report = check(source, require_complete=True)
+                self.assertEqual(report['exit_code'], status)
+                self.assertEqual(codes(report), ['E_COLLECTION_KEY'] * status)
+
+    def test_pending_bases_and_concrete_nested_fields(self):
+        report = check('module A[type T] {} module B[module D] inherits A[D.Bad] {}',
+                       require_complete=True)
+        self.assertEqual(report['exit_code'], 3)
+        pending, = report['dependent_obligations']
+        self.assertEqual(pending['parameters'][0]['name'], 'D')
+        self.assertIn('Bad', pending['expression'])
+        report = check('module M[module D] {public record R {id:D.Bad}} module X {} create M[X] as a')
+        self.assertEqual(codes(report), ['E_MEMBER'])
+        self.assertEqual(report['exit_code'], 1)
+        self.assertEqual(codes(check('module A inherits Missing {}')), ['E_NAME'])
+        self.assertEqual(check('module D[...Xs] {public alias F=Xs...[0]}',
+                               require_complete=True)['exit_code'], 3)
+
+    def test_body_requirements(self):
+        self.assertEqual(codes(check('module M {require module Missing == Other}')), ['E_NAME'] * 2)
+        prefix = 'module X {} create X as a create X as b '
+        self.assertTrue(check(prefix + 'module M {require module a == a}')['complete'])
+        self.assertEqual(codes(check(prefix + 'module M {require module a == b}')), ['E_INSTANCE_IDENTITY'])
+        self.assertEqual(codes(check('module M {record R {id:Integer default "bad"}}')),
+                         ['E_CONSTANT_OPERAND_TYPE'])
+
     def test_depth_and_reuse(self):
         report = check(DEPTH, max_depth=5)
         self.assertEqual([(e['code'], e['column']) for e in report['diagnostics']],

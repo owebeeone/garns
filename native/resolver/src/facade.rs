@@ -108,6 +108,16 @@ impl<'a> Session<'a> {
         issues
     }
 
+    pub(crate) fn field_default(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        ty: TermId,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.field_default(db.site(at, scope), env, ty))
+    }
+
     pub(crate) fn default_argument(
         &mut self,
         at: &'a Value,

@@ -49,6 +49,7 @@ pub struct AliasInstance {
 pub enum ReferenceMode {
     Condition,
     DefaultArgument(Symbol),
+    FieldDefault(Term),
     Entry,
     RegisteredEntry,
     Ordinary,
