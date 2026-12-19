@@ -10,6 +10,7 @@ mod coverage;
 mod deployment;
 mod naming;
 mod rows;
+mod runtime;
 pub(super) use calls::is_call;
 
 #[derive(Default)]
@@ -191,14 +192,9 @@ impl ApplicationDocuments<'_> {
             if !complete {
                 return Err(error("E_INCOMPLETE", "pending selected obligations", None));
             }
-            if !report["naming_attachments"].as_array().unwrap().is_empty() {
-                return Err(error(
-                    "E_GRAPH_UNSUPPORTED",
-                    "cannot publish naming attachments yet",
-                    None,
-                ));
-            }
-            Some(new_builder(&mut check.session).publish_worlds(worlds, true)?)
+            let mut builder = new_builder(&mut check.session);
+            builder.retained = check.retained;
+            Some(builder.publish_worlds(worlds, true)?)
         } else {
             None
         };
@@ -345,7 +341,14 @@ impl<'a> Library<'a> {
         ) {
             path.push(s.name.clone());
         }
-        json!({"name":s.name,"kind":s.kind().as_str(),"declaration":id.index(),"reference_id":format!("{}:{env:?}",id.index()),"path":path,"instance":instance,"file":note.file,"line":note.line,"column":note.column})
+        let rejected = self
+            .session
+            .store
+            .environment_instance(env)
+            .and_then(|instance| self.session.published_component(instance))
+            .map(|app| self.session.rejected_candidates(app))
+            .unwrap_or_default();
+        json!({"rejected_candidates":rejected,"name":s.name,"kind":s.kind().as_str(),"declaration":id.index(),"reference_id":format!("{}:{env:?}",id.index()),"path":path,"instance":instance,"file":note.file,"line":note.line,"column":note.column})
     }
     fn walk(&mut self, root: SymbolId, env: EnvironmentId) -> Walk {
         let errors_before = self.errors.as_slice().len();
@@ -616,9 +619,14 @@ impl<'a> Library<'a> {
                     }
                 }
             }
-            self.call_sites(id, env, depth, &mut walk);
+            if !self.check_runtime(id, env) {
+                self.call_sites(id, env, depth, &mut walk);
+            }
             self.observations.clear();
             self.visit(id, env, depth);
+            self.retained
+                .terms
+                .insert((id, env), self.observations.clone());
             for (role, t) in std::mem::take(&mut self.observations) {
                 if role == "type" {
                     if let Some((declaration, _)) = self.row(t, env) {
@@ -700,6 +708,10 @@ impl<'a> Library<'a> {
                                 .store
                                 .component_environment(bound, owner, instance);
                             inherited.insert(bound);
+                            let bases = self.retained.bases.entry((id, env)).or_default();
+                            if !bases.contains(&(owner, bound)) {
+                                bases.push((owner, bound));
+                            }
                         }
                         if role == "world"
                             && component
@@ -713,6 +725,26 @@ impl<'a> Library<'a> {
                             let mut path = self.path(env);
                             path.push(self.session.core.symbol(id).name.clone());
                             walk.aliases.push((self.path(bound), path));
+                        }
+                        if matches!(role.as_str(), "shared" | "world")
+                            && let Term::Component { instance, .. } = *self.session.store.term(t)
+                        {
+                            let key = self.session.store.instance_key(instance);
+                            let creator = self.session.store.creation_sites(key.creation).next();
+                            if let Some(site) = creator {
+                                let creator_env = key
+                                    .role_owner
+                                    .map(|parent| {
+                                        let k = self.session.store.instance_key(parent);
+                                        self.session.store.component_environment(
+                                            k.environment,
+                                            k.declaration,
+                                            parent,
+                                        )
+                                    })
+                                    .unwrap_or_else(|| self.session.store.empty_environment());
+                                self.attachment(site, creator_env, self.path(bound), &mut walk);
+                            }
                         }
                         if role == "create" {
                             self.attachment(id, env, self.path(bound), &mut walk);

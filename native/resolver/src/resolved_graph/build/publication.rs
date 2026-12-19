@@ -1,0 +1,497 @@
+//! Select arena identities before filling their edges. Only the checked
+//! component walk owns these declarations, never an output consumer.
+use super::*;
+use crate::cst::{after_token, first_text};
+use crate::declarations::model::ScopeId;
+
+impl<'a> Builder<'_, 'a> {
+    pub(super) fn allocate_owned(&mut self, symbol: SymbolId, owner: usize) -> usize {
+        if let Some(&node) = self.owned.get(&(symbol, owner)) {
+            return node;
+        }
+        let view = match self.session.core.symbol(symbol).kind() {
+            Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
+            _ => View::Base,
+        };
+        let node = self.append(symbol, view);
+        let mut path = self.nodes[owner].path.clone();
+        path.pop();
+        path.push(self.nodes[node].name.clone());
+        self.nodes[node].path = path;
+        self.nodes[node].context = Context {
+            role: "owned_member",
+            identity_owner: Some(owner),
+            definition: self.header(symbol),
+            ..Context::default()
+        };
+        self.owned.insert((symbol, owner), node);
+        node
+    }
+    fn builtin(&mut self, symbol: SymbolId) -> usize {
+        if let Some(&node) = self.identities.get(&symbol) {
+            return node;
+        }
+        let view = if self.session.core.symbol(symbol).kind() == Kind::BuiltinType {
+            View::Type { fields: vec![] }
+        } else {
+            View::Base
+        };
+        self.insert(symbol, view)
+    }
+    fn constant_node(&mut self, value: Constant) -> usize {
+        if let Some(&n) = self.value_ids.get(&value) {
+            return n;
+        }
+        let n = self.values.len();
+        self.values.push(value.clone());
+        self.value_ids.insert(value, n);
+        n
+    }
+    fn selected_target(
+        &mut self,
+        t: TermId,
+        site: SymbolId,
+        owner: usize,
+    ) -> Result<Target, Error> {
+        let t = self.session.store.unalias(t);
+        if let Some(&result) = self.terms.get(&t) {
+            return Ok(result);
+        }
+        match *self.session.store.term(t) {
+            Term::Component { instance, .. } => {
+                return Ok(Target::Declaration(self.component_node(instance)?));
+            }
+            Term::Declared { reference, .. } => {
+                return self.selected_target(reference, site, owner);
+            }
+            Term::Bound { symbol, .. } | Term::Nominal { symbol, .. } => {
+                if let Some(&node) = self.owned.get(&(symbol, owner)) {
+                    return Ok(Target::Declaration(node));
+                }
+            }
+            Term::Application {
+                family, arguments, ..
+            } => {
+                if let Term::Family { symbol, .. } = *self.session.store.term(family)
+                    && matches!(
+                        self.session.core.symbol(symbol).kind(),
+                        Kind::Concept | Kind::Type | Kind::Intent
+                    )
+                {
+                    let (selected, bound) =
+                        self.session.published_application(t).ok_or_else(|| {
+                            self.unsupported(site, "no selected body for application")
+                        })?;
+                    let args = self
+                        .session
+                        .store
+                        .elements(arguments)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .map(|v| self.selected_target(v, site, owner))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let result = self.contextual(t, selected, bound, "application", args, site)?;
+                    if let Target::Declaration(node) = result {
+                        self.populate(selected, bound, owner, node)?;
+                    }
+                    return Ok(result);
+                }
+            }
+            Term::Variable { symbol, .. } => return Ok(Target::Declaration(self.formal(symbol))),
+            _ => {}
+        }
+        self.publish_term(t, site)
+    }
+    pub(super) fn field_type(
+        &mut self,
+        t: TermId,
+        site: SymbolId,
+        owner: usize,
+        at: &Value,
+        scope: ScopeId,
+    ) -> Result<usize, Error> {
+        let Target::Declaration(ty) = self.selected_target(t, site, owner)? else {
+            return Err(self.unsupported(site, "expected declared field type"));
+        };
+        if let Some(symbol) = first_text(at).and_then(|name| self.session.core.lookup(name, scope))
+            && self.session.core.symbol(symbol).kind() == Kind::NameAlias
+            && !self.session.core.symbol(symbol).formals.is_empty()
+        {
+            let node = self.append(symbol, View::Alias { target: ty });
+            self.nodes[node].context = Context {
+                role: "applied_alias",
+                identity_owner: Some(owner),
+                arguments: self.nodes[ty].context.arguments.clone(),
+                definition: self.header(symbol),
+                ..Context::default()
+            };
+            return Ok(node);
+        }
+        Ok(ty)
+    }
+    pub(super) fn populate(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        owner: usize,
+        node: usize,
+    ) -> Result<(), Error> {
+        if !self.completed.insert(node) {
+            return Ok(());
+        }
+        let s = self.session.core.symbol(id);
+        let at = s.origin.node().unwrap();
+        let g = self.session.core.grammar();
+        let terms = self
+            .retained
+            .terms
+            .get(&(id, env))
+            .cloned()
+            .unwrap_or_default();
+        let observed = |role: &str| terms.iter().find(|(k, _)| k == role).map(|(_, t)| *t);
+        let kind = s.kind();
+        let scope = s.members().unwrap_or(s.scope);
+        let mut body = None;
+        match kind {
+            Kind::Type | Kind::Intent | Kind::ValueType => {
+                if let Some(ty) = s
+                    .declaration()
+                    .and_then(|d| d.declared_type)
+                    .or_else(|| after_token(at, "="))
+                {
+                    let t = match observed("type") {
+                        Some(t) => t,
+                        None => self
+                            .session
+                            .resolve_scheduled(ty, scope, env)
+                            .map_err(|d| semantic(vec![d]))?,
+                    };
+                    if let Target::Declaration(base) = self.selected_target(t, id, owner)? {
+                        self.nodes[node].facts.base = Some(base);
+                    }
+                }
+                if let Some(expr) = after_token(at, "requires") {
+                    let tree = self.expression(id, env, owner, node, expr)?;
+                    self.nodes[node].facts.requires.push(tree);
+                }
+            }
+            Kind::Source | Kind::View => {
+                let row =
+                    observed("type").ok_or_else(|| self.unsupported(id, "missing relation row"))?;
+                let symbol = match *self.session.store.term(row) {
+                    Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } => symbol,
+                    _ => return Err(self.unsupported(id, "unpublished relation row type")),
+                };
+                let target = self
+                    .owned
+                    .get(&(symbol, owner))
+                    .copied()
+                    .ok_or_else(|| self.unsupported(id, "unpublished relation row"))?;
+                self.nodes[node].facts.relation_row = Some(target);
+                self.nodes[node].facts.keys = g
+                    .named(at, "collection_key")
+                    .map(|k| application::syntax(g, k, self.session.core.scope_file(scope)))
+                    .collect::<Result<Vec<_>, _>>()?;
+                body = g.first(at, "query_block");
+            }
+            Kind::NameAlias => {
+                if let Some(t) = observed("alias") {
+                    self.nodes[node].view = match self.selected_target(t, id, owner)? {
+                        Target::Declaration(target) => View::Alias { target },
+                        Target::Value(value) => View::ValueAlias { value },
+                        _ => return Err(self.unsupported(id, "unpublished pack alias")),
+                    };
+                }
+            }
+            Kind::Predicate
+            | Kind::Host
+            | Kind::Query
+            | Kind::Recipe
+            | Kind::Function
+            | Kind::Operation => {
+                if let Some(params) = g.first(at, "parameters") {
+                    for p in g.named(params, "parameter") {
+                        let param = self.append(id, View::Base);
+                        let name = first_text(p).unwrap().to_owned();
+                        self.nodes[param].name = name.clone();
+                        self.nodes[param].path = self.nodes[node].path.clone();
+                        self.nodes[param].path.push(name);
+                        self.nodes[param].kind = Kind::Parameter;
+                        self.nodes[param].origin = Some(
+                            application::syntax(g, p, self.session.core.scope_file(scope))?.origin,
+                        );
+                        self.nodes[param].context = Context {
+                            role: "argument",
+                            identity_owner: Some(node),
+                            ..Context::default()
+                        };
+                        self.nodes[node].facts.parameters.push(param);
+                    }
+                }
+                body = after_token(at, "=")
+                    .or_else(|| g.first(at, "read_body"))
+                    .or_else(|| g.first(at, "operation_body"));
+            }
+            Kind::Concept => body = after_token(at, "="),
+            _ => {}
+        }
+        if let Some(expr) = body {
+            self.nodes[node].facts.body = Some(self.expression(id, env, owner, node, expr)?);
+        }
+        self.requirements(id, env, owner, node)
+    }
+    pub(super) fn requirements(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        owner: usize,
+        node: usize,
+    ) -> Result<(), Error> {
+        let g = self.session.core.grammar();
+        let mut frames = vec![];
+        if let Some(instance) = self.session.store.environment_instance(env)
+            && let Some(def) = self.session.published_component(instance)
+            && let Term::Application { family, .. } = *self.session.store.term(def)
+            && let Term::Family { symbol, .. } = *self.session.store.term(family)
+            && symbol != id
+            && self.session.store.instance_key(instance).declaration == id
+            && let Some(primary) = self.session.published_application_environment(def)
+        {
+            frames.push((symbol, primary, true));
+        }
+        frames.push((id, env, false));
+        for (decl, bound, only_family) in frames {
+            let sym = self.session.core.symbol(decl);
+            let source = self.session.core.scope_file(sym.scope).to_owned();
+            let at = sym.origin.node().unwrap();
+            for clause in nodes(at) {
+                let role = match g.rule(clause) {
+                    "template_requires_all_clause" => "family",
+                    "template_requires_clause" if !only_family => "local",
+                    _ => continue,
+                };
+                let Some(expr) = nodes(clause).next() else {
+                    continue;
+                };
+                let origin = application::syntax(g, clause, &source)?.origin;
+                let tree = self.expression(decl, bound, owner, node, expr)?;
+                self.nodes[node]
+                    .facts
+                    .requirements
+                    .push((role, origin, tree));
+            }
+        }
+        Ok(())
+    }
+    fn contextual_callable(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        owner: usize,
+    ) -> Result<usize, Error> {
+        if let Some(&node) = self.probes.get(&(id, env)) {
+            return Ok(node);
+        }
+        let node = self.append(id, View::Base);
+        self.probes.insert((id, env), node);
+        self.nodes[node].context = Context {
+            role: "probe",
+            bindings: self.captured_bindings(env, id)?,
+            definition: self.header(id),
+            ..Context::default()
+        };
+        self.populate(id, env, owner, node)?;
+        Ok(node)
+    }
+    fn expression(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        owner: usize,
+        node: usize,
+        at: &'a Value,
+    ) -> Result<Expression, Error> {
+        let s = self.session.core.symbol(id);
+        let syntax = application::syntax(
+            self.session.core.grammar(),
+            at,
+            self.session.core.scope_file(s.scope),
+        )?;
+        let root = self.expr(id, env, owner, node, at, false)?;
+        Ok(Expression { syntax, root })
+    }
+    fn expr(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        owner: usize,
+        node: usize,
+        at: &'a Value,
+        raw: bool,
+    ) -> Result<Expr, Error> {
+        let g = self.session.core.grammar();
+        let sym = self.session.core.symbol(id);
+        let scope = sym.members().unwrap_or(sym.scope);
+        let key = std::ptr::from_ref(at) as usize;
+        let kind = g.rule(at);
+        let raw = raw || kind == "binding_head";
+        let mut expr = Expr::default();
+        for child in nodes(at) {
+            expr.children
+                .push(self.expr(id, env, owner, node, child, raw)?);
+        }
+        if raw {
+            return Ok(expr);
+        }
+        if let Some(ty) = self
+            .retained
+            .runtime
+            .get(&(id, env))
+            .and_then(|m| m.types.get(&key))
+            .copied()
+        {
+            expr.ty = Some(self.builtin(ty));
+        }
+        match kind {
+            "validation_input" => expr.link = Link::Input(node),
+            "true" | "false" => {
+                expr.link = Link::Literal(self.constant_node(Constant::Boolean(kind == "true")))
+            }
+            "number" => {
+                if let Ok(n) = first_text(at).unwrap_or("").parse() {
+                    expr.link = Link::Literal(self.constant_node(Constant::Integer(n)));
+                }
+            }
+            "string" => {
+                if let Ok(text) = serde_json::from_str::<String>(first_text(at).unwrap_or(""))
+                    && let Ok(value) = Constant::text(&text)
+                {
+                    expr.link = Link::Literal(self.constant_node(value));
+                }
+            }
+            "path" => {
+                let name = first_text(at).unwrap_or("");
+                if let Some(&(target, bound)) = self.retained.references.get(&(id, env, key)) {
+                    let provider = match self.session.store.environment_instance(bound) {
+                        Some(instance) => self.component_node(instance)?,
+                        None => owner,
+                    };
+                    let dest = if let Some(&n) = self.owned.get(&(target, provider)) {
+                        n
+                    } else if self.session.core.symbol(target).kind() == Kind::Target {
+                        let n = self.owned_resource(target, bound, provider, true)?;
+                        self.owned.insert((target, provider), n);
+                        n
+                    } else {
+                        return Err(self.unsupported(target, "missing selected relation"));
+                    };
+                    expr.link = Link::Name(dest);
+                } else if let Some((pos, call, (callee, bound))) =
+                    nodes(at).enumerate().find_map(|(pos, part)| {
+                        self.retained
+                            .calls
+                            .get(&(id, env, std::ptr::from_ref(part) as usize))
+                            .copied()
+                            .or_else(|| self.session.published_probe(part, env))
+                            .map(|target| (pos, part, target))
+                    })
+                {
+                    let provider = match self.session.store.environment_instance(bound) {
+                        Some(instance) => self.component_node(instance)?,
+                        None => owner,
+                    };
+                    let dest = match self.owned.get(&(callee, provider)) {
+                        Some(&n) => n,
+                        None => self.contextual_callable(callee, bound, provider)?,
+                    };
+                    let args = nodes(call)
+                        .enumerate()
+                        .map(|(k, arg)| {
+                            let label = after_token(arg, "=")
+                                .and_then(|_| first_text(arg))
+                                .map(str::to_owned);
+                            (label, vec![pos, k, nodes(arg).count() - 1])
+                        })
+                        .collect();
+                    expr.link = Link::Call(dest, args);
+                    if self.session.core.symbol(callee).kind() == Kind::Predicate {
+                        expr.ty = self
+                            .session
+                            .core
+                            .intrinsic("Boolean")
+                            .map(|s| self.builtin(s));
+                    }
+                } else if let Some((app, result)) = std::iter::once(at)
+                    .chain(nodes(at))
+                    .chain(nodes(at).flat_map(nodes))
+                    .find_map(|part| self.session.published_concept(part, env))
+                {
+                    if let Target::Declaration(concept) = self.selected_target(app, id, owner)? {
+                        if let Some(v) = self.session.constant_value(result).cloned() {
+                            self.nodes[concept].facts.value = Some(self.constant_node(v));
+                        }
+                        expr.link = Link::Concept(concept);
+                        expr.ty = self
+                            .session
+                            .core
+                            .intrinsic("Boolean")
+                            .map(|s| self.builtin(s));
+                    }
+                } else if let Some(&param) = self.nodes[node]
+                    .facts
+                    .parameters
+                    .iter()
+                    .find(|&&n| self.nodes[n].name == name)
+                {
+                    expr.link = Link::Name(param);
+                } else if let Some(target) = self
+                    .retained
+                    .runtime
+                    .get(&(id, env))
+                    .and_then(|m| m.targets.get(&key))
+                    .copied()
+                    .or_else(|| self.session.core.lookup(name, scope))
+                {
+                    let view = self.session.core.symbol(target);
+                    if let Some(t) = self.session.store.binding(env, target) {
+                        match self.selected_target(t, id, owner)? {
+                            Target::Value(value) => expr.link = Link::Value(value),
+                            Target::Declaration(d) if nodes(at).count() == 1 => {
+                                expr.link = Link::Name(d)
+                            }
+                            _ => {}
+                        }
+                    } else if matches!(view.entity, Entity::Formal(_)) && nodes(at).count() == 1 {
+                        expr.link = Link::Name(self.formal(target));
+                    } else {
+                        let dest = if view.kind() == Kind::BuiltinFunction {
+                            Some(self.builtin(target))
+                        } else {
+                            self.owned.get(&(target, owner)).copied()
+                        };
+                        if let Some(dest) = dest {
+                            if let Some((pos, call)) = nodes(at).enumerate().find(|(_, n)| {
+                                g.is(n, "postfix_part") && first_text(n) == Some("(")
+                            }) {
+                                let args = nodes(call)
+                                    .enumerate()
+                                    .map(|(k, arg)| {
+                                        let label = after_token(arg, "=")
+                                            .and_then(|_| first_text(arg))
+                                            .map(str::to_owned);
+                                        (label, vec![pos, k, nodes(arg).count() - 1])
+                                    })
+                                    .collect();
+                                expr.link = Link::Call(dest, args);
+                            } else if nodes(at).count() == 1 {
+                                expr.link = Link::Name(dest);
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(expr)
+    }
+}

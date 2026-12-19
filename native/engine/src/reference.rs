@@ -390,6 +390,53 @@ async fn segment<'a>(
                 let applied = crate::concepts::consume(db, t, key.mode, applied);
                 db.through(receiver, applied).map(|f| db.applied(receiver, f))
             }
+            Step::Runtime { at } if key.mode == q::ReferenceMode::Probe && pos + 1 == path.steps.len() => {
+                let (id, bound) = match db.node(t) {
+                    Term::Nominal { symbol, .. } => (symbol, db.empty()),
+                    Term::Bound {
+                        symbol, environment, ..
+                    } => (symbol, environment),
+                    _ => return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Kind])),
+                };
+                let decl = db.symbol(id);
+                if decl.kind() != Kind::Predicate {
+                    return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
+                }
+                let params = decl
+                    .origin
+                    .node()
+                    .and_then(|n| db.g().first(n, "parameters"))
+                    .into_iter()
+                    .flat_map(|p| db.g().named(p, "parameter"))
+                    .collect::<Vec<_>>();
+                let args = db.g().named(at, "argument").collect::<Vec<_>>();
+                if args.len() != params.len() {
+                    return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Member]));
+                }
+                let mut proof = receiver;
+                for (arg, param) in args.into_iter().zip(params) {
+                    let ty = after_token(param, ":")
+                        .ok_or_else(|| db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()))?;
+                    let expected = cx.expr(db.site(ty, decl.scope), bound).await?;
+                    let value = if let Some(rhs) = after_token(arg, "=") {
+                        if garns_decl::cst::first_text(arg) != garns_decl::cst::first_text(param) {
+                            return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Member]));
+                        }
+                        rhs
+                    } else {
+                        garns_decl::cst::nodes(arg)
+                            .next()
+                            .ok_or_else(|| db.fail(FaultKind::ArgumentKind, site, Dep::default()))?
+                    };
+                    let operand = db.site(value, loc.scope);
+                    let actual = cx.expr(operand, env).await?;
+                    crate::compatible::check(cx, actual, expected, Domain::only(Category::Value), operand)
+                        .await?;
+                    proof.deps = db.join(proof.deps, actual.deps);
+                }
+                db.retain_probe(at, env, id, bound);
+                Ok(proof)
+            }
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
     }
@@ -524,7 +571,7 @@ pub(crate) async fn complete(
         Kind::Module | Kind::World | Kind::Build | Kind::Deployment | Kind::Recipe | Kind::Profile
     );
     let kind = db.symbol(id).kind();
-    let defined = matches!(kind, Kind::NameAlias | Kind::Type | Kind::ValueType)
+    let defined = matches!(kind, Kind::NameAlias | Kind::Type | Kind::ValueType | Kind::Intent)
         && db.symbol(id).origin.node().is_some();
     if module || defined {
         if cx.registering() {

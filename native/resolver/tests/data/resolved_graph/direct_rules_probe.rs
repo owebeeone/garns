@@ -9,7 +9,7 @@ pub enum ProbeGraphError {
 }
 
 fn probe_payload_declaration_record(value: &r::DeclarationRecord) -> Result<(), ProbeGraphError> {
-    let active = 0 + usize::from(value.callable.is_some()) + usize::from(value.concept.is_some()) + usize::from(value.field.is_some()) + usize::from(value.resource.is_some()) + usize::from(value.type_details.is_some()) + usize::from(value.world.is_some());
+    let active = 0 + usize::from(value.callable.is_some()) + usize::from(value.concept.is_some()) + usize::from(value.field.is_some()) + usize::from(value.relation.is_some()) + usize::from(value.resource.is_some()) + usize::from(value.type_details.is_some()) + usize::from(value.world.is_some());
     match value.view {
         r::DeclarationView::Callable => {
             if active != 1 || value.callable.is_none() {
@@ -28,6 +28,11 @@ fn probe_payload_declaration_record(value: &r::DeclarationRecord) -> Result<(), 
         }
         r::DeclarationView::Field => {
             if active != 1 || value.field.is_none() {
+                return Err(ProbeGraphError::InvalidPayload("DeclarationRecord"));
+            }
+        }
+        r::DeclarationView::Relation => {
+            if active != 1 || value.relation.is_none() {
                 return Err(ProbeGraphError::InvalidPayload("DeclarationRecord"));
             }
         }

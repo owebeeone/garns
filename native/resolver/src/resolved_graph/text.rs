@@ -1,4 +1,4 @@
-//! Supported transport slice: plain records, scalar types and scalar aliases.
+//! Graph JSON projection for selected worlds and library results.
 //! Generated Taut records are the only transport type definitions.
 
 use std::collections::BTreeMap;
@@ -53,6 +53,12 @@ impl ResolvedGraph {
         let mut ids = Ids::default();
         let mut source_paths = std::collections::BTreeSet::new();
         for node in &self.data.nodes {
+            for (_, origin, _) in &node.facts.requirements {
+                source_paths.insert(origin.file.clone());
+            }
+            for item in node.facts.scopes.iter().chain(&node.facts.target_name) {
+                source_paths.insert(item.origin.file.clone());
+            }
             if let Some(origin) = &node.origin {
                 source_paths.insert(origin.file.clone());
             }
@@ -85,21 +91,9 @@ impl ResolvedGraph {
             .data
             .values
             .iter()
-            .map(|value| {
-                let payload = match value {
-                    Constant::Integer(value) => {
-                        json!({"kind":"integer","integer_value":value.to_string()})
-                    }
-                    Constant::Boolean(value) => json!({"kind":"boolean","boolean_value":value}),
-                    Constant::Text(value) => json!({"kind":"text","text_value":value.as_str()}),
-                    Constant::List(_) => return Err(bad("list values are not yet published")),
-                };
-                let id = ids.assign("n", &json!(["garns.graph.identity", 2, "value", payload]))?;
-                nodes.insert(id.clone(), json!({"tag":"value","value":payload}));
-                Ok(id)
-            })
-            .collect::<Result<Vec<_>, Error>>()?;
-
+            .map(|value| emit_constant(&mut ids, &mut nodes, value))
+            .collect::<Result<Vec<_>, _>>()?;
+        let selected = self.data.roots.iter().any(|r| r.role == "world");
         let (declarations, packs) = contextual_ids(&self.data, &values, &mut ids)?;
         let target_ref = |target: Target| match target {
             Target::Declaration(index) => reference(&declarations[index]),
@@ -111,7 +105,14 @@ impl ResolvedGraph {
             nodes.insert(packs[index].clone(), json!({"tag":"sequence","sequence":{"length":items.len().to_string(),"representation":"items","items":{"items":items}}}));
         }
         for (index, node) in self.data.nodes.iter().enumerate() {
-            let position = node.origin.as_ref().map(|o| json!({"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}));
+            let mut position = node.origin.as_ref().map(|o| json!({"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}));
+            if selected
+                && let Some(o) = &node.origin
+                && o.line > 1
+                && let Some(start) = o.start
+            {
+                position.as_mut().unwrap()["start"] = json!(start);
+            }
             let mut declaration = json!({"view":"type_view", "kind":node.kind.as_str(), "name":node.name, "path":node.path, "origin":position,
                 "bindings":reference(&empty), "arguments":reference(&empty),"template_requirements":reference(&empty),"target_scopes":reference(&empty),"alias_target":null,"constant_value":null});
             if !node.context.arguments.is_empty() {
@@ -136,6 +137,36 @@ impl ResolvedGraph {
                 }
                 let sequence = emit_sequence(&mut ids, &mut nodes, bindings)?;
                 declaration["bindings"] = reference(&sequence);
+            }
+            let mut emit_attachment = |link: &Attachment| -> Result<Value, Error> {
+                let o = &link.origin;
+                let payload = json!({"module":reference(&declarations[link.module]), "owner_path":link.path,
+                "origin":{"start":o.start,"source_id":sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}});
+                let id = ids.assign(
+                    "n",
+                    &json!(["garns.graph.identity", 2, "target_attachment", payload]),
+                )?;
+                nodes.insert(
+                    id.clone(),
+                    json!({"tag":"target_attachment","target_attachment":payload}),
+                );
+                Ok(reference(&id))
+            };
+            let scopes = node
+                .facts
+                .scopes
+                .iter()
+                .map(&mut emit_attachment)
+                .collect::<Result<Vec<_>, _>>()?;
+            let target_name = node
+                .facts
+                .target_name
+                .as_ref()
+                .map(emit_attachment)
+                .transpose()?;
+            if !scopes.is_empty() {
+                declaration["target_scopes"] =
+                    reference(&emit_sequence(&mut ids, &mut nodes, scopes)?);
             }
             match &node.view {
                 View::Resource {
@@ -171,7 +202,7 @@ impl ResolvedGraph {
                     declaration["view"] = json!("resource");
                     declaration["resource"] = json!({"row_type":row_type.map(|row| reference(&declarations[row])),
                         "fields":reference(&sequence), "identity_paths":identity_paths.as_ref().map(|paths| paths.iter().map(|path| json!({"components":path})).collect::<Vec<_>>()),
-                        "constraints":reference(&clauses), "target_name":null});
+                        "constraints":reference(&clauses), "target_name":target_name});
                 }
 
                 View::World {
@@ -201,7 +232,7 @@ impl ResolvedGraph {
                         nodes.insert(id.clone(), json!({"tag":"sequence","sequence":{"length":fields.len().to_string(),"representation":"items","items":{"items":items}}}));
                         id
                     };
-                    declaration["type_details"] = json!({"base_type":null,"requires":reference(&empty),"fields":reference(&fields_id)});
+                    declaration["type_details"] = json!({"base_type":node.facts.base.map(|id|reference(&declarations[id])),"requires":reference(&empty),"fields":reference(&fields_id)});
                 }
                 View::ValueAlias { value } => {
                     declaration["view"] = json!("declaration");
@@ -218,6 +249,16 @@ impl ResolvedGraph {
                         json!({"declared_type":reference(&declarations[*declared_type])});
                 }
             }
+            Writer {
+                ids: &mut ids,
+                nodes: &mut nodes,
+                sources: &sources,
+                declarations: &declarations,
+                values: &values,
+                packs: &packs,
+                data: &self.data,
+            }
+            .facts(index, &mut declaration)?;
             nodes.insert(
                 declarations[index].clone(),
                 json!({"tag":"declaration","declaration":declaration}),
@@ -258,6 +299,219 @@ impl ResolvedGraph {
     }
 }
 
+struct Writer<'a> {
+    ids: &'a mut Ids,
+    nodes: &'a mut BTreeMap<String, Value>,
+    sources: &'a BTreeMap<String, String>,
+    declarations: &'a [String],
+    values: &'a [String],
+    packs: &'a [String],
+    data: &'a Data,
+}
+
+impl Writer<'_> {
+    fn sequence(&mut self, items: Vec<Value>) -> Result<Value, Error> {
+        Ok(json!({"node_id":emit_sequence(self.ids,self.nodes,items)?}))
+    }
+    fn insert(&mut self, tag: &str, payload: Value) -> Result<Value, Error> {
+        let id = self
+            .ids
+            .assign("n", &json!(["garns.graph.identity", 2, tag, payload]))?;
+        self.nodes
+            .insert(id.clone(), json!({"tag":tag,(tag):payload}));
+        Ok(json!({"node_id":id}))
+    }
+    fn declaration(&self, n: usize) -> Value {
+        json!({"node_id":self.declarations[n]})
+    }
+    fn tree(&mut self, owner: usize, tree: &Expression) -> Result<Value, Error> {
+        let source = self
+            .sources
+            .get(&tree.syntax.origin.file)
+            .ok_or_else(|| bad("missing expression source"))?;
+        let syntax = emit_syntax(
+            self.ids,
+            self.nodes,
+            &tree.syntax,
+            &self.declarations[owner],
+            source,
+        )?;
+        self.expression(&tree.root, &tree.syntax, syntax)
+    }
+    fn expression(&mut self, part: &Expr, at: &Syntax, link: Value) -> Result<Value, Error> {
+        let syntax = &self.nodes[link["node_id"].as_str().unwrap()]["syntax"];
+        let children=self.nodes[syntax["children"]["node_id"].as_str().unwrap()]["sequence"]["items"]["items"].as_array().unwrap().clone();
+        let mut links = vec![];
+        for ((child, source), expr) in at
+            .children
+            .iter()
+            .zip(children)
+            .filter(|(c, _)| c.text.is_none())
+            .zip(&part.children)
+        {
+            links.push(self.expression(expr, child, source)?);
+        }
+        let mut payload = json!({"view":"structural","syntax_kind":at.kind,"syntax":link,"children":self.sequence(links.clone())?,"result_type":part.ty.map(|id|self.declaration(id))});
+        match &part.link {
+            Link::Structural => {}
+            Link::Name(_) | Link::Value(_) => {
+                payload["view"] = json!("name");
+                let to = match part.link {
+                    Link::Name(n) => self.declaration(n),
+                    Link::Value(v) => json!({"node_id":self.values[v]}),
+                    _ => unreachable!(),
+                };
+                payload["name_details"] = json!({"referenced_declaration":to});
+            }
+            Link::Literal(v) => {
+                payload["view"] = json!("literal");
+                payload["literal"] = json!({"value":{"node_id":self.values[*v]}});
+            }
+            Link::Input(n) => {
+                payload["view"] = json!("validation_input");
+                payload["validation_input"] = json!({"validation_owner":self.declaration(*n)});
+            }
+            Link::Call(n, args) => {
+                let mut arguments = vec![];
+                for (label, path) in args {
+                    let mut item = links.get(path[0]).ok_or_else(|| bad("missing argument"))?;
+                    for &index in &path[1..] {
+                        let seq = &self.nodes[item["node_id"].as_str().unwrap()]["expression"]["children"]
+                            ["node_id"];
+                        item = self.nodes[seq.as_str().unwrap()]["sequence"]["items"]["items"]
+                            .get(index)
+                            .ok_or_else(|| bad("missing argument child"))?;
+                    }
+                    arguments.push(
+                        self.insert("call_argument", json!({"label":label,"expression":item}))?,
+                    );
+                }
+                payload["view"] = json!("call");
+                payload["call"] =
+                    json!({"callee":self.declaration(*n),"arguments":self.sequence(arguments)?});
+            }
+            Link::Concept(n) => {
+                let mut args = vec![];
+                for value in &self.data.nodes[*n].context.arguments {
+                    args.push(match *value {
+                        Target::Declaration(d) => self.declaration(d),
+                        Target::Value(v) => json!({"node_id":self.values[v]}),
+                        Target::Pack(v) => json!({"node_id":self.packs[v]}),
+                    });
+                }
+                payload["view"] = json!("concept_application");
+                payload["concept_application"] =
+                    json!({"concept":self.declaration(*n),"arguments":self.sequence(args)?});
+            }
+        }
+        self.insert("expression", payload)
+    }
+    fn facts(&mut self, index: usize, record: &mut Value) -> Result<(), Error> {
+        let node = &self.data.nodes[index];
+        let f = &node.facts;
+        let mut requirements = vec![];
+        for (role, o, expr) in &f.requirements {
+            let tree = self.tree(index, expr)?;
+            let origin = json!({"start":o.start,"source_id":self.sources[&o.file],"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column});
+            requirements.push(self.insert(
+                "requirement",
+                json!({"role":role,"origin":origin,"expression":tree}),
+            )?);
+        }
+        if !requirements.is_empty() {
+            record["template_requirements"] = self.sequence(requirements)?;
+        }
+        if let Some(value) = f.value {
+            record["constant_value"] = json!({"node_id":self.values[value]});
+        }
+        if !f.requires.is_empty() {
+            let items = f
+                .requires
+                .iter()
+                .map(|e| self.tree(index, e))
+                .collect::<Result<Vec<_>, _>>()?;
+            record["type_details"]["requires"] = self.sequence(items)?;
+        }
+        if let Some(row) = f.relation_row {
+            let body = f.body.as_ref().map(|e| self.tree(index, e)).transpose()?;
+            let mut keys = vec![];
+            for key in &f.keys {
+                keys.push(emit_syntax(
+                    self.ids,
+                    self.nodes,
+                    key,
+                    &self.declarations[index],
+                    &self.sources[&key.origin.file],
+                )?);
+            }
+            record["view"] = json!("relation");
+            record["relation"] =
+                json!({"row_type":self.declaration(row),"body":body,"keys":self.sequence(keys)?});
+        } else if node.kind == Kind::Concept {
+            let Some(tree) = &f.body else {
+                return Err(bad("missing concept condition"));
+            };
+            record["view"] = json!("concept");
+            record["concept"] = json!({"condition":self.tree(index,tree)?});
+        } else if matches!(
+            node.kind,
+            Kind::Predicate
+                | Kind::Host
+                | Kind::Query
+                | Kind::Operation
+                | Kind::Recipe
+                | Kind::Function
+                | Kind::BuiltinFunction
+        ) {
+            let params = f.parameters.iter().map(|&p| self.declaration(p)).collect();
+            let body = f
+                .body
+                .as_ref()
+                .map(|tree| self.tree(index, tree))
+                .transpose()?;
+            let implementation = if node.kind == Kind::BuiltinFunction {
+                "builtin"
+            } else if body.is_some() {
+                "garns"
+            } else {
+                "external"
+            };
+            record["view"] = json!("callable");
+            record["callable"] = json!({"parameters":self.sequence(params)?,"body":body,"implementation_kind":implementation});
+        }
+        Ok(())
+    }
+}
+
+fn emit_constant(
+    ids: &mut Ids,
+    nodes: &mut BTreeMap<String, Value>,
+    value: &Constant,
+) -> Result<String, Error> {
+    let payload = match value {
+        Constant::Integer(n) => json!({"kind":"integer","integer_value":n.to_string()}),
+        Constant::Boolean(b) => json!({"kind":"boolean","boolean_value":b}),
+        Constant::Text(s) => json!({"kind":"text","text_value":s.as_str()}),
+        Constant::List(list) => {
+            let mut items = vec![];
+            for child in list.items() {
+                items.push(json!({"node_id":emit_constant(ids,nodes,child)?}));
+            }
+            let seq = emit_sequence(ids, nodes, items)?;
+            let ty = list.element();
+            let scalar = match ty.scalar {
+                garns_values::Scalar::Integer => "integer",
+                garns_values::Scalar::Boolean => "boolean",
+                garns_values::Scalar::Text => "text",
+            };
+            json!({"kind":"list_value","list_value":{"element_type":{"scalar_kind":scalar,"list_depth":ty.lists.to_string()},"items":{"node_id":seq}}})
+        }
+    };
+    let id = ids.assign("n", &json!(["garns.graph.identity", 2, "value", payload]))?;
+    nodes.insert(id.clone(), json!({"tag":"value","value":payload}));
+    Ok(id)
+}
+
 fn emit_syntax(
     ids: &mut Ids,
     nodes: &mut BTreeMap<String, Value>,
@@ -273,7 +527,7 @@ fn emit_syntax(
     let sequence = emit_sequence(ids, nodes, parts)?;
     let o = &item.origin;
     let payload = json!({"form":if item.text.is_some(){"token"}else{"tree"},"kind":item.kind,"text":item.text,
-        "children":{"node_id":sequence},"origin":{"source_id":source,"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}});
+        "children":{"node_id":sequence},"origin":{"start":item.start,"source_id":source,"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}});
     let id = ids.assign(
         "n",
         &json!(["garns.graph.identity", 2, "syntax", owner, payload]),

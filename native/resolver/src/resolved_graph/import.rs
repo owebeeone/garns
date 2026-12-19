@@ -7,6 +7,7 @@ use super::json_profile::bad;
 use super::records as r;
 use super::*;
 
+mod expressions;
 impl ResolvedGraph {
     pub fn from_json(text: &str) -> Result<Self, Error> {
         let records = read_records(text)?;
@@ -30,13 +31,10 @@ impl ResolvedGraph {
         }
         let mut values = Vec::new();
         let mut value_ids = BTreeMap::new();
+        let mut decoded = BTreeMap::new();
         for (id, node) in &records.nodes {
             if node.tag == r::NodeTag::Value {
-                let value = scalar_value(
-                    node.value
-                        .as_ref()
-                        .ok_or_else(|| bad("missing value payload"))?,
-                )?;
+                let value = read_value(&records, id, &mut decoded, 0)?;
                 value_ids.insert(id.as_str(), values.len());
                 values.push(value);
             }
@@ -94,7 +92,15 @@ impl ResolvedGraph {
                     .collect::<Result<Vec<_>, _>>()
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let mut reader = expressions::Reader {
+            records: &records,
+            sources: &sources,
+            ids: &identities,
+            values: &value_ids,
+            seen: BTreeSet::new(),
+        };
         let mut syntax_ids = BTreeSet::new();
+        let mut attachments = BTreeSet::new();
         let mut nodes = Vec::with_capacity(identities.len());
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
@@ -103,7 +109,13 @@ impl ResolvedGraph {
             }
             if matches!(
                 node.tag,
-                r::NodeTag::Value | r::NodeTag::Binding | r::NodeTag::Syntax
+                r::NodeTag::Value
+                    | r::NodeTag::Binding
+                    | r::NodeTag::Syntax
+                    | r::NodeTag::TargetAttachment
+                    | r::NodeTag::Expression
+                    | r::NodeTag::Requirement
+                    | r::NodeTag::CallArgument
             ) {
                 continue;
             }
@@ -111,13 +123,71 @@ impl ResolvedGraph {
                 .declaration
                 .as_ref()
                 .ok_or_else(|| bad("missing declaration"))?;
-            for reference in [
-                &declaration.template_requirements,
-                &declaration.target_scopes,
-            ] {
-                if !sequence(&records, reference)?.is_empty() {
-                    return Err(bad("requirements and targets are not yet imported"));
+            let mut facts = Facts::default();
+            let mut read_attachment = |link: &r::NodeRef| -> Result<Attachment, Error> {
+                let item = records
+                    .nodes
+                    .get(&link.node_id)
+                    .and_then(|n| n.target_attachment.as_ref())
+                    .ok_or_else(|| bad("missing target attachment"))?;
+                attachments.insert(link.node_id.clone());
+                let origin = import_origin(
+                    item.origin
+                        .as_ref()
+                        .ok_or_else(|| bad("missing attachment origin"))?,
+                    &sources,
+                )?;
+                let module = lookup(&identities, &item.module)?;
+                if item.owner_path.is_empty()
+                    || !declaration.path.starts_with(&item.owner_path)
+                    || !records.nodes[&item.module.node_id]
+                        .declaration
+                        .as_ref()
+                        .is_some_and(|d| d.kind == "module")
+                {
+                    return Err(bad("invalid target attachment owner or module"));
                 }
+                Ok(Attachment {
+                    module,
+                    path: item.owner_path.clone(),
+                    origin,
+                })
+            };
+            for reference in sequence(&records, &declaration.target_scopes)? {
+                let scope = read_attachment(reference)?;
+                if scope.path.len() >= declaration.path.len()
+                    || facts
+                        .scopes
+                        .last()
+                        .is_some_and(|s| s.path.len() >= scope.path.len())
+                {
+                    return Err(bad("invalid target scope order"));
+                }
+                facts.scopes.push(scope);
+            }
+            for link in sequence(&records, &declaration.template_requirements)? {
+                let clause = records
+                    .nodes
+                    .get(&link.node_id)
+                    .and_then(|n| n.requirement.as_ref())
+                    .ok_or_else(|| bad("expected requirement"))?;
+                reader.seen.insert(link.node_id.clone());
+                let role = match clause.role {
+                    r::RequirementRole::Family => "family",
+                    r::RequirementRole::Local => "local",
+                };
+                let at = import_origin(
+                    clause
+                        .origin
+                        .as_ref()
+                        .ok_or_else(|| bad("missing requirement origin"))?,
+                    &sources,
+                )?;
+                facts.requirements.push((
+                    role,
+                    at,
+                    reader.tree(&clause.expression, &mut syntax_ids)?,
+                ));
             }
             let kind =
                 Kind::parse(&declaration.kind).ok_or_else(|| bad("unknown declaration kind"))?;
@@ -152,8 +222,12 @@ impl ResolvedGraph {
                         .resource
                         .as_ref()
                         .ok_or_else(|| bad("missing resource details"))?;
-                    if details.target_name.is_some() {
-                        return Err(bad("resource attachments are not yet imported"));
+                    if let Some(link) = &details.target_name {
+                        let target = read_attachment(link)?;
+                        if target.path != declaration.path {
+                            return Err(bad("invalid target name owner"));
+                        }
+                        facts.target_name = Some(target);
                     }
                     let mut constraints = vec![];
                     let mut previous_end = None;
@@ -220,21 +294,147 @@ impl ResolvedGraph {
                         .type_details
                         .as_ref()
                         .ok_or_else(|| bad("missing type details"))?;
-                    if details.base_type.is_some()
-                        || !sequence(&records, &details.requires)?.is_empty()
-                    {
-                        return Err(bad("base types and type requirements are not yet imported"));
+                    facts.base = details
+                        .base_type
+                        .as_ref()
+                        .map(|r| {
+                            reader.decl(
+                                r,
+                                &[
+                                    Kind::Record,
+                                    Kind::BuiltinType,
+                                    Kind::Type,
+                                    Kind::Intent,
+                                    Kind::ValueType,
+                                    Kind::Parameter,
+                                ],
+                            )
+                        })
+                        .transpose()?;
+                    for r in sequence(&records, &details.requires)? {
+                        facts.requires.push(reader.tree(r, &mut syntax_ids)?);
                     }
                     let fields = sequence(&records, &details.fields)?
                         .iter()
                         .map(|field| lookup(&identities, field))
                         .collect::<Result<Vec<_>, _>>()?;
-                    if !matches!(kind, Kind::Record | Kind::BuiltinType)
-                        || (kind == Kind::BuiltinType && !fields.is_empty())
+                    if !matches!(
+                        kind,
+                        Kind::Record
+                            | Kind::BuiltinType
+                            | Kind::Type
+                            | Kind::Intent
+                            | Kind::ValueType
+                    ) || (kind == Kind::BuiltinType && !fields.is_empty())
                     {
                         return Err(bad("unsupported type declaration"));
                     }
                     View::Type { fields }
+                }
+                r::DeclarationView::Relation if matches!(kind, Kind::View | Kind::Source) => {
+                    let rel = declaration
+                        .relation
+                        .as_ref()
+                        .ok_or_else(|| bad("missing relation"))?;
+                    facts.relation_row = Some(reader.decl(&rel.row_type, &[Kind::Record])?);
+                    if (kind == Kind::View) != rel.body.is_some() {
+                        return Err(bad("invalid relation body"));
+                    }
+                    facts.body = rel
+                        .body
+                        .as_ref()
+                        .map(|r| reader.tree(r, &mut syntax_ids))
+                        .transpose()?;
+                    let at = import_origin(
+                        declaration
+                            .origin
+                            .as_ref()
+                            .ok_or_else(|| bad("missing relation origin"))?,
+                        &sources,
+                    )?;
+                    for key in sequence(&records, &rel.keys)? {
+                        let syntax =
+                            import_syntax(&records, key, &sources, &mut syntax_ids, &at, 0)?;
+                        if syntax.kind != "collection_key" {
+                            return Err(bad("invalid collection key"));
+                        }
+                        facts.keys.push(syntax);
+                    }
+                    View::Base
+                }
+                r::DeclarationView::Callable
+                    if matches!(
+                        kind,
+                        Kind::BuiltinFunction
+                            | Kind::Predicate
+                            | Kind::Host
+                            | Kind::Function
+                            | Kind::Operation
+                            | Kind::Recipe
+                            | Kind::Query
+                    ) =>
+                {
+                    let c = declaration
+                        .callable
+                        .as_ref()
+                        .ok_or_else(|| bad("missing callable"))?;
+                    facts.parameters = sequence(&records, &c.parameters)?
+                        .iter()
+                        .map(|r| reader.decl(r, &[Kind::Parameter]))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let mut names = BTreeSet::new();
+                    for p in sequence(&records, &c.parameters)? {
+                        let param = records.nodes[&p.node_id].declaration.as_ref().unwrap();
+                        if !param.path.starts_with(&declaration.path)
+                            || param.path.len() != declaration.path.len() + 1
+                            || !names.insert(&param.name)
+                        {
+                            return Err(bad("invalid callable parameter owner or order"));
+                        }
+                    }
+                    let expected = if kind == Kind::BuiltinFunction {
+                        r::ImplementationKind::Builtin
+                    } else if c.body.is_some() {
+                        r::ImplementationKind::Garns
+                    } else {
+                        r::ImplementationKind::External
+                    };
+                    if c.implementation_kind != expected
+                        || (matches!(kind, Kind::BuiltinFunction | Kind::Host) && c.body.is_some())
+                        || (matches!(kind, Kind::Query | Kind::Predicate | Kind::Operation)
+                            && c.body.is_none())
+                    {
+                        return Err(bad("invalid callable implementation"));
+                    }
+                    facts.body = c
+                        .body
+                        .as_ref()
+                        .map(|r| reader.tree(r, &mut syntax_ids))
+                        .transpose()?;
+                    View::Base
+                }
+                r::DeclarationView::Concept if kind == Kind::Concept => {
+                    let c = declaration
+                        .concept
+                        .as_ref()
+                        .ok_or_else(|| bad("missing concept"))?;
+                    facts.body = Some(reader.tree(&c.condition, &mut syntax_ids)?);
+                    if let Some(v) = &declaration.constant_value {
+                        let id = lookup(&value_ids, v)?;
+                        if !matches!(values[id], Constant::Boolean(_)) {
+                            return Err(bad("concept requires Boolean"));
+                        }
+                        facts.value = Some(id);
+                    }
+                    View::Base
+                }
+                r::DeclarationView::Declaration
+                    if kind == Kind::NameAlias
+                        && declaration.alias_target.is_none()
+                        && declaration.constant_value.is_none()
+                        && declaration.path.len() > 1 =>
+                {
+                    View::Base
                 }
                 r::DeclarationView::Field => {
                     if kind != Kind::Field {
@@ -249,14 +449,14 @@ impl ResolvedGraph {
                     }
                 }
                 r::DeclarationView::Declaration
-                    if matches!(kind, Kind::NameAlias | Kind::Instance) =>
+                    if matches!(kind, Kind::NameAlias | Kind::Instance | Kind::Shared) =>
                 {
                     let target = declaration
                         .alias_target
                         .as_ref()
                         .ok_or_else(|| bad("alias declaration needs a target"))?;
                     if let Some(&value) = value_ids.get(target.node_id.as_str()) {
-                        if kind == Kind::Instance {
+                        if matches!(kind, Kind::Instance | Kind::Shared) {
                             return Err(bad("a creation must select a module declaration"));
                         }
                         if declaration.constant_value.as_ref() != Some(target) {
@@ -288,8 +488,9 @@ impl ResolvedGraph {
                 }
                 _ => return Err(bad("declaration view not yet imported")),
             };
-            if !matches!(kind, Kind::NameAlias | Kind::Instance)
-                && (declaration.alias_target.is_some() || declaration.constant_value.is_some())
+            if !matches!(kind, Kind::NameAlias | Kind::Instance | Kind::Shared)
+                && (declaration.alias_target.is_some()
+                    || (kind != Kind::Concept && declaration.constant_value.is_some()))
             {
                 return Err(bad(
                     "only alias declarations may carry alias targets in this slice",
@@ -300,12 +501,14 @@ impl ResolvedGraph {
                 .as_ref()
                 .map(|o| import_origin(o, &sources))
                 .transpose()?;
-            if (kind == Kind::BuiltinType) != origin.is_none() {
+            if matches!(kind, Kind::BuiltinType | Kind::BuiltinFunction) != origin.is_none() {
                 return Err(bad(
                     "authored declarations need origins; builtin origins must be absent",
                 ));
             }
+
             nodes.push(Node {
+                facts,
                 name: declaration.name.clone(),
                 kind,
                 path: declaration.path.clone(),
@@ -318,13 +521,42 @@ impl ResolvedGraph {
                 },
             });
         }
-        // This slice publishes owned closures, not shared/external records.
+        if attachments.len()
+            != records
+                .nodes
+                .values()
+                .filter(|n| n.target_attachment.is_some())
+                .count()
+        {
+            return Err(bad("unused target attachment"));
+        }
+        // An explicit shared edge authorizes only its provider subtree.
         // Retain world identity independently of logical paths or bindings:
         // different source files may use identical creation names and actuals.
         let mut world_owners = vec![None; nodes.len()];
         for (world, node) in nodes.iter().enumerate() {
             if let View::World { declarations } = &node.view {
                 for &member in declarations {
+                    let prefix = &node.path[..node.path.len() - 1];
+                    if !nodes[member].path.starts_with(prefix) {
+                        if !declarations.iter().any(|&d| {
+                            if nodes[d].kind != Kind::Shared || !nodes[d].path.starts_with(prefix) {
+                                return false;
+                            }
+                            let View::Alias { target } = nodes[d].view else {
+                                return false;
+                            };
+                            let provider = &nodes[target].path;
+                            provider.len() >= 2
+                                && nodes[member]
+                                    .path
+                                    .starts_with(&provider[..provider.len() - 1])
+                        }) {
+                            return Err(bad("unlinked shared declaration"));
+                        }
+                        world_owners[member].get_or_insert(world);
+                        continue;
+                    }
                     if world_owners[member].is_some_and(|owner| owner != world) {
                         return Err(bad(
                             "owned declaration belongs to multiple world inventories",
@@ -341,6 +573,22 @@ impl ResolvedGraph {
                 if nodes[formal].kind != Kind::Parameter {
                     return Err(bad("binding formal must be a parameter declaration"));
                 }
+            }
+            if matches!(node.kind, Kind::Record | Kind::BuiltinType)
+                && !node.facts.requires.is_empty()
+            {
+                return Err(bad("unexpected type predicates"));
+            }
+            if let Some(base) = node.facts.base
+                && (base == index
+                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType))
+            {
+                return Err(bad("invalid type base"));
+            }
+            if let Some(row) = node.facts.relation_row
+                && !same_owned_component(&nodes, &world_owners, index, row)
+            {
+                return Err(bad("relation row owner mismatch"));
             }
             match &node.view {
                 View::Resource {
@@ -375,7 +623,6 @@ impl ResolvedGraph {
                     }
                 }
                 View::World { declarations } => {
-                    let prefix = &node.path[..node.path.len().saturating_sub(1)];
                     let mut members = BTreeSet::new();
                     let mut paths = BTreeSet::new();
                     let mut fields = BTreeSet::new();
@@ -385,10 +632,27 @@ impl ResolvedGraph {
                             || !paths.insert(&declaration.path)
                             || !matches!(
                                 declaration.kind,
-                                Kind::Record | Kind::Field | Kind::Instance | Kind::Target
+                                Kind::Record
+                                    | Kind::Field
+                                    | Kind::Instance
+                                    | Kind::Target
+                                    | Kind::Source
+                                    | Kind::View
+                                    | Kind::Shared
+                                    | Kind::Type
+                                    | Kind::Intent
+                                    | Kind::ValueType
+                                    | Kind::Predicate
+                                    | Kind::Host
+                                    | Kind::Operation
+                                    | Kind::Recipe
+                                    | Kind::Query
+                                    | Kind::Function
+                                    | Kind::NameAlias
+                                    | Kind::Module
+                                    | Kind::Concept
                             )
-                            || declaration.path.len() <= prefix.len()
-                            || !declaration.path.starts_with(prefix)
+                            || declaration.path.len() < 2
                         {
                             return Err(bad("invalid world declaration inventory"));
                         }
@@ -407,22 +671,36 @@ impl ResolvedGraph {
                 View::Base => {}
                 View::ValueAlias { .. } => {}
                 View::Alias { target } => {
-                    let supported = if node.kind == Kind::Instance {
+                    let supported = if node.kind == Kind::Shared {
+                        nodes[*target].kind == Kind::Module
+                            && nodes[*target].path.len() >= 2
+                            && nodes[*target].path[nodes[*target].path.len() - 2] == node.name
+                    } else if node.kind == Kind::Instance {
                         nodes[*target].kind == Kind::Module
                             && matches!(nodes[*target].view, View::Base)
                             && nodes[*target].path.len() == node.path.len() + 1
                             && nodes[*target].path.starts_with(&node.path)
                     } else {
-                        matches!(nodes[*target].kind, Kind::BuiltinType | Kind::Module)
+                        matches!(
+                            nodes[*target].kind,
+                            Kind::BuiltinType
+                                | Kind::Module
+                                | Kind::Type
+                                | Kind::Intent
+                                | Kind::Record
+                                | Kind::ValueType
+                                | Kind::Parameter
+                        )
                     };
                     if !supported {
                         return Err(bad("invalid completed alias target category"));
                     }
                 }
                 View::Field { declared_type } => {
-                    if !matches!(nodes[*declared_type].kind, Kind::BuiltinType | Kind::Record)
-                        || !matches!(nodes[*declared_type].view, View::Type { .. })
-                    {
+                    let ty = &nodes[*declared_type];
+                    let typed = matches!(ty.view, View::Type { .. })
+                        || matches!(ty.view,View::Alias{target} if ty.kind==Kind::NameAlias && matches!(nodes[target].view,View::Type{..}));
+                    if !typed && ty.kind != Kind::Parameter {
                         return Err(bad(
                             "field type must reference a published type declaration",
                         ));
@@ -471,6 +749,29 @@ impl ResolvedGraph {
                     }
                 }
             }
+        }
+        let mut complete = BTreeSet::new();
+        for index in 0..nodes.len() {
+            let mut path = BTreeSet::new();
+            let mut next = Some(index);
+            while let Some(n) = next {
+                if complete.contains(&n) {
+                    break;
+                }
+                if !path.insert(n) {
+                    return Err(bad("cyclic type base"));
+                }
+                next = nodes[n].facts.base;
+            }
+            complete.extend(path);
+        }
+        if records.nodes.iter().any(|(id, n)| {
+            matches!(
+                n.tag,
+                r::NodeTag::Expression | r::NodeTag::Requirement | r::NodeTag::CallArgument
+            ) && !reader.seen.contains(id)
+        }) {
+            return Err(bad("unowned expression record"));
         }
         if syntax_ids.len()
             != records
@@ -824,6 +1125,7 @@ fn import_syntax(
         children.push(part);
     }
     Ok(Syntax {
+        start: origin.start,
         kind: item.kind.clone(),
         text: item.text.clone(),
         origin,
@@ -848,7 +1150,30 @@ fn import_origin(
             })
             .transpose()
     };
+    let line = coordinate(origin.line)?.ok_or_else(|| bad("missing line"))?;
+    let column = coordinate(origin.column)?.ok_or_else(|| bad("missing column"))?;
+    if origin.end_line.is_some() != origin.end_column.is_some()
+        || origin
+            .end_line
+            .zip(origin.end_column)
+            .is_some_and(|(l, c)| (l, c) < (line as i64, column as i64))
+    {
+        return Err(bad("inconsistent source span"));
+    }
+    let start = match origin.start {
+        Some(n)
+            if (0..=9_007_199_254_740_991).contains(&n)
+                && (line > 1 || n as usize == column - 1)
+                && n as usize >= line + column - 2 =>
+        {
+            Some(n as usize)
+        }
+        Some(_) => return Err(bad("invalid source offset")),
+        None if line == 1 => Some(column - 1),
+        None => None,
+    };
     Ok(Origin {
+        start,
         file: (*file).clone(),
         line: coordinate(origin.line)?
             .ok_or_else(|| bad("source line unavailable in this slice"))?,
@@ -873,6 +1198,52 @@ fn valid_id(id: &str, prefix: &str) -> bool {
             || (!parts[2].starts_with('0')
                 && !parts[2].is_empty()
                 && parts[2].bytes().all(|b| b.is_ascii_digit())))
+}
+
+fn read_value(
+    records: &r::GraphDocument,
+    id: &str,
+    cache: &mut BTreeMap<String, Constant>,
+    depth: usize,
+) -> Result<Constant, Error> {
+    if depth > garns_syntax::MAX_CST_DEPTH {
+        return Err(bad("cyclic or overdeep list value"));
+    }
+    if let Some(v) = cache.get(id) {
+        return Ok(v.clone());
+    }
+    let value = records
+        .nodes
+        .get(id)
+        .and_then(|n| n.value.as_ref())
+        .ok_or_else(|| bad("expected value"))?;
+    let result = if let Some(list) = &value.list_value {
+        let lists = list
+            .element_type
+            .list_depth
+            .parse::<u32>()
+            .map_err(|_| bad("invalid list depth"))?;
+        if lists as usize >= garns_syntax::MAX_CST_DEPTH
+            || lists.to_string() != list.element_type.list_depth
+        {
+            return Err(bad("invalid list depth"));
+        }
+        let scalar = match list.element_type.scalar_kind {
+            r::ScalarValueKind::Integer => garns_values::Scalar::Integer,
+            r::ScalarValueKind::Boolean => garns_values::Scalar::Boolean,
+            r::ScalarValueKind::Text => garns_values::Scalar::Text,
+        };
+        let items = sequence(records, &list.items)?
+            .iter()
+            .map(|item| read_value(records, &item.node_id, cache, depth + 1))
+            .collect::<Result<Vec<_>, _>>()?;
+        Constant::list(garns_values::ConstantType { lists, scalar }, items)
+            .map_err(|_| bad("wrong list item type"))?
+    } else {
+        scalar_value(value)?
+    };
+    cache.insert(id.to_owned(), result.clone());
+    Ok(result)
 }
 
 fn scalar_value(value: &r::ValueRecord) -> Result<Constant, Error> {
@@ -909,7 +1280,7 @@ fn scalar_value(value: &r::ValueRecord) -> Result<Constant, Error> {
             }
             Ok(constant)
         }
-        r::ValueKind::ListValue => Err(bad("list values are not yet imported")),
+        r::ValueKind::ListValue => Err(bad("missing list payload")),
     }
 }
 
@@ -975,8 +1346,7 @@ fn same_owned_component(
     left: usize,
     right: usize,
 ) -> bool {
-    owners[left].is_some()
-        && owners[left] == owners[right]
+    owners[left] == owners[right]
         && nodes[left].path.len() == nodes[right].path.len()
         && nodes[left].path[..nodes[left].path.len().saturating_sub(1)]
             == nodes[right].path[..nodes[right].path.len().saturating_sub(1)]

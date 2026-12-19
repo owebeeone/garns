@@ -47,12 +47,15 @@ fn unpublished_world_members_are_not_silently_dropped() {
         "main.garns".into(),
         "world App {record Row {id:Integer} resource Rows of Row {identity(id) supplied unique(id)}} create App as app build mainBuild {world app}".into(),
     )];
-    assert_eq!(
-        resolve_application_program(&parser, &files, "main.garns", 128)
-            .unwrap_err()
-            .code(),
-        "E_GRAPH_UNSUPPORTED"
-    );
+    let live = resolve_application_program(&parser, &files, "main.garns", 128).unwrap();
+    for graph in [
+        &live,
+        &ResolvedGraph::from_json(&live.to_json().unwrap()).unwrap(),
+    ] {
+        let world = graph.worlds().next().unwrap();
+        let resource = world.find(&["Rows".into()]).unwrap();
+        assert_eq!(resource.constraints().unwrap()[0].kind, "unique_clause");
+    }
 }
 
 #[test]
@@ -244,7 +247,26 @@ fn selected_application_matches_fixed_graph_json() {
     )];
     let expected = include_str!("data/resolved_graph/application.resolved.garns.json");
     let graph = resolve_application_program(&parser, &files, "main.garns", 128).unwrap();
-    assert_eq!(graph.to_json().unwrap(), expected);
+    let mut current: serde_json::Value = serde_json::from_str(expected).unwrap();
+    for node in current["nodes"].as_object_mut().unwrap().values_mut() {
+        if let Some(line) = node["origin"]["line"].as_u64()
+            && line > 1
+        {
+            let start = files[0]
+                .1
+                .split_inclusive('\n')
+                .take(line as usize - 1)
+                .map(|s| s.chars().count())
+                .sum::<usize>() as u64
+                + node["origin"]["column"].as_u64().unwrap()
+                - 1;
+            node["origin"]["start"] = start.into();
+        }
+    }
+    assert_eq!(
+        graph.to_json().unwrap(),
+        serde_json::to_string_pretty(&current).unwrap() + "\n"
+    );
     assert_eq!(
         ResolvedGraph::from_json(expected)
             .unwrap()

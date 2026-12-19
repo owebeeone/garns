@@ -64,7 +64,14 @@ fn origin(value: &mut Value, flat: bool) -> Result<(), Error> {
     } else {
         ("source", "source_id")
     };
-    exact(value, &[from, "line", "column", "end_line", "end_column"])?;
+    let mut keys = vec![from, "line", "column", "end_line", "end_column"];
+    if value.get("start").is_some() {
+        keys.push("start");
+    }
+    exact(value, &keys)?;
+    if flat && value["start"].is_null() {
+        value.as_object_mut().unwrap().remove("start");
+    }
     let map = value.as_object_mut().unwrap();
     let id = map.remove(from).unwrap();
     map.insert(to.to_owned(), id);
@@ -99,6 +106,9 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     .ok_or_else(|| bad("missing declaration view"))?
                     .to_owned();
                 let arm = match view.as_str() {
+                    "relation" => "relation",
+                    "callable" => "callable",
+                    "concept" => "concept",
                     "world" => "world",
                     "resource" => "resource",
                     "type_view" => "type_details",
@@ -121,6 +131,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "field",
                     "callable",
                     "concept",
+                    "relation",
                 ] {
                     if let Some(value) = map.remove(other)
                         && !value.is_null()
@@ -153,7 +164,8 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
             }
-            "syntax" => origin(&mut payload["origin"], true)?,
+            "expression" | "call_argument" => {}
+            "requirement" | "syntax" | "target_attachment" => origin(&mut payload["origin"], true)?,
             "binding" => {}
             "value" => {
                 let kind = payload["kind"]
@@ -163,6 +175,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "integer" => "integer_value",
                     "boolean" => "boolean_value",
                     "text" => "text_value",
+                    "list_value" => "list_value",
                     _ => return Err(bad("value kind not yet supported")),
                 };
                 let value = payload
@@ -344,6 +357,13 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         "type_details",
                         &["base_type", "requires", "fields"],
                     ),
+                    "relation" => ("relation", "relation", &["row_type", "body", "keys"]),
+                    "callable" => (
+                        "callable",
+                        "callable",
+                        &["parameters", "body", "implementation_kind"],
+                    ),
+                    "concept" => ("concept", "concept", &["condition"]),
                     "world" => ("world", "world", &["declarations"]),
                     "resource" => (
                         "resource",
@@ -395,6 +415,46 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
             }
+            "requirement" => {
+                exact(&payload, &["tag", "role", "expression", "origin"])?;
+                origin(&mut payload["origin"], false)?;
+            }
+            "call_argument" => exact(&payload, &["tag", "label", "expression"])?,
+            "expression" => {
+                let mut keys = vec![
+                    "tag",
+                    "view",
+                    "syntax_kind",
+                    "syntax",
+                    "children",
+                    "result_type",
+                ];
+                match payload["view"].as_str() {
+                    Some("structural") => {}
+                    Some("name") => {
+                        keys.push("name_details");
+                        exact(&payload["name_details"], &["referenced_declaration"])?;
+                    }
+                    Some(
+                        arm @ ("call" | "literal" | "validation_input" | "concept_application"),
+                    ) => {
+                        keys.push(arm);
+                        let fields: &[&str] = match arm {
+                            "call" => &["callee", "arguments"],
+                            "literal" => &["value"],
+                            "validation_input" => &["validation_owner"],
+                            _ => &["concept", "arguments"],
+                        };
+                        exact(&payload[arm], fields)?;
+                    }
+                    _ => return Err(bad("unknown expression view")),
+                }
+                exact(&payload, &keys)?;
+            }
+            "target_attachment" => {
+                exact(&payload, &["tag", "module", "owner_path", "origin"])?;
+                origin(&mut payload["origin"], false)?;
+            }
             "syntax" => {
                 exact(
                     &payload,
@@ -414,6 +474,7 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     "integer" => "integer_value",
                     "boolean" => "boolean_value",
                     "text" => "text_value",
+                    "list_value" => "list_value",
                     _ => return Err(bad("value kind not yet supported")),
                 };
                 payload = json!({"kind":kind,field:payload["value"]});

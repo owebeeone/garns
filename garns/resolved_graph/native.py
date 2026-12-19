@@ -9,6 +9,26 @@ import importlib
 import os
 
 from . import api
+from typing import NamedTuple
+
+
+class ConstantReference(NamedTuple):
+    identity: object
+    constant_value: object
+    name = "<constant>"
+
+    @property
+    def value(self):
+        return getattr(self.constant_value, "value", None)
+
+
+class Attachment(NamedTuple):
+    module: object
+    owner_path: tuple
+    origin: object
+
+
+api.TargetAttachment.register(Attachment)
 
 
 class NativeGraphUnavailable(RuntimeError):
@@ -22,8 +42,9 @@ def _bindings():
         raise NativeGraphUnavailable("Build/install the native extension to use Rust graph views") from error
     required = ("NativeResolvedGraph", "NativeGraphDeclaration", "NativeGraphType",
                 "NativeGraphField", "NativeGraphRoot", "NativeGraphIdentity",
+                "NativeGraphRelation", "NativeGraphCallable", "NativeGraphConcept", "NativeGraphResource", "NativeGraphWorld",
                 "resolve_graph_sources", "import_graph_json", "read_graph_json")
-    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 2 or any(
+    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 3 or any(
             not hasattr(module, name) for name in required):
         raise NativeGraphUnavailable("The native graph bindings are incompatible; rebuild the extension")
     # Virtual ABC registration preserves the existing consumer interface without
@@ -32,6 +53,8 @@ def _bindings():
     api.Declaration.register(module.NativeGraphDeclaration)
     api.Type.register(module.NativeGraphType)
     api.Field.register(module.NativeGraphField)
+    api.Callable.register(module.NativeGraphCallable)
+    api.Concept.register(module.NativeGraphConcept)
     if hasattr(module, "NativeGraphWorld"):
         api.World.register(module.NativeGraphWorld)
     if hasattr(module, "NativeGraphResource"):
@@ -111,9 +134,9 @@ def parse_application_documents(documents):
 def resolve_application_sources(documents, entry, *, max_depth=128):
     """Select conventional consumers and publish supported worlds in Rust.
 
-    This preparatory graph entry is not the production analyzer. Selected-body
-    publication coverage is checked explicitly; unsupported worlds raise rather
-    than appearing as empty results. No Python semantic fallback is used.
+    The source and document entries use the same checked session and graph.
+    An incomplete selection or unsupported publication raises before returning
+    a graph. Imported views link the same records without consulting source.
     """
     if type(max_depth) is not int or max_depth < 1:
         raise ValueError("max_depth must be a positive integer")

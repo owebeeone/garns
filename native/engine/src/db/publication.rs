@@ -21,6 +21,19 @@ pub(super) fn selection(
 }
 
 impl<'a> State<'a> {
+    pub fn rejected_candidates(&self, term: TermId) -> usize {
+        let application = q::Term(self.ids.borrow_mut().terms.intern((term, 0)).0);
+        let key = q::Selection { application };
+        let runtime = self.runtime.borrow();
+        let Some(record) = runtime.published(&key.into()).and_then(|a| a.read(key)) else {
+            return 0;
+        };
+        record
+            .candidates
+            .iter()
+            .filter(|v| matches!(v, q::CandidateOutcome::Rejected(_)))
+            .count()
+    }
     pub fn published_application(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
         selection(&mut self.ids.borrow_mut(), &self.runtime.borrow(), term)
     }

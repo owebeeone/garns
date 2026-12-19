@@ -17,7 +17,7 @@ NodeTag = Enum("NodeTag",
 
 DeclarationView = Enum("DeclarationView",
         declaration=0, world=1, resource=2, type_view=3,
-        field=4, callable=5, concept=6,
+        field=4, callable=5, concept=6, relation=7,
     )
 
 SequenceKind = Enum("SequenceKind",items=0, slice=1, concat=2)
@@ -66,7 +66,8 @@ SCHEMA = schema(
         column=F(3, INT, optional=True),
         end_line=F(4, INT, optional=True),
         end_column=F(5, INT, optional=True),
-        next_id=6,
+        start=F(6, INT, optional=True),
+        next_id=7,
     ),
     NamePath=Msg(
         components=F(1, List(STR)),
@@ -163,6 +164,12 @@ SCHEMA = schema(
         condition=F(1, Ref.NodeRef),
         next_id=2,
     ),
+    RelationDetails=Msg(
+        row_type=F(1, Ref.NodeRef),
+        body=F(2, Ref.NodeRef, optional=True),
+        keys=F(3, Ref.NodeRef),
+        next_id=4,
+    ),
     DeclarationRecord=Msg(
         view=F(1, OneOf(DeclarationView, exhaustive=False)),
         kind=F(2, STR),
@@ -181,7 +188,8 @@ SCHEMA = schema(
         field=F(15, Ref.FieldDetails, Case(view=DeclarationView.case.field)),
         callable=F(16, Ref.CallableDetails, Case(view=DeclarationView.case.callable)),
         concept=F(17, Ref.ConceptDetails, Case(view=DeclarationView.case.concept)),
-        next_id=18,
+        relation=F(18, Ref.RelationDetails, Case(view=DeclarationView.case.relation)),
+        next_id=19,
     ),
     BindingRecord=Msg(
         formal=F(1, Ref.NodeRef),

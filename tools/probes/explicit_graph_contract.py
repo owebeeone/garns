@@ -65,6 +65,7 @@ def contract_schema(schema, *, node_map="nodes", reference_key="node_id"):
             "field": "field",
             "callable": "callable",
             "concept": "concept",
+            "relation": "relation",
         }),
         references=ReferenceCheck("GraphDocument", "validate_alias_reference"),
     ))

@@ -44,9 +44,11 @@ class NativeApplicationGraphTests(unittest.TestCase):
 
     def test_world_members_cannot_disappear_into_a_successful_empty_graph(self):
         source = 'world App {record Row {id:Integer} resource Rows of Row {identity(id) supplied unique(id)}} create App as app build mainBuild {world app}'
-        with self.assertRaises(ValueError) as raised:
-            resolve_application_sources({'main.garns': source}, 'main.garns')
-        self.assertEqual(raised.exception.code, 'E_GRAPH_UNSUPPORTED')
+        live = resolve_application_sources({'main.garns': source}, 'main.garns')
+        for graph in (live, from_graph_json(live.to_json())):
+            row, = graph.world("App").resources()
+            clause, = row.constraints()
+            self.assertEqual(clause["node"], "unique_clause")
 
     def test_native_selection_does_not_import_python_frontend(self):
         code = '''
@@ -187,7 +189,9 @@ assert graph.worlds()[0].name == 'App'
         source = (directory / 'application.garns').read_text()
         expected = (directory / 'application.resolved.garns.json').read_text()
         live = resolve_application_sources({'main.garns': source}, 'main.garns')
-        self.assertEqual(live.to_json(), expected)
+        from test_switch_goldens import with_offsets
+        current = with_offsets(expected, source)
+        self.assertEqual(live.to_json(), current)
         self.assertEqual(from_graph_json(expected).to_json(), expected)
         script = ("import sys; from garns.resolved_graph import resolve_application_sources; "
                   "sys.stdout.write(resolve_application_sources({'main.garns':sys.stdin.read()},'main.garns').to_json())")
@@ -196,7 +200,7 @@ assert graph.worlds()[0].name == 'App'
                 result = subprocess.run([sys.executable, '-c', script], input=source, text=True,
                                         capture_output=True, check=True, cwd=cwd,
                                         env=dict(os.environ, PYTHONHASHSEED=seed))
-                self.assertEqual(result.stdout, expected)
+                self.assertEqual(result.stdout, current)
 
     def test_selected_consumer_members_are_checked_or_rejected(self):
         for consumer, target in (('build', 'mainBuild'), ('deployment', 'mainDeployment')):
@@ -307,6 +311,6 @@ assert graph.worlds()[0].name == 'App'
         }
         with self.assertRaises(ValueError) as raised:
             resolve_application_sources(sources, 'main.garns')
-        self.assertEqual(raised.exception.code, 'E_SCHEDULER_UNSUPPORTED')
+        self.assertEqual(raised.exception.code, 'E_NAME')
         self.assertEqual(raised.exception.origin['file'], 'library.garns')
         self.assertEqual(raised.exception.origin['line'], 2)

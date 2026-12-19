@@ -37,6 +37,7 @@ impl<'a> ApplicationDocuments<'a> {
                         "E_IMPORT_LOAD",
                         format!("{path}: {e}"),
                         Some(Origin {
+                            start: None,
                             file: file.clone(),
                             line: *line,
                             column: *column,
@@ -124,6 +125,7 @@ impl<'a> ApplicationDocuments<'a> {
                                 "E_IMPORT_LOAD",
                                 format!("cannot load {target}"),
                                 Some(Origin {
+                                    start: None,
                                     file: path.clone(),
                                     line: position(node).0,
                                     column: position(node).1,
@@ -215,6 +217,7 @@ enum KeyState {
 }
 
 struct Library<'a> {
+    retained: Retained,
     session: Session<'a>,
     selected: bool,
     library_views: analysis::calls::Calls,
@@ -234,6 +237,7 @@ impl<'a> Library<'a> {
         Self {
             session,
             selected,
+            retained: Retained::default(),
             library_views: Default::default(),
             observations: vec![],
             bases: map(),
@@ -342,7 +346,17 @@ impl<'a> Library<'a> {
                     }
                 }
                 "template_requires_clause" | "template_requires_all_clause" => {
-                    jobs.push((node, scope, "guard"))
+                    // An unapplied type carries its guard for the future
+                    // application. Dependent member references in its base
+                    // still have to report pending obligations.
+                    if !self.selected
+                        || !s
+                            .formals
+                            .iter()
+                            .any(|&f| self.session.store.binding(env, f).is_none())
+                    {
+                        jobs.push((node, scope, "guard"));
+                    }
                 }
                 _ => {}
             }
@@ -481,6 +495,8 @@ impl<'a> Library<'a> {
                         | Kind::Task
                         | Kind::Operation
                         | Kind::Predicate
+                        | Kind::Recipe
+                        | Kind::Function
                 )))
             && !matches!(
                 kind,
@@ -519,6 +535,12 @@ impl<'a> Library<'a> {
         }
         let mut field_type = None;
         for (site, scope, role) in jobs {
+            if self.selected
+                && role == "expression"
+                && self.retained.runtime.contains_key(&(id, env))
+            {
+                continue;
+            }
             if self.selected
                 && matches!(role, "expression" | "field default")
                 && analysis::is_call(&self.session, site)
@@ -945,6 +967,21 @@ impl<'a> Library<'a> {
         let term = self.session.store.term(t).clone();
         if self.selected {
             self.observations.push((role.to_owned(), t));
+            if role == "type" {
+                self.retained.types.insert((id, env), t);
+            }
+            if matches!(role, "selection" | "depends")
+                && let Some(target) = self.row(t, env)
+            {
+                let mut source = site;
+                while !self.session.core.grammar().is(source, "path") && nodes(source).count() == 1
+                {
+                    source = nodes(source).next().unwrap();
+                }
+                self.retained
+                    .references
+                    .insert((id, env, std::ptr::from_ref(source) as usize), target);
+            }
         }
         let relationship = self
             .session

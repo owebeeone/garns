@@ -246,6 +246,9 @@ impl<'a> Library<'a> {
                     Kind::Source | Kind::Target | Kind::View
                 )
             {
+                self.retained
+                    .references
+                    .insert((id, env, std::ptr::from_ref(path) as usize), (dep, bound));
                 let source = self.session.core.symbol(dep);
                 let row_type = source.declaration().and_then(|d| d.declared_type);
                 let source_scope = source.scope;
@@ -662,6 +665,10 @@ impl<'a> Library<'a> {
                     self.record(id, d);
                 }
             }
+            self.retained.calls.insert(
+                (id, env, std::ptr::from_ref(call) as usize),
+                (callable, bound),
+            );
             walk.calls.edges.push((origin.clone(), target_key));
         }
     }

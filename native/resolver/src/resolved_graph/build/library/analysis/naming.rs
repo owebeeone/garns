@@ -138,6 +138,25 @@ impl Library<'_> {
                                     }
                                 }
                                 let (line, column) = position(node);
+                                let origin = match super::super::super::application::syntax(
+                                    g,
+                                    node,
+                                    &self.session.core.note(id).file,
+                                ) {
+                                    Ok(s) => s.origin,
+                                    Err(_) => {
+                                        self.fail(
+                                            id,
+                                            node,
+                                            "E_TARGET_MODULE",
+                                            "missing attachment origin",
+                                        );
+                                        continue;
+                                    }
+                                };
+                                self.retained
+                                    .attachments
+                                    .insert(path.clone(), (id, t, origin));
                                 walk.attachments.push(json!({"role":g.rule(node),"owner_path":path,"module":self.session.core.symbol(module).name,"arguments":arguments,"origin":{"file":self.session.core.note(id).file,"line":line,"column":column}}));
                             } else {
                                 self.fail(

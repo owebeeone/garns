@@ -1,0 +1,124 @@
+"""Checked graph contract exercised independently of historical language fixtures."""
+import json
+import unittest
+from unittest.mock import patch
+
+from garns import parse_document
+from garns._snapshot import snapshots
+from garns.resolved_graph import (Callable, NameExpression, from_documents,
+                                  from_graph_json, resolve_application_sources)
+from garns.resolved_graph.records import dumps_records, loads_records
+
+ROOT = " create App as app build mainBuild {world app}"
+ROWS = "record R {id:Text} resource Rows of R {identity(id) supplied unique(id)} "
+QUERY = "world App {" + ROWS + "query q(){select {Rows}}}" + ROOT
+DATA = ("module Data[type T] {public record Row {id:T} "
+        "public resource Rows of Row {identity(id) supplied}} ")
+
+
+def walk(node):
+    yield node
+    for child in node.children:
+        yield from walk(child)
+
+
+def targets(body):
+    return [n.referenced_declaration for n in walk(body) if isinstance(n, NameExpression)]
+
+
+class Publication(unittest.TestCase):
+    def views(self, source):
+        live = from_documents({"a": parse_document(source, "a")}, "a")
+        encoded = live.to_json()
+        self.assertEqual(dumps_records(loads_records(encoded)), encoded)
+        with patch("garns._snapshot.snapshots", side_effect=AssertionError):
+            restored = from_graph_json(encoded)
+            self.assertEqual(restored.to_json(), encoded)
+            for graph in (live, restored):
+                yield graph.world("App")
+
+    def test_review_query(self):
+        document = snapshots({"a": parse_document(QUERY, "a")})
+        self.assertEqual(document.analyze("a")["exit_code"], 0)
+        expected = resolve_application_sources({"a": QUERY}, "a").to_json()
+        self.assertEqual(document.resolve("a").to_json(), expected)
+        self.assertEqual(document.checked_graph("a").to_json(), expected)
+        for world in self.views(QUERY):
+            query = world.find(("q",))
+            self.assertIsInstance(query, Callable)
+            row, = targets(query.body)
+            self.assertEqual(row.identity, world.resources()[0].identity)
+            self.assertEqual(row.constraints()[0]["node"], "unique_clause")
+
+    def test_dependency_and_view(self):
+        for world in self.views(QUERY.replace("select", "depends {Rows} select")):
+            self.assertEqual([r.identity for r in targets(world.find(("q",)).body)],
+                             [world.find(("Rows",)).identity] * 2)
+        source = ("world App {" + ROWS + "view V of R {key(id) select {from Rows show id=row.id}} "
+                  "query q(){select {V}}}" + ROOT)
+        for world in self.views(source):
+            view, = targets(world.find(("q",)).body)
+            self.assertEqual(view.identity, world.find(("V",)).identity)
+            self.assertEqual(view.row_type.identity, world.find(("R",)).identity)
+            self.assertEqual(view.keys[0]["node"], "collection_key")
+            self.assertEqual(targets(view.body)[0].identity, world.resources()[0].identity)
+        with self.assertRaisesRegex(ValueError, "E_NAME"):
+            list(self.views(QUERY.replace("select {Rows}", "select {Missing}")))
+
+    def test_captured_bases_and_provider_selection(self):
+        source = (DATA + "module Sub inherits Data[Text] {} world App {create Sub as one "
+                  "create Sub as two query q() {select {one.Rows}}}" + ROOT)
+        for world in self.views(source):
+            one, two = world.resources()
+            target, = targets(world.find(("q",)).body)
+            self.assertEqual(one.identity, target.identity)
+            self.assertNotEqual(one.identity, two.identity)
+            self.assertEqual(one.bindings[0][1].name, "Text")
+            self.assertEqual(one.fields()[0].declared_type.name, "Text")
+        source = DATA + "create Data[Text] as d world App {query q() {select {d.Rows}}}" + ROOT
+        for world in self.views(source):
+            external, = targets(world.find(("q",)).body)
+            self.assertEqual(external.path, ("d", "Rows"))
+            self.assertEqual(external.row_type.fields()[0].declared_type.name, "Text")
+
+    def test_variadic_bindings_and_naming(self):
+        source = ('module Tag[value N:Text] {} module Data[...Ts] {record R {id:Text}\n'
+                  'public resource Rows of R target_name Tag["row"] {identity(id) supplied}}\n'
+                  'world App {create Data[Text,Integer] as d target_scope Tag["scope"]}' + ROOT)
+        for world in self.views(source):
+            rows, = world.resources()
+            self.assertEqual(rows.origin["start"], source.index("resource Rows"))
+            self.assertEqual([v.name for v in rows.bindings[0][1]], ["Text", "Integer"])
+            self.assertEqual(rows.target_scopes[0].module.arguments[0].value, "scope")
+            self.assertEqual(rows.target_name.module.arguments[0].value, "row")
+
+    def test_native_postgresql_expression(self):
+        from garns.backends.postgresql.probe.expressions import lower_expression
+        source = ("world App {predicate IsLong(text:Text)=length(text)>3 "
+                  "intent Label:Text requires IsLong($)}" + ROOT)
+        for world in self.views(source):
+            label = world.find(("Label",))
+            self.assertEqual(label.base_type.name, "Text")
+            sql = lower_expression(label.requires[0], validation_input="label")
+            self.assertEqual(sql, '((char_length("label") > 3::numeric))')
+
+    def test_reject_corrupt_graph(self):
+        graph = resolve_application_sources({"a": QUERY}, "a")
+        for field in ("target", "syntax", "children", "type", "body"):
+            with self.subTest(field=field):
+                data = json.loads(graph.to_json())
+                nodes = data["nodes"]
+                expr = next(n for n in nodes.values() if n.get("view") == "name")
+                query = next(n for n in nodes.values() if n.get("kind") == "query")
+                if field == "target":
+                    expr["name_details"]["referenced_declaration"] = expr["syntax"]
+                elif field == "syntax":
+                    expr["syntax_kind"] = "number"
+                elif field == "children":
+                    expr["children"] = query["arguments"]
+                elif field == "type":
+                    expr["result_type"] = expr["name_details"]["referenced_declaration"]
+                else:
+                    query["details"]["body"] = expr["syntax"]
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(data))

@@ -41,7 +41,7 @@ def declaration(name, view, kind, path, origin=None, **details):
 
 
 def position(line):
-    return r.OriginRecord(source_id, line, 9, line, 20)
+    return r.OriginRecord(source_id, line, 9, line, 20, None)
 
 
 nodes = {

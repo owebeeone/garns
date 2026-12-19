@@ -6,7 +6,8 @@ import unittest
 from garns.parser import parse_document
 from garns.resolved_graph import (from_documents, Callable, CallExpression, Concept,
     ConceptApplicationExpression, Declaration, ExpressionVisitor, LiteralExpression, NameExpression, Requirement, Type)
-from garns.values import BooleanValue, IntegerValue
+from garns._snapshot import snapshots
+from garns.constant_types import BooleanValue, IntegerValue
 
 
 def walk(expression):
@@ -112,14 +113,11 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertTrue(any(node.referenced_declaration.constant_value == IntegerValue(2) for node in leaves))
         self.assertEqual(application.result_type.name, 'Boolean')
         self.assertIsInstance(hash(application.concept.identity), int)
-        resolver = graph._resolver
-        state = (list(resolver.obligations), list(resolver.applications), set(resolver.checked),
-                 dict(resolver.collection_cache), dict(resolver.components))
+        state = graph.to_json()
         declaration.condition
         application.concept.constant_value
         requirement.expression
-        self.assertEqual((resolver.obligations, resolver.applications, resolver.checked,
-                          resolver.collection_cache, resolver.components), state)
+        self.assertEqual(graph.to_json(), state)
 
     def test_selected_specialization_keeps_primary_family_environment(self):
         source = self.source('module F[value N:Integer] requires all evaluate(N >= 0) requires evaluate(N > 0) {} specialize[value K:Integer] module F[K] requires evaluate(K == 0) {}', 'public create F[0] as zero')
@@ -210,7 +208,10 @@ class ConceptsGraphTests(unittest.TestCase):
                 graph, _ = self.graph(source)
                 selected = graph.world('App').find(('f',))
                 self.assertEqual(selected.origin['start'], definitions.index('module F['))
-                self.assertTrue(graph._resolver.candidate_rejections)
+                report = snapshots({"a": parse_document(source, "a")}).analyze("a")
+                component, = (item for item in report["analysis_targets"][0]["components"]
+                              if item["path"] == ["app", "f"])
+                self.assertEqual(component["rejected_candidates"], 1)
                 self.assertEqual(selected.template_requirements, ())
                 with self.assertRaisesRegex(ValueError, 'E_CONSTANT_OPERAND_TYPE'):
                     self.graph(source.replace(condition, independent))
@@ -231,9 +232,7 @@ class ConceptsGraphTests(unittest.TestCase):
         graph, _ = self.graph(self.source(definitions, 'public create F[P] as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         application, = self.applications(requirement.expression)
-        resolver = graph._resolver
-        before = {origin: {key: target.identity() for key, target in edges.items()}
-                  for origin, edges in resolver.references.edges.items()}
+        before = graph.to_json()
         condition = application.concept.condition
         calls = [node for node in walk(condition) if isinstance(node, CallExpression)]
         self.assertEqual(len(calls), 1)
@@ -241,8 +240,7 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertIsInstance(calls[0].callee, Callable)
         self.assertEqual([(label, next(node.value for node in walk(value) if isinstance(node, LiteralExpression)))
                           for label, value in calls[0].arguments], [('x', 1)])
-        self.assertEqual({origin: {key: target.identity() for key, target in edges.items()}
-                          for origin, edges in resolver.references.edges.items()}, before)
+        self.assertEqual(graph.to_json(), before)
 
     def test_template_headers_do_not_enter_runtime_type_predicate_or_callable_body(self):
         definitions = ('module Host {public type Positive[value N:Integer] requires evaluate(N > 0) = Integer requires $ >= 0 public recipe read Run[value N:Integer] requires evaluate(N > 0) {} public predicate Existing(x:Integer)=x >= 0}')
@@ -293,17 +291,15 @@ class ConceptsGraphTests(unittest.TestCase):
                 self.assertNotIn('evaluate', str(runtime.syntax))
                 self.assertEqual(bound.template_requirements[0].role, 'local')
         self.assertEqual(document, original)
-        self.assertTrue(graph._resolver.report()['complete'])
+        self.assertEqual(graph.state, 'complete')
 
     def test_generic_views_keep_captured_scope_without_mutating_complete_analysis(self):
         definitions = ('module Host[value Limit:Integer] {public concept Generic[module M] = supports(M.Key) public type Positive[value N:Integer] requires evaluate(N > Limit) = Integer requires $ >= 0 public recipe read Run[value N:Integer] requires evaluate(N > Limit) {} public alias Deferred[value N:Integer] = Generic[Host[Limit]];}')
         graph, document = self.graph(self.source(definitions, 'public create Host[7] as h'))
         world = graph.world('App')
-        resolver = graph._resolver
         declarations = {item.name: item for item in world.declarations()}
         original = deepcopy(document)
-        state = (list(resolver.obligations), list(resolver.applications), set(resolver.checked),
-                 dict(resolver.collection_cache), dict(resolver.components))
+        state = graph.to_json()
         generic = declarations['Generic']
         self.assertIsInstance(generic, Concept)
         self.assertIsNone(generic.constant_value)
@@ -320,10 +316,9 @@ class ConceptsGraphTests(unittest.TestCase):
             self.assertEqual(requirement.role, 'local')
         alias = declarations['Deferred']
         self.assertIsNone(alias.alias_target)
-        self.assertEqual((resolver.obligations, resolver.applications, resolver.checked,
-                          resolver.collection_cache, resolver.components), state)
+        self.assertEqual(graph.to_json(), state)
         self.assertEqual(document, original)
-        self.assertTrue(resolver.report()['complete'])
+        self.assertEqual(graph.state, 'complete')
 
     def test_default_visitor_distinguishes_concept_application_from_runtime_call(self):
         graph, _ = self.graph(self.source('concept Yes[value N:Integer=1] = evaluate(N > 0) module F[value N:Integer] requires evaluate(Yes[N]) {}', 'public create F[1] as f'))

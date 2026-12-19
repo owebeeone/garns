@@ -1,6 +1,12 @@
 """Resolved GARNS graph explorer and visitor API.
 
-The ABCs can be implemented without importing the GARNS frontend. A GARNS adapter can implement the same contracts without changing consumers.
+Source and loaded-document requests publish immutable native views over one
+checked session. Imported JSON links the same views without executing GARNS.
+Use stable logical paths across graphs and identity within a graph. Queries,
+predicates and concepts expose expression trees with links to their selected
+declarations. Sources and views expose row_type, keys and the optional body.
+An unbound declaration can retain its authored guard. A pending selected
+obligation prevents complete publication. Native graph API version 3 is required.
 """
 import os
 from pathlib import Path

@@ -1,7 +1,7 @@
 //! Owned, read-only views of published scheduler results.
 //!
-//! Supported roots are plain records with scalar builtin field types and
-//! non-generic aliases resolving to scalar builtin types or exact scalar values. Unsupported graph features fail explicitly. Transport records,
+//! Selected worlds retain checked declarations, syntax and linked expressions.
+//! Library roots also support plain records and scalar aliases. Transport records,
 //! portable hash IDs and Python wrappers are separate consumers of this API.
 
 mod build;
@@ -30,7 +30,7 @@ pub use build::{
     ApplicationDocuments, resolve_application_program, resolve_documents, resolve_library_program,
     resolve_program,
 };
-pub use garns_values::Constant;
+pub use garns_values::{Constant, Scalar};
 pub use text::{read_records, write_records};
 
 /// A requested authored declaration, with structured, case-preserving names.
@@ -43,6 +43,7 @@ pub struct RootRequest {
 /// Authored coordinates copied from the parser, with no borrowed syntax nodes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Origin {
+    pub start: Option<usize>,
     pub file: String,
     pub line: usize,
     pub column: usize,
@@ -80,6 +81,7 @@ pub struct Syntax {
     pub text: Option<String>,
     pub origin: Origin,
     pub children: Vec<Syntax>,
+    pub start: Option<usize>,
 }
 
 #[derive(Debug)]
@@ -124,7 +126,52 @@ struct Context {
 }
 
 #[derive(Debug)]
+struct Attachment {
+    module: usize,
+    path: Vec<String>,
+    origin: Origin,
+}
+
+#[derive(Debug, Default)]
+pub struct Expr {
+    pub children: Vec<Expr>,
+    pub ty: Option<usize>,
+    pub link: Link,
+}
+#[derive(Debug, Default)]
+pub enum Link {
+    #[default]
+    Structural,
+    Name(usize),
+    Value(usize),
+    Call(usize, Vec<(Option<String>, Vec<usize>)>),
+    Concept(usize),
+    Input(usize),
+    Literal(usize),
+}
+#[derive(Debug)]
+pub struct Expression {
+    pub syntax: Syntax,
+    pub root: Expr,
+}
+#[derive(Debug, Default)]
+struct Facts {
+    relation_row: Option<usize>,
+    keys: Vec<Syntax>,
+
+    body: Option<Expression>,
+    parameters: Vec<usize>,
+    requires: Vec<Expression>,
+    requirements: Vec<(&'static str, Origin, Expression)>,
+    value: Option<usize>,
+    scopes: Vec<Attachment>,
+    target_name: Option<Attachment>,
+    base: Option<usize>,
+}
+
+#[derive(Debug)]
 struct Node {
+    facts: Facts,
     name: String,
     kind: Kind,
     path: Vec<String>,
@@ -202,7 +249,7 @@ fn binding_context(data: &Data, mut node: usize) -> &Context {
         if !context.bindings.is_empty()
             || !matches!(
                 context.role,
-                "owned_record" | "owned_field" | "owned_resource"
+                "owned_record" | "owned_field" | "owned_resource" | "owned_member"
             )
         {
             return context;
@@ -346,6 +393,97 @@ impl Declaration {
     }
 
     /// Resolved alias target, preserving shared declaration identity.
+    pub fn is_callable(&self) -> bool {
+        matches!(
+            self.kind(),
+            Kind::BuiltinFunction
+                | Kind::Query
+                | Kind::Recipe
+                | Kind::Operation
+                | Kind::Predicate
+                | Kind::Host
+                | Kind::Function
+        )
+    }
+    pub fn start(&self) -> Option<usize> {
+        self.origin().and_then(|o| o.start)
+    }
+    pub fn related(&self, node: usize) -> Self {
+        Self {
+            data: self.data.clone(),
+            node,
+        }
+    }
+    pub fn value_view(&self, index: usize) -> ValueView {
+        ValueView {
+            data: self.data.clone(),
+            index,
+        }
+    }
+    pub fn relation_row(&self) -> Option<Self> {
+        self.data.nodes[self.node]
+            .facts
+            .relation_row
+            .map(|n| self.related(n))
+    }
+    pub fn keys(&self) -> &[Syntax] {
+        &self.data.nodes[self.node].facts.keys
+    }
+    pub fn body(&self) -> Option<&Expression> {
+        self.data.nodes[self.node].facts.body.as_ref()
+    }
+    pub fn parameters(&self) -> impl Iterator<Item = Self> {
+        self.data.nodes[self.node]
+            .facts
+            .parameters
+            .iter()
+            .map(|&i| self.related(i))
+    }
+    pub fn requires(&self) -> &[Expression] {
+        &self.data.nodes[self.node].facts.requires
+    }
+    pub fn requirements(&self) -> &[(&'static str, Origin, Expression)] {
+        &self.data.nodes[self.node].facts.requirements
+    }
+    pub fn result_value(&self) -> Option<ValueView> {
+        self.data.nodes[self.node]
+            .facts
+            .value
+            .map(|i| self.value_view(i))
+    }
+    pub fn base_type(&self) -> Option<Self> {
+        self.data.nodes[self.node].facts.base.map(|node| Self {
+            node,
+            data: self.data.clone(),
+        })
+    }
+    fn attachment<'a>(&self, a: &'a Attachment) -> (Self, &'a [String], &'a Origin) {
+        (
+            Self {
+                node: a.module,
+                data: self.data.clone(),
+            },
+            &a.path,
+            &a.origin,
+        )
+    }
+    pub fn target_name(&self) -> Option<(Self, &[String], &Origin)> {
+        self.data.nodes[self.node]
+            .facts
+            .target_name
+            .as_ref()
+            .map(|a| self.attachment(a))
+    }
+    pub fn target_scopes(&self) -> impl Iterator<Item = (Self, &[String], &Origin)> {
+        self.data.nodes[self.node]
+            .facts
+            .scopes
+            .iter()
+            .map(|a| self.attachment(a))
+    }
+    pub fn in_application(&self) -> bool {
+        self.data.roots.iter().any(|root| root.role == "world")
+    }
     pub fn alias_target(&self) -> Option<Declaration> {
         let View::Alias { target } = self.data.nodes[self.node].view else {
             return None;
@@ -416,7 +554,9 @@ impl Declaration {
             declarations
                 .iter()
                 .copied()
-                .filter(|&node| self.data.nodes[node].kind != Kind::Instance)
+                .filter(|&node| {
+                    !matches!(self.data.nodes[node].kind, Kind::Instance | Kind::Shared)
+                })
                 .map(|node| Declaration {
                     data: self.data.clone(),
                     node,
@@ -455,7 +595,7 @@ impl Declaration {
                 })
             })
             .map(|node| {
-                let node = if self.data.nodes[node].kind == Kind::Instance {
+                let node = if matches!(self.data.nodes[node].kind, Kind::Instance | Kind::Shared) {
                     if let View::Alias { target } = self.data.nodes[node].view {
                         target
                     } else {

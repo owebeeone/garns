@@ -1,9 +1,9 @@
-"""Taut-generated flat records and the first graph-JSON profile.
+"""Taut-generated flat records and the graph-JSON profile.
 
 The checked-in Taut runtime is used without its compiler or Python resolver.
 These functions validate transport records; Rust links them when importing a graph.
-The admitted profile includes complete/failed library roots, declarations,
-scalar values, bindings and item sequences. Rust performs graph linking.
+The admitted profile includes library and selected world roots, declarations,
+expressions, syntax, naming attachments, values, bindings and item sequences. Rust performs graph linking.
 """
 
 from dataclasses import fields, is_dataclass
@@ -41,7 +41,9 @@ def _origin(value, flat):
     if value is None:
         return None
     before, after = ("source_id", "source") if flat else ("source", "source_id")
-    _exact(value, [before, "line", "column", "end_line", "end_column"])
+    if flat and value.get("start") is None:
+        value.pop("start", None)
+    _exact(value, [before, "line", "column", "end_line", "end_column"] + (["start"] if "start" in value else []))
     return {after if k == before else k: v for k, v in value.items()}
 
 
@@ -71,8 +73,8 @@ def _expand(document):
         if "source" in root:
             keys.append("source")
         _exact(root, keys)
-        if root["role"] != "library" or root["state"] not in ("complete", "failed") or root["generic_dependencies"] != []:
-            raise ValueError("Only complete or failed library roots are supported")
+        if root["role"] not in ("library", "world") or root["state"] not in ("complete", "failed") or root["generic_dependencies"] != []:
+            raise ValueError("Only complete or failed library or world roots are supported")
         root["source_id"] = root.pop("source", None)
     for diagnostic in document["diagnostics"]:
         _exact(diagnostic, ["id", "severity", "code", "message", "origin", "related", "candidates", "provenance"])
@@ -89,6 +91,18 @@ def _expand(document):
                 node["type_details"] = node.pop("details")
             elif view == "declaration":
                 _exact(node.pop("details"), [])
+            elif view in ("world", "resource", "callable", "concept", "relation"):
+                details = node.pop("details")
+                _exact(details, {
+                    "world": ["declarations"],
+                    "resource": ["row_type", "fields", "identity_paths", "constraints", "target_name"],
+                    "callable": ["parameters", "body", "implementation_kind"],
+                    "concept": ["condition"],
+                    "relation": ["row_type", "body", "keys"],
+                }[view])
+                if view == "resource" and details["identity_paths"] is not None:
+                    details["identity_paths"] = [{"components": p} for p in details["identity_paths"]]
+                node[view] = details
             elif view == "field":
                 _exact(node["details"], ["declared_type"])
                 node["field"] = node.pop("details")
@@ -97,13 +111,22 @@ def _expand(document):
             node["origin"] = _origin(node["origin"], False)
             node.pop("tag")
             payload = node
+        elif tag in ("syntax", "target_attachment", "requirement", "expression", "call_argument"):
+            payload = {k: v for k, v in node.items() if k != "tag"}
+            if tag in ("syntax", "target_attachment", "requirement"):
+                payload["origin"] = _origin(payload["origin"], False)
+            if tag == "expression":
+                view = payload["view"]
+                arm = "name_details" if view == "name" else view
+                _exact(payload, ["view", "syntax_kind", "syntax", "children", "result_type"]
+                       + ([] if view == "structural" else [arm]))
         elif tag == "binding":
             _exact(node, ["tag", "formal", "actual"])
             payload = {key: value for key, value in node.items() if key != "tag"}
         elif tag == "value":
             _exact(node, ["tag", "kind", "value"])
             kind = node["kind"]
-            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
+            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value", "list_value": "list_value"}.get(kind)
             if arm is None:
                 raise ValueError("Value kind not yet supported")
             payload = {"kind": kind, arm: node["value"]}
@@ -136,24 +159,30 @@ def _flatten(document):
         payload = node[tag]
         if tag == "declaration":
             view = payload["view"]
-            arm = {"type_view": "type_details", "field": "field"}.get(view)
+            arm = "type_details" if view == "type_view" else view
             if view == "declaration":
                 details = {}
             else:
                 if arm is None or payload[arm] is None:
                     raise ValueError("Missing or unsupported declaration details")
                 details = payload.pop(arm)
-            for other in ("world", "resource", "type_details", "field", "callable", "concept"):
+            for other in ("world", "resource", "type_details", "field", "callable", "concept", "relation"):
                 if payload.pop(other, None) is not None:
                     raise ValueError("Mismatched declaration details")
+            if view == "resource" and details["identity_paths"] is not None:
+                details["identity_paths"] = [p["components"] for p in details["identity_paths"]]
             payload["details"] = details
             payload["view"] = "type" if view == "type_view" else view
             payload["origin"] = _origin(payload["origin"], True)
-        elif tag == "binding":
+        elif tag in ("syntax", "target_attachment", "requirement"):
+            payload["origin"] = _origin(payload["origin"], True)
+        elif tag == "expression":
+            payload = {k: v for k, v in payload.items() if k == "result_type" or v is not None}
+        elif tag in ("binding", "call_argument"):
             pass
         elif tag == "value":
             kind = payload["kind"]
-            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value"}.get(kind)
+            arm = {"integer": "integer_value", "boolean": "boolean_value", "text": "text_value", "list_value": "list_value"}.get(kind)
             if arm is None or payload[arm] is None:
                 raise ValueError("Missing or unsupported scalar value")
             payload = {"kind": kind, "value": payload[arm]}

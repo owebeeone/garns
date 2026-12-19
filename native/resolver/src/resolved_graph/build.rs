@@ -11,6 +11,12 @@ use crate::templates::{EnvironmentId, InstanceId, PackId, Session, Term, TermId}
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
 
 mod application;
+mod publication;
+#[derive(Default)]
+struct RuntimeTypes {
+    types: Map<usize, SymbolId>,
+    targets: Map<usize, SymbolId>,
+}
 mod library;
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
@@ -79,22 +85,20 @@ impl<'a> ApplicationDocuments<'a> {
 
     /// Each request links and checks in one fresh session over the same trees.
     pub fn resolve(&self, entry: &str, max_depth: usize) -> Result<ResolvedGraph, Error> {
-        resolve_document_selection(self.parser, &self.trees, None, max_depth, Some(entry)).map_err(
-            |mut failure| {
-                // Complete the primary span only at an exact token start.
-                if let Some(at) = &mut failure.origin
-                    && at.end_line.is_none()
-                    && let Some((_, tree)) = self.trees.iter().find(|(path, _)| *path == at.file)
-                    && let Some(token) = crate::cst::descendant_tokens(tree).find(|token| {
-                        (token.span.start.line, token.span.start.column) == (at.line, at.column)
-                    })
-                {
-                    at.end_line = Some(token.span.end.line);
-                    at.end_column = Some(token.span.end.column);
-                }
-                failure
-            },
-        )
+        self.checked_graph(entry, max_depth).map_err(|mut failure| {
+            // Complete the primary span only at an exact token start.
+            if let Some(at) = &mut failure.origin
+                && at.end_line.is_none()
+                && let Some((_, tree)) = self.trees.iter().find(|(path, _)| *path == at.file)
+                && let Some(token) = crate::cst::descendant_tokens(tree).find(|token| {
+                    (token.span.start.line, token.span.start.column) == (at.line, at.column)
+                })
+            {
+                at.end_line = Some(token.span.end.line);
+                at.end_column = Some(token.span.end.column);
+            }
+            failure
+        })
     }
 }
 
@@ -109,6 +113,7 @@ fn parse_sources(
                 Failure::Syntax { byte, .. } => {
                     let pos = Parser::positions(source)[*byte];
                     Some(Origin {
+                        start: None,
                         file: path.clone(),
                         line: pos.line,
                         column: pos.column,
@@ -252,7 +257,24 @@ fn resolve_document_selection(
     .map_err(|message| error("E_INTERNAL", message, None))?
 }
 
+#[derive(Default)]
+struct Retained {
+    bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
+    calls: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
+    references: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
+    types: Map<(SymbolId, EnvironmentId), TermId>,
+    runtime: Map<(SymbolId, EnvironmentId), RuntimeTypes>,
+    terms: Map<(SymbolId, EnvironmentId), Vec<(String, TermId)>>,
+    attachments: Map<Vec<String>, (SymbolId, TermId, Origin)>,
+}
+
 struct Builder<'s, 'a> {
+    checked: bool,
+    probes: Map<(SymbolId, EnvironmentId), usize>,
+    retained: Retained,
+    inventory: Map<InstanceId, Vec<usize>>,
+    owned: Map<(SymbolId, usize), usize>,
+    completed: std::collections::HashSet<usize>,
     session: &'s mut Session<'a>,
     nodes: Vec<Node>,
     identities: Map<SymbolId, usize>,
@@ -341,6 +363,7 @@ impl<'a> Builder<'_, 'a> {
         }
         let origin = |file, line, column| {
             Some(Origin {
+                start: None,
                 file,
                 line,
                 column,
@@ -508,7 +531,7 @@ impl<'a> Builder<'_, 'a> {
                     .constant_value(term)
                     .ok_or_else(|| self.unsupported(site, "constant alias has no evaluated value"))?
                     .clone();
-                if matches!(constant, Constant::List(_)) {
+                if !self.checked && matches!(constant, Constant::List(_)) {
                     return Err(self.unsupported(site, "list value aliases are not yet published"));
                 }
                 let value = if let Some(&index) = self.value_ids.get(&constant) {
@@ -596,6 +619,11 @@ impl<'a> Builder<'_, 'a> {
                 let environment = self
                     .session
                     .published_application_environment(term)
+                    .or_else(|| {
+                        (self.checked
+                            && self.session.core.symbol(symbol).kind() == Kind::BuiltinType)
+                            .then(|| self.session.store.empty_environment())
+                    })
                     .ok_or_else(|| {
                         self.unsupported(site, "application has no retained binding snapshot")
                     })?;
@@ -669,6 +697,9 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn module_publishable(&self, symbol: SymbolId) -> Result<(), Error> {
+        if self.checked {
+            return Ok(());
+        }
         let view = self.session.core.symbol(symbol);
         if let Some(at) = view.origin.node() {
             let grammar = self.session.core.grammar();
@@ -729,10 +760,29 @@ impl<'a> Builder<'_, 'a> {
             return node;
         }
         let node = self.insert(symbol, View::Base);
-        let owner = self.identity_owner(symbol);
+        let mut definition = self.header(symbol);
+        let owner = if self.checked
+            && matches!(self.session.core.scope(self.session.core.symbol(symbol).scope).role,
+            crate::declarations::model::ScopeRole::Owned(parent) if matches!(self.session.core.symbol(parent).kind(),Kind::Concept|Kind::Type|Kind::Intent|Kind::Predicate|Kind::Recipe|Kind::Function|Kind::Query|Kind::Operation))
+        {
+            // The formal needs its lexical key, not a second unbound owner
+            // in the exported declaration table.
+            let mut chain = vec![definition];
+            let mut scope = self.session.core.symbol(symbol).scope;
+            while let crate::declarations::model::ScopeRole::Owned(parent) =
+                self.session.core.scope(scope).role
+            {
+                chain.push(self.header(parent));
+                scope = self.session.core.symbol(parent).scope;
+            }
+            definition = Some(serde_json::to_string(&chain).unwrap());
+            None
+        } else {
+            self.identity_owner(symbol)
+        };
         self.nodes[node].context = Context {
             role: "formal",
-            definition: self.header(symbol),
+            definition,
             identity_owner: owner,
             ..Context::default()
         };
@@ -749,7 +799,10 @@ impl<'a> Builder<'_, 'a> {
         site: SymbolId,
     ) -> Result<Target, Error> {
         let kind = self.session.core.symbol(symbol).kind();
-        if kind == Kind::BuiltinType && !self.session.core.symbol(symbol).formals.is_empty() {
+        if !self.checked
+            && kind == Kind::BuiltinType
+            && !self.session.core.symbol(symbol).formals.is_empty()
+        {
             return Err(self.unsupported(
                 site,
                 "parameterized builtin type views are not yet published",
@@ -759,6 +812,8 @@ impl<'a> Builder<'_, 'a> {
             self.module_publishable(symbol)?;
         }
         let view = match kind {
+            Kind::Type | Kind::Intent if self.checked => View::Type { fields: vec![] },
+            Kind::Concept if self.checked => View::Base,
             Kind::Module => View::Base,
             Kind::BuiltinType => View::Type { fields: Vec::new() },
             _ => {
@@ -877,6 +932,7 @@ impl<'a> Builder<'_, 'a> {
         path.reverse();
         let node = self.nodes.len();
         self.nodes.push(Node {
+            facts: Facts::default(),
             name: declaration.name.clone(),
             kind: declaration.kind(),
             path,
@@ -896,6 +952,7 @@ fn origin(core: &Core<'_>, symbol: SymbolId) -> Option<Origin> {
         Value::Token(token) => token.span,
     };
     Some(Origin {
+        start: Some(span.start.offset),
         file: core.scope_file(view.scope).to_owned(),
         line: span.start.line,
         column: span.start.column,
@@ -919,6 +976,7 @@ fn semantic(diagnostics: Vec<Diagnostic>) -> Error {
         code: first.code,
         message: first.message.clone(),
         origin: Some(Origin {
+            start: None,
             file: first.file.clone(),
             line: first.line,
             column: first.column,
@@ -931,6 +989,12 @@ fn semantic(diagnostics: Vec<Diagnostic>) -> Error {
 
 fn new_builder<'s, 'a>(session: &'s mut Session<'a>) -> Builder<'s, 'a> {
     Builder {
+        checked: false,
+        probes: map(),
+        retained: Retained::default(),
+        inventory: map(),
+        owned: map(),
+        completed: Default::default(),
         session,
         nodes: Vec::new(),
         identities: map(),

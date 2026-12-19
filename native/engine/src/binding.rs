@@ -189,6 +189,16 @@ async fn drive(
             return Ok(Fact { children, ..Fact::closed(term) });
         }
         let result = reference::complete(cx, family, arguments, env, frame.assigned, site).await?;
+        if db.symbol(symbol).kind() == garns_decl::declarations::kinds::Kind::Concept {
+            let application = db.intern(Term::Application {
+                family,
+                arguments,
+                category: k::Category::Concept,
+            });
+            db.retain_concept(site, caller, application, result.term);
+        } else if db.symbol(symbol).kind() == garns_decl::declarations::kinds::Kind::NameAlias {
+            db.forward_concept(site, caller, symbol, env);
+        }
         // The actual family must finish selection before its completed result
         // is checked against each enclosing formal's bound surface.
         for (at, env) in contracts.into_iter().rev() {

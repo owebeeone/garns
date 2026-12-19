@@ -67,6 +67,8 @@ type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
     library: bool,
+    probes: Map<(usize, EnvironmentId), (SymbolId, EnvironmentId)>,
+    concept_uses: Map<(usize, EnvironmentId), (TermId, TermId)>,
     scopes: Interner<(ScopeId, bool)>,
     sites: Map<SiteKey<'a>, q::Site>,
     locations: Vec<Located<'a>>,
@@ -173,6 +175,26 @@ impl<'a> Frame<'a> {
         let State { headers, candidates, ids, runtime } = self.state;
         Db { core: self.core, inner: RefCell::new(self.store), headers, candidates, ids, runtime }
     }
+    pub fn published_probe(&self, at: &Value, env: EnvironmentId) -> Option<(SymbolId, EnvironmentId)> {
+        self.state
+            .ids
+            .borrow()
+            .probes
+            .get(&(std::ptr::from_ref(at) as usize, env))
+            .copied()
+    }
+    pub fn rejected_candidates(&self, term: TermId) -> usize {
+        self.state.rejected_candidates(term)
+    }
+    pub fn published_concept(&self, at: &Value, env: EnvironmentId) -> Option<(TermId, TermId)> {
+        self.state
+            .ids
+            .borrow()
+            .concept_uses
+            .get(&(std::ptr::from_ref(at) as usize, env))
+            .copied()
+    }
+
     pub fn published_application(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
         self.state.published_application(term)
     }
@@ -270,6 +292,67 @@ impl<'a> Db<'a> {
     pub fn g(&self) -> Grammar<'a> {
         self.core.grammar()
     }
+    pub(crate) fn retain_probe(&self, at: &Value, caller: EnvironmentId, id: SymbolId, bound: EnvironmentId) {
+        if self.checks_library() {
+            self.ids
+                .borrow_mut()
+                .probes
+                .insert((std::ptr::from_ref(at) as usize, caller), (id, bound));
+        }
+    }
+    pub(crate) fn forward_concept(
+        &self,
+        site: q::Site,
+        caller: EnvironmentId,
+        alias: SymbolId,
+        env: EnvironmentId,
+    ) {
+        if !self.ids.borrow().library {
+            return;
+        }
+        let Some(body) = self
+            .symbol(alias)
+            .origin
+            .node()
+            .and_then(|at| garns_decl::cst::after_token(at, "="))
+        else {
+            return;
+        };
+        let Ok(Some(path)) = garns_kernel::declarations::references::spine(self.g(), body) else {
+            return;
+        };
+        let at = match path.steps.last() {
+            Some(garns_kernel::declarations::references::Step::Bracket { at, .. }) => *at,
+            None => path.root,
+            _ => return,
+        };
+        let uses = self.ids.borrow();
+        let found = [at, path.root, body].iter().find_map(|v| {
+            uses.concept_uses
+                .get(&(std::ptr::from_ref(*v) as usize, env))
+                .copied()
+        });
+        drop(uses);
+        if let Some((app, result)) = found {
+            self.retain_concept(site, caller, app, result);
+        }
+    }
+    pub(crate) fn retain_concept(
+        &self,
+        site: q::Site,
+        caller: EnvironmentId,
+        application: TermId,
+        result: TermId,
+    ) {
+        if site.0 != 0 && self.ids.borrow().library {
+            let key = (std::ptr::from_ref(self.loc(site).at) as usize, caller);
+            self.ids
+                .borrow_mut()
+                .concept_uses
+                .insert(key, (application, result));
+        }
+    }
+
     pub fn site(&self, at: &'a Value, scope: ScopeId) -> q::Site {
         let (start, end) = match at {
             Value::Tree(t) => t.container.or(t.span).map_or((0, 0), |s| (s.start.offset, s.end.offset)),

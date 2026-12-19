@@ -1,7 +1,9 @@
 //! Selected-world publication uses the already resolved application plan/session.
-//! Plain selected records/fields retain component ownership and bindings. Other
-//! body forms are explicit unsupported coverage, never fabricated empty output.
+//! Retain binding context while allocating inherited and shared declarations.
+//! Populate expressions only after allocating the selected closure.
 use super::*;
+use crate::declarations::model::Id;
+use std::collections::BTreeMap;
 
 impl Builder<'_, '_> {
     pub(super) fn application_graph(
@@ -28,6 +30,7 @@ impl Builder<'_, '_> {
         worlds: impl IntoIterator<Item = TermId>,
         checked: bool,
     ) -> Result<ResolvedGraph, Error> {
+        self.checked = checked;
         let mut roots = Vec::new();
         let mut seen = map();
         for world in worlds {
@@ -45,12 +48,14 @@ impl Builder<'_, '_> {
             let view = self.session.core.symbol(key.declaration);
             let at = view.origin.node().unwrap();
             let grammar = self.session.core.grammar();
-            if nodes(at).any(|part| {
-                !matches!(
-                    grammar.rule(part),
-                    "name" | "template_parameters" | "module_body"
-                )
-            }) {
+            if !checked
+                && nodes(at).any(|part| {
+                    !matches!(
+                        grammar.rule(part),
+                        "name" | "template_parameters" | "module_body"
+                    )
+                })
+            {
                 return Err(self.unsupported(
                     key.declaration,
                     "selected world body publication is not yet supported",
@@ -58,6 +63,7 @@ impl Builder<'_, '_> {
             }
             let node = self.component_node(instance)?;
             let declarations = self.component_inventory(instance, checked)?;
+
             self.nodes[node].view = View::World { declarations };
             let creator = self
                 .session
@@ -87,6 +93,7 @@ impl Builder<'_, '_> {
         world: InstanceId,
         checked: bool,
     ) -> Result<Vec<usize>, Error> {
+        let mut delayed = vec![];
         let mut declarations = Vec::new();
         let mut pending = std::collections::VecDeque::from([(world, 0usize)]);
         let mut visited = std::collections::BTreeSet::new();
@@ -112,13 +119,12 @@ impl Builder<'_, '_> {
             let owner = self.component_node(instance)?;
             let view = self.session.core.symbol(key.declaration);
             let at = view.origin.node().unwrap();
-            let scope = view.members().unwrap();
             let grammar = self.session.core.grammar();
             self.module_publishable(key.declaration)?;
             let body = grammar.first(at, "module_body").ok_or_else(|| {
                 self.unsupported(key.declaration, "selected component has no published body")
             })?;
-            for member in nodes(body) {
+            for member in nodes(body).filter(|_| !checked) {
                 let direct = |part| {
                     matches!(
                         grammar.rule(part),
@@ -142,22 +148,111 @@ impl Builder<'_, '_> {
                     ));
                 }
             }
-            let members = self
-                .session
-                .core
-                .names(scope)
-                .iter()
-                .map(|(_, symbol)| symbol)
-                .filter(|&symbol| {
-                    !matches!(self.session.core.symbol(symbol).entity, Entity::Formal(_))
-                })
-                .collect::<Vec<_>>();
             let environment = self.session.store.component_environment(
                 key.environment,
                 key.declaration,
                 instance,
             );
-            for symbol in members {
+            let mut frames = vec![(key.declaration, environment)];
+            let mut members = vec![];
+            let mut names = std::collections::BTreeSet::new();
+            let mut index = 0;
+            while index < frames.len() {
+                let frame = frames[index];
+                index += 1;
+                if let Some(bases) = self.retained.bases.get(&frame) {
+                    for &base in bases {
+                        if !frames.contains(&base) {
+                            frames.push(base);
+                        }
+                    }
+                }
+                let Some(scope) = self.session.core.symbol(frame.0).members() else {
+                    continue;
+                };
+                for (_, symbol) in self.session.core.names(scope).iter() {
+                    let member = self.session.core.symbol(symbol);
+                    if !matches!(member.entity, Entity::Formal(_))
+                        && names.insert(member.name.clone())
+                    {
+                        members.push((symbol, frame.1));
+                    }
+                }
+            }
+            let shared = self
+                .retained
+                .terms
+                .get(&(key.declaration, environment))
+                .cloned()
+                .unwrap_or_default();
+            for (role, term) in shared {
+                if role == "shared" {
+                    if let Term::Component {
+                        instance: provider, ..
+                    } = *self.session.store.term(term)
+                    {
+                        let target = self.component_node(provider)?;
+                        let marker = self.append(key.declaration, View::Alias { target });
+                        let name =
+                            self.nodes[target].path[self.nodes[target].path.len() - 2].clone();
+                        let mut path = self.nodes[owner].path.clone();
+                        path.pop();
+                        path.push(name.clone());
+                        self.nodes[marker].name = name;
+                        self.nodes[marker].kind = Kind::Shared;
+                        self.nodes[marker].path = path;
+                        self.nodes[marker].context = Context {
+                            role: "shared",
+                            identity_owner: Some(owner),
+                            ..Context::default()
+                        };
+                        declarations.push(marker);
+                        pending.push_back((provider, depth + 1));
+                    } else {
+                        return Err(self.unsupported(key.declaration, "invalid shared component"));
+                    }
+                }
+            }
+            if let Some(batch) = self.inventory.get(&instance) {
+                declarations.extend_from_slice(batch);
+                for &child in &batch.clone() {
+                    if let View::Alias { target } = self.nodes[child].view
+                        && let Some((&child, _)) =
+                            self.components.iter().find(|(_, node)| **node == target)
+                    {
+                        pending.push_back((child, depth + 1));
+                    }
+                }
+                continue;
+            }
+            let first = declarations.len();
+            if checked {
+                for &(symbol, _) in &members {
+                    if matches!(
+                        self.session.core.symbol(symbol).kind(),
+                        Kind::Source
+                            | Kind::View
+                            | Kind::Type
+                            | Kind::Intent
+                            | Kind::ValueType
+                            | Kind::Predicate
+                            | Kind::Host
+                            | Kind::Query
+                            | Kind::Concept
+                            | Kind::Module
+                            | Kind::NameAlias
+                            | Kind::Operation
+                            | Kind::Recipe
+                            | Kind::Function
+                    ) {
+                        self.allocate_owned(symbol, owner);
+                    }
+                }
+            }
+            for (symbol, bound) in members {
+                let begin = declarations.len();
+                let inherited = bound != environment;
+                let environment = bound;
                 match self.session.core.symbol(symbol).kind() {
                     Kind::Record => {
                         let record = self.owned_record(symbol, environment, owner)?;
@@ -182,10 +277,20 @@ impl Builder<'_, '_> {
                             .grammar()
                             .first(view.origin.node().unwrap(), "name")
                             .unwrap();
-                        let term = self
-                            .session
-                            .resolve_scheduled(name, view.scope, environment)
-                            .map_err(|d| semantic(vec![d]))?;
+                        let term = if checked {
+                            self.retained
+                                .terms
+                                .get(&(symbol, environment))
+                                .and_then(|items| items.iter().find(|(role, _)| role == "create"))
+                                .map(|(_, t)| *t)
+                                .ok_or_else(|| {
+                                    self.unsupported(symbol, "missing selected creation")
+                                })?
+                        } else {
+                            self.session
+                                .resolve_scheduled(name, view.scope, environment)
+                                .map_err(|d| semantic(vec![d]))?
+                        };
                         let Term::Component {
                             instance: child, ..
                         } = *self.session.store.term(self.session.store.unalias(term))
@@ -208,6 +313,11 @@ impl Builder<'_, '_> {
                         declarations.push(marker);
                         pending.push_back((child, depth + 1));
                     }
+                    _ if self.owned.contains_key(&(symbol, owner)) => {
+                        let node = self.owned[&(symbol, owner)];
+                        declarations.push(node);
+                        delayed.push((symbol, environment, owner, node));
+                    }
                     _ => {
                         return Err(self.unsupported(
                             symbol,
@@ -215,12 +325,73 @@ impl Builder<'_, '_> {
                         ));
                     }
                 }
+                if let Some(&node) = declarations.get(begin) {
+                    self.owned.insert((symbol, owner), node);
+                    if inherited {
+                        let bindings = self.captured_bindings(environment, symbol)?;
+                        self.nodes[node].context.bindings = bindings;
+                    }
+                }
             }
+            if checked {
+                self.requirements(key.declaration, environment, owner, owner)?;
+                let batch = declarations[first..].to_vec();
+                for &index in &batch {
+                    let path = self.nodes[index].path.clone();
+                    let mut links = vec![];
+                    for n in 1..path.len() {
+                        if let Some(attachment) = self.attach(&path[..n])? {
+                            links.push(attachment);
+                        }
+                    }
+                    self.nodes[index].facts.scopes = links;
+                    if self.nodes[index].kind == Kind::Target {
+                        self.nodes[index].facts.target_name = self.attach(&path)?;
+                    }
+                }
+                self.inventory.insert(instance, batch);
+            }
+        }
+        for (symbol, bound, owner, node) in delayed {
+            self.populate(symbol, bound, owner, node)?;
         }
         Ok(declarations)
     }
 
-    fn owned_resource(
+    fn attach(&mut self, path: &[String]) -> Result<Option<Attachment>, Error> {
+        let Some((site, t, origin)) = self.retained.attachments.get(path).cloned() else {
+            return Ok(None);
+        };
+        let Target::Declaration(module) = self.publish_term(t, site)? else {
+            return Err(self.unsupported(site, "invalid target attachment"));
+        };
+        Ok(Some(Attachment {
+            module,
+            path: path.to_vec(),
+            origin,
+        }))
+    }
+
+    pub(super) fn captured_bindings(
+        &mut self,
+        environment: EnvironmentId,
+        site: SymbolId,
+    ) -> Result<Vec<(usize, Target)>, Error> {
+        let mut current = Some(environment);
+        let mut entries = BTreeMap::new();
+        while let Some(env) = current {
+            for &(formal, actual) in self.session.store.bindings(env) {
+                entries.entry(formal.index()).or_insert((formal, actual));
+            }
+            current = self.session.store.parent_environment(env);
+        }
+        entries
+            .into_values()
+            .map(|(formal, actual)| Ok((self.formal(formal), self.publish_term(actual, site)?)))
+            .collect()
+    }
+
+    pub(super) fn owned_resource(
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,
@@ -241,7 +412,10 @@ impl Builder<'_, '_> {
         let extent = grammar
             .first(at, "resource_extent")
             .ok_or_else(|| self.unsupported(symbol, "resource has no supported extent"))?;
-        if nodes(extent).any(|part| !grammar.is(part, "resource_body")) {
+        if nodes(extent).any(|part| {
+            !grammar.is(part, "resource_body")
+                && !(checked && grammar.is(part, "target_name_clause"))
+        }) {
             return Err(self.unsupported(
                 symbol,
                 "resource inheritance or attachment is not yet published",
@@ -268,10 +442,17 @@ impl Builder<'_, '_> {
             ));
         }
         let row_type = if let Some(typed) = crate::cst::after_token(at, "of") {
-            let ty = self
-                .session
-                .resolve_scheduled(typed, scope, environment)
-                .map_err(|d| semantic(vec![d]))?;
+            let ty = if checked {
+                *self
+                    .retained
+                    .types
+                    .get(&(symbol, environment))
+                    .ok_or_else(|| self.unsupported(symbol, "missing retained resource row"))?
+            } else {
+                self.session
+                    .resolve_scheduled(typed, scope, environment)
+                    .map_err(|d| semantic(vec![d]))?
+            };
             let ty = self.session.store.unalias(ty);
             match *self.session.store.term(ty) {
                 Term::Nominal { symbol: row, .. }
@@ -480,42 +661,58 @@ impl Builder<'_, '_> {
             let scope = view.scope;
             self.work.field_visits += 1;
             self.work.type_requests += 1;
-            let ty = self
-                .session
-                .resolve_scheduled(declared, scope, local)
-                .map_err(|d| semantic(vec![d]))?;
-            let ty = self.session.store.unalias(ty);
-            let (target, captured) = match *self.session.store.term(ty) {
-                Term::Nominal { symbol, .. } => (symbol, environment),
-                Term::Bound {
-                    symbol,
-                    environment,
-                    ..
-                } => (symbol, environment),
-                _ => {
-                    return Err(
-                        self.unsupported(field, "selected field requires unpublished type view")
-                    );
-                }
+            let ty = if self.checked {
+                *self
+                    .retained
+                    .types
+                    .get(&(field, environment))
+                    .or_else(|| self.retained.types.get(&(field, local)))
+                    .ok_or_else(|| self.unsupported(field, "missing retained field type"))?
+            } else {
+                self.session
+                    .resolve_scheduled(declared, scope, local)
+                    .map_err(|d| semantic(vec![d]))?
             };
-            let declared_type = match self.session.core.symbol(target).kind() {
-                Kind::BuiltinType if self.session.core.symbol(target).formals.is_empty() => {
-                    let Target::Declaration(node) = self.publish_term(ty, field)? else {
-                        unreachable!();
-                    };
-                    node
-                }
-                Kind::Record
-                    if self.session.core.symbol(target).scope
-                        == self.session.core.symbol(symbol).scope
-                        && self.session.store.environment_instance(captured)
-                            == self.session.store.environment_instance(environment) =>
-                {
-                    self.owned_record_at(target, captured, owner, depth + 1)?
-                }
-                _ => {
-                    return Err(self
-                        .unsupported(field, "selected field requires unpublished type category"));
+            let original = ty;
+            let ty = self.session.store.unalias(ty);
+            let declared_type = if self.checked
+                && !matches!(self.session.store.term(ty), Term::Nominal{symbol,..}|Term::Bound{symbol,..} if self.session.core.symbol(*symbol).kind()==Kind::Record)
+            {
+                self.field_type(original, field, owner, declared, scope)?
+            } else {
+                let (target, captured) = match *self.session.store.term(ty) {
+                    Term::Nominal { symbol, .. } => (symbol, environment),
+                    Term::Bound {
+                        symbol,
+                        environment,
+                        ..
+                    } => (symbol, environment),
+                    _ => {
+                        return Err(self
+                            .unsupported(field, "selected field requires unpublished type view"));
+                    }
+                };
+                match self.session.core.symbol(target).kind() {
+                    Kind::BuiltinType if self.session.core.symbol(target).formals.is_empty() => {
+                        let Target::Declaration(node) = self.publish_term(ty, field)? else {
+                            unreachable!();
+                        };
+                        node
+                    }
+                    Kind::Record
+                        if self.session.core.symbol(target).scope
+                            == self.session.core.symbol(symbol).scope
+                            && self.session.store.environment_instance(captured)
+                                == self.session.store.environment_instance(environment) =>
+                    {
+                        self.owned_record_at(target, captured, owner, depth + 1)?
+                    }
+                    _ => {
+                        return Err(self.unsupported(
+                            field,
+                            "selected field requires unpublished type category",
+                        ));
+                    }
                 }
             };
             let node = self.append(field, View::Field { declared_type });
@@ -537,7 +734,7 @@ impl Builder<'_, '_> {
         Ok(record)
     }
 
-    fn component_node(&mut self, instance: InstanceId) -> Result<usize, Error> {
+    pub(super) fn component_node(&mut self, instance: InstanceId) -> Result<usize, Error> {
         if let Some(&node) = self.components.get(&instance) {
             return Ok(node);
         }
@@ -554,7 +751,7 @@ impl Builder<'_, '_> {
             .creation_sites(key.creation)
             .collect::<Vec<_>>();
         sites.reverse();
-        for &site in &sites {
+        for &site in sites.iter().filter(|_| !self.checked) {
             let at = self.session.core.symbol(site).origin.node().unwrap();
             if nodes(at).any(|part| self.session.core.grammar().is(part, "target_scope_clause")) {
                 return Err(self.unsupported(site, "creation attachments are not yet published"));
@@ -625,7 +822,11 @@ impl Builder<'_, '_> {
     }
 }
 
-fn syntax(g: crate::cst::Grammar<'_>, node: &Value, file: &str) -> Result<Syntax, Error> {
+pub(super) fn syntax(
+    g: crate::cst::Grammar<'_>,
+    node: &Value,
+    file: &str,
+) -> Result<Syntax, Error> {
     let (span, text) = match node {
         Value::Token(t) => (t.span, Some(t.text.clone())),
         Value::Tree(tree) => (
@@ -635,6 +836,7 @@ fn syntax(g: crate::cst::Grammar<'_>, node: &Value, file: &str) -> Result<Syntax
         ),
     };
     let origin = Origin {
+        start: Some(span.start.offset),
         file: file.into(),
         line: span.start.line,
         column: span.start.column,
@@ -646,6 +848,7 @@ fn syntax(g: crate::cst::Grammar<'_>, node: &Value, file: &str) -> Result<Syntax
         .map(|n| syntax(g, n, file))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Syntax {
+        start: Some(span.start.offset),
         kind: g.rule(node).into(),
         text,
         origin,

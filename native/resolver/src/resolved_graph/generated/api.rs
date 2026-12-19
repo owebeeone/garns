@@ -125,6 +125,7 @@ pub enum DeclarationView {
     Field,
     Callable,
     Concept,
+    Relation,
 }
 impl DeclarationView {
     pub fn wire(self) -> i64 { match self {
@@ -135,6 +136,7 @@ impl DeclarationView {
         Self::Field => 4,
         Self::Callable => 5,
         Self::Concept => 6,
+        Self::Relation => 7,
     } }
     pub fn from_wire(v: i64) -> Result<Self, DecodeError> { Ok(match v {
         0 => Self::Declaration,
@@ -144,6 +146,7 @@ impl DeclarationView {
         4 => Self::Field,
         5 => Self::Callable,
         6 => Self::Concept,
+        7 => Self::Relation,
         _ => return Err(DecodeError::UnknownEnum { enum_name: "DeclarationView", value: v }),
     }) }
 }
@@ -417,6 +420,7 @@ pub struct OriginRecord {
     pub column: Option<i64>,
     pub end_line: Option<i64>,
     pub end_column: Option<i64>,
+    pub start: Option<i64>,
 }
 impl OriginRecord {
     pub const MAX_DEPTH: usize = 32;
@@ -428,6 +432,7 @@ impl OriginRecord {
             (3, match &self.column { Some(v) => Cbor::Int(*v), None => Cbor::Null }),
             (4, match &self.end_line { Some(v) => Cbor::Int(*v), None => Cbor::Null }),
             (5, match &self.end_column { Some(v) => Cbor::Int(*v), None => Cbor::Null }),
+            (6, match &self.start { Some(v) => Cbor::Int(*v), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -437,6 +442,7 @@ impl OriginRecord {
             column: { let v = c.try_get(3)?; if v.is_null() { None } else { Some(v.try_int()?) } },
             end_line: { let v = c.try_get(4)?; if v.is_null() { None } else { Some(v.try_int()?) } },
             end_column: { let v = c.try_get(5)?; if v.is_null() { None } else { Some(v.try_int()?) } },
+            start: { let v = c.try_get(6)?; if v.is_null() { None } else { Some(v.try_int()?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -877,6 +883,34 @@ impl ConceptDetails {
 }
 #[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct RelationDetails {
+    pub row_type: NodeRef,
+    pub body: Option<NodeRef>,
+    pub keys: NodeRef,
+}
+impl RelationDetails {
+    pub const MAX_DEPTH: usize = 32;
+    pub const MAX_ENCODED_LEN: Option<usize> = None;
+    pub fn to_cbor(&self) -> Cbor {
+        Cbor::Map(vec![
+            (1, self.row_type.to_cbor()),
+            (2, match &self.body { Some(v) => v.to_cbor(), None => Cbor::Null }),
+            (3, self.keys.to_cbor()),
+        ])
+    }
+    pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
+        Ok(Self {
+            row_type: NodeRef::from_cbor(c.try_get(1)?)?,
+            body: { let v = c.try_get(2)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
+            keys: NodeRef::from_cbor(c.try_get(3)?)?,
+        })
+    }
+    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+        Self::from_cbor(&crate::resolved_graph::generated::cbor::try_decode_with(bytes, Self::MAX_DEPTH, Self::MAX_ENCODED_LEN)?)
+    }
+}
+#[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DeclarationRecord {
     pub view: DeclarationView,
     pub kind: String,
@@ -901,6 +935,8 @@ pub struct DeclarationRecord {
     pub callable: Option<CallableDetails>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub concept: Option<ConceptDetails>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relation: Option<RelationDetails>,
 }
 impl DeclarationRecord {
     pub const MAX_DEPTH: usize = 32;
@@ -924,6 +960,7 @@ impl DeclarationRecord {
             (15, match &self.field { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (16, match &self.callable { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (17, match &self.concept { Some(v) => v.to_cbor(), None => Cbor::Null }),
+            (18, match &self.relation { Some(v) => v.to_cbor(), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -945,6 +982,7 @@ impl DeclarationRecord {
             field: { let v = c.try_get(15)?; if v.is_null() { None } else { Some(FieldDetails::from_cbor(v)?) } },
             callable: { let v = c.try_get(16)?; if v.is_null() { None } else { Some(CallableDetails::from_cbor(v)?) } },
             concept: { let v = c.try_get(17)?; if v.is_null() { None } else { Some(ConceptDetails::from_cbor(v)?) } },
+            relation: { let v = c.try_get(18)?; if v.is_null() { None } else { Some(RelationDetails::from_cbor(v)?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -1767,7 +1805,7 @@ pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descript
 impl DeclarationView {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "f19aef6c5bd251bc6a9ad62429a2ca6ad0ec38583deb3d42b78eab9c428fb181";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "0d3f799d90fc6ee21809cabb3fa3ac2fb921f0bbb198f57eb944a29da34f5a75";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::EnumDescriptor { let descriptor = _taut_metadata::ENUM_DeclarationView; descriptor.check(); descriptor }
 }
 impl ImplementationKind {
@@ -1859,7 +1897,7 @@ pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::v
 impl OriginRecord {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "8374cb8c3a744192c7977259983c242037012f2e7f0fb4157370692c06e46b0e";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "924d52c9effca7f40688b7b0c17ccf9b40aa676510efcf8cb7f21a74b0a245aa";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_OriginRecord.descriptor()
 }
@@ -2064,10 +2102,23 @@ pub fn validate_with_options(&self, options: crate::resolved_graph::generated::v
 pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) }
 pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
 }
+impl RelationDetails {
+pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
+pub const TAUT_CODEC_CONTRACT: u32 = 1;
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "836f44b7528db9eda2c4616a547099d8fc219b913cc9c61e434f8fbb0271614c";
+pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
+_taut_metadata::BINDING_RelationDetails.descriptor()
+}
+pub fn taut_binding() -> &'static crate::resolved_graph::generated::cbor::descriptors::SchemaBinding<Self> { _taut_metadata::BINDING_RelationDetails }
+pub fn validate(&self) -> crate::resolved_graph::generated::validation::ValidationReport { self.validate_with_options(Default::default()) }
+pub fn validate_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> crate::resolved_graph::generated::validation::ValidationReport { crate::resolved_graph::generated::validation::validate_record(&Self::taut_binding().bind(self), options) }
+pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) }
+pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
+}
 impl DeclarationRecord {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "2e9ce31b10e6183cfedc1978f53b577e0a61c86ac70b99a9cf6dc75d1690c3d7";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "45f86662a1a653cbf52fc72bd2f89de73360251c0873d879c28d00d6977e1377";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_DeclarationRecord.descriptor()
 }
@@ -2403,7 +2454,7 @@ pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) 
 pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
 }
 pub static SCHEMA_DESCRIPTOR: &crate::resolved_graph::generated::cbor::descriptors::SchemaDescriptor = &crate::resolved_graph::generated::cbor::descriptors::SchemaDescriptor::new(1, 3, "garns.resolved_graph.v1",
-&[NodeRef::descriptor, SourceRecord::descriptor, OriginRecord::descriptor, NamePath::descriptor, RootOutcome::descriptor, RelatedDiagnostic::descriptor, CandidateDiagnostic::descriptor, DiagnosticRecord::descriptor, SequenceItems::descriptor, SequenceSlice::descriptor, SequenceConcat::descriptor, SequenceRecord::descriptor, WorldDetails::descriptor, ResourceDetails::descriptor, TypeDetails::descriptor, FieldDetails::descriptor, CallableDetails::descriptor, ConceptDetails::descriptor, DeclarationRecord::descriptor, BindingRecord::descriptor, TargetAttachmentRecord::descriptor, NameExpressionDetails::descriptor, CallExpressionDetails::descriptor, ConceptExpressionDetails::descriptor, LiteralExpressionDetails::descriptor, ValidationExpressionDetails::descriptor, ExpressionRecord::descriptor, CallArgumentRecord::descriptor, SyntaxRecord::descriptor, RequirementRecord::descriptor, ValueTypeRecord::descriptor, ListValueDetails::descriptor, ValueRecord::descriptor, SymbolicInputRecord::descriptor, PendingSegment::descriptor, PendingApplicationDetails::descriptor, PendingEvaluationDetails::descriptor, PendingMemberDetails::descriptor, PendingIndexDetails::descriptor, PendingRecord::descriptor, GenericDependencyRecord::descriptor, CauseRecord::descriptor, NodeRecord::descriptor, GraphDocument::descriptor],
+&[NodeRef::descriptor, SourceRecord::descriptor, OriginRecord::descriptor, NamePath::descriptor, RootOutcome::descriptor, RelatedDiagnostic::descriptor, CandidateDiagnostic::descriptor, DiagnosticRecord::descriptor, SequenceItems::descriptor, SequenceSlice::descriptor, SequenceConcat::descriptor, SequenceRecord::descriptor, WorldDetails::descriptor, ResourceDetails::descriptor, TypeDetails::descriptor, FieldDetails::descriptor, CallableDetails::descriptor, ConceptDetails::descriptor, RelationDetails::descriptor, DeclarationRecord::descriptor, BindingRecord::descriptor, TargetAttachmentRecord::descriptor, NameExpressionDetails::descriptor, CallExpressionDetails::descriptor, ConceptExpressionDetails::descriptor, LiteralExpressionDetails::descriptor, ValidationExpressionDetails::descriptor, ExpressionRecord::descriptor, CallArgumentRecord::descriptor, SyntaxRecord::descriptor, RequirementRecord::descriptor, ValueTypeRecord::descriptor, ListValueDetails::descriptor, ValueRecord::descriptor, SymbolicInputRecord::descriptor, PendingSegment::descriptor, PendingApplicationDetails::descriptor, PendingEvaluationDetails::descriptor, PendingMemberDetails::descriptor, PendingIndexDetails::descriptor, PendingRecord::descriptor, GenericDependencyRecord::descriptor, CauseRecord::descriptor, NodeRecord::descriptor, GraphDocument::descriptor],
 &[ResultState::descriptor, RootRole::descriptor, Severity::descriptor, NodeTag::descriptor, DeclarationView::descriptor, ImplementationKind::descriptor, SequenceKind::descriptor, ExpressionView::descriptor, SyntaxForm::descriptor, RequirementRole::descriptor, ValueKind::descriptor, ScalarValueKind::descriptor, SymbolicRole::descriptor, PendingOperation::descriptor, SegmentKind::descriptor],
 _taut_metadata::FILE_OPTIONS, _taut_metadata::FILE_EFFECTIVE);
 #[allow(non_upper_case_globals, unused_variables, unused_imports)]
@@ -2419,7 +2470,7 @@ pub static ENUM_ResultState: &EnumDescriptor = &EnumDescriptor::new("ResultState
 pub static ENUM_RootRole: &EnumDescriptor = &EnumDescriptor::new("RootRole", "garns.resolved_graph.v1.RootRole", &[EnumMemberDescriptor::new("world", 0, &[]), EnumMemberDescriptor::new("library", 1, &[])], &[]);
 pub static ENUM_Severity: &EnumDescriptor = &EnumDescriptor::new("Severity", "garns.resolved_graph.v1.Severity", &[EnumMemberDescriptor::new("error", 0, &[]), EnumMemberDescriptor::new("warning", 1, &[]), EnumMemberDescriptor::new("note", 2, &[])], &[]);
 pub static ENUM_NodeTag: &EnumDescriptor = &EnumDescriptor::new("NodeTag", "garns.resolved_graph.v1.NodeTag", &[EnumMemberDescriptor::new("declaration", 0, &[]), EnumMemberDescriptor::new("binding", 1, &[]), EnumMemberDescriptor::new("sequence", 2, &[]), EnumMemberDescriptor::new("target_attachment", 3, &[]), EnumMemberDescriptor::new("expression", 4, &[]), EnumMemberDescriptor::new("call_argument", 5, &[]), EnumMemberDescriptor::new("syntax", 6, &[]), EnumMemberDescriptor::new("requirement", 7, &[]), EnumMemberDescriptor::new("value", 8, &[]), EnumMemberDescriptor::new("symbolic_input", 9, &[]), EnumMemberDescriptor::new("pending", 10, &[]), EnumMemberDescriptor::new("generic_dependency", 11, &[]), EnumMemberDescriptor::new("cause", 12, &[])], &[]);
-pub static ENUM_DeclarationView: &EnumDescriptor = &EnumDescriptor::new("DeclarationView", "garns.resolved_graph.v1.DeclarationView", &[EnumMemberDescriptor::new("declaration", 0, &[]), EnumMemberDescriptor::new("world", 1, &[]), EnumMemberDescriptor::new("resource", 2, &[]), EnumMemberDescriptor::new("type_view", 3, &[]), EnumMemberDescriptor::new("field", 4, &[]), EnumMemberDescriptor::new("callable", 5, &[]), EnumMemberDescriptor::new("concept", 6, &[])], &[]);
+pub static ENUM_DeclarationView: &EnumDescriptor = &EnumDescriptor::new("DeclarationView", "garns.resolved_graph.v1.DeclarationView", &[EnumMemberDescriptor::new("declaration", 0, &[]), EnumMemberDescriptor::new("world", 1, &[]), EnumMemberDescriptor::new("resource", 2, &[]), EnumMemberDescriptor::new("type_view", 3, &[]), EnumMemberDescriptor::new("field", 4, &[]), EnumMemberDescriptor::new("callable", 5, &[]), EnumMemberDescriptor::new("concept", 6, &[]), EnumMemberDescriptor::new("relation", 7, &[])], &[]);
 pub static ENUM_ImplementationKind: &EnumDescriptor = &EnumDescriptor::new("ImplementationKind", "garns.resolved_graph.v1.ImplementationKind", &[EnumMemberDescriptor::new("garns", 0, &[]), EnumMemberDescriptor::new("builtin", 1, &[]), EnumMemberDescriptor::new("external", 2, &[])], &[]);
 pub static ENUM_SequenceKind: &EnumDescriptor = &EnumDescriptor::new("SequenceKind", "garns.resolved_graph.v1.SequenceKind", &[EnumMemberDescriptor::new("items", 0, &[]), EnumMemberDescriptor::new("slice", 1, &[]), EnumMemberDescriptor::new("concat", 2, &[])], &[]);
 pub static ENUM_ExpressionView: &EnumDescriptor = &EnumDescriptor::new("ExpressionView", "garns.resolved_graph.v1.ExpressionView", &[EnumMemberDescriptor::new("structural", 0, &[]), EnumMemberDescriptor::new("name", 1, &[]), EnumMemberDescriptor::new("call", 2, &[]), EnumMemberDescriptor::new("concept_application", 3, &[]), EnumMemberDescriptor::new("literal", 4, &[]), EnumMemberDescriptor::new("validation_input", 5, &[])], &[]);
@@ -2458,14 +2509,16 @@ FieldDescriptor::new("line", Some("line"), 2, TypeDescriptor::Int, "nullable", f
 FieldDescriptor::new("column", Some("column"), 3, TypeDescriptor::Int, "nullable", false, false, &[]),
 FieldDescriptor::new("end_line", Some("end_line"), 4, TypeDescriptor::Int, "nullable", false, false, &[]),
 FieldDescriptor::new("end_column", Some("end_column"), 5, TypeDescriptor::Int, "nullable", false, false, &[]),
+FieldDescriptor::new("start", Some("start"), 6, TypeDescriptor::Int, "nullable", false, false, &[]),
 ], &[
-], &[], &[], &[], Some(6), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[], &[], &[], Some(7), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::from_primitive(PrimitiveValue::String(&value.source_id)),
 1 => match &value.line { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
 2 => match &value.column { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
 3 => match &value.end_line { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
 4 => match &value.end_column { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
+5 => match &value.start { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {
@@ -2830,6 +2883,31 @@ if index == 0 {
 if !visitor.record(&NodeRef::taut_binding().bind(&value.condition)) { return false; }
 }
 true });
+pub static BINDING_RelationDetails: &SchemaBinding<RelationDetails> = &SchemaBinding::new(MessageDescriptor::new("RelationDetails", "garns.resolved_graph.v1.RelationDetails", 1, &[
+FieldDescriptor::new("row_type", Some("row_type"), 1, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("body", Some("body"), 2, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
+FieldDescriptor::new("keys", Some("keys"), 3, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+], &[
+], &[], &[], &[], Some(4), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+match index {
+0 => FieldState::new(true, None),
+1 => FieldState::new(value.body.is_some(), None),
+2 => FieldState::new(true, None),
+_ => panic!("Taut typed binding field mismatch: regenerate artifact"),
+}
+}, |value, index, visitor| {
+if index == 0 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.row_type)) { return false; }
+}
+if index == 1 {
+if let Some(child) = &value.body {
+if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
+}
+}
+if index == 2 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.keys)) { return false; }
+}
+true });
 pub static BINDING_DeclarationRecord: &SchemaBinding<DeclarationRecord> = &SchemaBinding::new(MessageDescriptor::new("DeclarationRecord", "garns.resolved_graph.v1.DeclarationRecord", 1, &[
 FieldDescriptor::new("view", Some("view"), 1, TypeDescriptor::Enum(DeclarationView::descriptor), "required", false, false, &[]),
 FieldDescriptor::new("kind", Some("kind"), 2, TypeDescriptor::String, "required", false, false, &[]),
@@ -2848,9 +2926,10 @@ FieldDescriptor::new("type_details", Some("type_details"), 14, TypeDescriptor::M
 FieldDescriptor::new("field", Some("field"), 15, TypeDescriptor::Message(FieldDetails::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("callable", Some("callable"), 16, TypeDescriptor::Message(CallableDetails::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("concept", Some("concept"), 17, TypeDescriptor::Message(ConceptDetails::descriptor), "nullable", false, false, &[]),
+FieldDescriptor::new("relation", Some("relation"), 18, TypeDescriptor::Message(RelationDetails::descriptor), "nullable", false, false, &[]),
 ], &[
-OneOfDescriptor::new("view", DeclarationView::descriptor, false, false, &[OneOfMemberDescriptor::new("declaration", 0, None), OneOfMemberDescriptor::new("world", 1, Some("world")), OneOfMemberDescriptor::new("resource", 2, Some("resource")), OneOfMemberDescriptor::new("type_view", 3, Some("type_details")), OneOfMemberDescriptor::new("field", 4, Some("field")), OneOfMemberDescriptor::new("callable", 5, Some("callable")), OneOfMemberDescriptor::new("concept", 6, Some("concept"))]),
-], &[ConstraintDescriptor::new(ONEOF_RULE, &[("controlling_field", OptionValue::String("view"))])], &[], &[], Some(18), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+OneOfDescriptor::new("view", DeclarationView::descriptor, false, false, &[OneOfMemberDescriptor::new("declaration", 0, None), OneOfMemberDescriptor::new("world", 1, Some("world")), OneOfMemberDescriptor::new("resource", 2, Some("resource")), OneOfMemberDescriptor::new("type_view", 3, Some("type_details")), OneOfMemberDescriptor::new("field", 4, Some("field")), OneOfMemberDescriptor::new("callable", 5, Some("callable")), OneOfMemberDescriptor::new("concept", 6, Some("concept")), OneOfMemberDescriptor::new("relation", 7, Some("relation"))]),
+], &[ConstraintDescriptor::new(ONEOF_RULE, &[("controlling_field", OptionValue::String("view"))])], &[], &[], Some(19), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(true, Some(value.view.wire())),
 1 => FieldState::from_primitive(PrimitiveValue::String(&value.kind)),
@@ -2869,6 +2948,7 @@ match index {
 14 => FieldState::new(value.field.is_some(), None),
 15 => FieldState::new(value.callable.is_some(), None),
 16 => FieldState::new(value.concept.is_some(), None),
+17 => FieldState::new(value.relation.is_some(), None),
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {
@@ -2927,6 +3007,11 @@ if !visitor.record(&CallableDetails::taut_binding().bind(child)) { return false;
 if index == 16 {
 if let Some(child) = &value.concept {
 if !visitor.record(&ConceptDetails::taut_binding().bind(child)) { return false; }
+}
+}
+if index == 17 {
+if let Some(child) = &value.relation {
+if !visitor.record(&RelationDetails::taut_binding().bind(child)) { return false; }
 }
 }
 true });
