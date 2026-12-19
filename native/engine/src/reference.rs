@@ -128,6 +128,15 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
         return Ok(Fact::new(term, uses));
     }
     let env = lexical(db, id, env);
+    // A path re-export forwards an existing selection with the caller's
+    // permission. Computed aliases still enter the effect-free AliasBody.
+    if matches!(s.kind(), Kind::NameAlias | Kind::Shared)
+        && let Some(node) = s.origin.node()
+        && matches!(db.g().rule(node), "name_alias_decl" | "shared_inherit")
+        && let Some(path) = db.g().first(node, "path")
+    {
+        return cx.expr(db.site(path, s.scope), env).await;
+    }
     if s.kind() == Kind::Instance {
         return crate::creation::request(cx, id, env, site).await;
     }

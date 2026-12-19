@@ -90,62 +90,7 @@ fn target(
     authored: SymbolId,
     expected: Kind,
 ) -> Result<Selection, Diagnostic> {
-    let view = session.core.symbol(authored);
-    let at = view.origin.node().ok_or_else(|| {
-        diagnostic(
-            session,
-            authored,
-            "E_ANALYZE_TARGET_KIND",
-            "application target must be authored",
-        )
-    })?;
-    let name = session.core.grammar().first(at, "name").ok_or_else(|| {
-        diagnostic(
-            session,
-            authored,
-            "E_INTERNAL",
-            "application target has no authored name",
-        )
-    })?;
-    let authored_scope = view.scope;
-    let term =
-        session.resolve_scheduled(name, authored_scope, session.store.empty_environment())?;
-    let mut term = session.store.unalias(term);
-    if declaration_kind(session, term) != Some(expected) {
-        return Err(diagnostic(
-            session,
-            authored,
-            "E_ANALYZE_TARGET_KIND",
-            "conventional target has the wrong declaration kind",
-        ));
-    }
-    if matches!(
-        session.store.term(term),
-        Term::Nominal { .. } | Term::Bound { .. }
-    ) {
-        term = session.apply_scheduled(
-            term,
-            name,
-            authored_scope,
-            session.store.empty_environment(),
-        )?;
-    }
-    let (symbol, environment) = context(session, term).ok_or_else(|| {
-        diagnostic(
-            session,
-            authored,
-            "E_ANALYZE_UNBOUND",
-            "analysis requires a fully bound target",
-        )
-    })?;
-    if session.core.symbol(symbol).kind() != expected {
-        return Err(diagnostic(
-            session,
-            authored,
-            "E_ANALYZE_TARGET_KIND",
-            "conventional target has the wrong declaration kind",
-        ));
-    }
+    let (term, symbol, environment) = consumer(session, authored, expected)?;
     let selected = session.core.symbol(symbol);
     let at = selected.origin.node().ok_or_else(|| {
         diagnostic(
@@ -302,6 +247,70 @@ fn target(
     })
 }
 
+pub(crate) fn consumer(
+    session: &mut Session<'_>,
+    authored: SymbolId,
+    expected: Kind,
+) -> Result<(TermId, SymbolId, EnvironmentId), Diagnostic> {
+    let view = session.core.symbol(authored);
+    let at = view.origin.node().ok_or_else(|| {
+        diagnostic(
+            session,
+            authored,
+            "E_ANALYZE_TARGET_KIND",
+            "application target must be authored",
+        )
+    })?;
+    let name = session.core.grammar().first(at, "name").ok_or_else(|| {
+        diagnostic(
+            session,
+            authored,
+            "E_INTERNAL",
+            "application target has no authored name",
+        )
+    })?;
+    let authored_scope = view.scope;
+    let term =
+        session.resolve_scheduled(name, authored_scope, session.store.empty_environment())?;
+    let mut term = session.store.unalias(term);
+    if declaration_kind(session, term) != Some(expected) {
+        return Err(diagnostic(
+            session,
+            authored,
+            "E_ANALYZE_TARGET_KIND",
+            "conventional target has the wrong declaration kind",
+        ));
+    }
+    if matches!(
+        session.store.term(term),
+        Term::Nominal { .. } | Term::Bound { .. }
+    ) {
+        term = session.apply_scheduled(
+            term,
+            name,
+            authored_scope,
+            session.store.empty_environment(),
+        )?;
+    }
+    let (symbol, environment) = context(session, term).ok_or_else(|| {
+        diagnostic(
+            session,
+            authored,
+            "E_ANALYZE_UNBOUND",
+            "analysis requires a fully bound target",
+        )
+    })?;
+    if session.core.symbol(symbol).kind() != expected {
+        return Err(diagnostic(
+            session,
+            authored,
+            "E_ANALYZE_TARGET_KIND",
+            "conventional target has the wrong declaration kind",
+        ));
+    }
+    Ok((term, symbol, environment))
+}
+
 fn unsupported_clause(
     session: &Session<'_>,
     owner: SymbolId,
@@ -318,7 +327,7 @@ fn unsupported_clause(
     error
 }
 
-fn declaration_kind(session: &Session<'_>, mut term: TermId) -> Option<Kind> {
+pub(crate) fn declaration_kind(session: &Session<'_>, mut term: TermId) -> Option<Kind> {
     loop {
         term = session.store.unalias(term);
         match *session.store.term(term) {
@@ -344,7 +353,10 @@ fn declaration_kind(session: &Session<'_>, mut term: TermId) -> Option<Kind> {
     }
 }
 
-fn context(session: &mut Session<'_>, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+pub(crate) fn context(
+    session: &mut Session<'_>,
+    term: TermId,
+) -> Option<(SymbolId, EnvironmentId)> {
     match *session.store.term(term) {
         Term::Component { instance, .. } => {
             let key = session.store.instance_key(instance);

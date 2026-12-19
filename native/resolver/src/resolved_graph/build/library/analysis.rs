@@ -1,0 +1,650 @@
+//! Selected analysis owns one scheduler session. Each consumer gets its own
+//! reachability walk, even when the scheduler shares a world between them.
+use super::*;
+use crate::application::{consumer, context};
+use crate::cst::first_text;
+use std::collections::{BTreeMap, BTreeSet};
+mod calls;
+mod coverage;
+mod naming;
+pub(super) use calls::is_call;
+
+#[derive(Default)]
+struct Walk {
+    worlds: Vec<Json>,
+    components: Vec<Json>,
+    relations: Vec<Json>,
+    reads: Vec<(Json, String)>,
+    stores: Vec<Vec<String>>,
+    renamers: Vec<SymbolId>,
+    attachments: Vec<Json>,
+    aliases: Vec<(Vec<String>, Vec<String>)>,
+    types: Vec<Json>,
+    used_types: HashSet<usize>,
+    relationships: Vec<Json>,
+    calls: calls::Calls,
+    parents: Vec<(SymbolId, EnvironmentId)>,
+}
+
+impl ApplicationDocuments<'_> {
+    pub fn analyze(&self, entry: &str, limit: usize) -> Result<Json, Error> {
+        crate::stack::run(limit.max(MAX_CST_DEPTH).max(self.trees.len()), || {
+            self.analyze_inner(entry, limit)
+        })
+        .map_err(|m| error("E_INTERNAL", m, None))?
+    }
+
+    fn analyze_inner(&self, entry: &str, limit: usize) -> Result<Json, Error> {
+        let mut core =
+            Core::new(self.parser, &self.trees).map_err(|m| error("E_INTERNAL", m, None))?;
+        core.link_all();
+        let session = Session::library(core, limit).map_err(|e| error(e.code, e.message, None))?;
+        let mut check = Library::new(session, limit, true);
+        for d in check.session.core.diagnostics() {
+            check.errors.record(d.clone());
+        }
+        let scope = check
+            .session
+            .core
+            .file_scopes()
+            .find(|(p, _)| files::key(p) == files::key(entry))
+            .map(|(_, s)| s);
+        for issue in check.session.core.unsupported() {
+            check.errors.record(Diagnostic {
+                code: "E_NATIVE_REPORT_UNSUPPORTED",
+                message: issue.clone(),
+                file: entry.into(),
+                line: 1,
+                column: 1,
+                related: vec![],
+                source_node: None,
+                cycle_origin: None,
+            });
+        }
+        let mut targets = vec![];
+        let mut coverage = coverage::Coverage::default();
+        let mut deployment = None;
+        let mut attachments = vec![];
+        let mut relationships = vec![];
+        if let Some(scope) = scope {
+            for (name, kind) in [
+                ("mainBuild", Kind::Build),
+                ("mainDeployment", Kind::Deployment),
+            ] {
+                let Some(id) = check.session.core.names(scope).get(name) else {
+                    continue;
+                };
+                let mut target = json!({"name":name,"kind":kind.as_str(),"worlds":[]});
+                match consumer(&mut check.session, id, kind) {
+                    Err(d) => check.record(id, d),
+                    Ok((_, owner, env)) => {
+                        target["selection"] = check.selection(owner, env);
+                        let walk = check.walk(owner, env);
+                        target["worlds"] = json!(walk.worlds);
+                        target["components"] = json!(walk.components);
+                        attachments.extend(walk.attachments.iter().cloned());
+                        relationships.extend(walk.relationships.iter().cloned());
+                        coverage.add(name, &walk);
+                        if kind == Kind::Deployment {
+                            deployment = Some(walk);
+                        }
+                    }
+                }
+                targets.push(target);
+            }
+        }
+        if targets.is_empty() {
+            let (code, message) = if scope.is_none() {
+                ("E_ANALYZE_ENTRY", "analysis requires a supplied entry file")
+            } else {
+                (
+                    "E_ANALYZE_NO_TARGET",
+                    "entry file must name mainBuild or mainDeployment",
+                )
+            };
+            check.errors.record(Diagnostic {
+                code,
+                message: message.into(),
+                file: entry.into(),
+                line: 1,
+                column: 1,
+                related: vec![],
+                source_node: None,
+                cycle_origin: None,
+            });
+        }
+        check.overrides();
+        let valid = check.errors.as_slice().is_empty() && check.pending.is_empty();
+        let mut report = coverage.report(valid);
+        let mut proposals = vec![];
+        if valid && let Some(walk) = deployment {
+            for &id in &walk.renamers {
+                if let Some(proposal) = check.proposal(id, &walk, &self.trees) {
+                    proposals.push(proposal);
+                }
+            }
+        }
+        let mut diagnostics:Vec<_>=check.errors.as_slice().iter().map(|d|{
+                let related:Vec<_>=d.related.iter().map(|n|json!({"file":n.file,"line":n.line,"column":n.column,"declaration":n.declaration})).collect();
+                json!({"code":d.code,"message":d.message,"file":d.file,"line":d.line,"column":d.column,"related":related})
+            }).collect();
+        diagnostics.sort_by_key(|d| {
+            (
+                d["file"].as_str().unwrap_or_default().to_owned(),
+                d["line"].as_u64(),
+                d["column"].as_u64(),
+            )
+        });
+        let passed = diagnostics.is_empty();
+        let complete = passed && check.pending.is_empty();
+        let exit = if !passed || complete && report["coverage_complete"] != true {
+            1
+        } else if !complete {
+            3
+        } else {
+            0
+        };
+        report["mode"] = json!("analysis");
+        report["entry_file"] = json!(entry);
+        report["input_files"] = json!(self.trees.iter().map(|(p, _)| p).collect::<Vec<_>>());
+        report["files"] = json!(self.trees.len());
+        report["analysis_targets"] = Json::Array(targets);
+        report["diagnostics"] = Json::Array(diagnostics);
+        report["dependent_obligations"] = Json::Array(check.pending);
+        report["passed"] = json!(passed);
+        report["complete"] = json!(complete);
+        report["exit_code"] = json!(exit);
+        report["renamer_proposals"] = Json::Array(proposals);
+        report["naming_attachments"] = Json::Array(attachments);
+        report["relationships"] = Json::Array(relationships);
+        report["declarations"] = Json::Array(check.facts);
+        Ok(report)
+    }
+}
+
+impl<'a> Library<'a> {
+    fn sites(&self, mut env: EnvironmentId) -> Vec<SymbolId> {
+        let store = &self.session.store;
+        loop {
+            if let Some(i) = store.environment_instance(env) {
+                let mut sites: Vec<_> = store
+                    .creation_sites(store.instance_key(i).creation)
+                    .collect();
+                sites.reverse();
+                return sites;
+            }
+            let Some(parent) = store.parent_environment(env) else {
+                return vec![];
+            };
+            env = parent;
+        }
+    }
+    fn path(&self, env: EnvironmentId) -> Vec<String> {
+        self.sites(env)
+            .iter()
+            .map(|&id| self.session.core.symbol(id).name.clone())
+            .collect()
+    }
+    fn selection(&self, id: SymbolId, env: EnvironmentId) -> Json {
+        let core = &self.session.core;
+        let s = core.symbol(id);
+        let sites = self.sites(env);
+        let instance: Vec<_> = sites
+            .iter()
+            .map(|&i| format!("{}:instance:{}", i.index(), core.symbol(i).name))
+            .collect();
+        let note = core.note(id);
+        let mut path = self.path(env);
+        if !matches!(
+            s.kind(),
+            Kind::Module | Kind::World | Kind::Deployment | Kind::Build
+        ) {
+            path.push(s.name.clone());
+        }
+        json!({"name":s.name,"kind":s.kind().as_str(),"declaration":id.index(),"reference_id":format!("{}:{env:?}",id.index()),"path":path,"instance":instance,"file":note.file,"line":note.line,"column":note.column})
+    }
+    fn walk(&mut self, root: SymbolId, env: EnvironmentId) -> Walk {
+        let errors_before = self.errors.as_slice().len();
+        let mut walk = Walk::default();
+        let mut visited = HashSet::new();
+        let mut worlds = HashSet::new();
+        self.queue.push_back((root, env, 0));
+        while let Some((id, env, depth)) = self.queue.pop_front() {
+            if !visited.insert((id, env)) {
+                continue;
+            }
+            let s = self.session.core.symbol(id);
+            let Some(at) = s.origin.node() else { continue };
+            if s.declaration().is_none() {
+                continue;
+            }
+            let kind = s.kind();
+            let g = self.session.core.grammar();
+            let scope = s.members().unwrap_or(s.scope);
+            if depth > self.limit {
+                self.fail(
+                    id,
+                    at,
+                    "E_CREATION_LIMIT",
+                    "selected closure exceeds configured depth",
+                );
+                continue;
+            }
+            if matches!(kind, Kind::Module | Kind::World) {
+                if walk.components.len() >= 1000 {
+                    self.fail(
+                        id,
+                        at,
+                        "E_ANALYZE_LIMIT",
+                        "selected closure exceeds 1000 components",
+                    );
+                    break;
+                }
+                walk.components.push(self.selection(id, env));
+            }
+            if matches!(
+                kind,
+                Kind::Build
+                    | Kind::Deployment
+                    | Kind::World
+                    | Kind::Module
+                    | Kind::Record
+                    | Kind::Target
+            ) {
+                let formals = s.formals.clone();
+                for child in self
+                    .session
+                    .core
+                    .names(scope)
+                    .iter()
+                    .map(|(_, c)| c)
+                    .collect::<Vec<_>>()
+                {
+                    let c = self.session.core.symbol(child);
+                    if c.kind() == Kind::Renamer {
+                        if kind == Kind::Deployment && !walk.renamers.contains(&child) {
+                            walk.renamers.push(child);
+                        } else if kind != Kind::Deployment {
+                            self.fail(id, at, "E_RENAMER_CONTEXT", "renamer requires a deployment");
+                        }
+                        continue;
+                    }
+                    if c.scope != scope
+                        || c.declaration().is_none()
+                        || !c.formals.is_empty()
+                        || matches!(
+                            c.kind(),
+                            Kind::Module | Kind::World | Kind::Build | Kind::Deployment
+                        )
+                    {
+                        continue;
+                    }
+                    self.queue.push_back((child, env, depth + 1));
+                }
+                for &formal in &formals {
+                    if let Some(t) = self.session.store.binding(env, formal) {
+                        let t = self.session.store.unalias(t);
+                        if matches!(self.session.store.term(t), Term::Component { .. })
+                            && let Some((owner, bound)) = context(&mut self.session, t)
+                        {
+                            self.queue.push_back((owner, bound, depth + 1));
+                        }
+                    }
+                }
+            }
+            if matches!(
+                kind,
+                Kind::Record
+                    | Kind::Primitive
+                    | Kind::Type
+                    | Kind::Intent
+                    | Kind::ValueType
+                    | Kind::Enum
+            ) {
+                walk.types.push(self.selection(id, env));
+            }
+            if kind == Kind::Target {
+                if self
+                    .session
+                    .core
+                    .symbol(id)
+                    .declaration()
+                    .and_then(|d| d.declared_type)
+                    .is_none()
+                {
+                    self.owned_resource(id, env, &mut walk);
+                }
+                if self.session.store.environment_instance(env).is_none()
+                    && self.session.core.symbol(id).visibility
+                        == crate::declarations::kinds::Visibility::Private
+                    && !walk.renamers.is_empty()
+                {
+                    self.fail(
+                        id,
+                        at,
+                        "E_INHERITANCE_NAME",
+                        "hidden inherited storage has no addressable name",
+                    );
+                }
+            }
+            if kind == Kind::Store {
+                if let Some(c) = g.first(at, "backend_constructor") {
+                    walk.stores.push(
+                        descendant_tokens(c)
+                            .filter_map(|t| serde_json::from_str::<String>(&t.text).ok())
+                            .collect(),
+                    );
+                }
+                continue;
+            }
+            if kind == Kind::Deployment {
+                if let Some(path) = after_token(at, "extends") {
+                    match self.session.resolve_scheduled(path, scope, env) {
+                        Err(d) => self.record(id, d),
+                        Ok(t) => {
+                            let t = self.session.store.unalias(t);
+                            if let Some((parent, bound)) = context(&mut self.session, t)
+                                && self.session.core.symbol(parent).kind() == kind
+                            {
+                                if parent == root || walk.parents.contains(&(parent, bound)) {
+                                    self.fail(
+                                        id,
+                                        path,
+                                        "E_INHERITANCE_CYCLE",
+                                        "cyclic consumer configuration",
+                                    );
+                                } else {
+                                    walk.parents.push((parent, bound));
+                                    self.queue.push_back((parent, bound, depth + 1));
+                                }
+                            } else {
+                                self.fail(id, path, "E_BASE", "expected deployment base");
+                            }
+                        }
+                    }
+                }
+                for part in nodes(at) {
+                    if matches!(
+                        g.rule(part),
+                        "placement"
+                            | "publication"
+                            | "projection_decl"
+                            | "replica_decl"
+                            | "representation_overlay"
+                    ) || g.is(part, "deployment_property") && first_text(part) != Some("world")
+                    {
+                        self.fail(
+                            id,
+                            part,
+                            "E_NATIVE_REPORT_UNSUPPORTED",
+                            "unchecked deployment property",
+                        );
+                    }
+                }
+            }
+            if let Some(params) = g.first(at, "parameters")
+                && matches!(kind, Kind::Query | Kind::Question)
+            {
+                for p in g.named(params, "parameter") {
+                    if let Some(ty) = after_token(p, ":")
+                        && let Err(d) = self.session.resolve_scheduled(ty, scope, env)
+                    {
+                        self.record(id, d);
+                    }
+                }
+            }
+            self.call_sites(id, env, &mut walk);
+            self.observations.clear();
+            self.visit(id, env, depth);
+            for (role, t) in std::mem::take(&mut self.observations) {
+                if role == "type" {
+                    if let Some((declaration, _)) = self.row(t, env) {
+                        walk.used_types.insert(declaration.index());
+                    }
+                    if kind == Kind::Field {
+                        self.relationship(id, env, t, &mut walk);
+                    }
+                }
+                if role == "depends"
+                    && !self.row(t, env).is_some_and(|(id, _)| {
+                        matches!(
+                            self.session.core.symbol(id).kind(),
+                            Kind::Source | Kind::Target | Kind::View
+                        )
+                    })
+                {
+                    self.fail(id, at, "E_DEPENDENCY", "expected relation dependency");
+                }
+                if role == "selection" {
+                    if let Some((relation, bound)) = self.row(t, env)
+                        && matches!(
+                            self.session.core.symbol(relation).kind(),
+                            Kind::Target | Kind::Source | Kind::View
+                        )
+                    {
+                        let selected = self.selection(relation, bound);
+                        walk.reads.push((
+                            self.selection(id, env),
+                            selected["reference_id"].as_str().unwrap().to_owned(),
+                        ));
+                    } else {
+                        self.fail(
+                            id,
+                            at,
+                            "E_NATIVE_REPORT_UNSUPPORTED",
+                            "expected a concrete relation selection",
+                        );
+                    }
+                }
+                if role == "type" && matches!(kind, Kind::Target | Kind::Source | Kind::View) {
+                    if let Some(relation) = self.relation(id, env, t) {
+                        walk.relations.push(relation);
+                    }
+                }
+                if matches!(
+                    role.as_str(),
+                    "base" | "world" | "shared" | "create" | "alias" | "type"
+                ) {
+                    let component = matches!(self.session.store.term(t), Term::Component { .. });
+                    if !component && role != "base" && role != "type" {
+                        continue;
+                    }
+                    if let Some((owner, bound)) = context(&mut self.session, t) {
+                        let selected_kind = self.session.core.symbol(owner).kind();
+                        if role == "world"
+                            && component
+                            && selected_kind == Kind::World
+                            && worlds.insert(t)
+                        {
+                            walk.worlds.push(self.selection(owner, bound));
+                        }
+                        if component && role == "alias" {
+                            let mut path = self.path(env);
+                            path.push(self.session.core.symbol(id).name.clone());
+                            walk.aliases.push((self.path(bound), path));
+                        }
+                        if role == "create" {
+                            self.attachment(id, env, self.path(bound), &mut walk);
+                        }
+                        if matches!(
+                            selected_kind,
+                            Kind::Module
+                                | Kind::World
+                                | Kind::Record
+                                | Kind::Type
+                                | Kind::ValueType
+                                | Kind::Intent
+                        ) {
+                            self.queue.push_back((owner, bound, depth + 1));
+                        }
+                    }
+                }
+            }
+            if kind == Kind::Target {
+                let mut path = self.path(env);
+                path.push(self.session.core.symbol(id).name.clone());
+                self.attachment(id, env, path, &mut walk);
+            }
+        }
+        self.queue.clear();
+        walk.calls.finish();
+        if walk.worlds.is_empty() && self.errors.as_slice().len() == errors_before {
+            self.fail(
+                root,
+                self.session.core.symbol(root).origin.node().unwrap(),
+                "E_ANALYZE_NO_WORLD",
+                "target must select a concrete world",
+            );
+        }
+        walk
+    }
+
+    fn owned_resource(&mut self, id: SymbolId, env: EnvironmentId, walk: &mut Walk) {
+        let s = self.session.core.symbol(id);
+        let at = s.origin.node().unwrap();
+        let scope = s.members().unwrap_or(s.scope);
+        let g = self.session.core.grammar();
+        let identity = g
+            .first(at, "resource_extent")
+            .and_then(|n| g.first(n, "resource_body"))
+            .and_then(|n| g.first(n, "identity_clause"))
+            .and_then(|n| g.first(n, "type_ref"));
+        let Some(ty) = identity else {
+            self.fail(
+                id,
+                at,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected resource identity type",
+            );
+            return;
+        };
+        match self.session.resolve_scheduled(ty, scope, env) {
+            Err(d) => self.record(id, d),
+            Ok(t) => {
+                if !matches!(
+                    self.session.store.category(self.session.store.unalias(t)),
+                    Some(Category::Type | Category::Intent)
+                ) {
+                    self.fail(id, ty, "E_TYPE", "expected a scalar identity type");
+                    return;
+                }
+                let selected = self.selection(id, env);
+                let mut key = selected.clone();
+                key["name"] = json!("key");
+                key["kind"] = json!("field");
+                key["reference_id"] = json!(format!("{}:key", selected["reference_id"]));
+                walk.relations.push(json!({"relation":selected,"data_contracts":[{"fields":[{"name":"key","value_type":self.describe(t,0,&mut HashSet::new()),"selection":key}]}],"keys":[["identity","key"]]}));
+            }
+        }
+    }
+
+    fn relationship(&mut self, id: SymbolId, env: EnvironmentId, t: TermId, walk: &mut Walk) {
+        let node = self.session.core.symbol(id).origin.node().unwrap();
+        let g = self.session.core.grammar();
+        let mut target = t;
+        let mut identity = g.is(node, "relationship_decl");
+        while let Term::Application {
+            family, arguments, ..
+        } = *self.session.store.term(target)
+        {
+            let Some((family, _)) = self.row(family, env) else {
+                break;
+            };
+            let Some(arg) = self.session.store.elements(arguments).next() else {
+                break;
+            };
+            match self.session.core.symbol(family).name.as_str() {
+                "optional" => target = arg,
+                "identity" => {
+                    target = arg;
+                    identity = true;
+                    break;
+                }
+                _ => break,
+            }
+        }
+        let mut properties = json!({});
+        for modifier in nodes(g.first(node, "field_block").unwrap_or(node)) {
+            if let Some(key @ ("inverse" | "deletion" | "optional")) = first_text(modifier) {
+                properties[key] = json!(
+                    descendant_tokens(modifier)
+                        .skip(1)
+                        .map(|t| t.text.as_str())
+                        .collect::<String>()
+                );
+            }
+        }
+        if !identity {
+            if properties.get("inverse").is_some() {
+                self.fail(
+                    id,
+                    node,
+                    "E_INVERSE_ROLE",
+                    "inverse requires an identity relationship",
+                );
+            }
+            return;
+        }
+        if let Some((owner, bound)) = self.row(target, env)
+            && self.session.core.symbol(owner).kind() == Kind::Target
+        {
+            walk.relationships.push(json!({"field":self.selection(id,env),"target":self.selection(owner,bound),"properties":properties}));
+        } else {
+            self.fail(id, node, "E_TYPE", "expected a resource relationship");
+        }
+    }
+
+    fn relation(&mut self, id: SymbolId, env: EnvironmentId, t: TermId) -> Option<Json> {
+        let Some((row, bound)) = self.row(t, env) else {
+            self.fail(
+                id,
+                self.session.core.symbol(id).origin.node()?,
+                "E_TYPE",
+                "expected a concrete record",
+            );
+            return None;
+        };
+        let mut fields = vec![];
+        let members = self.session.core.symbol(row).members()?;
+        let children: Vec<_> = self
+            .session
+            .core
+            .names(members)
+            .iter()
+            .map(|(_, id)| id)
+            .collect();
+        for child in children {
+            let field = self.session.core.symbol(child);
+            if field.kind() != Kind::Field {
+                continue;
+            }
+            let Some(ty) = field.declaration().and_then(|d| d.declared_type) else {
+                continue;
+            };
+            match self.session.resolve_scheduled(ty,field.members().unwrap_or(field.scope),bound){
+                Err(d)=>self.record(child,d),
+                Ok(value)=>fields.push(json!({"name":self.session.core.symbol(child).name,"value_type":self.describe(value,0,&mut HashSet::new()),"selection":self.selection(child,bound)}))
+            }
+        }
+        let node = self.session.core.symbol(id).origin.node()?;
+        let mut keys = vec![];
+        let mut stack = vec![node];
+        while let Some(n) = stack.pop() {
+            if matches!(
+                self.session.core.grammar().rule(n),
+                "identity_clause" | "unique_clause" | "collection_key"
+            ) {
+                keys.push(
+                    descendant_tokens(n)
+                        .map(|t| t.text.clone())
+                        .collect::<Vec<_>>(),
+                );
+            } else {
+                stack.extend(nodes(n));
+            }
+        }
+        Some(
+            json!({"relation":self.selection(id,env),"data_contracts":[{"row_type":self.selection(row,bound),"fields":fields}],"keys":keys}),
+        )
+    }
+}

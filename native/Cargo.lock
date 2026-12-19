@@ -154,6 +154,7 @@ dependencies = [
  "garns_values",
  "serde",
  "serde_json",
+ "sha2",
  "xxhash-rust",
 ]
 

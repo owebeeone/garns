@@ -1,0 +1,506 @@
+//! Executable references are distinct from type uses and declared dependencies.
+//! Resolve signatures in the selected owner's frame and retain the slot identity.
+use super::*;
+use crate::declarations::model::ScopeId;
+use crate::declarations::references::{Step, spine};
+
+pub(in crate::resolved_graph::build::library) fn is_call(
+    session: &Session<'_>,
+    at: &Value,
+) -> bool {
+    spine(session.core.grammar(), at)
+        .ok()
+        .flatten()
+        .is_some_and(|s| matches!(s.steps.last(), Some(Step::Runtime { .. })))
+}
+#[derive(Default)]
+pub(super) struct Calls {
+    pub slots: BTreeMap<String, Json>,
+    pub owners: BTreeMap<String, Json>,
+    pub roots: HashSet<String>,
+    pub edges: Vec<(Json, String)>,
+    pub views: Vec<(String, String)>,
+}
+impl Calls {
+    pub fn finish(&mut self) {
+        loop {
+            let count = self.roots.len();
+            for (from, to) in &self.edges {
+                if self.roots.contains(from["reference_id"].as_str().unwrap()) {
+                    self.roots.insert(to.clone());
+                }
+            }
+            if count == self.roots.len() {
+                break;
+            }
+        }
+    }
+}
+fn key(s: &Json) -> String {
+    s["reference_id"].as_str().unwrap().to_owned()
+}
+
+impl<'a> Library<'a> {
+    fn checked_term(
+        &mut self,
+        id: SymbolId,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Option<TermId> {
+        match self.session.resolve_scheduled(at, scope, env) {
+            Ok(t) => Some(self.session.store.unalias(t)),
+            Err(d) => {
+                self.record(id, d);
+                None
+            }
+        }
+    }
+    fn label(&self, t: TermId, env: EnvironmentId) -> String {
+        self.row(t, env)
+            .map(|(i, _)| self.session.core.symbol(i).name.clone())
+            .unwrap_or_else(|| format!("{t:?}"))
+    }
+    fn parameters(&mut self, id: SymbolId, env: EnvironmentId) -> Vec<(String, TermId)> {
+        let symbol = self.session.core.symbol(id);
+        let g = self.session.core.grammar();
+        let mut result = vec![];
+        let scope = symbol.scope;
+        if let Some(params) = symbol
+            .origin
+            .node()
+            .and_then(|at| g.first(at, "parameters"))
+        {
+            for p in g.named(params, "parameter") {
+                if let Some(ty) = after_token(p, ":")
+                    && let Some(t) = self.checked_term(id, ty, scope, env)
+                {
+                    result.push((first_text(p).unwrap_or("").to_owned(), t));
+                }
+            }
+        }
+        result
+    }
+    fn slot(
+        &mut self,
+        host: SymbolId,
+        member: SymbolId,
+        env: EnvironmentId,
+        walk: &mut Walk,
+    ) -> String {
+        let mut selection = self.selection(member, env);
+        let owner = self.selection(host, env);
+        if host != member {
+            selection["role_owner"] = json!(key(&owner));
+            selection["reference_id"] = json!(format!("{}/{}", key(&owner), key(&selection)));
+            walk.calls.owners.insert(key(&owner), owner);
+        }
+        let k = key(&selection);
+        if !walk.calls.slots.contains_key(&k) {
+            let params = self
+                .parameters(member, env)
+                .into_iter()
+                .map(|(n, t)| format!("{n}: {}", self.label(t, env)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let symbol = self.session.core.symbol(member);
+            let mut label = format!("{}({params})", symbol.name);
+            let scope = symbol.scope;
+            if let Some(ty) = symbol.declaration().and_then(|d| d.declared_type)
+                && let Some(t) = self.checked_term(member, ty, scope, env)
+            {
+                label.push_str(&format!(": {}", self.label(t, env)));
+            }
+            let mut bindings = vec![];
+            let mut frame = Some(env);
+            while let Some(f) = frame {
+                let store = &self.session.store;
+                for &(formal, t) in store.bindings(f) {
+                    let sym = self.session.core.symbol(formal);
+                    if let ScopeRole::Owned(parent) = self.session.core.scope(sym.scope).role {
+                        bindings.push(json!({"parameter":format!("{}.{}",self.session.core.symbol(parent).name,sym.name),"label":self.label(t,env)}));
+                    }
+                }
+                frame = store.parent_environment(f);
+            }
+            walk.calls.slots.insert(
+                k.clone(),
+                json!({"selection":selection,"signature":{"label":label},"bindings":bindings}),
+            );
+        }
+        k
+    }
+    fn host(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        walk: &mut Walk,
+    ) -> Vec<(String, String, SymbolId)> {
+        let sym = self.session.core.symbol(id);
+        let at = sym.origin.node().unwrap();
+        let scope = sym.scope;
+        if descendant_tokens(at)
+            .nth(1)
+            .is_some_and(|t| t.text == "context")
+        {
+            if let Some(ty) = after_token(at, ":")
+                && let Some(t) = self.checked_term(id, ty, scope, env)
+                && let Some((owner, _)) = self.row(t, env)
+                && self.session.core.symbol(owner).kind() == Kind::Signature
+                && let Some(members) = self.session.core.symbol(owner).members()
+            {
+                let children: Vec<_> = self
+                    .session
+                    .core
+                    .names(members)
+                    .iter()
+                    .map(|(n, i)| (n.to_owned(), i))
+                    .collect();
+                return children
+                    .into_iter()
+                    .map(|(name, member)| (name, self.slot(id, member, env, walk), member))
+                    .collect();
+            }
+            self.fail(id, at, "E_TYPE", "expected a context signature");
+            return vec![];
+        }
+        vec![(String::new(), self.slot(id, id, env, walk), id)]
+    }
+    pub(super) fn call_sites(&mut self, id: SymbolId, env: EnvironmentId, walk: &mut Walk) {
+        let sym = self.session.core.symbol(id);
+        let kind = sym.kind();
+        let at = sym.origin.node().unwrap();
+        let g = self.session.core.grammar();
+        let scope = sym.scope;
+        let origin = self.selection(id, env);
+        if matches!(kind, Kind::Host | Kind::Task) {
+            self.host(id, env, walk);
+            return;
+        }
+        if kind == Kind::View {
+            let Some(clauses) = g
+                .first(at, "query_block")
+                .and_then(|b| g.first(b, "query_clauses"))
+            else {
+                self.fail(id, at, "E_NATIVE_REPORT_UNSUPPORTED", "unsupported view");
+                return;
+            };
+            if let Some(path) = g.first(clauses, "path")
+                && let Some(t) = self.checked_term(id, path, scope, env)
+                && let Some((dep, bound)) = self.row(t, env)
+                && matches!(
+                    self.session.core.symbol(dep).kind(),
+                    Kind::Source | Kind::Target | Kind::View
+                )
+            {
+                let source = self.session.core.symbol(dep);
+                let row_type = source.declaration().and_then(|d| d.declared_type);
+                let source_scope = source.scope;
+                let row = row_type
+                    .and_then(|ty| self.checked_term(id, ty, source_scope, bound))
+                    .and_then(|t| self.row(t, bound));
+                let output = after_token(at, "of")
+                    .and_then(|ty| self.checked_term(id, ty, scope, env))
+                    .and_then(|t| self.row(t, env));
+                let alias = g.first(clauses, "name").and_then(first_text);
+                let mut seen = HashSet::new();
+                if let (Some((row, _)), Some((out, _)), Some(items)) =
+                    (row, output, g.first(clauses, "projections"))
+                {
+                    for item in nodes(items) {
+                        let parts: Vec<_> =
+                            descendant_tokens(item).map(|t| t.text.as_str()).collect();
+                        if let [target, "=", base, ".", field] = parts.as_slice()
+                            && Some(*base) == alias
+                        {
+                            let find = |owner, name: &str| {
+                                self.session
+                                    .core
+                                    .symbol(owner)
+                                    .members()
+                                    .and_then(|s| self.session.core.names(s).get(name))
+                            };
+                            if !seen.insert(*target)
+                                || find(row, field).is_none()
+                                || find(out, target).is_none()
+                            {
+                                self.fail(id, item, "E_MEMBER", "invalid projection");
+                            }
+                        } else {
+                            self.fail(
+                                id,
+                                item,
+                                "E_NATIVE_REPORT_UNSUPPORTED",
+                                "unsupported projection expression",
+                            );
+                        }
+                    }
+                } else {
+                    self.fail(
+                        id,
+                        clauses,
+                        "E_NATIVE_REPORT_UNSUPPORTED",
+                        "unsupported view shape",
+                    );
+                }
+                walk.calls
+                    .views
+                    .push((key(&origin), key(&self.selection(dep, bound))));
+            } else {
+                self.fail(id, clauses, "E_TYPE", "expected a relation");
+            }
+            return;
+        }
+        if !matches!(
+            kind,
+            Kind::Operation
+                | Kind::Predicate
+                | Kind::Record
+                | Kind::Field
+                | Kind::Intent
+                | Kind::Type
+        ) {
+            return;
+        }
+        if kind != Kind::Predicate {
+            walk.calls.roots.insert(key(&origin));
+        }
+        let params = self.parameters(id, env);
+        let mut todo: Vec<_> = match kind {
+            Kind::Record => g
+                .first(at, "record_extent")
+                .and_then(|n| g.first(n, "record_body"))
+                .into_iter()
+                .flat_map(|b| g.named(b, "change_handler"))
+                .collect(),
+            Kind::Field => g
+                .named(at, "field_modifier")
+                .filter_map(|n| after_token(n, "default"))
+                .filter(|n| is_call(&self.session, n))
+                .collect(),
+            Kind::Type | Kind::Intent => after_token(at, "requires")
+                .filter(|n| is_call(&self.session, n))
+                .into_iter()
+                .collect(),
+            Kind::Predicate => after_token(at, "=").into_iter().collect(),
+            _ => g.first(at, "operation_body").into_iter().collect(),
+        };
+        while let Some(node) = todo.pop() {
+            let mut path = vec![];
+            let mut call = node;
+            match g.rule(node) {
+                "operation_body" | "result_block" | "effects_block" | "change_handler" => {
+                    todo.extend(nodes(node).filter(|n| !g.is(n, "event_list")));
+                    continue;
+                }
+                "operation_section"
+                    if matches!(
+                        first_text(node),
+                        Some("effects" | "returns" | "after_commit")
+                    ) =>
+                {
+                    todo.extend(nodes(node));
+                    continue;
+                }
+                "remove_effect" => {
+                    let words: Vec<_> = descendant_tokens(node).skip(1).collect();
+                    if let [name] = words.as_slice()
+                        && let Some((_, ty)) = params.iter().find(|(n, _)| *n == name.text)
+                        && let Term::Application {
+                            family, arguments, ..
+                        } = *self.session.store.term(*ty)
+                        && self.label(family, env) == "identity"
+                        && let Some(arg) = self.session.store.elements(arguments).next()
+                        && let Some((relation, bound)) = self.row(arg, env)
+                    {
+                        walk.reads
+                            .push((origin.clone(), key(&self.selection(relation, bound))));
+                    } else {
+                        self.fail(id, node, "E_TYPE", "remove requires an identity parameter");
+                    }
+                    continue;
+                }
+                "enqueue_effect" | "expr_call" => {
+                    if let Some(callee) = nodes(node).next() {
+                        path.extend(
+                            descendant_tokens(callee)
+                                .filter(|v| v.text != ".")
+                                .map(|v| v.text.as_str()),
+                        );
+                    }
+                }
+                _ => {
+                    if let Ok(Some(sp)) = spine(g, node)
+                        && let Some(name) = sp.name
+                        && let Some(Step::Runtime { at }) = sp.steps.last()
+                    {
+                        call = at;
+                        path.push(name);
+                        for step in &sp.steps[..sp.steps.len() - 1] {
+                            if let Step::Member { name, .. } = step {
+                                path.push(name);
+                            } else {
+                                path.clear();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            let Some((name, mut rest)) = path.split_first() else {
+                self.fail(
+                    id,
+                    node,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "unsupported executable reference",
+                );
+                continue;
+            };
+            let Some(mut target) = self.session.core.lookup(name, scope) else {
+                self.fail(id, node, "E_NAME", "unknown executable reference");
+                continue;
+            };
+            let mut bound = env;
+            if self.session.core.symbol(target).kind() == Kind::Instance {
+                let instance = self.session.core.symbol(target);
+                let site = g.first(instance.origin.node().unwrap(), "name").unwrap();
+                if let Some(t) = self.checked_term(id, site, instance.scope, env)
+                    && let Some((owner, frame)) = context(&mut self.session, t)
+                    && let Some((member, tail)) = rest.split_first()
+                    && let Some(child) = self
+                        .session
+                        .core
+                        .symbol(owner)
+                        .members()
+                        .and_then(|s| self.session.core.names(s).get(member))
+                {
+                    target = child;
+                    bound = frame;
+                    rest = tail;
+                } else {
+                    self.fail(id, node, "E_MEMBER", "unknown component slot");
+                    continue;
+                }
+            }
+            let target_kind = self.session.core.symbol(target).kind();
+            let (target_key, callable) = if target_kind == Kind::Predicate && rest.is_empty() {
+                (key(&self.selection(target, bound)), target)
+            } else if matches!(target_kind, Kind::Host | Kind::Task) && rest.len() <= 1 {
+                let slots = self.host(target, bound, walk);
+                let Some((_, k, member)) = slots
+                    .into_iter()
+                    .find(|(method, _, _)| method == rest.first().unwrap_or(&""))
+                else {
+                    self.fail(id, node, "E_MEMBER", "unknown context method");
+                    continue;
+                };
+                (k, member)
+            } else {
+                self.fail(id, node, "E_TYPE", "expected callable");
+                continue;
+            };
+            let expected = self.parameters(callable, bound);
+            let args: Vec<_> = if g.is(node, "enqueue_effect") {
+                g.first(node, "object_literal")
+                    .into_iter()
+                    .flat_map(|o| g.named(o, "binding"))
+                    .collect()
+            } else {
+                g.named(call, "argument").collect()
+            };
+            if args.len() != expected.len() {
+                self.fail(id, node, "E_ARGUMENT_KIND", "wrong argument count");
+                continue;
+            }
+            if g.is(node, "enqueue_effect") != (target_kind == Kind::Task) {
+                self.fail(id, node, "E_TYPE", "task slots require enqueue");
+                continue;
+            }
+            if matches!(
+                kind,
+                Kind::Field | Kind::Type | Kind::Intent | Kind::Predicate
+            ) {
+                let result = self.session.core.symbol(callable);
+                let result_type = result.declaration().and_then(|d| d.declared_type);
+                let result_scope = result.scope;
+                let actual = if target_kind == Kind::Predicate {
+                    Some("Boolean".to_owned())
+                } else {
+                    result_type
+                        .and_then(|ty| self.checked_term(id, ty, result_scope, bound))
+                        .map(|ty| self.label(ty, bound))
+                };
+                let required = if kind == Kind::Field {
+                    after_token(at, ":")
+                        .and_then(|ty| self.checked_term(id, ty, scope, env))
+                        .map(|ty| self.label(ty, env))
+                } else {
+                    Some("Boolean".to_owned())
+                };
+                if actual.is_none() || actual != required {
+                    self.fail(id, node, "E_TYPE", "incompatible callback result");
+                }
+            }
+            let mut assigned = HashSet::new();
+            for (index, arg) in args.iter().enumerate() {
+                let value = nodes(arg).last().unwrap_or(arg);
+                let Some((param, ty)) = (if g.is(node, "enqueue_effect") {
+                    expected
+                        .iter()
+                        .find(|(n, _)| Some(n.as_str()) == first_text(arg))
+                } else {
+                    expected.get(index)
+                }) else {
+                    self.fail(id, arg, "E_NAME", "unknown argument");
+                    continue;
+                };
+                if !assigned.insert(param) {
+                    self.fail(id, arg, "E_DUPLICATE", "duplicate argument");
+                    continue;
+                }
+                let parts = descendant_tokens(value)
+                    .map(|t| t.text.as_str())
+                    .collect::<Vec<_>>();
+                let local = match parts.as_slice() {
+                    [name] if params.iter().any(|(p, _)| p == name) => {
+                        params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
+                    }
+                    ["$"] if matches!(kind, Kind::Intent | Kind::Type) => self
+                        .session
+                        .core
+                        .symbol(id)
+                        .declaration()
+                        .and_then(|d| d.declared_type)
+                        .and_then(|ty| self.checked_term(id, ty, scope, env)),
+                    ["row", ".", field] if kind == Kind::Record => {
+                        let child = self
+                            .session
+                            .core
+                            .symbol(id)
+                            .members()
+                            .and_then(|m| self.session.core.names(m).get(field));
+                        if let Some(child) = child {
+                            let f = self.session.core.symbol(child);
+                            let scope = f.scope;
+                            f.declaration()
+                                .and_then(|d| d.declared_type)
+                                .and_then(|ty| self.checked_term(id, ty, scope, env))
+                        } else {
+                            self.fail(id, arg, "E_MEMBER", "unknown callback field");
+                            continue;
+                        }
+                    }
+                    _ => None,
+                };
+                if let Some(actual) = local {
+                    if actual != *ty {
+                        self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
+                    }
+                } else if let Err(d) = self.session.field_default(value, scope, env, *ty) {
+                    self.record(id, d);
+                }
+            }
+            walk.calls.edges.push((origin.clone(), target_key));
+        }
+    }
+}

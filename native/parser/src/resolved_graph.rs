@@ -587,6 +587,19 @@ struct NativeApplicationDocuments {
 
 #[pymethods]
 impl NativeApplicationDocuments {
+    #[pyo3(signature = (entry, max_depth=128))]
+    fn analyze(&self, py: Python<'_>, entry: String, max_depth: usize) -> PyResult<Py<PyAny>> {
+        guarded(|| {
+            let report = py
+                .detach(|| self.inner.analyze(&entry, max_depth))
+                .map_err(|err| graph_error(py, err))?;
+            Ok(py
+                .import("json")?
+                .call_method1("loads", (report.to_string(),))?
+                .unbind())
+        })
+    }
+
     #[pyo3(signature = (require_complete=false, max_depth=128))]
     fn check(
         &self,

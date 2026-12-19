@@ -188,8 +188,15 @@ pub(super) async fn inherited(
     let s = db.symbol(owner);
     let scope = s.members()?;
     let mut found = None;
-    for spec in db.g().named(s.origin.node()?, "base_spec") {
-        let at = db.g().first(spec, "type_ref")?;
+    let node = s.origin.node()?;
+    let body = db.g().first(node, "module_body").unwrap_or(node);
+    let direct = db.g().named(node, "base_spec").filter_map(|spec| db.g().first(spec, "type_ref"));
+    let shared = db
+        .g()
+        .named(body, "shared_inherit")
+        .filter(|spec| db.g().first(spec, "name").is_none())
+        .filter_map(|spec| db.g().first(spec, "path"));
+    for at in direct.chain(shared) {
         let site = db.site(at, scope);
         if lexical_site == Some(site) {
             continue;
@@ -199,7 +206,19 @@ pub(super) async fn inherited(
             Err(error) => return Some(Err(error)),
         };
         let parent = match base_owner(cx, base, site, env).await {
+            Ok(Some((parent, _)))
+                if matches!(db.node(base), Term::PendingApplication { .. })
+                    && db.symbol(parent).kind() == Kind::NameAlias =>
+            {
+                return Some(cx.read(request(db.term(base)), site).await);
+            }
             Ok(Some((parent, _))) => parent,
+            // A dependent alias or nested selection may not have a
+            // declaration yet. The member query preserves the symbolic
+            // receiver until a concrete selection can check visibility.
+            Ok(None) if db.store().contains_dependent(base) => {
+                return Some(cx.read(request(db.term(base)), site).await);
+            }
             Ok(None) => continue,
             Err(error) => return Some(Err(error)),
         };

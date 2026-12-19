@@ -1,5 +1,6 @@
 //! Whole-document validation is independent of graph root publication.
 use super::*;
+mod analysis;
 use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
     kinds::Kind,
@@ -65,16 +66,7 @@ impl<'a> ApplicationDocuments<'a> {
             Core::new(self.parser, &self.trees).map_err(|m| error("E_INTERNAL", m, None))?;
         core.link_all();
         let session = Session::library(core, limit).map_err(|e| error(e.code, e.message, None))?;
-        let mut check = Library {
-            session,
-            bases: map(),
-            errors: Diagnostics::default(),
-            pending: vec![],
-            facts: vec![],
-            queue: VecDeque::new(),
-            seen: HashSet::new(),
-            limit,
-        };
+        let mut check = Library::new(session, limit, false);
         for d in check.session.core.diagnostics() {
             check.errors.record(d.clone());
         }
@@ -127,6 +119,8 @@ enum KeyState {
 
 struct Library<'a> {
     session: Session<'a>,
+    selected: bool,
+    observations: Vec<(String, TermId)>,
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
     pending: Vec<Json>,
@@ -137,6 +131,20 @@ struct Library<'a> {
 }
 
 impl<'a> Library<'a> {
+    fn new(session: Session<'a>, limit: usize, selected: bool) -> Self {
+        Self {
+            session,
+            selected,
+            observations: vec![],
+            bases: map(),
+            errors: Diagnostics::default(),
+            pending: vec![],
+            facts: vec![],
+            queue: VecDeque::new(),
+            seen: HashSet::new(),
+            limit,
+        }
+    }
     fn record(&mut self, id: SymbolId, mut d: Diagnostic) {
         let mut owner = id;
         loop {
@@ -300,7 +308,8 @@ impl<'a> Library<'a> {
                 }
             }
         }
-        if depth > 0
+        if !self.selected
+            && depth > 0
             && let Some(members) = self.session.core.symbol(id).members()
         {
             for (_, child) in self.session.core.names(members).iter() {
@@ -327,12 +336,18 @@ impl<'a> Library<'a> {
             if let Some(body) = g.first(at, "read_body")
                 && let Some(block) = g.first(body, "query_block")
                 && let Some(selection) = g.first(block, "query_selection")
-                && nodes(body).count() == 1
+                && nodes(body)
+                    .all(|n| g.is(n, "query_block") || self.selected && g.is(n, "depends_clause"))
                 && nodes(block).count() == 1
                 && nodes(selection).count() == 1
                 && let Some(expr) = nodes(selection).next()
             {
                 jobs.push((expr, scope, "selection"));
+                for clause in g.named(body, "depends_clause") {
+                    for path in g.named(clause, "path") {
+                        jobs.push((path, scope, "depends"));
+                    }
+                }
             } else {
                 self.fail(
                     id,
@@ -342,27 +357,39 @@ impl<'a> Library<'a> {
                 );
             }
         }
-        if !matches!(
-            kind,
-            Kind::Module
-                | Kind::World
-                | Kind::Build
-                | Kind::Deployment
-                | Kind::Record
-                | Kind::Field
-                | Kind::Type
-                | Kind::ValueType
-                | Kind::Intent
-                | Kind::NameAlias
-                | Kind::Instance
-                | Kind::Concept
-                | Kind::Target
-                | Kind::Source
-                | Kind::Query
-                | Kind::Question
-                | Kind::Shared
-                | Kind::Enum
-        ) {
+        if !(self.selected
+            && (kind == Kind::Primitive && g.first(at, "primitive_property").is_none()
+                || matches!(
+                    kind,
+                    Kind::View
+                        | Kind::Signature
+                        | Kind::Host
+                        | Kind::Task
+                        | Kind::Operation
+                        | Kind::Predicate
+                )))
+            && !matches!(
+                kind,
+                Kind::Module
+                    | Kind::World
+                    | Kind::Build
+                    | Kind::Deployment
+                    | Kind::Record
+                    | Kind::Field
+                    | Kind::Type
+                    | Kind::ValueType
+                    | Kind::Intent
+                    | Kind::NameAlias
+                    | Kind::Instance
+                    | Kind::Concept
+                    | Kind::Target
+                    | Kind::Source
+                    | Kind::Query
+                    | Kind::Question
+                    | Kind::Shared
+                    | Kind::Enum
+            )
+        {
             self.fail(
                 id,
                 at,
@@ -378,6 +405,12 @@ impl<'a> Library<'a> {
         }
         let mut field_type = None;
         for (site, scope, role) in jobs {
+            if self.selected
+                && matches!(role, "expression" | "field default")
+                && analysis::is_call(&self.session, site)
+            {
+                continue;
+            }
             let result = if role == "field default"
                 && let Some(ty) = field_type
             {
@@ -784,7 +817,25 @@ impl<'a> Library<'a> {
         let t = self.session.store.unalias(t);
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
+        if self.selected {
+            self.observations.push((role.to_owned(), t));
+        }
+        let relationship = self
+            .session
+            .core
+            .symbol(id)
+            .origin
+            .node()
+            .is_some_and(|node| self.session.core.grammar().is(node, "relationship_decl"));
         if role == "type"
+            && relationship
+            && category.is_some()
+            && category != Some(Category::Target)
+        {
+            self.fail(id, site, "E_TYPE", "expected a resource relationship");
+        }
+        if role == "type"
+            && !relationship
             && matches!(
                 self.session.core.symbol(id).kind(),
                 Kind::Type | Kind::Field | Kind::ValueType
@@ -825,6 +876,12 @@ impl<'a> Library<'a> {
                     .session
                     .published_application(t)
                     .map_or(symbol, |(selected, _)| selected);
+                if matches!(term, Term::PendingApplication { .. })
+                    && self.session.core.symbol(symbol).kind() == Kind::NameAlias
+                {
+                    self.obligation(id, site, role, None, fact);
+                    return;
+                }
                 if self.session.core.symbol(symbol).kind() == self.session.core.symbol(id).kind() {
                     self.bases.entry(id).or_default().push(symbol);
                     let mut todo = vec![symbol];
@@ -857,7 +914,9 @@ impl<'a> Library<'a> {
                 } else {
                     self.fail(id, site, "E_BASE", "wrong base kind");
                 }
-            } else if category != Some(Category::Module) {
+            } else if category != Some(Category::Module)
+                && !(category.is_none() && self.session.store.contains_dependent(t))
+            {
                 self.fail(id, site, "E_BASE", "expected a module base");
             }
         }
@@ -954,6 +1013,9 @@ impl<'a> Library<'a> {
             if let Some(value) = self.session.constant_value(t) {
                 fact["value"] = constant(value);
             }
+        }
+        if self.selected {
+            return;
         }
         let applied = if let Term::Component { instance, .. } = term {
             let key = self.session.store.instance_key(instance);
