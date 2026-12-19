@@ -13,7 +13,7 @@ from garns.frontend.analysis import analyze_resolved
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
-from garns.parser import parse_text, tree_document
+from garns.parser import parse_document
 from garns.resolved_graph import from_documents, ExpressionVisitor, NameExpression
 from garns.values import IntegerValue, StringValue, ListValue, ValueKind
 
@@ -128,7 +128,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
     def test_literal_lists_do_not_erase_nominal_element_types(self):
         source = ('module Types {public intent Limit:Integer requires $>=0} module F[type T,value V:list[T]] {} specialize[type U] module F[U,[]] {} export create F[Types.Limit,[]] as selected')
         path = Path('nominal-list.garns').resolve()
-        docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        docs = {path: parse_document(source, str(path))}
         self.assertTrue(Resolver(docs).run()['diagnostics'])
         context = create_components(collect_modules(docs))
         self.assertTrue(any(d.severity is Severity.ERROR for d in context.diagnostics))
@@ -173,7 +173,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
         ):
             with self.subTest(source=source):
                 path = Path('pattern-context-errors.garns').resolve()
-                docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+                docs = {path: parse_document(source, str(path))}
                 self.assertTrue(Resolver(docs).run()['diagnostics'])
                 result = create_components(collect_modules(docs))
                 self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
@@ -186,13 +186,13 @@ class TemplateAcceptanceTests(unittest.TestCase):
                 source = f'alias Bad={alias}; '+definitions+f'export create F[{good}] as selected'
                 with self.subTest(typed=typed, definitions=definitions):
                     path = Path('alias-pattern.garns').resolve()
-                    docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+                    docs = {path: parse_document(source, str(path))}
                     self.assertTrue(Resolver(docs).run()['diagnostics'])
                     result = create_components(collect_modules(docs))
                     self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
                     selected_source = (f'alias Bad={alias}; module Data {{'+definitions+
                         f'public create F[{good}] as selected}} world App {{public create Data as data}} create App as app build mainBuild {{world app}}')
-                    docs = {path: tree_document(parse_text(selected_source, self.parser), selected_source, str(path))}
+                    docs = {path: parse_document(selected_source, str(path))}
                     _, report, _ = analyze_resolved(docs, path)
                     self.assertTrue(report['diagnostics'])
         self.routes('alias One=1; module F[value V:Integer] {} specialize module F[One] {} export create F[1] as selected')
@@ -228,7 +228,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
         self.assertNotEqual(identity(nested), identity(IntegerValue(large)))
         computed = '*'.join(['9999999999']*450)
         source = ('module Data[value Values:list[Integer]] {public record Row {Id:Integer} public resource Rows of Row {identity(Id) supplied}} world App {public create Data[['+computed+']] as data} create App as app build mainBuild {world app}')
-        docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        docs = {path: parse_document(source, str(path))}
         world = from_documents(docs, path).world('App')
         rows, = world.resources()
         _, value = rows.bindings[0]
@@ -239,7 +239,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
     def test_visitor_exposes_values_aliases_and_authored_requires_tree(self):
         source = ('module Data[value Limit:Integer,value Label:Text,value Numbers:list[Integer]] {public intent Name:Text requires length($)<=Limit public alias NameAlias=Name; public alias Setting=Label; public alias Items[type T] =list[T]; public record Row {Id:Integer name:NameAlias numbers:Items[Integer]} public resource Rows of Row {identity(Id) supplied}} world App {public create Data[1+2,"e"+"\\u0301",[1,2]] as data} create App as app build mainBuild {world app}')
         path = Path('visitor-acceptance.garns').resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         world = from_documents({path: document}, path).world('App')
         rows, = world.resources()
         actuals = {formal.name: actual.constant_value for formal, actual in rows.bindings}

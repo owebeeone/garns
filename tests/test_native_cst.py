@@ -1,18 +1,14 @@
 """Direct native CST views; no reconstructed compatibility syntax."""
 import unittest
 from types import MappingProxyType
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.cst import (children, scalar, boolean_chain, reference_spine,
                        call_arguments, static_names, body_items, parameter_kind,
                        conformance_types, declaration_clause)
 
 class NativeCSTTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def nodes(self, source, kind):
-        root = tree_document(parse_text(source, self.parser), source, 'synthetic.garns')['root']
+        root = parse_document(source, 'synthetic.garns')['root']
         def walk(node):
             if node.get('node') == kind:
                 yield node

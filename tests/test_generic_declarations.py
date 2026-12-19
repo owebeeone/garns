@@ -3,7 +3,7 @@ import unittest
 
 import test_constant_arguments as fixtures
 from pathlib import Path
-from garns.parser import parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
@@ -16,7 +16,7 @@ class GenericDeclarationTests(unittest.TestCase):
 
     def rejected_by_both(self, source):
         path = Path('generic-errors.garns').resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         report = Resolver({path: document}).run()
         self.assertTrue(report['diagnostics'])
         context = create_components(collect_modules({path: document}))

@@ -28,10 +28,6 @@ class RepresentationTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def program(self, low=-1000, high=1000, unit='microsecond', epoch='unix',
                 logical='D.Instant'):
         return (f'module D {{ public primitive Instant {{epoch unix; unit microsecond; precision exact; '

@@ -12,18 +12,13 @@ from garns.frontend.analysis import analyze
 
 
 class AnalysisTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def analyze(self, sources):
         if isinstance(sources, str):
             sources = {'main.garns': sources}
         docs = {}
         for name, source in sources.items():
             path = Path('/virtual') / name
-            docs[path] = fixtures.syntax.tree_document(
-                fixtures.syntax.parse_text(source, self.parser), source, str(path))
+            docs[path] = fixtures.syntax.parse_document(source, str(path))
         return analyze(docs, Path('/virtual/main.garns'))
 
     def accepted(self, source):

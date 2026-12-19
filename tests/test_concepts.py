@@ -2,19 +2,15 @@
 from pathlib import Path
 import unittest
 
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.values import BooleanValue
 
 
 class ConceptsTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def resolve(self, source):
         path = Path('concepts.garns').resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         resolver = Resolver({path: document})
         resolver.run()
         return resolver
@@ -104,7 +100,7 @@ class ConceptsTests(unittest.TestCase):
                 with self.subTest(role=role, flag=flag):
                     resolver = self.resolve(source)
                     path = Path('concepts.garns').resolve()
-                    document = tree_document(parse_text(source, self.parser), source, str(path))
+                    document = parse_document(source, str(path))
                     context = create_components(collect_modules({path: document}))
                     errors = [d for d in context.diagnostics if d.severity is Severity.ERROR]
                     if flag == 'true':

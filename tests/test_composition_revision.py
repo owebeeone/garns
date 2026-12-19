@@ -14,10 +14,6 @@ class CompositionRevisionTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def selected(self, resolver, name):
         scope = resolver.files[Path('/virtual/test.garns').resolve()]
         ref = scope.names[name]
@@ -45,7 +41,7 @@ class CompositionRevisionTests(unittest.TestCase):
                        'module M {export create Catalogue as item}']:
             with self.subTest(source=source):
                 with self.assertRaises(fixtures.syntax.ValidationError):
-                    fixtures.syntax.parse_text(source, self.parser)
+                    fixtures.syntax.parse_document(source)
         self.rejected('module A {} create A as a create a as b', 'E_CREATE_DEFINITION')
 
     def test_two_parents_each_own_two_children(self):
@@ -123,7 +119,7 @@ class CompositionRevisionTests(unittest.TestCase):
                        'module M {signature S {function f() returns Text}}']:
             with self.subTest(source=source):
                 with self.assertRaises(fixtures.syntax.ValidationError):
-                    fixtures.syntax.parse_text(source, self.parser)
+                    fixtures.syntax.parse_document(source)
 
     def test_world_root_body_shared_by_build_and_deployment(self):
         self.accepted(CATALOGUE+'\n world Directory[type Id] {public create Catalogue[Id] as data}\n export create Directory[Text] as production\n build Server {world production language rust api async contract version 1}\n deployment Hosting {world production}\n ')

@@ -1,7 +1,7 @@
 """Target metadata binds through ordinary templates without backend policy."""
 from pathlib import Path
 import unittest
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
@@ -12,13 +12,9 @@ from garns.values import StringValue
 LIB = '\nmodule prefix {} module postfix {}\nmodule Tag[public value Name:Text,public module Position=prefix] {}\nmodule Schema[public value Name:Text,public module Position=prefix] {}\nmodule Name[public value Name:Text] {}\n'
 
 class TargetNamingTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def documents(self, source):
         path = Path('target-naming.garns').resolve()
-        return path, {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        return path, {path: parse_document(source, str(path))}
 
     def test_creator_binding_and_no_metadata_allocation_both_routes(self):
         source = LIB + '\n        module Data {}\n        module Outer[value Label:Text] {\n            public create Data as child target_scope Tag[Label+"_child"]\n        }\n        export create Outer["crm"] as selected target_scope Schema["outer"]\n        '
@@ -79,7 +75,7 @@ class TargetNamingTests(unittest.TestCase):
         entry, docs = self.documents('\n        import "naming.garns" as naming\n        module Data {public record Row {Id:Integer}\n            public resource Rows of Row target_name naming.Name["Legacy"] {identity(Id) supplied}}\n        module Outer[module Scope] {public create Data as data target_scope Scope}\n        world App {public create Outer[naming.Tag["crm"]] as selected}\n        create App as app build mainBuild {world app}\n        ')
         library = entry.with_name('naming.garns')
         source = LIB.replace('module ', 'export module ').replace('public export module', 'public module')
-        docs[library] = tree_document(parse_text(source, self.parser), source, str(library))
+        docs[library] = parse_document(source, str(library))
         resource, = from_documents(docs, entry).world('App').resources()
         self.assertEqual(resource.target_name.module.arguments[0].constant_value, StringValue('Legacy'))
         scope, = resource.target_scopes

@@ -54,6 +54,24 @@ pub struct ApplicationDocuments<'a> {
 }
 
 impl<'a> ApplicationDocuments<'a> {
+    pub fn snapshots(
+        parser: &'a Parser,
+        files: Vec<(String, Vec<garns_syntax::snapshot::Item>)>,
+    ) -> Result<Self, Error> {
+        let mut trees = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for (name, items) in files {
+            if !seen.insert(files::key(&name)) {
+                return Err(error("E_INPUT", "duplicate CST file", None));
+            }
+            let tree = parser
+                .snapshot(items)
+                .map_err(|m| error("E_INPUT", m, None))?;
+            trees.push((name, tree));
+        }
+        Ok(Self { parser, trees })
+    }
+
     pub fn parse(parser: &'a Parser, files: &[(String, String)]) -> Result<Self, Error> {
         let trees = parse_sources(parser, files)?;
         Ok(Self { parser, trees })
@@ -61,8 +79,8 @@ impl<'a> ApplicationDocuments<'a> {
 
     /// Each request links and checks in one fresh session over the same trees.
     pub fn resolve(&self, entry: &str, max_depth: usize) -> Result<ResolvedGraph, Error> {
-        resolve_document_selection(self.parser, &self.trees, None, max_depth, Some(entry))
-            .map_err(|mut failure| {
+        resolve_document_selection(self.parser, &self.trees, None, max_depth, Some(entry)).map_err(
+            |mut failure| {
                 // Complete the primary span only at an exact token start.
                 if let Some(at) = &mut failure.origin
                     && at.end_line.is_none()
@@ -75,7 +93,8 @@ impl<'a> ApplicationDocuments<'a> {
                     at.end_column = Some(token.span.end.column);
                 }
                 failure
-            })
+            },
+        )
     }
 }
 
@@ -86,6 +105,19 @@ fn parse_sources(
     let mut documents = Vec::with_capacity(files.len());
     for (path, source) in files {
         let (root, _) = parser.parse(source).map_err(|failure| {
+            let site = match &failure {
+                Failure::Syntax { byte, .. } => {
+                    let pos = Parser::positions(source)[*byte];
+                    Some(Origin {
+                        file: path.clone(),
+                        line: pos.line,
+                        column: pos.column,
+                        end_line: None,
+                        end_column: None,
+                    })
+                }
+                _ => None,
+            };
             let (code, message) = match failure {
                 Failure::Syntax { message, byte } => (
                     "E_PARSE",
@@ -94,7 +126,7 @@ fn parse_sources(
                 Failure::Internal(message) => ("E_INTERNAL", message),
                 Failure::Limit => ("E_PARSE_LIMIT", "syntax depth limit exceeded".to_owned()),
             };
-            error(code, message, None)
+            error(code, message, site)
         })?;
         documents.push((path.clone(), root));
     }
@@ -162,22 +194,7 @@ fn resolve_document_selection(
             .map(|entry| crate::application::targets(&mut session, entry))
             .transpose()
             .map_err(|diagnostic| semantic(vec![diagnostic]))?;
-        let mut builder = Builder {
-            session: &mut session,
-            nodes: Vec::new(),
-            identities: map(),
-            values: Vec::new(),
-            value_ids: map(),
-            packs: Vec::new(),
-            pack_ids: map(),
-            terms: map(),
-            definitions: map(),
-            components: map(),
-            owned_records: map(),
-            diagnostics: Vec::new(),
-            diagnostic_ids: map(),
-            work: Work::default(),
-        };
+        let mut builder = new_builder(&mut session);
         if let Some(targets) = application {
             return builder.application_graph(targets);
         }
@@ -909,5 +926,24 @@ fn semantic(diagnostics: Vec<Diagnostic>) -> Error {
             end_column: None,
         }),
         diagnostics,
+    }
+}
+
+fn new_builder<'s, 'a>(session: &'s mut Session<'a>) -> Builder<'s, 'a> {
+    Builder {
+        session,
+        nodes: Vec::new(),
+        identities: map(),
+        values: Vec::new(),
+        value_ids: map(),
+        packs: Vec::new(),
+        pack_ids: map(),
+        terms: map(),
+        definitions: map(),
+        components: map(),
+        owned_records: map(),
+        diagnostics: Vec::new(),
+        diagnostic_ids: map(),
+        work: Work::default(),
     }
 }

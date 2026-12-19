@@ -379,19 +379,19 @@ class Capture:
         from garns.frontend import resolver as resolver_module, templates
         from garns.frontend.resolver import Resolver
 
-        original_tree_document = garns_parser.tree_document
+        original_parse_document = garns_parser.parse_document
 
-        def tree_document(tree, source, path, *args, **kwargs):
-            document = original_tree_document(tree, source, path, *args, **kwargs)
+        def parse_document(source, path="<input>", *args, **kwargs):
+            document = original_parse_document(source, path, *args, **kwargs)
             self.sources[document.get('source_sha256')] = source
             return document
 
-        self.patch(garns_parser, 'tree_document', tree_document)
-        self.patch(garns, 'tree_document', tree_document)
+        self.patch(garns_parser, 'parse_document', parse_document)
+        self.patch(garns, 'parse_document', parse_document)
         for module in list(sys.modules.values()):
             for holder in (module, getattr(module, 'syntax', None)):
-                if getattr(holder, 'tree_document', None) is original_tree_document:
-                    self.patch(holder, 'tree_document', tree_document)
+                if getattr(holder, 'parse_document', None) is original_parse_document:
+                    self.patch(holder, 'parse_document', parse_document)
 
         original_init = Resolver.__init__
         capture = self
@@ -633,11 +633,10 @@ def pilot(out_dir, *sources):
     reports = {}
     try:
         from garns.frontend.resolver import Resolver
-        parser = garns_parser.make_parser()
         for name, source in programs.items():
             recorder.test = 'pilot:' + name
             path = Path('/virtual') / (name + '.garns')
-            documents = {path: garns_parser.tree_document(garns_parser.parse_text(source, parser), source, str(path))}
+            documents = {path: garns_parser.parse_document(source, str(path))}
             reports[name] = Resolver(documents).run()
     finally:
         recorder.uninstall()

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from garns import make_parser, parse_text
+from garns import parse_document
 
 
 CORPUS = Path(__file__).resolve().parents[1] / "examples/public-applications"
@@ -18,7 +18,6 @@ CORPUS = Path(__file__).resolve().parents[1] / "examples/public-applications"
 class PublicApplicationCorpusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.parser = make_parser()
         cls.cache = Path(tempfile.mkdtemp(prefix="garns-public-check-"))
         cls.addClassCleanup(shutil.rmtree, cls.cache)
 
@@ -54,7 +53,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                             "Update reviewed artifact evidence when changing a schema",
                         )
                         self.assertLessEqual(max(map(len, source.splitlines())), 100)
-                        parse_text(source, self.parser)
+                        parse_document(source)
         self.assertEqual(indexed, set(CORPUS.rglob("*.garns")))
 
     def test_each_application_passes_supported_compiler_check(self):
@@ -148,7 +147,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
 
     def test_nested_field_provider_captures_enclosing_template_arguments(self):
         from garns.frontend import Resolver
-        from garns import tree_document
+        from garns import parse_document
         from garns.frontend.model import children, first
         from garns.frontend.templates import canonical
 
@@ -159,7 +158,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
             application: ('import "field-contracts.garns" as fields create fields.DjangoFieldContract[Text, Integer] as words create fields.DjangoFieldContract[Integer, Text] as numbers'),
         }
         documents = {
-            path: tree_document(parse_text(source, self.parser), source, str(path))
+            path: parse_document(source, str(path))
             for path, source in sources.items()
         }
         resolver = Resolver(documents)

@@ -1,10 +1,10 @@
 """GARNS syntax parsing and concrete syntax tree output."""
 
-__all__ = ["ParserLimitError", "ValidationError", "make_parser", "parse_document", "parse_text", "tree_document"]
+__all__ = ["ParserLimitError", "ValidationError", "parse_document"]
 
 
 def __getattr__(name):
-    """Keep historical syntax exports lazy for native-only graph consumers."""
+    """Keep syntax exports lazy for native-only graph consumers."""
     if name in __all__ or name == "parser":
         from importlib import import_module
         parser = import_module(".parser", __name__)

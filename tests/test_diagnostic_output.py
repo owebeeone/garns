@@ -19,8 +19,8 @@ class DiagnosticOutputTests(unittest.TestCase):
     def test_unexpected_validator_failure_is_machine_readable(self):
         from garns.validator import main
         stdout, stderr = StringIO(), StringIO()
-        with patch('garns.validator.load', return_value=({}, [])), patch(
-            'garns.validator.Resolver', side_effect=RuntimeError('synthetic internal failure')
+        with patch(
+            'garns._snapshot.load', side_effect=RuntimeError('synthetic internal failure')
         ), redirect_stdout(stdout), redirect_stderr(stderr):
             status = main(['model.garns', '--diagnostic-format=jsonl'])
         self.assertEqual(status, 2)

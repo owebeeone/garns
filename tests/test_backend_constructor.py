@@ -2,18 +2,15 @@
 import json
 from pathlib import Path
 import unittest
+from cst_assertions import find_nodes, find_tokens
 
 from garns.frontend.resolver import Resolver
-from garns.parser import ValidationError, make_parser, parse_text, tree_document
+from garns.parser import ValidationError, parse_document
 
 
 class BackendConstructorTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def parse(self, clause):
-        return parse_text('deployment Main {'+clause+'}', self.parser)
+        return parse_document('deployment Main {'+clause+'}')['root']
 
     def test_versions_are_opaque_strings_not_numbers_or_semver(self):
         for name, version in [('postgresql', '18'), ('sqlite', '3.50.4'),
@@ -23,9 +20,9 @@ class BackendConstructorTests(unittest.TestCase):
             source = 'store main = backend('+json.dumps(name)+', '+json.dumps(version)+')'
             with self.subTest(name=name, version=version):
                 tree = self.parse(source)
-                constructor = next(tree.find_data('backend_constructor'))
-                self.assertEqual([json.loads(str(t)) for t in constructor.children
-                                  if getattr(t, 'type', None) == 'STRING'], [name, version])
+                constructor = next(find_nodes(tree, 'backend_constructor'))
+                self.assertEqual([json.loads(t['text']) for t in constructor['children']
+                                  if t.get('token') == 'STRING'], [name, version])
 
     def test_legacy_store_forms_are_removed(self):
         for rhs in ['postgresql', 'postgresql 18', 'vendor.postgresql 18',
@@ -50,7 +47,7 @@ class BackendConstructorTests(unittest.TestCase):
         name, version = 'custom"provider', 'v2.4-rc1+vendor.7'
         source = 'deployment Main {store main = backend('+json.dumps(name)+', '+json.dumps(version)+')}'
         path = Path('/virtual/main.garns').resolve()
-        doc = tree_document(parse_text(source, self.parser), source, str(path))
+        doc = parse_document(source, str(path))
         r = Resolver({path: doc})
         r.attempt(r.link_file, path)
         from garns.frontend.semantics import check_symbol

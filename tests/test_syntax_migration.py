@@ -2,7 +2,7 @@
 import unittest
 
 import test_frontend as fixtures
-from garns import parse_text, ValidationError
+from garns import parse_document, ValidationError
 
 
 class SyntaxMigrationTests(unittest.TestCase):
@@ -13,7 +13,6 @@ class SyntaxMigrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         fixtures.FrontendTests.setUpClass()
-        cls.parser = fixtures.FrontendTests.parser
 
     def test_superseded_spellings_are_rejected(self):
         for source in [
@@ -28,7 +27,7 @@ class SyntaxMigrationTests(unittest.TestCase):
         ]:
             with self.subTest(source=source):
                 with self.assertRaises(ValidationError):
-                    parse_text(source, self.parser)
+                    parse_document(source)
 
     def test_new_forms_preserve_selected_identity_and_visibility(self):
         resolver, report = self.accepted(

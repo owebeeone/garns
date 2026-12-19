@@ -5,20 +5,16 @@ import unittest
 from unittest.mock import patch
 
 from garns.cst import scalar, static_names
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.conditions import condition_body
 from garns.frontend.expression_probe import ExpressionType, probe_expression
 from garns.values import ValueKind, EvaluationError, EvaluationErrorCode
 
 
 class ExpressionProbeTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def syntax(self, expression):
         source = 'concept C = evaluate(' + expression + ')'
-        decl = tree_document(parse_text(source, self.parser), source, 'synthetic.garns')['root']['children'][0]
+        decl = parse_document(source, 'synthetic.garns')['root']['children'][0]
         return next(child for child in scalar(condition_body(decl))['children'] if 'node' in child)
 
     def probe(self, expression, resolve=None):

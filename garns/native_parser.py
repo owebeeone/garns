@@ -1,8 +1,4 @@
-"""Optional native CST parser. Unavailability is distinct from syntax failure.
-
-The caller chooses whether to fall back on NativeUnavailable. All errors from
-an initialized parser propagate; a native rejection is never retried in Python.
-"""
+"""GARNS native parser installation and ABI checks."""
 from __future__ import annotations
 
 import hashlib
@@ -12,7 +8,7 @@ import threading
 
 
 class NativeUnavailable(RuntimeError):
-    """The optional binary is absent or incompatible with this grammar/API."""
+    """The binary is absent or incompatible with this grammar/API."""
 
 
 class NativeLimitError(ValueError):
@@ -31,11 +27,13 @@ _lock = threading.Lock()
 _cached = None
 
 
-def load_native(grammar: str | None = None):
-    """Return a fingerprint-checked parser; only load/compatibility may fail over."""
+def load_native():
+    """Return the fingerprint-checked GARNS parser."""
     global _cached
-    if grammar is None:
+    try:
         grammar = Path(__file__).with_name("grammar.lark").read_text(encoding="utf-8")
+    except OSError as error:
+        raise NativeUnavailable("Reinstall GARNS with the bundled grammar") from error
     fingerprint = hashlib.sha256(grammar.encode("utf-8")).hexdigest()
     with _lock:
         if _cached is not None and _cached[0] == fingerprint:
@@ -43,7 +41,7 @@ def load_native(grammar: str | None = None):
         try:
             module = importlib.import_module("_garns_native")
         except (ImportError, OSError) as error:
-            raise NativeUnavailable("optional native parser is not installed") from error
+            raise NativeUnavailable("install the matching GARNS native extension from native/parser") from error
         if getattr(module, "API_VERSION", None) != 2:
             raise NativeUnavailable("native parser API mismatch; rebuild the extension")
         errors = [getattr(module, name, None) for name in ('NativeSyntaxError', 'NativeLimitError')]
@@ -54,21 +52,21 @@ def load_native(grammar: str | None = None):
         try:
             parser = module.NativeParser(fingerprint)
         except (ValueError, AttributeError) as error:
-            raise NativeUnavailable(str(error)) from error
+            raise NativeUnavailable(f"{error}. Rebuild native/parser") from error
         try:
             compatible = (parser.table_format == 1 and parser.grammar_sha256 == fingerprint and
                           parser.generator_lark_version == "1.3.1")
         except AttributeError as error:
-            raise NativeUnavailable('native parser metadata is incomplete') from error
+            raise NativeUnavailable('native parser metadata is incomplete. Rebuild native/parser') from error
         if not compatible:
-            raise NativeUnavailable("native parser table or grammar mismatch")
+            raise NativeUnavailable("native parser table or grammar mismatch. Rebuild native/parser")
         _cached = (fingerprint, (module, parser))
         return _cached[1]
 
 
-def parse_document(source: str, filename: str, *, grammar: str | None = None):
+def parse_document(source: str, filename: str):
     """Return an ordinary CST document; never fall back after native parsing."""
-    module, parser = load_native(grammar)
+    module, parser = load_native()
     try:
         document, _metrics = parser.parse_document(source, filename)
     except module.NativeLimitError as error:

@@ -1,0 +1,151 @@
+//! Typed row projections and guards. Resolve types in each row's own frame.
+//! A joined relation must prove a complete unconditional key.
+use super::*;
+
+pub(super) type Row = (SymbolId, EnvironmentId);
+pub(super) type Rows<'a> = BTreeMap<&'a str, Row>;
+
+impl<'a> Library<'a> {
+    pub(super) fn field_term(
+        &mut self,
+        id: SymbolId,
+        (owner, env): Row,
+        name: &str,
+    ) -> Option<TermId> {
+        let core = &self.session.core;
+        let child = core.names(core.symbol(owner).members()?).get(name)?;
+        let symbol = core.symbol(child);
+        if symbol.kind() != Kind::Field {
+            return None;
+        }
+        let ty = symbol.declaration()?.declared_type?;
+        self.checked_term(id, ty, symbol.scope, env)
+    }
+    fn operand(&mut self, id: SymbolId, rows: &Rows<'_>, words: &[&str]) -> Option<TermId> {
+        match words {
+            [field] => self.field_term(id, *rows.get("")?, field),
+            [alias, ".", field] => self.field_term(id, *rows.get(alias)?, field),
+            _ => None,
+        }
+    }
+    pub(super) fn predicate(&mut self, id: SymbolId, expr: &Value, rows: &Rows<'_>) {
+        let words = descendant_tokens(expr)
+            .map(|t| t.text.as_str())
+            .collect::<Vec<_>>();
+        let valid = words.split(|v| matches!(*v, "and" | "or")).all(|parts| {
+            if matches!(parts, ["true"] | ["false"]) {
+                return true;
+            }
+            if let Some(i) = parts.iter().position(|w| matches!(*w, "==" | "!=")) {
+                let left = self.operand(id, rows, &parts[..i]);
+                return left.is_some() && left == self.operand(id, rows, &parts[i + 1..]);
+            }
+            self.operand(id, rows, parts).is_some_and(|t| {
+                self.row(t, self.session.store.empty_environment())
+                    .is_some_and(|(id, _)| {
+                        let s = self.session.core.symbol(id);
+                        matches!(s.entity, Entity::Builtin(_)) && s.name == "Boolean"
+                    })
+            })
+        });
+        if !valid {
+            self.fail(
+                id,
+                expr,
+                "E_COLLECTION_TYPE",
+                "expected a Boolean field, literal or equality of compatible row fields",
+            );
+        }
+    }
+    pub(super) fn row_guard(&mut self, id: SymbolId, env: EnvironmentId, clause: &'a Value) {
+        let sym = self.session.core.symbol(id);
+        let g = self.session.core.grammar();
+        let mut rows = Rows::new();
+        if sym.kind() == Kind::Record {
+            rows.insert("", (id, env));
+        } else if let Some(ty) = sym.declaration().and_then(|d| d.declared_type)
+            && let Some(t) = self.checked_term(id, ty, sym.scope, env)
+            && let Some(row) = self.row(t, env)
+        {
+            rows.insert("row", row);
+        }
+        if let Some(expr) = after_token(
+            clause,
+            if g.is(clause, "rule_decl") {
+                ":"
+            } else {
+                "when"
+            },
+        ) && !crate::cst::has_token(clause, "timing")
+        {
+            self.predicate(id, expr, &rows);
+        } else {
+            self.fail(
+                id,
+                clause,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unsupported row condition block or timing",
+            );
+        }
+    }
+    pub(super) fn join_row(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        join: &'a Value,
+        rows: &mut Rows<'a>,
+    ) -> Option<Row> {
+        let g = self.session.core.grammar();
+        let path = g.first(join, "path")?;
+        let t = self.checked_term(id, path, self.session.core.symbol(id).scope, env)?;
+        let (dep, bound) = self.row(t, env)?;
+        let source = self.session.core.symbol(dep);
+        if !matches!(source.kind(), Kind::Source | Kind::View | Kind::Target) {
+            return None;
+        }
+        let at = source.origin.node()?;
+        let ty = source.declaration()?.declared_type?;
+        let row = self.checked_term(id, ty, source.scope, bound)?;
+        let alias = g.first(join, "name").and_then(first_text)?;
+        if rows.contains_key(alias) {
+            return None;
+        }
+        rows.insert(alias, self.row(row, bound)?);
+        let words = descendant_tokens(after_token(join, "on")?)
+            .map(|t| t.text.as_str())
+            .collect::<Vec<_>>();
+        let mut right = HashSet::new();
+        for pair in words.split(|v| *v == "and") {
+            let [left, ".", _, "==", other, ".", field] = pair else {
+                return None;
+            };
+            if left == other || *other != alias || !right.insert(*field) {
+                return None;
+            }
+            let l = self.operand(id, rows, &pair[..3])?;
+            if l != self.operand(id, rows, &pair[4..])? {
+                return None;
+            }
+        }
+        let body = g
+            .first(at, "resource_extent")
+            .and_then(|e| g.first(e, "resource_body"))
+            .unwrap_or(at);
+        let unique = nodes(body).any(|key| {
+            matches!(
+                g.rule(key),
+                "collection_key" | "identity_clause" | "unique_clause"
+            ) && !crate::cst::has_token(key, "when")
+                && g.first(key, "path_list").is_some_and(|list| {
+                    nodes(list).all(|p| {
+                        let mut tokens = descendant_tokens(p);
+                        tokens
+                            .next()
+                            .is_some_and(|v| right.contains(v.text.as_str()))
+                            && tokens.next().is_none()
+                    })
+                })
+        });
+        unique.then_some((dep, bound))
+    }
+}

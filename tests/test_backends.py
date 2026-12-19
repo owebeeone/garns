@@ -10,10 +10,6 @@ from garns.frontend.analysis import analyze
 
 
 class BackendTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def profile(self, name, version, **options):
         return TargetProfile(name, EngineVersion.parse(version), tuple(sorted(options.items())))
 
@@ -95,8 +91,7 @@ class BackendTests(unittest.TestCase):
         for name, feature in probes:
             path = Path(__file__).parent / 'backend_fixtures' / name
             source = path.read_text()
-            document = fixtures.syntax.tree_document(
-                fixtures.syntax.parse_text(source, self.parser), source, str(path))
+            document = fixtures.syntax.parse_document(source, str(path))
             report = analyze({path:document}, path)
             self.assertTrue(report['complete'], report['diagnostics'])
             # Explicit probe: derived values do not themselves request virtual columns,

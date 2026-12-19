@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from garns import make_parser, parse_text, tree_document
+from garns import parse_document
 from garns.diagnostics import DiagnosticFormat
 from garns.frontend.creation_diagnostics import diagnostic_records, provenance_graph
 from garns.frontend.module_collector import collect_modules
@@ -12,14 +12,10 @@ from garns.frontend.module_creation import create_components
 
 
 class CreationDiagnosticTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def result(self, source):
         path = Path("synthetic-reports.garns").resolve()
         collection = collect_modules(
-            {path: tree_document(parse_text(source, self.parser), source, str(path))}
+            {path: parse_document(source, str(path))}
         )
         self.assertTrue(collection.passed)
         return create_components(collection)

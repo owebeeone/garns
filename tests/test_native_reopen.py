@@ -12,6 +12,8 @@ import unittest
 
 def exercise(control):
     import _garns_native as native
+    from garns import parse_document
+    from garns.resolved_graph import from_documents
 
     root = Path(__file__).resolve().parent / 'data/native_schema'
     names = ('main.garns', 'schema.garns')
@@ -24,6 +26,10 @@ def exercise(control):
     ]:
         sources = dict(files)
         sources[file] = sources[file].replace(old, new)
+        if expected is None:
+            docs = {name: parse_document(text, name) for name, text in sources.items()}
+            if from_documents(docs, names[0]).state != "complete":
+                raise AssertionError("loaded application did not complete")
         snapshot = native.parse_application_documents(list(sources.items()))
         for name in names:
             if control:

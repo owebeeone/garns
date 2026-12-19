@@ -13,7 +13,7 @@ from garns.frontend.collection_queries import origin
 class StaticPathCases:
     def documents(self, source):
         path=Path('static-shape-synthetic.garns').resolve()
-        return {path:parse_document(source,str(path),engine=self.engine)}
+        return {path:parse_document(source,str(path))}
 
     def rejected(self, source, offending):
         documents=self.documents(source)
@@ -86,12 +86,8 @@ class StaticPathCases:
         self.assertIn(('Zones','Eu'),paths)
         self.assertIn(('app',),paths)
 
-class PythonStaticPathTests(StaticPathCases,unittest.TestCase):
-    engine='python'
-
-@unittest.skipUnless(importlib.util.find_spec('_garns_native'),'optional native wheel not installed')
 class NativeStaticPathTests(StaticPathCases,unittest.TestCase):
-    engine='native'
+    pass
 
 class InventoryStaticAdmissionTests(unittest.TestCase):
     def test_accounting_rejects_nonstatic_keys_before_extracting_names(self):

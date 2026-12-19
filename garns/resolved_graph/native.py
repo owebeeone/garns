@@ -18,7 +18,7 @@ class NativeGraphUnavailable(RuntimeError):
 def _bindings():
     try:
         module = importlib.import_module("_garns_native")
-    except ImportError as error:
+    except (ImportError, OSError) as error:
         raise NativeGraphUnavailable("Build/install the native extension to use Rust graph views") from error
     required = ("NativeResolvedGraph", "NativeGraphDeclaration", "NativeGraphType",
                 "NativeGraphField", "NativeGraphRoot", "NativeGraphIdentity",

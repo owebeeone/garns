@@ -3,7 +3,7 @@ import unittest
 from tools.migrate_lalr_source import control_parser, migrate_source
 from tools.migrate_square_brackets import migrate_source as square_brackets
 
-from garns.parser import parse_text
+from garns.parser import parse_document
 
 class LALRSourceMigrationTests(unittest.TestCase):
 
@@ -23,7 +23,7 @@ class LALRSourceMigrationTests(unittest.TestCase):
 
         self.assertEqual(len(offsets), 2)
 
-        parse_text(square_brackets(migrated))
+        parse_document(square_brackets(migrated))
 
     def test_nested_applications_and_module_family_headers(self):
 
@@ -35,7 +35,7 @@ class LALRSourceMigrationTests(unittest.TestCase):
 
         self.assertEqual(len(offsets), 2)
 
-        parse_text(square_brackets(migrated))
+        parse_document(square_brackets(migrated))
 
     def test_genuine_comparison_application_ambiguity_requires_review(self):
 

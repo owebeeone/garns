@@ -7,18 +7,13 @@ from garns import parser as syntax
 
 
 class FrontendTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = syntax.make_parser()
-
     def resolve(self, sources):
         if isinstance(sources, str):
             sources = {'test.garns': sources}
         docs = {}
         for file, source in sources.items():
             path = Path('/virtual') / file
-            docs[path] = syntax.tree_document(syntax.parse_text(source, self.parser), source,
-                                              str(path))
+            docs[path] = syntax.parse_document(source, str(path))
         resolver = Resolver(docs)
         report = resolver.run()
         return resolver, report

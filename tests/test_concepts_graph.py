@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import unittest
 
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.resolved_graph import (from_documents, Callable, CallExpression, Concept,
     ConceptApplicationExpression, Declaration, ExpressionVisitor, LiteralExpression, NameExpression, Requirement, Type)
 from garns.values import BooleanValue, IntegerValue
@@ -16,13 +16,9 @@ def walk(expression):
 
 
 class ConceptsGraphTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def graph(self, source):
         path = Path('concept-graph.garns').resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         original = deepcopy(document)
         graph = from_documents({path: document}, path)
         self.assertEqual(document, original)

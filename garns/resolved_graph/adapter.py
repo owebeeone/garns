@@ -7,11 +7,7 @@ from ..frontend.model import Ref, children, first, tokens, TYPE_KINDS, CALLABLE_
 from ..cst import declared_syntax, after_token, declaration_body, declaration_clause, reference_spine, static_names, call_arguments, scalar
 from ..frontend.conditions import FAMILY, LOCAL, GUARDS
 from ..frontend.collections import frames
-from ..frontend.analysis import analyze_resolved
-
-
-class GraphError(ValueError):
-    pass
+from . import GraphError, from_documents, resolve_garns
 
 
 class _TargetAttachment(TargetAttachment):
@@ -270,21 +266,6 @@ class _Graph(ResolvedGraph):
         with frames(self._resolver, ref):
             return tuple(self._view(self._resolver.member(ref, name, scope, value.symbol.node))
                          for name, value in scope.names.items() if value.symbol.kind == 'field')
-
-
-def from_documents(documents, entry):
-    r, report, worlds = analyze_resolved(documents, entry)
-    if report['diagnostics'] or not report['complete']:
-        raise GraphError(str(report['diagnostics'] or report['dependent_obligations']))
-    return _Graph(r, worlds)
-
-
-def resolve_garns(entry):
-    from ..frontend.loader import load
-    documents, errors = load([entry])
-    if errors:
-        raise GraphError(str(errors))
-    return from_documents(documents, entry)
 
 
 class _Callable(_Declaration, Callable):

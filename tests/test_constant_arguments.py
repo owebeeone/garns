@@ -1,7 +1,7 @@
 """Both frontend binding routes consume the same canonical constant values."""
 from pathlib import Path
 import unittest
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
@@ -10,13 +10,9 @@ from garns.values import IntegerValue, StringValue
 
 
 class ConstantArgumentTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def routes(self, source):
         path = Path('constant-arguments.garns').resolve()
-        doc = tree_document(parse_text(source, self.parser), source, str(path))
+        doc = parse_document(source, str(path))
         resolver = Resolver({path: doc})
         report = resolver.run()
         self.assertEqual(report['diagnostics'], [], report['diagnostics'])
@@ -60,7 +56,7 @@ class ConstantArgumentTests(unittest.TestCase):
             source = 'module M[value V:list[Integer]] {} export create M['+expression+'] as x'
             with self.subTest(expression=expression):
                 path = Path('constant-errors.garns').resolve()
-                doc = tree_document(parse_text(source, self.parser), source, str(path))
+                doc = parse_document(source, str(path))
                 report = Resolver({path: doc}).run()
                 self.assertTrue(report['diagnostics'])
                 self.assertFalse(any(d['code'] == 'E_INTERNAL' for d in report['diagnostics']))
@@ -90,7 +86,7 @@ class ConstantArgumentTests(unittest.TestCase):
         from garns.frontend import template_core
         source = ('module Data {public intent B[value N:Integer]:Integer requires $>=N public record R[type T] {id:T} public record Row {item:R[B[1+2]]}} create Data as data')
         path = Path('constant-declarations.garns').resolve()
-        doc = tree_document(parse_text(source, self.parser), source, str(path))
+        doc = parse_document(source, str(path))
         with patch.object(template_core, 'bind_formals', wraps=template_core.bind_formals) as bind:
             report = Resolver({path:doc}).run()
         self.assertEqual(report['diagnostics'], [], report['diagnostics'])

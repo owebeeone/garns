@@ -30,15 +30,15 @@ def capture(out_path):
     import run_tests
 
     sources = {}
-    original_tree_document = garns_parser.tree_document
+    original_parse_document = garns_parser.parse_document
 
-    def tree_document(tree, source, path, *args, **kwargs):
-        document = original_tree_document(tree, source, path, *args, **kwargs)
+    def parse_document(source, path="<input>", *args, **kwargs):
+        document = original_parse_document(source, path, *args, **kwargs)
         sources[document.get('source_sha256')] = source
         return document
 
-    garns_parser.tree_document = tree_document
-    garns.tree_document = tree_document
+    garns_parser.parse_document = parse_document
+    garns.parse_document = parse_document
     programs = {}
     original_init = Resolver.__init__
 
@@ -53,8 +53,8 @@ def capture(out_path):
     suite = run_tests.build_suite(['unit'])
     for module in list(sys.modules.values()):
         for holder in (module, getattr(module, 'syntax', None)):
-            if getattr(holder, 'tree_document', None) is original_tree_document:
-                holder.tree_document = tree_document
+            if getattr(holder, 'parse_document', None) is original_parse_document:
+                holder.parse_document = parse_document
     with open(os.devnull, 'w') as sink:
         unittest.TextTestRunner(stream=sink, verbosity=0).run(suite)
     with open(out_path, 'w', encoding='utf-8') as out:
@@ -76,12 +76,10 @@ def python_dump(files):
     from garns.frontend.resolver import Resolver
     from garns.frontend.model import Ref
 
-    parser = python_dump.parser = getattr(python_dump, 'parser', None) or garns_parser.make_parser()
     documents = {}
     for item in files:
         path = Path(item['path'])
-        documents[path] = garns_parser.tree_document(
-            garns_parser.parse_text(item['source'], parser), item['source'], str(path))
+        documents[path] = garns_parser.parse_document(item['source'], str(path))
     resolver = Resolver(documents)
     for path in resolver.files:
         resolver.attempt(resolver.link_file, path)

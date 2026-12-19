@@ -390,9 +390,24 @@ async fn winner(
     let selected = db.symbol(ids[index]);
     let members = db.core.names(selected.members().ok_or_else(invalid)?);
     let primary = application(db, app)?.primary;
-    for &formal in &db.symbol(primary).formals {
+    let Term::Pack(pattern_args) = db.node(pattern) else {
+        return Err(invalid());
+    };
+    for (index, &formal) in db.symbol(primary).formals.iter().enumerate() {
         let f = db.symbol(formal);
-        if f.visibility == k::declarations::kinds::Visibility::Public && members.contains(&f.name) {
+        if f.visibility == k::declarations::kinds::Visibility::Public
+            && let Some(local) = members.get(&f.name)
+        {
+            // A direct capture of this exact primary argument is the same
+            // binding. Nested patterns or equal values at other positions
+            // must never authorize shadowing the public primary formal.
+            let capture = { db.store().elements(pattern_args).nth(index) };
+            if selected.formals.contains(&local)
+                && let Some(term) = capture
+                && matches!(db.node(term), Term::Variable { symbol, .. } if symbol == local)
+            {
+                continue;
+            }
             return Err(db.fail(FaultKind::Duplicate, CALLER, Dep::default()));
         }
     }

@@ -3,14 +3,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
 import time
 
-from lark import Lark, Token, Tree, UnexpectedInput
 
 if __package__:
     from .diagnostics import (
@@ -47,145 +45,24 @@ CST_SCHEMA = "garns.cst.v3"
 MAX_CST_DEPTH = 128
 
 
-def make_parser(grammar: str | None = None) -> Lark:
-    """Construct the shared LALR grammar; raw trees use the native v2 shape."""
-    import os
-    import pickle
-    import tempfile
-    import lark
-    from io import BytesIO
-
-    text = grammar if grammar is not None else (HERE / "grammar.lark").read_text(encoding="utf-8")
-    options = dict(parser="lalr", lexer="contextual", propagate_positions=True,
-                   keep_all_tokens=True, maybe_placeholders=False)
-    key = hashlib.sha256((text + repr(options) + lark.__version__ +
-                          repr(sys.version_info[:2])).encode()).hexdigest()
-    cache_dir = Path(os.environ.get("GARNS_PARSER_CACHE", Path(tempfile.gettempdir()) / "garns-parser-tables"))
-    saved = cache_dir / (key + ".pickle")
+def parse_document(source: str, filename: str = "<input>") -> dict:
+    """Return the standard GARNS CST retaining every token and source span."""
+    if __package__:
+        from . import native_parser as native
+    else:
+        import native_parser as native
     try:
-        return Lark.load(BytesIO(saved.read_bytes()))
-    except (OSError, ValueError, EOFError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):
-        pass
-    # Strict construction must not silently resolve a shift/reduce conflict.
-    # Regex collision checks need an optional package; the table check does not.
-    parser = Lark(text, **options)
-    from lark.parsers.lalr_analysis import LALR_Analyzer
-    analysis = LALR_Analyzer(parser.parser.parser_conf, strict=True)
-    analysis.compute_lalr()
-    try:
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as stream:
-            temporary = Path(stream.name)
-            parser.save(stream)
-        os.replace(temporary, saved)
-    except OSError:
-        if 'temporary' in locals():
-            temporary.unlink(missing_ok=True)
-    return parser
-
-
-def parse_text(source: str, parser: Lark | None = None) -> Tree:
-    """Parse into the new LALR tree; no legacy AST reconstruction is performed."""
-    try:
-        return (parser or make_parser()).parse(source)
-    except UnexpectedInput as exc:
-        offset = getattr(exc, "pos_in_stream", -1)
-        if offset is None or offset < 0 or getattr(getattr(exc, 'token', None), 'type', None) == '$END':
-            offset = len(source)
-        line = source.count("\n", 0, offset) + 1
-        column = offset - source.rfind("\n", 0, offset)
-        found = "end of input" if offset == len(source) else repr(source[offset:offset + 20])
-        raise ValidationError(f"invalid syntax at {found}", line, column, offset) from exc
-
-
-def parse_document(source: str, filename: str = "<input>", *, engine: str | None = None) -> dict:
-    """One CST contract, native when available and Python/Lark otherwise.
-
-    Native syntax/internal failures never trigger a second parser. Only an
-    unavailable or incompatible optional extension permits automatic fallback.
-    """
-    import os
-    selected = engine or os.environ.get("GARNS_PARSER_ENGINE", "auto")
-    if selected not in {"auto", "python", "native"}:
-        raise ValueError("parser engine must be auto, python, or native")
-    if selected != "python":
-        if __package__:
-            from .native_parser import NativeUnavailable, NativeSyntaxError, NativeLimitError, parse_document as native_document
-        else:
-            from native_parser import NativeUnavailable, NativeSyntaxError, NativeLimitError, parse_document as native_document
-        try:
-            document = native_document(source, filename)
-            if document.get("schema") != CST_SCHEMA:
-                raise RuntimeError("native parser returned an incompatible CST schema")
-            return document
-        except NativeUnavailable:
-            if selected == "native":
-                raise
-        except NativeLimitError as exc:
-            raise ParserLimitError(str(exc), 1, 1, 0) from exc
-        except NativeSyntaxError as exc:
-            found = ('end of input' if exc.offset == len(source) else
-                     repr(source[exc.offset:exc.offset + 20]))
-            raise ValidationError(f'invalid syntax at {found}',
-                                  exc.line, exc.column, exc.offset) from exc
-    return tree_document(parse_text(source), source, filename)
-
-
-def tree_document(tree: Tree, source: str, filename: str) -> dict:
-    """Versioned concrete syntax tree: all grammar tokens and /// metadata remain."""
-
-    pending = [(tree, 1)]
-    while pending:
-        current, depth = pending.pop()
-        if depth > MAX_CST_DEPTH:
-            raise ParserLimitError(
-                f'syntax tree exceeds {MAX_CST_DEPTH}-node depth limit', 1, 1, 0)
-        pending.extend((child, depth + 1) for child in current.children if isinstance(child, Tree))
-
-    def encode(item):
-        if isinstance(item, Token):
-            return {
-                "token": item.type,
-                "text": str(item),
-                "span": {
-                    "start": item.start_pos,
-                    "end": item.end_pos,
-                    "line": item.line,
-                    "column": item.column,
-                    "end_line": item.end_line,
-                    "end_column": item.end_column,
-                },
-            }
-        meta = item.meta
-        span = {
-            "start": getattr(meta, "start_pos", 0),
-            "end": getattr(meta, "end_pos", 0),
-            "line": getattr(meta, "line", 1),
-            "column": getattr(meta, "column", 1),
-            "end_line": getattr(meta, "end_line", 1),
-            "end_column": getattr(meta, "end_column", 1),
-        }
-        return {
-            "node": str(item.data),
-            "span": span,
-            "children": [encode(child) for child in item.children],
-        }
-
-    root = encode(tree)
-    root["span"] = {
-        "start": 0,
-        "end": len(source),
-        "line": 1,
-        "column": 1,
-        "end_line": source.count("\n") + 1,
-        "end_column": len(source) - source.rfind("\n"),
-    }
-    return {
-        "schema": CST_SCHEMA,
-        "file": filename,
-        "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
-        "root": root,
-    }
+        document = native.parse_document(source, filename)
+    except native.NativeLimitError as exc:
+        raise ParserLimitError(str(exc), exc.line, exc.column, exc.offset) from exc
+    except native.NativeSyntaxError as exc:
+        found = ('end of input' if exc.offset == len(source) else
+                 repr(source[exc.offset:exc.offset + 20]))
+        raise ValidationError(f'invalid syntax at {found}', exc.line,
+                              exc.column, exc.offset) from exc
+    if document.get("schema") != CST_SCHEMA:
+        raise native.NativeUnavailable("Incompatible GARNS CST schema. Rebuild native/parser")
+    return document
 
 
 def worker(dump_tree: bool) -> int:

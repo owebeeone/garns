@@ -20,11 +20,6 @@ class NamedInheritanceTests(unittest.TestCase):
     accepted = fixtures.RenamerMappingTests.accepted
     proposal = fixtures.RenamerMappingTests.proposal
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.RenamerMappingTests.parser if hasattr(
-            fixtures.RenamerMappingTests, 'parser') else fixtures.make_parser()
-
     def test_two_bound_bases_are_named_in_both_source_and_renamer(self):
         source = program(BASE+'module Both inherits Base[Text] as contacts, Base[Integer] as accounts {}',
                          query='public query read() {select {data.contacts.Rows}}')

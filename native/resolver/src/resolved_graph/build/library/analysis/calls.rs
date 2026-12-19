@@ -42,7 +42,7 @@ fn key(s: &Json) -> String {
 }
 
 impl<'a> Library<'a> {
-    fn checked_term(
+    pub(super) fn checked_term(
         &mut self,
         id: SymbolId,
         at: &'a Value,
@@ -57,7 +57,7 @@ impl<'a> Library<'a> {
             }
         }
     }
-    fn label(&self, t: TermId, env: EnvironmentId) -> String {
+    pub(super) fn label(&self, t: TermId, env: EnvironmentId) -> String {
         self.row(t, env)
             .map(|(i, _)| self.session.core.symbol(i).name.clone())
             .unwrap_or_else(|| format!("{t:?}"))
@@ -224,15 +224,19 @@ impl<'a> Library<'a> {
                     .and_then(|ty| self.checked_term(id, ty, scope, env))
                     .and_then(|t| self.row(t, env));
                 let alias = g.first(clauses, "name").and_then(first_text);
-                if nodes(clauses).any(|n| !matches!(g.rule(n), "path" | "name" | "projections"))
-                    || crate::cst::child_tokens(clauses)
-                        .any(|t| !matches!(t.text.as_str(), "from" | "as" | "show"))
+                if nodes(clauses).any(|n| {
+                    !matches!(
+                        g.rule(n),
+                        "path" | "name" | "projections" | "join_clause" | "boolean_sequence"
+                    )
+                }) || crate::cst::child_tokens(clauses)
+                    .any(|t| !matches!(t.text.as_str(), "from" | "as" | "show" | "where"))
                 {
                     self.fail(
                         id,
                         clauses,
                         "E_NATIVE_REPORT_UNSUPPORTED",
-                        "unsupported filtered or joined view",
+                        "unsupported view ordering or paging",
                     );
                     return;
                 }
@@ -242,46 +246,49 @@ impl<'a> Library<'a> {
                 if let (Some((row, row_env)), Some((out, out_env)), Some(items)) =
                     (row, output, g.first(clauses, "projections"))
                 {
-                    let fields = |owner| {
+                    let mut rows = super::rows::Rows::new();
+                    if let Some(name) = alias {
+                        rows.insert(name, (row, row_env));
+                    }
+                    for join in g.named(clauses, "join_clause") {
+                        if let Some((other, frame)) = self.join_row(id, env, join, &mut rows) {
+                            self.schedule_relation(other, frame, depth);
+                            walk.calls
+                                .views
+                                .push((key(&origin), key(&self.selection(other, frame))));
+                        } else {
+                            self.fail(
+                                id,
+                                join,
+                                "E_COLLECTION_JOIN",
+                                "expected a typed equality join covering a unique right key",
+                            );
+                            return;
+                        }
+                    }
+                    if let Some(expr) = after_token(clauses, "where") {
+                        self.predicate(id, expr, &rows);
+                    }
+                    let outputs = self.session.core.symbol(out).members().map_or(0, |scope| {
                         self.session
                             .core
-                            .symbol(owner)
-                            .members()
-                            .map(|s| {
-                                self.session
-                                    .core
-                                    .names(s)
-                                    .iter()
-                                    .filter(|(_, c)| {
-                                        self.session.core.symbol(*c).kind() == Kind::Field
-                                    })
-                                    .map(|(n, c)| (n.to_owned(), c))
-                                    .collect::<BTreeMap<_, _>>()
-                            })
-                            .unwrap_or_default()
-                    };
-                    let inputs = fields(row);
-                    let outputs = fields(out);
+                            .names(scope)
+                            .iter()
+                            .filter(|(_, c)| self.session.core.symbol(*c).kind() == Kind::Field)
+                            .count()
+                    });
                     for item in nodes(items) {
                         let parts = descendant_tokens(item)
                             .map(|t| t.text.as_str())
                             .collect::<Vec<_>>();
                         if let [target, "=", base, ".", field] = parts.as_slice()
-                            && Some(*base) == alias
-                            && let (Some(&src), Some(&dst)) =
-                                (inputs.get(*field), outputs.get(*target))
-                            && projected.insert(*target, *field).is_none()
+                            && let Some(&input) = rows.get(*base)
+                            && projected.insert(*target, (Some(*base), *field)).is_none()
                         {
-                            let field_type = |this: &mut Self, child, frame| {
-                                let symbol = this.session.core.symbol(child);
-                                let scope = symbol.scope;
-                                symbol
-                                    .declaration()
-                                    .and_then(|d| d.declared_type)
-                                    .and_then(|ty| this.checked_term(id, ty, scope, frame))
-                            };
-                            let actual = field_type(self, src, row_env);
-                            if actual.is_none() || actual != field_type(self, dst, out_env) {
+                            let actual = self.field_term(id, input, field);
+                            if actual.is_none()
+                                || actual != self.field_term(id, (out, out_env), target)
+                            {
                                 self.fail(
                                     id,
                                     item,
@@ -298,7 +305,7 @@ impl<'a> Library<'a> {
                             );
                         }
                     }
-                    if projected.len() != outputs.len() {
+                    if projected.len() != outputs {
                         self.fail(
                             id,
                             items,
@@ -308,6 +315,11 @@ impl<'a> Library<'a> {
                     }
                     let key_fields = |node: &'a Value| {
                         g.first(node, "collection_key")
+                            .or_else(|| {
+                                g.first(node, "resource_extent")
+                                    .and_then(|e| g.first(e, "resource_body"))
+                                    .and_then(|b| g.first(b, "identity_clause"))
+                            })
                             .and_then(|k| g.first(k, "path_list"))
                             .map(|list| {
                                 nodes(list)
@@ -325,10 +337,9 @@ impl<'a> Library<'a> {
                     let target_keys = key_fields(at);
                     if source_keys.is_empty()
                         || target_keys.len() != source_keys.len()
-                        || target_keys
-                            .iter()
-                            .zip(&source_keys)
-                            .any(|(to, from)| projected.get(to.as_str()) != Some(&from.as_str()))
+                        || target_keys.iter().zip(&source_keys).any(|(to, from)| {
+                            projected.get(to.as_str()) != Some(&(alias, from.as_str()))
+                        })
                     {
                         self.fail(
                             id,
@@ -402,6 +413,10 @@ impl<'a> Library<'a> {
                     ) =>
                 {
                     todo.extend(nodes(node));
+                    continue;
+                }
+                "new_effect" => {
+                    self.construct(id, env, node);
                     continue;
                 }
                 "remove_effect" => {

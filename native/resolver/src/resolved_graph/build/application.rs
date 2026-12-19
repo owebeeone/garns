@@ -5,7 +5,7 @@ use super::*;
 
 impl Builder<'_, '_> {
     pub(super) fn application_graph(
-        mut self,
+        self,
         targets: Vec<crate::application::Target>,
     ) -> Result<ResolvedGraph, Error> {
         let diagnostics = targets
@@ -15,59 +15,67 @@ impl Builder<'_, '_> {
         if !diagnostics.is_empty() {
             return Err(semantic(diagnostics));
         }
+        self.publish_worlds(
+            targets
+                .into_iter()
+                .flat_map(|t| t.outcome.expect("checked outcomes").worlds),
+        )
+    }
+
+    pub(super) fn publish_worlds(
+        mut self,
+        worlds: impl IntoIterator<Item = TermId>,
+    ) -> Result<ResolvedGraph, Error> {
         let mut roots = Vec::new();
         let mut seen = map();
-        for target in targets {
-            let selected = target.outcome.expect("checked target outcomes");
-            for world in selected.worlds {
-                if seen.insert(world, ()).is_some() {
-                    continue;
-                }
-                let Term::Component { instance, .. } = *self.session.store.term(world) else {
-                    return Err(error(
-                        "E_INTERNAL",
-                        "application plan supplied an uncreated world",
-                        None,
-                    ));
-                };
-                let key = self.session.store.instance_key(instance);
-                let view = self.session.core.symbol(key.declaration);
-                let at = view.origin.node().unwrap();
-                let grammar = self.session.core.grammar();
-                if nodes(at).any(|part| {
-                    !matches!(
-                        grammar.rule(part),
-                        "name" | "template_parameters" | "module_body"
-                    )
-                }) {
-                    return Err(self.unsupported(
-                        key.declaration,
-                        "selected world body publication is not yet supported",
-                    ));
-                }
-                let node = self.component_node(instance)?;
-                let declarations = self.component_inventory(instance)?;
-                self.nodes[node].view = View::World { declarations };
-                let creator = self
-                    .session
-                    .store
-                    .creation_sites(key.creation)
-                    .next()
-                    .unwrap();
-                roots.push(Root {
-                    role: "world",
-                    request: RootRequest {
-                        file: self
-                            .session
-                            .core
-                            .scope_file(self.session.core.symbol(creator).scope)
-                            .to_owned(),
-                        selector: self.nodes[node].path[..self.nodes[node].path.len() - 1].to_vec(),
-                    },
-                    declaration: Some(node),
-                    diagnostics: Vec::new(),
-                });
+        for world in worlds {
+            if seen.insert(world, ()).is_some() {
+                continue;
             }
+            let Term::Component { instance, .. } = *self.session.store.term(world) else {
+                return Err(error(
+                    "E_INTERNAL",
+                    "application plan supplied an uncreated world",
+                    None,
+                ));
+            };
+            let key = self.session.store.instance_key(instance);
+            let view = self.session.core.symbol(key.declaration);
+            let at = view.origin.node().unwrap();
+            let grammar = self.session.core.grammar();
+            if nodes(at).any(|part| {
+                !matches!(
+                    grammar.rule(part),
+                    "name" | "template_parameters" | "module_body"
+                )
+            }) {
+                return Err(self.unsupported(
+                    key.declaration,
+                    "selected world body publication is not yet supported",
+                ));
+            }
+            let node = self.component_node(instance)?;
+            let declarations = self.component_inventory(instance)?;
+            self.nodes[node].view = View::World { declarations };
+            let creator = self
+                .session
+                .store
+                .creation_sites(key.creation)
+                .next()
+                .unwrap();
+            roots.push(Root {
+                role: "world",
+                request: RootRequest {
+                    file: self
+                        .session
+                        .core
+                        .scope_file(self.session.core.symbol(creator).scope)
+                        .to_owned(),
+                    selector: self.nodes[node].path[..self.nodes[node].path.len() - 1].to_vec(),
+                },
+                declaration: Some(node),
+                diagnostics: Vec::new(),
+            });
         }
         self.finish(roots)
     }
@@ -315,7 +323,10 @@ impl Builder<'_, '_> {
                     };
                     parts.push(name.to_owned());
                 }
-                if row_type.and_then(|row| field_path(&self.nodes, row, &parts)).is_none() {
+                if row_type
+                    .and_then(|row| field_path(&self.nodes, row, &parts))
+                    .is_none()
+                {
                     let (line, column) = crate::cst::position(path);
                     return Err(semantic(vec![Diagnostic {
                         code: "E_MEMBER",
@@ -374,7 +385,11 @@ impl Builder<'_, '_> {
             return Ok(node);
         }
         if depth >= self.session.store.max_depth {
-            return Err(error("E_GRAPH_LIMIT", "record type publication exceeds the configured depth", origin(&self.session.core, symbol)));
+            return Err(error(
+                "E_GRAPH_LIMIT",
+                "record type publication exceeds the configured depth",
+                origin(&self.session.core, symbol),
+            ));
         }
         let view = self.session.core.symbol(symbol);
         if view.kind() != Kind::Record
@@ -452,9 +467,15 @@ impl Builder<'_, '_> {
             let ty = self.session.store.unalias(ty);
             let (target, captured) = match *self.session.store.term(ty) {
                 Term::Nominal { symbol, .. } => (symbol, environment),
-                Term::Bound { symbol, environment, .. } => (symbol, environment),
+                Term::Bound {
+                    symbol,
+                    environment,
+                    ..
+                } => (symbol, environment),
                 _ => {
-                    return Err(self.unsupported(field, "selected field requires unpublished type view"));
+                    return Err(
+                        self.unsupported(field, "selected field requires unpublished type view")
+                    );
                 }
             };
             let declared_type = match self.session.core.symbol(target).kind() {
@@ -464,12 +485,17 @@ impl Builder<'_, '_> {
                     };
                     node
                 }
-                Kind::Record if self.session.core.symbol(target).scope == self.session.core.symbol(symbol).scope
-                    && self.session.store.environment_instance(captured) == self.session.store.environment_instance(environment) => {
+                Kind::Record
+                    if self.session.core.symbol(target).scope
+                        == self.session.core.symbol(symbol).scope
+                        && self.session.store.environment_instance(captured)
+                            == self.session.store.environment_instance(environment) =>
+                {
                     self.owned_record_at(target, captured, owner, depth + 1)?
                 }
                 _ => {
-                    return Err(self.unsupported(field, "selected field requires unpublished type category"));
+                    return Err(self
+                        .unsupported(field, "selected field requires unpublished type category"));
                 }
             };
             let node = self.append(field, View::Field { declared_type });

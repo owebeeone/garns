@@ -15,18 +15,18 @@ class NativeBoundaryTests(unittest.TestCase):
     def test_missing_binary_is_unavailable(self):
         with patch.object(native.importlib, "import_module", side_effect=ImportError("missing")):
             with self.assertRaises(native.NativeUnavailable):
-                native.parse_document("", "synthetic", grammar="grammar")
+                native.parse_document("", "synthetic")
     def test_stale_api_and_grammar_are_unavailable(self):
         def stale(sha):
             raise ValueError("fingerprint")
         for module in (SimpleNamespace(API_VERSION=0), SimpleNamespace(API_VERSION=2, NativeParser=stale, MAX_CST_DEPTH=128, NativeSyntaxError=ValueError, NativeLimitError=native.NativeLimitError)):
             with self.subTest(module=module), patch.object(native.importlib, "import_module", return_value=module):
                 with self.assertRaises(native.NativeUnavailable):
-                    native.load_native("grammar")
+                    native.load_native()
     def test_incomplete_abi_is_unavailable(self):
         with patch.object(native.importlib, "import_module", return_value=SimpleNamespace(API_VERSION=2)):
             with self.assertRaises(native.NativeUnavailable):
-                native.load_native("grammar")
+                native.load_native()
 
     def test_syntax_failure_is_never_unavailability(self):
         class SyntaxError(ValueError):
@@ -46,30 +46,25 @@ class NativeBoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "regex budget"):
                 native.parse_document("bad", "synthetic")
 
-    def test_document_dispatch_falls_back_only_for_unavailability(self):
+    def test_native_failures_are_final(self):
         from garns import parser
-        source = 'module Example {}'
-        expected = parser.tree_document(parser.parse_text(source), source, 'synthetic')
-        with patch.object(native, 'parse_document', side_effect=native.NativeUnavailable('missing')):
-            self.assertEqual(parser.parse_document(source, 'synthetic', engine='auto'), expected)
-            with self.assertRaises(native.NativeUnavailable):
-                parser.parse_document(source, 'synthetic', engine='native')
-        for error in (native.NativeSyntaxError('invalid', 0, 1, 1), native.NativeLimitError('depth'), RuntimeError('internal')):
-            with self.subTest(error=type(error).__name__), patch.object(native, 'parse_document', side_effect=error), \
-                    patch.object(parser, 'parse_text') as fallback:
-                with self.assertRaises(parser.ParserLimitError if isinstance(error, native.NativeLimitError) else parser.ValidationError if isinstance(error, native.NativeSyntaxError) else RuntimeError):
-                    parser.parse_document(source, 'synthetic', engine='auto')
-                fallback.assert_not_called()
+        for error, expected in [(native.NativeUnavailable("missing"), native.NativeUnavailable),
+                                (native.NativeSyntaxError("invalid", 0, 1, 1), parser.ValidationError),
+                                (native.NativeLimitError("depth"), parser.ParserLimitError),
+                                (RuntimeError("internal"), RuntimeError)]:
+            with patch.object(native, "parse_document", side_effect=error) as call:
+                with self.assertRaises(expected):
+                    parser.parse_document("module Example {}")
+                call.assert_called_once()
 
-@unittest.skipUnless(importlib.util.find_spec("_garns_native"), "optional native wheel not installed")
+
 class InstalledNativeTests(unittest.TestCase):
-    def test_complete_document_parity_and_rejection(self):
+    def test_complete_document(self):
         from garns import parser
-        grammar = Path(parser.__file__).with_name("grammar.lark").read_text(encoding="utf-8")
-        python_parser = parser.make_parser(grammar)
         for source in ('module Example {}', 'module Example { alias Word = "caf\u00e9" }', 'module Example {\r\n alias Flag = true\r\n}'):
             with self.subTest(source=source):
-                expected = parser.tree_document(parser.parse_text(source, python_parser), source, "synthetic")
+                expected = parser.parse_document(source, "synthetic")
+                self.assertEqual(expected["root"]["span"]["end"], len(source))
                 self.assertEqual(native.parse_document(source, "synthetic"), expected)
     def test_native_fingerprint_and_error_positions(self):
         import _garns_native

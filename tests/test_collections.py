@@ -9,10 +9,6 @@ class CollectionTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def source(self, field='Text'):
         return ('module M {public record R {id:'+field+'; name:Text} '
                 'public source S of R {key(id)} ')

@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
@@ -18,13 +18,9 @@ MODULAR = {'module', 'world', 'build', 'deployment'}
 
 
 class ConceptsAcceptanceTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def routes(self, source, succeeds=True):
         path = Path('concepts-acceptance.garns').resolve()
-        docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        docs = {path: parse_document(source, str(path))}
         resolver = Resolver(docs)
         report = resolver.run()
         collection = collect_modules(docs)

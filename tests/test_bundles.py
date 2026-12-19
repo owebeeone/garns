@@ -13,10 +13,6 @@ class BundleTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def declarations(self):
         return ('module Catalogue {public record Shape {id:Text} public resource Item of Shape {identity(id) supplied}} module Ports {public extern resource Bridge {identity Text}} module External {public signature SlotShape {key:Text} public extern resource Slot conforms SlotShape {identity Text}} module Bundle[public component Catalogue:Catalogue.Surface,public target SlotTarget:External.SlotShape,public component Ports:Ports.Surface] {} module Consumer[module Dependencies:Bundle.Surface] {} ')
 

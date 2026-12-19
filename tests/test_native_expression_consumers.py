@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from garns.cst import boolean_chain, scalar, reference_spine, static_names, binding_parts, children
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.values import BooleanValue, IntegerValue, ListValue, ValueKind, EvaluationError, EvaluationErrorCode
 from garns.values.evaluator import evaluate, expression_dependence
 from garns.frontend.conditions import condition_body, evaluate_condition
@@ -12,13 +12,9 @@ from garns.frontend.expression_probe import probe_expression, ExpressionType
 
 
 class NativeExpressionConsumersTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def condition(self, source):
         text = 'concept C = '+source
-        document = tree_document(parse_text(text, self.parser), text, 'native-expressions.garns')
+        document = parse_document(text, 'native-expressions.garns')
         return condition_body(document['root']['children'][0])
 
     def expression(self, source):

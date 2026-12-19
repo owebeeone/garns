@@ -5,16 +5,22 @@ use crate::application::{consumer, context};
 use crate::cst::first_text;
 use std::collections::{BTreeMap, BTreeSet};
 mod calls;
+mod construct;
 mod coverage;
+mod deployment;
 mod naming;
+mod rows;
 pub(super) use calls::is_call;
 
 #[derive(Default)]
 struct Walk {
     worlds: Vec<Json>,
+    world_terms: Vec<TermId>,
     components: Vec<Json>,
     relations: Vec<Json>,
     reads: Vec<(Json, String)>,
+    external: Vec<Json>,
+    configuration: Vec<Json>,
     stores: Vec<Vec<String>>,
     renamers: Vec<SymbolId>,
     attachments: Vec<Json>,
@@ -29,12 +35,27 @@ struct Walk {
 impl ApplicationDocuments<'_> {
     pub fn analyze(&self, entry: &str, limit: usize) -> Result<Json, Error> {
         crate::stack::run(limit.max(MAX_CST_DEPTH).max(self.trees.len()), || {
-            self.analyze_inner(entry, limit)
+            self.analyze_inner(entry, limit, false).map(|pair| pair.0)
         })
         .map_err(|m| error("E_INTERNAL", m, None))?
     }
 
-    fn analyze_inner(&self, entry: &str, limit: usize) -> Result<Json, Error> {
+    pub fn checked_graph(&self, entry: &str, limit: usize) -> Result<ResolvedGraph, Error> {
+        crate::stack::run(limit.max(MAX_CST_DEPTH).max(self.trees.len()), || {
+            self.analyze_inner(entry, limit, true)?
+                .1
+                .ok_or_else(|| error("E_INTERNAL", "missing checked graph", None))
+        })
+        .map_err(|m| error("E_INTERNAL", m, None))?
+    }
+
+    fn analyze_inner(
+        &self,
+        entry: &str,
+        limit: usize,
+        publish: bool,
+    ) -> Result<(Json, Option<ResolvedGraph>), Error> {
+        let mut worlds = vec![];
         let mut core =
             Core::new(self.parser, &self.trees).map_err(|m| error("E_INTERNAL", m, None))?;
         core.link_all();
@@ -64,6 +85,7 @@ impl ApplicationDocuments<'_> {
         let mut targets = vec![];
         let mut coverage = coverage::Coverage::default();
         let mut deployment = None;
+        let mut external = vec![];
         let mut attachments = vec![];
         let mut relationships = vec![];
         if let Some(scope) = scope {
@@ -80,10 +102,13 @@ impl ApplicationDocuments<'_> {
                     Ok((_, owner, env)) => {
                         target["selection"] = check.selection(owner, env);
                         let walk = check.walk(owner, env);
+                        worlds.extend_from_slice(&walk.world_terms);
                         target["worlds"] = json!(walk.worlds);
                         target["components"] = json!(walk.components);
                         attachments.extend(walk.attachments.iter().cloned());
                         relationships.extend(walk.relationships.iter().cloned());
+                        external.extend(walk.external.iter().cloned());
+                        target["configuration"] = json!(walk.configuration);
                         coverage.add(name, &walk);
                         if kind == Kind::Deployment {
                             deployment = Some(walk);
@@ -144,6 +169,7 @@ impl ApplicationDocuments<'_> {
         } else {
             0
         };
+        report["external_bindings"] = json!(external);
         report["mode"] = json!("analysis");
         report["entry_file"] = json!(entry);
         report["input_files"] = json!(self.trees.iter().map(|(p, _)| p).collect::<Vec<_>>());
@@ -158,7 +184,25 @@ impl ApplicationDocuments<'_> {
         report["naming_attachments"] = Json::Array(attachments);
         report["relationships"] = Json::Array(relationships);
         report["declarations"] = Json::Array(check.facts);
-        Ok(report)
+        let graph = if publish {
+            if !passed {
+                return Err(semantic(check.errors.as_slice().to_vec()));
+            }
+            if !complete {
+                return Err(error("E_INCOMPLETE", "pending selected obligations", None));
+            }
+            if !report["naming_attachments"].as_array().unwrap().is_empty() {
+                return Err(error(
+                    "E_GRAPH_UNSUPPORTED",
+                    "cannot publish naming attachments yet",
+                    None,
+                ));
+            }
+            Some(new_builder(&mut check.session).publish_worlds(worlds)?)
+        } else {
+            None
+        };
+        Ok((report, graph))
     }
 }
 
@@ -272,7 +316,8 @@ impl<'a> Library<'a> {
                     }
                     if c.scope != scope
                         || c.declaration().is_none()
-                        || !c.formals.is_empty()
+                        || (!c.formals.is_empty()
+                            && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType))
                         || matches!(
                             c.kind(),
                             Kind::Module | Kind::World | Kind::Build | Kind::Deployment
@@ -337,15 +382,8 @@ impl<'a> Library<'a> {
                                     }
                                 }
                                 "unique_clause" => {
-                                    // Row-backed static paths are checked by Library::keys.
-                                    // The selected analyzer does not evaluate row predicates.
                                     if crate::cst::has_token(clause, "when") {
-                                        self.fail(
-                                            id,
-                                            clause,
-                                            "E_NATIVE_REPORT_UNSUPPORTED",
-                                            "unchecked uniqueness guard",
-                                        );
+                                        self.row_guard(id, env, clause);
                                     }
                                     if g.first(at, "type_ref").is_none() {
                                         let paths = g.first(clause, "path_list");
@@ -364,6 +402,7 @@ impl<'a> Library<'a> {
                                         }
                                     }
                                 }
+                                "rule_decl" => self.row_guard(id, env, clause),
                                 "relationship_decl" => {}
                                 _ => self.fail(
                                     id,
@@ -445,22 +484,7 @@ impl<'a> Library<'a> {
                     }
                 }
                 for part in nodes(at) {
-                    if matches!(
-                        g.rule(part),
-                        "placement"
-                            | "publication"
-                            | "projection_decl"
-                            | "replica_decl"
-                            | "representation_overlay"
-                    ) || g.is(part, "deployment_property") && first_text(part) != Some("world")
-                    {
-                        self.fail(
-                            id,
-                            part,
-                            "E_NATIVE_REPORT_UNSUPPORTED",
-                            "unchecked deployment property",
-                        );
-                    }
+                    self.configuration(id, env, part, &mut walk);
                 }
             }
             if let Some(params) = g.first(at, "parameters")
@@ -480,7 +504,9 @@ impl<'a> Library<'a> {
                     .and_then(|e| g.first(e, "record_body"))
             {
                 for item in nodes(body) {
-                    if matches!(g.rule(item), "rule_decl" | "conformance") {
+                    if g.is(item, "rule_decl") {
+                        self.row_guard(id, env, item);
+                    } else if g.is(item, "conformance") {
                         self.fail(
                             id,
                             item,
@@ -580,6 +606,7 @@ impl<'a> Library<'a> {
                             && selected_kind == Kind::World
                             && worlds.insert(t)
                         {
+                            walk.world_terms.push(t);
                             walk.worlds.push(self.selection(owner, bound));
                         }
                         if component && role == "alias" {
@@ -611,21 +638,24 @@ impl<'a> Library<'a> {
             }
         }
         self.queue.clear();
-        // The queue's seen set deduplicates work. Only active-path repetition
-        // proves a cycle. Each supported view currently has a single input.
-        let edges: BTreeMap<_, _> = walk
-            .calls
-            .views
-            .iter()
-            .map(|(a, b)| (a.as_str(), b.as_str()))
-            .collect();
+        // Joins turn view chains into a DAG. Only a back edge on the
+        // active path is a cycle. Use an explicit stack for long chains.
+        let mut edges = BTreeMap::<_, Vec<_>>::new();
+        for (from, to) in &walk.calls.views {
+            edges.entry(from).or_default().push(to);
+        }
         let mut done = HashSet::new();
         for &start in edges.keys() {
             let mut path = HashSet::new();
-            let mut current = start;
-            while let Some(&next) = edges.get(current) {
+            let mut todo = vec![(start, false)];
+            while let Some((current, leaving)) = todo.pop() {
+                if leaving {
+                    path.remove(current);
+                    done.insert(current);
+                    continue;
+                }
                 if done.contains(current) {
-                    break;
+                    continue;
                 }
                 if !path.insert(current) {
                     if let Some(&id) = walk.calls.view_sites.get(current) {
@@ -638,9 +668,11 @@ impl<'a> Library<'a> {
                     }
                     break;
                 }
-                current = next;
+                todo.push((current, true));
+                if let Some(next) = edges.get(current) {
+                    todo.extend(next.iter().map(|&n| (n, false)));
+                }
             }
-            done.extend(path);
         }
         walk.calls.finish();
         if walk.worlds.is_empty() && self.errors.as_slice().len() == errors_before {

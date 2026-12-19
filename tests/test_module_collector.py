@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from garns import make_parser, parse_text, tree_document
+from garns import parse_document
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_structures import (
     Build, Component, Deployment, MemberKind, Module, ParameterKind,
@@ -11,13 +11,9 @@ from garns.frontend.module_structures import (
 
 
 class ModuleCollectorTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def collect(self, source, name='/synthetic/collector.garns'):
         path = Path(name).resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         result = collect_modules({path: document})
         return result, result.files[path]
 

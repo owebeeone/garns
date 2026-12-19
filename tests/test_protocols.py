@@ -8,10 +8,6 @@ class ProtocolTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def test_catalogue_resource_scope_and_index(self):
         base = ('module A {public record S {id:Text} public resource R of S {'
                 'identity(id) supplied catalogue by_id {domain(id); value row; '

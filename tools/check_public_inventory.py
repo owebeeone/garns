@@ -16,7 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from garns import make_parser, parse_text, tree_document, ValidationError
+from garns import parse_document, ValidationError
 from garns.cst import (children, tokens, scalar, declared_syntax, declaration_body,
                        reference_spine, static_names, static_path_uses,
                        require_static_names, CSTError)
@@ -119,11 +119,10 @@ def module_subtrees(node):
 
 def declarations(directory):
     """Find authored declaration/field names with the canonical syntax parser."""
-    parser = make_parser()
     found = {}
     for path in sorted(directory.rglob("*.garns")):
         source = path.read_text(encoding="utf-8")
-        tree = tree_document(parse_text(source, parser), source, str(path))["root"]
+        tree = parse_document(source, str(path))["root"]
         for syntax, role in static_path_uses(tree):
             try:
                 require_static_names(syntax)

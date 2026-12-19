@@ -2,8 +2,9 @@
 from pathlib import Path
 import tempfile
 import unittest
+from cst_assertions import find_nodes, find_tokens
 
-from garns.parser import ValidationError, make_parser, parse_text, tree_document
+from garns.parser import ValidationError, parse_document
 from garns.frontend.analysis import analyze
 from garns.frontend.resolver import Resolver
 
@@ -13,19 +14,18 @@ FIXTURES = Path(__file__).parent / 'renamer_fixtures'
 class RenamerSyntaxTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.parser = make_parser()
         cls.proposal = (FIXTURES/'names.proposed.garns').read_text()
 
     def parse(self, source):
-        return parse_text(source, self.parser)
+        return parse_document(source)['root']
 
     def test_full_fixture_preserves_three_states_and_source_spans(self):
         source = self.proposal
         tree = self.parse(source)
-        self.assertEqual(len(list(tree.find_data('rename_entry'))), 3)
+        self.assertEqual(len(list(find_nodes(tree, 'rename_entry'))), 3)
         for kind in ('renamer_resolved', 'renamer_unresolved', 'renamer_unmapped'):
-            entry = next(tree.find_data(kind))
-            self.assertGreater(entry.meta.line, 1)
+            entry = next(find_nodes(tree, kind))
+            self.assertGreater(entry['span']['line'], 1)
         for path in FIXTURES.glob('*.garns'):
             self.parse(path.read_text())
         self.parse(source.removeprefix('export '))
@@ -78,8 +78,8 @@ class RenamerSyntaxTests(unittest.TestCase):
 
     def test_proposal_destination_is_required_literal_inside_renamer(self):
         tree = self.parse(self.proposal)
-        destination = next(tree.find_data('renamer_proposal_destination'))
-        self.assertIn('names.proposed.garns', str(destination.children[-1]))
+        destination = next(find_nodes(tree, 'renamer_proposal_destination'))
+        self.assertIn('names.proposed.garns', destination['children'][-1]['text'])
         for replacement in ['', 'proposal output', 'proposal choose()', 'proposal "a" proposal "b"']:
             with self.subTest(replacement=replacement), self.assertRaises(ValidationError):
                 self.parse(self.proposal.replace('proposal "names.proposed.garns"', replacement, 1))
@@ -87,8 +87,8 @@ class RenamerSyntaxTests(unittest.TestCase):
     def test_initial_renamer_can_be_only_an_output_destination(self):
         source = 'export renamer Names {proposal "not-created-yet.garns"}'
         tree = self.parse(source)
-        self.assertEqual(len(list(tree.find_data('renamer_proposal_destination'))), 1)
-        self.assertEqual(len(list(tree.find_data('rename_entry'))), 0)
+        self.assertEqual(len(list(find_nodes(tree, 'renamer_proposal_destination'))), 1)
+        self.assertEqual(len(list(find_nodes(tree, 'rename_entry'))), 0)
         with self.assertRaises(ValidationError):
             self.parse('renamer Names {}')
         with self.assertRaises(ValidationError):
@@ -139,7 +139,7 @@ class RenamerSyntaxTests(unittest.TestCase):
 
     def test_standalone_renamer_requires_deployment_context(self):
         path = Path('/virtual/names.garns').resolve()
-        doc = tree_document(self.parse(self.proposal), self.proposal, str(path))
+        doc = parse_document(self.proposal, str(path))
         r = Resolver({path: doc})
         r.attempt(r.link_file, path)  # Export must not crash with StopIteration.
         report = r.run()
@@ -150,7 +150,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         source = ('world App {} create App as app deployment mainDeployment {'
                   'world app import "missing.garns" as Names}')
         path = Path('/virtual/main.garns').resolve()
-        doc = tree_document(self.parse(source), source, str(path))
+        doc = parse_document(source, str(path))
         report = analyze({path: doc}, path)
         self.assertFalse(report['complete'])
         errors = [d for d in report['diagnostics'] if d['code'] == 'E_IMPORT_MISSING']
@@ -161,7 +161,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         documents = {}
         for name, source in sources.items():
             path = (Path('/virtual')/name).resolve()
-            documents[path] = tree_document(self.parse(source), source, str(path))
+            documents[path] = parse_document(source, str(path))
         resolver = Resolver(documents)
         for path in documents:
             resolver.attempt(resolver.link_file, path)

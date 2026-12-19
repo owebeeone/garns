@@ -1,6 +1,6 @@
 """Constant evaluation over real positioned GARNS expression syntax."""
 import unittest
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.values import (EvaluationError, EvaluationErrorCode, IntegerValue,
                           ListValue, StringValue, ValueKind)
 from garns.values.evaluator import evaluate, expression_dependence
@@ -9,13 +9,9 @@ from garns.frontend.creation_arguments import SubstitutionFailure, SubstitutionF
 
 
 class EvaluatorTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def expression(self, text):
         source = 'module M {public predicate P() = ' + text + '}'
-        root = tree_document(parse_text(source, self.parser), source, 'test.garns')['root']
+        root = parse_document(source, 'test.garns')['root']
         def find(node):
             if node.get('node') == 'predicate_decl':
                 return [n for n in node['children'] if 'node' in n][-1]

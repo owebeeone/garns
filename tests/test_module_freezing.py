@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from garns import make_parser, parse_text, tree_document
+from garns import parse_document
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.model import walk
 from garns.frontend.module_structures import (
@@ -28,10 +28,6 @@ from garns.frontend.module_structures import (
 
 
 class ModuleFreezingTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def origin(self):
         return Provenance(
             ProvenanceKind.DECLARATION,
@@ -140,7 +136,7 @@ class ModuleFreezingTests(unittest.TestCase):
     def test_collector_freezes_after_all_forward_declarations_are_present(self):
         source = 'module Outer[type T] {module Inner {public type X=T} module Later {}}'
         path = Path("synthetic.garns").resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         result = collect_modules({path: document})
         outer = result.files[path].scope.lookup("Outer").primary
         inner = outer.member_scope.lookup("Inner")

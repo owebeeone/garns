@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.model import Ref
 from garns.frontend.analysis import analyze_resolved
@@ -11,13 +11,9 @@ from garns.values import BooleanValue
 
 
 class ConceptBoundariesTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def documents(self, source):
         path = Path('concept-boundaries.garns').resolve()
-        return path, {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        return path, {path: parse_document(source, str(path))}
 
     def resolve(self, source, *, observer=None, limit=None):
         path, docs = self.documents(source)

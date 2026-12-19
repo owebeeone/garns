@@ -2,7 +2,7 @@
 import unittest
 
 from garns.cst import scalar, reference_spine
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.conditions import (
     LOCAL, FAMILY, condition_body, evaluate_condition, validate_clauses, check_clauses,
 )
@@ -20,12 +20,8 @@ def fail_clause(message, node):
 
 
 class ConceptConditionsTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def declaration(self, source):
-        return tree_document(parse_text(source, self.parser), source, "synthetic.garns")["root"]["children"][0]
+        return parse_document(source, "synthetic.garns")["root"]["children"][0]
 
     def condition(self, expression):
         return condition_body(self.declaration("concept C = " + expression))

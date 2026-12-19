@@ -1,19 +1,15 @@
 """Candidate semantics consume deterministic CST directly."""
 from pathlib import Path
 import unittest
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
 
 class NativeCandidateTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def route(self, source, succeeds=True):
         path = Path('native-candidate-synthetic.garns').resolve()
-        collection = collect_modules({path:tree_document(parse_text(source,self.parser),source,str(path))})
+        collection = collect_modules({path:parse_document(source, str(path))})
         context = create_components(collection)
         errors = [d for d in (*collection.diagnostics,*context.diagnostics) if d.severity is Severity.ERROR]
         self.assertEqual(not errors,succeeds, [(d.code.value,d.message) for d in errors])

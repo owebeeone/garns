@@ -65,14 +65,9 @@ def per_entry_set(entries):
 
 
 class ReportHarnessTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = syntax.make_parser()
-
     def resolve(self, source):
         path = Path('/virtual/test.garns')
-        document = syntax.tree_document(syntax.parse_text(source, self.parser), source,
-                                        str(path))
+        document = syntax.parse_document(source, str(path))
         return Resolver({path: document}).run()
 
     def compare(self, base, new):

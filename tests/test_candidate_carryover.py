@@ -21,10 +21,6 @@ CASES = json.loads((Path(__file__).parent / 'fixtures' / 'candidate_carryover.js
 class CandidateCarryoverTests(unittest.TestCase):
     resolve = fixtures.FrontendTests.resolve
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def test_carried_programs_keep_their_promoted_outcome(self):
         self.assertEqual(len(CASES), 198)
         for case in CASES:

@@ -13,7 +13,17 @@ use std::collections::{HashSet, VecDeque};
 impl<'a> ApplicationDocuments<'a> {
     /// Explicit filesystem boundary for trusted CLI inputs. Never used by check.
     pub fn load(parser: &'a Parser, paths: Vec<String>) -> Result<Self, Error> {
+        Self::load_cached(parser, paths, None)
+    }
+
+    pub fn load_cached(
+        parser: &'a Parser,
+        paths: Vec<String>,
+        cache: Option<&std::path::Path>,
+    ) -> Result<Self, Error> {
+        use sha2::{Digest, Sha256};
         let mut pending = VecDeque::from(paths);
+        let mut imports = std::collections::HashMap::new();
         let mut seen = HashSet::new();
         let mut trees = vec![];
         let g = crate::cst::Grammar::new(parser);
@@ -23,7 +33,57 @@ impl<'a> ApplicationDocuments<'a> {
             }
             let text = std::fs::read_to_string(&path)
                 .map_err(|e| error("E_INPUT", format!("{path}: {e}"), None))?;
-            let mut batch = parse_sources(parser, &[(path.clone(), text)])?;
+            let saved = cache.map(|dir| {
+                let hash = Sha256::new()
+                    .chain_update(parser.grammar_sha256())
+                    .chain_update(text.as_bytes())
+                    .finalize();
+                dir.join(format!("{hash:x}.garns-cst-v3"))
+            });
+            let digest = saved
+                .as_ref()
+                .map(|_| format!("{:x}", Sha256::digest(text.as_bytes())));
+            let cached = saved
+                .as_ref()
+                .and_then(|p| std::fs::read(p).ok())
+                .and_then(|bytes| {
+                    serde_json::from_slice::<(String, Vec<garns_syntax::snapshot::Item>)>(&bytes)
+                        .ok()
+                })
+                .filter(|(hash, _)| Some(hash) == digest.as_ref())
+                .and_then(|(_, items)| parser.snapshot(items).ok());
+            let mut batch = if let Some(tree) = cached {
+                vec![(path.clone(), tree)]
+            } else {
+                let batch = parse_sources(parser, &[(path.clone(), text)]).map_err(|mut err| {
+                    if let Some(&(ref file, line, column)) = imports.get(&files::key(&path)) {
+                        err.diagnostics.push(Diagnostic {
+                            code: "E_IMPORT_LOAD",
+                            message: "imported here".into(),
+                            file: String::clone(file),
+                            line,
+                            column,
+                            related: vec![],
+                            source_node: None,
+                            cycle_origin: None,
+                        });
+                    }
+                    err
+                })?;
+                if let Some(dest) = saved
+                    && let Some(dir) = dest.parent()
+                {
+                    use std::io::Write;
+                    if let Ok(bytes) =
+                        serde_json::to_vec(&(digest, batch[0].1.snapshot_items(parser)))
+                        && std::fs::create_dir_all(dir).is_ok()
+                        && let Ok(mut out) = std::fs::File::create_new(dest)
+                    {
+                        let _ = out.write_all(&bytes);
+                    }
+                }
+                batch
+            };
             let mut stack = vec![&batch[0].1];
             while let Some(node) = stack.pop() {
                 if g.is(node, "import_decl")
@@ -40,6 +100,10 @@ impl<'a> ApplicationDocuments<'a> {
                                 None,
                             ));
                         }
+                        let (line, column) = position(node);
+                        imports
+                            .entry(files::key(&target))
+                            .or_insert((path.clone(), line, column));
                         pending.push_back(target);
                     }
                 } else {
@@ -103,7 +167,7 @@ impl<'a> ApplicationDocuments<'a> {
         let passed = diagnostics.is_empty();
         let complete = passed && check.pending.is_empty();
         Ok(
-            json!({"files":self.trees.len(),"passed":passed,"complete":complete,
+            json!({"template_applications":check.applications,"selection_trace":check.applications.iter().filter(|a|a["role"]=="create").collect::<Vec<_>>(),"files":self.trees.len(),"passed":passed,"complete":complete,
                 "exit_code":if !passed{1}else if strict&&!complete{3}else{0},
                 "coverage":{"mode":"library","declarations":check.facts.len(),"pending":check.pending.len()},
                 "dependent_obligations":check.pending,"diagnostics":diagnostics,"declarations":check.facts}),
@@ -124,6 +188,7 @@ struct Library<'a> {
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
     pending: Vec<Json>,
+    applications: Vec<Json>,
     facts: Vec<Json>,
     queue: VecDeque<(SymbolId, EnvironmentId, usize)>,
     seen: HashSet<(SymbolId, EnvironmentId)>,
@@ -139,6 +204,7 @@ impl<'a> Library<'a> {
             bases: map(),
             errors: Diagnostics::default(),
             pending: vec![],
+            applications: vec![],
             facts: vec![],
             queue: VecDeque::new(),
             seen: HashSet::new(),
@@ -357,7 +423,15 @@ impl<'a> Library<'a> {
                 );
             }
         }
-        if !(self.selected
+        if !self.selected
+            && kind == Kind::Operation
+            && let Some(body) = g.first(at, "operation_body")
+            && g.first(at, "parameters")
+                .is_some_and(|p| nodes(p).next().is_none())
+            && nodes(at).all(|n| matches!(g.rule(n), "operation_body" | "name" | "parameters"))
+        {
+            self.construction_body(id, env, body);
+        } else if !(self.selected
             && (kind == Kind::Primitive && g.first(at, "primitive_property").is_none()
                 || matches!(
                     kind,
@@ -801,7 +875,19 @@ impl<'a> Library<'a> {
             owner = parent;
         }
         let inputs: Vec<_> = descendant_tokens(site).map(|v| v.text.as_str()).collect();
-        self.pending.push(json!({"declaration":id.index(),"member":member,"file":fact["file"],"line":line,"column":column,"parameters":parameters,"expression":inputs,"role":role}));
+        let parameter = parameters
+            .iter()
+            .find(|p| inputs.contains(&p["name"].as_str().unwrap_or_default()))
+            .or_else(|| parameters.first())
+            .map(|p| &p["name"]);
+        let reason = match role {
+            "guard" => "pending template requirement",
+            _ if member.is_some() => {
+                "dependent member must be checked with actual template bindings"
+            }
+            _ => "pending template binding",
+        };
+        self.pending.push(json!({"parameter":parameter,"reason":reason,"declaration":id.index(),"member":member,"file":fact["file"],"line":line,"column":column,"parameters":parameters,"expression":inputs,"role":role}));
     }
 
     fn observe(
@@ -1031,6 +1117,13 @@ impl<'a> Library<'a> {
             self.session.published_application(t)
         };
         if let Some((owner, bound)) = applied {
+            let (line, column) = position(site);
+            let note = self.session.core.note(owner);
+            let bindings=self.session.core.symbol(owner).formals.iter().filter_map(|&f|{
+                self.session.store.binding(bound,f).map(|t|json!({"formal":f.index(),"name":self.session.core.symbol(f).name,"value":self.describe(t,0,&mut HashSet::new())}))
+            }).collect::<Vec<_>>();
+            self.applications.push(json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role,"bindings":bindings,
+                "selected":{"id":owner.index(),"file":note.file,"line":note.line,"column":note.column,"name":note.declaration}}));
             if self.seen.contains(&(owner, bound)) {
                 return;
             }

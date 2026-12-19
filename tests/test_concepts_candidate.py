@@ -1,20 +1,16 @@
 """Concept satisfaction and eligibility through standalone candidate binding."""
 from pathlib import Path
 import unittest
-from garns import make_parser, parse_text, tree_document
+from garns import parse_document
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
 
 
 class CandidateConceptTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def create(self, source):
         path = Path('candidate-concepts.garns').resolve()
-        collection = collect_modules({path: tree_document(parse_text(source, self.parser), source, str(path))})
+        collection = collect_modules({path: parse_document(source, str(path))})
         self.assertTrue(collection.passed, collection.diagnostics)
         return create_components(collection)
 
@@ -140,7 +136,7 @@ class CandidateConceptTests(unittest.TestCase):
     def assert_hard_in_both_routes(self, source):
         from garns.frontend.resolver import Resolver
         path = Path('candidate-concepts-both.garns').resolve()
-        document = tree_document(parse_text(source, self.parser), source, str(path))
+        document = parse_document(source, str(path))
         candidate = create_components(collect_modules({path: document}))
         self.assertTrue(self.errors(candidate))
         self.assertFalse(candidate.candidate_rejections)

@@ -2,21 +2,17 @@
 from pathlib import Path
 import unittest
 
-from garns import make_parser, parse_text, tree_document
+from garns import parse_document
 from garns.frontend.analysis import analyze_resolved
 from garns.frontend.resolver import Resolver
 
 
 class ConceptsAnalysisTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def documents(self, body):
         source = ('module Host {'+body+'} world App {public create Host as h} '
                   'create App as app build mainBuild {world app}')
         path = Path('selected-template-definitions.garns').resolve()
-        return path, {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        return path, {path: parse_document(source, str(path))}
 
     def analyze(self, body):
         path, documents = self.documents(body)

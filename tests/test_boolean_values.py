@@ -3,7 +3,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 
 from garns.cst import static_names
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.values import (BooleanValue, EvaluationError, EvaluationErrorCode,
                           IntegerValue, ListValue, StringValue, ValueKind)
 from garns.values.evaluator import evaluate, expression_dependence
@@ -11,13 +11,9 @@ from garns.values.types import constant_type_identity
 
 
 class BooleanTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def expression(self, text):
         source = 'module M {public predicate P() = ' + text + '}'
-        root = tree_document(parse_text(source, self.parser), source, 'boolean.garns')['root']
+        root = parse_document(source, 'boolean.garns')['root']
         def find(node):
             if node.get('node') == 'predicate_decl':
                 return [n for n in node['children'] if 'node' in n][-1]

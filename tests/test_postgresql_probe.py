@@ -90,9 +90,8 @@ class ProbeTests(unittest.TestCase):
                   "public resource Rows of Row {identity(Id) supplied}} "
                   "world App {public create Data as data} create App as app "
                   "build mainBuild {world app}")
-        parser = fixtures.syntax.make_parser()
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.tree_document(fixtures.syntax.parse_text(source, parser), source, str(entry))
+        doc = fixtures.syntax.parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         world = graph.world('App')
         resource, = world.resources()
@@ -118,14 +117,14 @@ class ProbeTests(unittest.TestCase):
 
     def test_flat_boolean_chain_lowers_without_artificial_source_nesting(self):
         from pathlib import Path
-        from garns import make_parser, parse_text, tree_document
+        from garns import parse_document
         from garns.resolved_graph import from_documents
         from garns.backends.postgresql.probe.expressions import lower_expression
         condition = ' or '.join(['false']*248+['true'])
         source = ('module Data {public intent Flag:Boolean requires '+condition+'} '
                   'world App {public create Data as data} create App as app build mainBuild {world app}')
         path = Path('flat-boolean-sql.garns').resolve()
-        document = tree_document(parse_text(source, make_parser()), source, str(path))
+        document = parse_document(source, str(path))
         runtime, = from_documents({path: document}, path).world('App').find(('data', 'Flag')).requires
         self.assertEqual(len(runtime.children), 497)
         sql = lower_expression(runtime)
@@ -143,9 +142,8 @@ class ProbeTests(unittest.TestCase):
                   'public resource Rows of Row {identity(Id) supplied}} '
                   'world App {public create Data as data} create App as app '
                   'build mainBuild {world app}')
-        parser = fixtures.syntax.make_parser()
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.tree_document(fixtures.syntax.parse_text(source, parser), source, str(entry))
+        doc = fixtures.syntax.parse_document(source, str(entry))
         world = from_documents({entry: doc}, entry).world('App')
         predicate = world.find(('data', 'IsLong'))
         calls = []
@@ -198,9 +196,8 @@ class ProbeTests(unittest.TestCase):
                   'world Second {public create Data as data} '
                   'create First as first create Second as second '
                   'build mainBuild {world first} deployment mainDeployment {world second}')
-        parser = fixtures.syntax.make_parser()
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.tree_document(fixtures.syntax.parse_text(source, parser), source, str(entry))
+        doc = fixtures.syntax.parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         left, = graph.world('First').resources()
         right, = graph.world('Second').resources()
@@ -219,9 +216,8 @@ class ProbeTests(unittest.TestCase):
                   'world Second {public shared inherit sharedData} '
                   'create First as first create Second as second '
                   'build mainBuild {world first} deployment mainDeployment {world second}')
-        parser = fixtures.syntax.make_parser()
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.tree_document(fixtures.syntax.parse_text(source, parser), source, str(entry))
+        doc = fixtures.syntax.parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         left, = graph.world('First').resources()
         right, = graph.world('Second').resources()
@@ -246,10 +242,9 @@ class ProbeTests(unittest.TestCase):
     def test_renamer_round_trip_and_explicit_path_reconciliation(self):
         from pathlib import Path
         import test_renamer_mapping as mapping
-        from garns.parser import tree_document, parse_text
+        from garns.parser import parse_document
         from garns.resolved_graph import from_documents
         helper = mapping.RenamerMappingTests()
-        helper.parser = mapping.make_parser()
         source = mapping.SOURCE.replace('    public create Data[Integer] as right', '')
         accepted = helper.accepted(source)
         initial = helper.analyze(source, accepted)
@@ -259,7 +254,7 @@ class ProbeTests(unittest.TestCase):
             docs = {}
             for filename, text in [('main.garns', current_source), ('names.garns', current_names)]:
                 path = Path('/virtual') / filename
-                docs[path] = tree_document(parse_text(text, helper.parser), text, str(path))
+                docs[path] = parse_document(text, str(path))
             world = from_documents(docs, Path('/virtual/main.garns')).world('App')
             resource, = world.resources()
             prefix = 'mainDeployment.' + '.'.join(resource.path)

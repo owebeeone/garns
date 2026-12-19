@@ -11,14 +11,9 @@ class ExportInstanceTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = fixtures.syntax.make_parser()
-
     def test_parse_exported_instance(self):
-        tree = fixtures.syntax.parse_text('export create Missing[Text] as selected', self.parser)
-        document = fixtures.syntax.tree_document(tree, 'export create Missing[Text] as selected',
-                                                '/virtual/test.garns')
+        tree = fixtures.syntax.parse_document('export create Missing[Text] as selected')
+        document = fixtures.syntax.parse_document('export create Missing[Text] as selected', '/virtual/test.garns')
         self.assertEqual(document['root']['children'][0]['node'], 'exported_decl')
 
     def test_incomplete_or_nested_export_is_not_admitted(self):
@@ -26,7 +21,7 @@ class ExportInstanceTests(unittest.TestCase):
                        'module M {export create Other as selected}']:
             with self.subTest(source=source):
                 with self.assertRaises(fixtures.syntax.ValidationError):
-                    fixtures.syntax.parse_text(source, self.parser)
+                    fixtures.syntax.parse_document(source)
 
     def test_parameterized_instance_aliases_preserve_identity_and_substitution(self):
         resolver, report = self.accepted({

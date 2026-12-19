@@ -55,11 +55,11 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         from garns.frontend.module_structures import Component
         from garns.frontend.module_creation import ComponentCreationPass
         from garns.frontend.module_collector import collect_modules
-        from garns import tree_document, parse_text
+        from garns import parse_document
         from pathlib import Path
         source = ('module Target[type T] {} specialize[type T] module Target[T] requires evaluate(false) {} module F[type T] requires supports(Target[T]) {} create F[Text] as x')
         path = Path('candidate-isolation.garns').resolve()
-        documents = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        documents = {path: parse_document(source, str(path))}
         creation = ComponentCreationPass(collect_modules(documents))
         from garns.frontend.instantiation_context import InstantiationContext
         original = InstantiationContext.create
@@ -135,7 +135,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
 
     def test_pending_capture_is_rechecked_after_concrete_binding(self):
         from pathlib import Path
-        from garns import parse_text, tree_document
+        from garns import parse_document
         from garns.frontend.module_collector import collect_modules
         from garns.frontend.creation_binding import CreationBinder
         from garns.frontend.creation_arguments import ArgumentTag, TypeValue, CreationFailure
@@ -143,7 +143,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         from garns.frontend.module_structures import ArgumentBinding, BindingEnvironment, TemplateArgument
         source = ('module Provider {public type Key=Integer} module Missing {} module Outer[module M] {public module Inner requires supports(M.Key) {}}')
         path = Path('candidate-pending.garns').resolve()
-        collection = collect_modules({path: tree_document(parse_text(source, self.parser), source, str(path))})
+        collection = collect_modules({path: parse_document(source, str(path))})
         scope = collection.files[path].scope
         outer = scope.lookup('Outer').primary
         inner = outer.member_scope.lookup('Inner')
@@ -252,13 +252,12 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
 
     def test_rejected_outer_probe_does_not_publish_inner_application_references(self):
         from pathlib import Path
-        from garns import parse_text, tree_document
+        from garns import parse_document
         from garns.frontend.module_collector import collect_modules
         from garns.frontend.module_creation import ComponentCreationPass
         source = ('module Root {public module Target[type T] {public type Item=T} public module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) and evaluate(false) {} public alias Later=Target[Text]; create F[Text] as f} create Root as root')
         path = Path('candidate-rejected-reference.garns').resolve()
-        creation = ComponentCreationPass(collect_modules({path: tree_document(
-            parse_text(source, self.parser), source, str(path))}))
+        creation = ComponentCreationPass(collect_modules({path: parse_document(source, str(path))}))
         events = []
         publish = creation.binder.probes.publish_reference
         def observe(symbol, frame, origin):
@@ -339,14 +338,13 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
     def test_registration_forms_closed_actuals_without_target_selection_or_effects(self):
         from unittest.mock import patch
         from pathlib import Path
-        from garns import parse_text, tree_document
+        from garns import parse_document
         from garns.frontend.module_collector import collect_modules
         from garns.frontend.module_creation import ComponentCreationPass
         from garns.frontend.creation_binding import CreationBinder
         source = ('alias Same=(1+1); module F[value N:Integer] requires evaluate(false) {} specialize module F[Same] requires evaluate(true) {} module Unrelated {} create Unrelated as x')
         path = Path('candidate-registration.garns').resolve()
-        creation = ComponentCreationPass(collect_modules({path: tree_document(
-            parse_text(source, self.parser), source, str(path))}))
+        creation = ComponentCreationPass(collect_modules({path: parse_document(source, str(path))}))
         selected, published = [], []
         original = CreationBinder.select
         def select(binder, target, *args, **kwargs):

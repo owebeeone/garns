@@ -12,10 +12,6 @@ class SpecializationTests(unittest.TestCase):
     accepted = fixtures.FrontendTests.accepted
     rejected = fixtures.FrontendTests.rejected
 
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = syntax.make_parser()
-
     def test_full_partial_and_primary(self):
         source = ('module Tags {public record PG{} public record Mongo{}} module F[type T,type B] {public type Result=Boolean} specialize[type V] module F[V,Tags.PG] {public type Result=V} specialize module F[Text,Tags.PG] {public type Result=Integer} create F[Text,Tags.PG] as exact create F[Integer,Tags.PG] as partial create F[Text,Tags.Mongo] as primary')
         _, report = self.accepted(source)

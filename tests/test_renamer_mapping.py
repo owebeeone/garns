@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from garns.frontend.analysis import analyze
-from garns.parser import make_parser, parse_text, tree_document
+from garns.parser import parse_document
 from garns.renamers.writer import write_proposals
 
 
@@ -13,15 +13,11 @@ INITIAL = 'export renamer Names { proposal "names.proposed.garns" }'
 
 
 class RenamerMappingTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = make_parser()
-
     def analyze(self, source=SOURCE, names=INITIAL, directory='/virtual'):
         docs = {}
         for name, text in [('main.garns', source), ('names.garns', names)]:
             path = Path(directory)/name
-            docs[path] = tree_document(parse_text(text, self.parser), text, str(path))
+            docs[path] = parse_document(text, str(path))
         return analyze(docs, Path(directory)/'main.garns')
 
     def codes(self, report):
@@ -46,7 +42,7 @@ class RenamerMappingTests(unittest.TestCase):
         self.assertFalse(proposal['baseline_verified'])
         self.assertFalse(proposal['lowering_verified'])
         self.assertFalse(proposal['naming_valid'])
-        parse_text(proposal['text'], self.parser)
+        parse_document(proposal['text'])
 
     def test_accepted_complete_mapping_preserves_names_and_anchors(self):
         names = self.accepted()
@@ -73,7 +69,7 @@ class RenamerMappingTests(unittest.TestCase):
             self.assertIn(entry['object'], names)
             self.assertIn('"'+entry['value']+'"', names)
         self.assertTrue(proposal['writable'])
-        parse_text(proposal['text'], self.parser)
+        parse_document(proposal['text'])
         self.assertTrue(all(d['file'] == str(Path('/virtual/names.garns').resolve()) and d['line'] > 1
                             for d in report['diagnostics'] if d['code'] == 'E_RENAMER_PATH'))
 
@@ -287,7 +283,7 @@ class RenamerMappingTests(unittest.TestCase):
         self.assertEqual(len(proposal['entries']), 6)
         self.assertTrue(all(e['object'] and e['value'] for e in proposal['entries']))
         self.assertEqual({e['state'] for e in proposal['entries']}, {'unmapped'})
-        parse_text(proposal['text'], self.parser)
+        parse_document(proposal['text'])
 
     def test_namespace_only_import_never_produces_output(self):
         source = SOURCE.replace(' select {Names}', '')

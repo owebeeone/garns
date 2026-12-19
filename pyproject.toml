@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "garns"
+version = "0.1.0"
+requires-python = ">=3.10"
+description = "GARNS language tools and native resolver"
+
+[tool.maturin]
+manifest-path = "native/parser/Cargo.toml"
+module-name = "_garns_native"
+python-packages = ["garns"]

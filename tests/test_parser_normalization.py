@@ -4,9 +4,9 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
-from lark.exceptions import GrammarError
+from cst_assertions import find_nodes, find_tokens
 
-from garns.parser import make_parser, parse_text, tree_document, ValidationError
+from garns.parser import parse_document, ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +17,12 @@ class ParserNormalizationTests(unittest.TestCase):
         # A subprocess deadline retains the public-document performance contract.
         code = """import json,re
 from pathlib import Path
-from garns.parser import make_parser,parse_text
+from garns.parser import parse_document
 source='\\n'.join(re.findall(r'```garns\\n(.*?)```',Path('TEMPLATES.md').read_text(encoding='utf-8'),re.S))
-tree=parse_text(source,make_parser())
-print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtrees()),'bytes':len(source)}))
+tree=parse_document(source)['root']
+def count(n):
+    return int('node' in n)+sum(count(c) for c in n.get('children',()))
+print(json.dumps({'root':tree['node'],'nodes':count(tree),'bytes':len(source)}))
 """
         result = subprocess.run([sys.executable, '-B', '-c', code], cwd=ROOT,
                                 capture_output=True, text=True, timeout=20)
@@ -32,7 +34,7 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
 
     def test_native_reference_shapes_preserve_tokens_and_positions(self):
         source = 'module M[type T] {alias A=Outer[list[T]]; concept C = supports(A[Text].check(1))}'
-        document = tree_document(parse_text(source), source, 'synthetic.garns')
+        document = parse_document(source, 'synthetic.garns')
         def walk(node):
             if 'token' in node:
                 self.assertEqual(source[node['span']['start']:node['span']['end']], node['text'])
@@ -42,15 +44,14 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
         self.assertNotIn('_ambig', json.dumps(document))
         self.assertNotIn('applied_reference', json.dumps(document))
 
-    def test_explicit_boundary_and_strict_grammar_conflicts(self):
-        comparison = parse_text('concept C = evaluate(A<B>-C)')
-        self.assertFalse(list(comparison.find_data('bracket_arguments')))
-        application = parse_text('concept C = evaluate(A[B]-C)')
-        self.assertEqual(len(list(application.find_data('bracket_arguments'))), 1)
-        parse_text('concept C = evaluate((A[B]) - C)')
-        parse_text('concept C = evaluate((A < B) > (-C))')
-        with self.assertRaisesRegex(GrammarError, 'Reduce/Reduce collision'):
-            make_parser('start: a | b\n a: "x"\n b: "x"')
+    def test_explicit_boundary_and_bracket_arguments(self):
+        comparison = parse_document('concept C = evaluate(A<B>-C)')['root']
+        self.assertFalse(list(find_nodes(comparison, 'bracket_arguments')))
+        application = parse_document('concept C = evaluate(A[B]-C)')['root']
+        self.assertEqual(len(list(find_nodes(application, 'bracket_arguments'))), 1)
+        parse_document('concept C = evaluate((A[B]) - C)')
+        parse_document('concept C = evaluate((A < B) > (-C))')
+
 
 
 if __name__ == '__main__':

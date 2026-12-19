@@ -13,16 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class StaticPathCLITests(unittest.TestCase):
-    def engines(self):
-        return ('python', 'native') if importlib.util.find_spec('_garns_native') else ('python',)
-
-    def check(self, source, engine):
+    def check(self, source):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'static.garns'
             path.write_text(source, encoding='utf-8')
             result = subprocess.run(
                 [sys.executable, '-B', '-m', 'garns', 'check', str(path), '--json'],
-                cwd=ROOT, env={**os.environ, 'GARNS_PARSER_ENGINE': engine},
+                cwd=ROOT,
                 capture_output=True, text=True, timeout=20)
             return result, json.loads(result.stdout) if result.stdout else None
 
@@ -37,19 +34,18 @@ class StaticPathCLITests(unittest.TestCase):
             'module M {record R {x:Integer} source S of R {key(x())}}',
             'world App {} create App as app build B {world app()}',
         ]
-        for engine in self.engines():
-            for source in sources:
-                with self.subTest(engine=engine, source=source):
-                    command, report = self.check(source, engine)
-                    self.assertEqual(command.returncode, 1, command.stderr + command.stdout)
-                    self.assertIsNotNone(report)
-                    self.assertFalse(report['passed'])
-                    self.assertTrue(report['diagnostics'])
-                    for diagnostic in report['diagnostics']:
-                        self.assertNotEqual(diagnostic['code'], 'E_INTERNAL')
-                        self.assertGreater(diagnostic['line'], 0)
-                        self.assertGreater(diagnostic['column'], 0)
-                        self.assertTrue(diagnostic['file'])
+        for source in sources:
+            with self.subTest(source=source):
+                command, report = self.check(source)
+                self.assertEqual(command.returncode, 1, command.stderr + command.stdout)
+                self.assertIsNotNone(report)
+                self.assertFalse(report['passed'])
+                self.assertTrue(report['diagnostics'])
+                for diagnostic in report['diagnostics']:
+                    self.assertNotEqual(diagnostic['code'], 'E_INTERNAL')
+                    self.assertGreater(diagnostic['line'], 0)
+                    self.assertGreater(diagnostic['column'], 0)
+                    self.assertTrue(diagnostic['file'])
 
     def test_ordinary_alias_and_dotted_field_binding_remain_valid(self):
         sources = [
@@ -57,10 +53,9 @@ class StaticPathCLITests(unittest.TestCase):
             'module M {record Point {x:Integer} record R {point:Point} '
             'operation P() {effects {new R {point.x=1}}}}',
         ]
-        for engine in self.engines():
-            for source in sources:
-                with self.subTest(engine=engine, source=source):
-                    command, report = self.check(source, engine)
-                    self.assertEqual(command.returncode, 0, command.stderr + command.stdout)
-                    self.assertTrue(report['passed'])
-                    self.assertEqual(report['diagnostics'], [])
+        for source in sources:
+            with self.subTest(source=source):
+                command, report = self.check(source)
+                self.assertEqual(command.returncode, 0, command.stderr + command.stdout)
+                self.assertTrue(report['passed'])
+                self.assertEqual(report['diagnostics'], [])

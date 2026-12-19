@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from lark.exceptions import GrammarError
+from cst_assertions import find_nodes, find_tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "garns"
@@ -15,12 +15,8 @@ from garns import parser as v
 
 
 class GrammarTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = v.make_parser()
-
     def parse(self, source):
-        return v.parse_text(source, self.parser)
+        return v.parse_document(source)['root']
 
     def test_synthetic_fixtures_and_delimiter_mutants(self):
         fixtures = sorted((ROOT / "tests/fixtures").glob("*.garns"))
@@ -68,10 +64,10 @@ class GrammarTests(unittest.TestCase):
                   'where config.enabled show id=item.id,name=item.name}} '
                   'public query list() {depends {Available} select {Available order row.id}}}')
         tree = self.parse(source)
-        self.assertEqual(len(list(tree.find_data('source_decl'))), 1)
-        self.assertEqual(len(list(tree.find_data('view_decl'))), 1)
-        self.assertEqual(len(list(tree.find_data('join_clause'))), 1)
-        self.assertEqual(len(list(tree.find_data('depends_clause'))), 2)
+        self.assertEqual(len(list(find_nodes(tree, 'source_decl'))), 1)
+        self.assertEqual(len(list(find_nodes(tree, 'view_decl'))), 1)
+        self.assertEqual(len(list(find_nodes(tree, 'join_clause'))), 1)
+        self.assertEqual(len(list(find_nodes(tree, 'depends_clause'))), 2)
         # Missing keys, incomplete joins, arbitrary provider code and storage knobs refuse.
         for invalid in [
             'module A {source S of Shape {}}',
@@ -135,18 +131,18 @@ class GrammarTests(unittest.TestCase):
     def test_precedence_and_spans(self):
         source = 'module M { public predicate P() = a + b * c == d and e or f implies g ? h : i }'
         tree = self.parse(source)
-        conditional = next(tree.find_data('conditional'))
-        chain = conditional.children[0]
-        self.assertEqual(chain.data, 'boolean_sequence')
-        comparison = chain.children[0]
-        self.assertEqual(comparison.data, 'comparison')
-        operators = [str(part.children[0]) for part in chain.children
-                     if getattr(part, 'data', None) == 'boolean_operator']
+        conditional = next(find_nodes(tree, 'conditional'))
+        chain = conditional['children'][0]
+        self.assertEqual(chain['node'], 'boolean_sequence')
+        comparison = chain['children'][0]
+        self.assertEqual(comparison['node'], 'comparison')
+        operators = [part['children'][0]['text'] for part in chain['children']
+                     if part.get('node') == 'boolean_operator']
         self.assertEqual(operators, ['and','or','implies'])
-        addition = comparison.children[0]
-        self.assertEqual(addition.data, 'sum')
-        self.assertEqual(addition.children[2].data, 'product')
-        document = v.tree_document(tree, source, 'test.garns')
+        addition = comparison['children'][0]
+        self.assertEqual(addition['node'], 'sum')
+        self.assertEqual(addition['children'][2]['node'], 'product')
+        document = v.parse_document(source, 'test.garns')
         self.assertEqual(document['root']['span']['end'], len(source))
         def visit(node):
             span = node['span']
@@ -163,26 +159,27 @@ class GrammarTests(unittest.TestCase):
     def test_comments_docs_strings_and_division(self):
         source = 'module M { // ordinary comment with }\n/// retained documentation\npublic predicate P() = "// \\\" ///" == "x"\n/// next declaration\npublic predicate Q() = 8 / 2 }'
         tree = self.parse(source)
-        docs = list(tree.scan_values(lambda x: isinstance(x, v.Token) and x.type == 'DOC'))
-        self.assertEqual([str(x) for x in docs], ['/// retained documentation', '/// next declaration'])
-        self.assertEqual(docs[0].line, 2)
-        self.assertEqual(len(list(tree.find_data('declaration'))), 2)
-        self.assertEqual(len(list(tree.find_data('product'))), 1)
+        docs = list(find_tokens(tree, 'DOC'))
+        self.assertEqual([x['text'] for x in docs], ['/// retained documentation', '/// next declaration'])
+        self.assertEqual(docs[0]['span']['line'], 2)
+        self.assertEqual(len(list(find_nodes(tree, 'declaration'))), 2)
+        self.assertEqual(len(list(find_nodes(tree, 'product'))), 1)
 
     def test_not_binds_below_comparison(self):
         tree = self.parse('module M { public predicate P() = not a == b and c }')
-        negation = next(tree.find_data('not_expr'))
-        self.assertEqual(negation.children[1].data, 'comparison')
+        negation = next(find_nodes(tree, 'not_expr'))
+        self.assertEqual(negation['children'][1]['node'], 'comparison')
 
     def test_quantifier_scope(self):
         tree = self.parse('module M { public predicate P() = exists X x where a and b or c }')
-        exists = next(tree.find_data('exists_expr'))
-        self.assertEqual(exists.children[-1].data, 'boolean_sequence')
-        self.assertEqual([str(n.children[0]) for n in exists.find_data('boolean_operator')], ['and','or'])
+        exists = next(find_nodes(tree, 'exists_expr'))
+        self.assertEqual(exists['children'][-1]['node'], 'boolean_sequence')
+        self.assertEqual([n['children'][0]['text'] for n in find_nodes(exists, 'boolean_operator')], ['and','or'])
 
-    def test_ambiguity_is_an_error(self):
-        with self.assertRaisesRegex(GrammarError, 'Reduce/Reduce collision'):
-            v.make_parser('start: a | b\na: "x"\nb: "x"')
+    def test_source_to_document_contract(self):
+        import inspect
+        self.assertEqual(list(inspect.signature(v.parse_document).parameters), ['source', 'filename'])
+        self.assertEqual(self.parse('module M {}')['node'], 'start')
 
     def test_eof_diagnostic(self):
         source = 'module M {\n'

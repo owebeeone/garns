@@ -9,13 +9,9 @@ from garns.frontend import Resolver, load
 
 
 class ImportPathTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.parser = syntax.make_parser()
-
     def link(self, source):
         path = Path('/virtual/main.garns')
-        document = syntax.tree_document(syntax.parse_text(source, self.parser), source, str(path))
+        document = syntax.parse_document(source, str(path))
         return self.link_documents({path: document})
 
     def link_documents(self, documents):
