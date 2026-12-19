@@ -98,6 +98,11 @@ pub(crate) async fn produce(cx: &Cx<'_, '_>, key: q::Creation) -> Eval<Fact> {
         .ok_or_else(|| failure(FaultKind::Internal))?;
     let definition = definition(cx, key).await?;
     if db.store().contains_dependent(definition) {
+        // A library checks open declarations too. Do not allocate or publish
+        // a concrete instance for a symbolic creation.
+        if db.checks_library() {
+            return Ok(Fact::closed(definition));
+        }
         return Err(failure(FaultKind::SchedulerUnsupported));
     }
     let Term::Application { family, .. } = db.node(definition) else {

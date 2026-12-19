@@ -1,0 +1,769 @@
+//! Whole-document validation is independent of graph root publication.
+use super::*;
+use crate::cst::{after_token, descendant_tokens, position};
+use crate::declarations::{
+    kinds::Kind,
+    model::{Diagnostics, Id, ScopeRole},
+};
+use crate::templates::Category;
+use serde_json::{Value as Json, json};
+use std::collections::{HashSet, VecDeque};
+
+impl<'a> ApplicationDocuments<'a> {
+    /// Explicit filesystem boundary for trusted CLI inputs. Never used by check.
+    pub fn load(parser: &'a Parser, paths: Vec<String>) -> Result<Self, Error> {
+        let mut pending = VecDeque::from(paths);
+        let mut seen = HashSet::new();
+        let mut trees = vec![];
+        let g = crate::cst::Grammar::new(parser);
+        while let Some(path) = pending.pop_front() {
+            if !seen.insert(files::key(&path)) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path)
+                .map_err(|e| error("E_INPUT", format!("{path}: {e}"), None))?;
+            let mut batch = parse_sources(parser, &[(path.clone(), text)])?;
+            let mut stack = vec![&batch[0].1];
+            while let Some(node) = stack.pop() {
+                if g.is(node, "import_decl")
+                    && let Some(token) = g.token_named(node, "STRING")
+                {
+                    let literal: String = serde_json::from_str(&token.text)
+                        .map_err(|e| error("E_PARSE", e.to_string(), None))?;
+                    if !literal.contains('\\') {
+                        let target = files::import_key(&path, &literal);
+                        if !std::path::Path::new(&target).is_file() {
+                            return Err(error(
+                                "E_IMPORT_LOAD",
+                                format!("cannot load {target}"),
+                                None,
+                            ));
+                        }
+                        pending.push_back(target);
+                    }
+                } else {
+                    stack.extend(nodes(node));
+                }
+            }
+            trees.append(&mut batch);
+        }
+        Ok(Self { parser, trees })
+    }
+
+    pub fn check(&self, strict: bool, limit: usize) -> Result<Json, Error> {
+        crate::stack::run(limit.max(MAX_CST_DEPTH).max(self.trees.len()), || {
+            self.check_inner(strict, limit)
+        })
+        .map_err(|m| error("E_INTERNAL", m, None))?
+    }
+
+    fn check_inner(&self, strict: bool, limit: usize) -> Result<Json, Error> {
+        if self.trees.is_empty() {
+            return Err(error("E_INPUT", "empty library", None));
+        }
+        let mut core =
+            Core::new(self.parser, &self.trees).map_err(|m| error("E_INTERNAL", m, None))?;
+        core.link_all();
+        let session = Session::library(core, limit).map_err(|e| error(e.code, e.message, None))?;
+        let mut check = Library {
+            session,
+            bases: map(),
+            errors: Diagnostics::default(),
+            pending: vec![],
+            facts: vec![],
+            queue: VecDeque::new(),
+            seen: HashSet::new(),
+            limit,
+        };
+        for d in check.session.core.diagnostics() {
+            check.errors.record(d.clone());
+        }
+        for d in check.session.validate_headers() {
+            check.errors.record(d);
+        }
+        let empty = check.session.store.empty_environment();
+        for (id, s) in check.session.core.symbols() {
+            if s.declaration().is_some() {
+                check.queue.push_back((id, empty, 0));
+            }
+        }
+        while let Some((id, env, depth)) = check.queue.pop_front() {
+            if check.seen.insert((id, env)) {
+                check.visit(id, env, depth);
+            }
+        }
+        check.overrides();
+        let mut diagnostics:Vec<_>=check.errors.as_slice().iter().map(|d|{
+                let related:Vec<_>=d.related.iter().map(|n|json!({"file":n.file,"line":n.line,"column":n.column,"declaration":n.declaration})).collect();
+                json!({"code":d.code,"message":d.message,"file":d.file,"line":d.line,"column":d.column,"related":related})
+            }).collect();
+        for issue in check.session.core.unsupported() {
+            diagnostics
+                .push(json!({"code":"E_NATIVE_REPORT_UNSUPPORTED","message":format!("{issue:?}")}));
+        }
+        diagnostics.sort_by_key(|d| {
+            (
+                d["file"].as_str().unwrap_or_default().to_owned(),
+                d["line"].as_u64(),
+                d["column"].as_u64(),
+            )
+        });
+        let passed = diagnostics.is_empty();
+        let complete = passed && check.pending.is_empty();
+        Ok(
+            json!({"files":self.trees.len(),"passed":passed,"complete":complete,
+                "exit_code":if !passed{1}else if strict&&!complete{3}else{0},
+                "coverage":{"mode":"library","declarations":check.facts.len(),"pending":check.pending.len()},
+                "dependent_obligations":check.pending,"diagnostics":diagnostics,"declarations":check.facts}),
+        )
+    }
+}
+
+struct Library<'a> {
+    session: Session<'a>,
+    bases: Map<SymbolId, Vec<SymbolId>>,
+    errors: Diagnostics,
+    pending: Vec<Json>,
+    facts: Vec<Json>,
+    queue: VecDeque<(SymbolId, EnvironmentId, usize)>,
+    seen: HashSet<(SymbolId, EnvironmentId)>,
+    limit: usize,
+}
+
+impl<'a> Library<'a> {
+    fn record(&mut self, id: SymbolId, mut d: Diagnostic) {
+        let mut owner = id;
+        loop {
+            let n = self.session.core.note(owner);
+            if !d.related.contains(&n) {
+                d.related.push(n);
+            }
+            let scope = self.session.core.symbol(owner).scope;
+            let ScopeRole::Owned(parent) = self.session.core.scope(scope).role else {
+                break;
+            };
+            owner = parent;
+        }
+        d.related.reverse();
+        self.errors.record(d);
+    }
+
+    fn fail(&mut self, id: SymbolId, at: &Value, code: &'static str, message: &str) {
+        let (line, column) = position(at);
+        self.record(
+            id,
+            Diagnostic {
+                code,
+                message: message.into(),
+                file: self.session.core.note(id).file,
+                line,
+                column,
+                related: vec![],
+                source_node: None,
+                cycle_origin: None,
+            },
+        );
+    }
+
+    fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
+        let s = self.session.core.symbol(id);
+        let Some(at) = s.origin.node() else { return };
+        let Some(decl) = s.declaration() else { return };
+        let g = self.session.core.grammar();
+        let kind = s.kind();
+        let scope = s.members().unwrap_or(s.scope);
+        let note = self.session.core.note(id);
+        let mut fact = json!({"id":id.index(),"name":s.name,"kind":kind.as_str(),"file":note.file,"line":note.line,"column":note.column,"applied":depth>0});
+        if kind == Kind::Renamer
+            && !matches!(self.session.core.scope(s.scope).role, ScopeRole::Owned(_))
+        {
+            self.fail(
+                id,
+                at,
+                "E_RENAMER_CONTEXT",
+                "renamer requires a concrete deployment",
+            );
+            self.facts.push(fact);
+            return;
+        }
+        let mut jobs = vec![];
+        let mut outer = s.scope;
+        let mut open = false;
+        while let ScopeRole::Owned(parent) = self.session.core.scope(outer).role {
+            let view = self.session.core.symbol(parent);
+            if view
+                .formals
+                .iter()
+                .any(|&f| self.session.store.binding(env, f).is_none())
+            {
+                open = true;
+                break;
+            }
+            outer = view.scope;
+        }
+        let mut defaults = vec![];
+        for &formal in &s.formals {
+            if let Entity::Formal(f) = &self.session.core.symbol(formal).entity {
+                if let Some(value) = f.default {
+                    defaults.push((value, f.constraint_scope, formal));
+                }
+                if let Some(node) = f.constraint {
+                    jobs.push((node, f.constraint_scope, "header"));
+                }
+            }
+        }
+        for node in nodes(at) {
+            match g.rule(node) {
+                "build_property" | "deployment_property"
+                    if crate::cst::first_text(node) == Some("world") =>
+                {
+                    if let Some(world) = g.first(node, "path") {
+                        jobs.push((world, scope, "world"));
+                    }
+                }
+                "base_spec" => {
+                    if let Some(base) = g.first(node, "type_ref") {
+                        jobs.push((base, scope, "base"));
+                    }
+                }
+                "template_requires_clause" | "template_requires_all_clause" => {
+                    jobs.push((node, scope, "guard"))
+                }
+                _ => {}
+            }
+        }
+        if kind == Kind::Instance {
+            if open && let Some(target) = g.first(at, "type_ref") {
+                jobs.push((target, s.scope, "open creation"));
+            } else if let Some(name) = g.first(at, "name") {
+                jobs.push((name, s.scope, "create"));
+            }
+        } else if kind == Kind::Concept {
+            if let Some(expr) = after_token(at, "=") {
+                jobs.push((expr, scope, "guard"));
+            }
+        } else if kind == Kind::NameAlias {
+            if let Some(expr) = after_token(at, "=").or_else(|| g.first(at, "path")) {
+                jobs.push((expr, scope, "alias"));
+            }
+        } else if let Some(ty) = decl.declared_type {
+            jobs.push((ty, scope, "type"));
+        }
+        if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
+            for token in ["requires", "default"] {
+                if let Some(expr) = after_token(at, token) {
+                    jobs.push((expr, scope, "expression"));
+                }
+            }
+        }
+        if kind == Kind::Field {
+            for modifier in g.named(at, "field_modifier") {
+                if let Some(expr) = after_token(modifier, "default") {
+                    jobs.push((expr, scope, "expression"));
+                }
+            }
+        }
+        if kind == Kind::Query || kind == Kind::Question {
+            if let Some(body) = g.first(at, "read_body")
+                && let Some(block) = g.first(body, "query_block")
+                && let Some(selection) = g.first(block, "query_selection")
+                && nodes(body).count() == 1
+                && nodes(block).count() == 1
+                && nodes(selection).count() == 1
+                && let Some(expr) = nodes(selection).next()
+            {
+                jobs.push((expr, scope, "selection"));
+            } else {
+                self.fail(
+                    id,
+                    at,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "unsupported query body",
+                );
+            }
+        }
+        if !matches!(
+            kind,
+            Kind::Module
+                | Kind::World
+                | Kind::Build
+                | Kind::Deployment
+                | Kind::Record
+                | Kind::Field
+                | Kind::Type
+                | Kind::ValueType
+                | Kind::Intent
+                | Kind::NameAlias
+                | Kind::Instance
+                | Kind::Concept
+                | Kind::Target
+                | Kind::Source
+                | Kind::Query
+                | Kind::Question
+                | Kind::Shared
+                | Kind::Enum
+        ) {
+            self.fail(
+                id,
+                at,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unchecked declaration body",
+            );
+        }
+        for (site, scope, formal) in defaults {
+            match self.session.default_argument(site, scope, env, formal) {
+                Ok(t) => self.observe(id, site, "default", t, depth, &mut fact),
+                Err(d) => self.record(id, d),
+            }
+        }
+        for (site, scope, role) in jobs {
+            let result = if role == "guard" {
+                self.session.condition(site, scope, env)
+            } else {
+                self.session.resolve_scheduled(site, scope, env)
+            };
+            match result {
+                Err(mut d) => {
+                    if d.code == "E_ARGUMENT_KIND" {
+                        self.forward_origin(site, scope, &mut d);
+                    }
+                    self.record(id, d);
+                }
+                Ok(t) => self.observe(id, site, role, t, depth, &mut fact),
+            }
+        }
+        self.facts.push(fact);
+    }
+
+    // D-23. Recover a unique written capture at the use site, never in a
+    // cached diagnostic shared by callers. Ambiguous expansions retain their site.
+    fn forward_origin(
+        &self,
+        site: &Value,
+        scope: crate::declarations::model::ScopeId,
+        d: &mut Diagnostic,
+    ) {
+        use crate::declarations::{
+            model::{FormalRole, Note},
+            references::{Step, spine},
+        };
+        let core = &self.session.core;
+        let g = core.grammar();
+        let Ok(Some(path)) = spine(g, site) else {
+            return;
+        };
+        let [Step::Bracket { arguments, .. }, Step::Member { name, .. }] = path.steps.as_slice()
+        else {
+            return;
+        };
+        let [arg] = arguments.as_slice() else { return };
+        let Some(owner) = path.name.and_then(|n| core.lookup(n, scope)) else {
+            return;
+        };
+        let view = core.symbol(owner);
+        let [formal] = view.formals.as_slice() else {
+            return;
+        };
+        let Entity::Formal(f) = &core.symbol(*formal).entity else {
+            return;
+        };
+        if f.role != FormalRole::Pack {
+            return;
+        }
+        let Some(body) = view
+            .members()
+            .and_then(|s| core.names(s).get(name))
+            .and_then(|id| core.symbol(id).origin.node())
+            .and_then(|node| after_token(node, "="))
+        else {
+            return;
+        };
+        let Ok(Some(call)) = spine(g, body) else {
+            return;
+        };
+        let [Step::Bracket { at, arguments, .. }] = call.steps.as_slice() else {
+            return;
+        };
+        let [expansion] = arguments.as_slice() else {
+            return;
+        };
+        let tokens: Vec<_> = descendant_tokens(expansion)
+            .map(|t| t.text.as_str())
+            .collect();
+        if tokens != [core.symbol(*formal).name.as_str(), "..."]
+            || position(at) != (d.line, d.column)
+            || d.file != core.scope_file(view.scope)
+        {
+            return;
+        }
+        d.related.push(Note {
+            file: d.file.clone(),
+            line: d.line,
+            column: d.column,
+            declaration: "forwarded argument".into(),
+        });
+        d.related.push(core.note(*formal));
+        if let Ok(Some(actual)) = spine(g, arg)
+            && let Some(symbol) = actual.name.and_then(|n| core.lookup(n, scope))
+        {
+            d.related.push(core.note(symbol));
+        }
+        if let Some(target) = call
+            .name
+            .and_then(|n| core.lookup(n, view.members().unwrap_or(view.scope)))
+            && let [parameter] = core.symbol(target).formals.as_slice()
+        {
+            d.related.push(core.note(*parameter));
+        }
+        d.file = core.scope_file(scope).to_owned();
+        (d.line, d.column) = position(arg);
+    }
+
+    fn describe(&self, t: TermId, depth: usize, seen: &mut HashSet<TermId>) -> Json {
+        let store = &self.session.store;
+        let t = store.unalias(t);
+        let mut data = json!({"identity":format!("{t:?}")});
+        if !seen.insert(t) || depth >= self.limit.min(32) {
+            return data;
+        }
+        match *store.term(t) {
+            Term::Nominal { symbol, .. }
+            | Term::Bound { symbol, .. }
+            | Term::Family { symbol, .. }
+            | Term::Variable { symbol, .. } => {
+                data["name"] = json!(self.session.core.symbol(symbol).name);
+                data["symbol"] = json!(symbol.index());
+            }
+            Term::Declared { target, .. } => {
+                data["target"] = self.describe(target, depth + 1, seen)
+            }
+            Term::Application {
+                family, arguments, ..
+            } => {
+                data["family"] = self.describe(family, depth + 1, seen);
+                data["arguments"] = Json::Array(
+                    store
+                        .elements(arguments)
+                        .map(|item| self.describe(item, depth + 1, seen))
+                        .collect(),
+                );
+            }
+            _ => {}
+        }
+        data
+    }
+
+    fn keys(&mut self, id: SymbolId, site: &Value, t: TermId) {
+        let core = &self.session.core;
+        let Some(node) = core.symbol(id).origin.node() else {
+            return;
+        };
+        let g = core.grammar();
+        let store = &self.session.store;
+        let mut root = t;
+        loop {
+            root = match *store.term(root) {
+                Term::Application { family, .. } => family,
+                Term::Declared { target, .. } => target,
+                _ => break,
+            };
+        }
+        let (Term::Nominal { symbol, .. }
+        | Term::Bound { symbol, .. }
+        | Term::Family { symbol, .. }) = *store.term(root)
+        else {
+            return;
+        };
+        if !matches!(
+            core.symbol(symbol).kind(),
+            Kind::Record | Kind::ValueType | Kind::Trait
+        ) {
+            self.fail(id, site, "E_TYPE", "expected a row type");
+            return;
+        }
+        let Some(scope) = core.symbol(symbol).members() else {
+            return;
+        };
+        let mut stack = vec![node];
+        let mut missing = vec![];
+        while let Some(at) = stack.pop() {
+            match g.rule(at) {
+                "identity_clause" | "unique_clause" | "collection_key" => {
+                    if let Some(paths) = g.first(at, "path_list") {
+                        for path in nodes(paths) {
+                            if let Some(name) = crate::cst::first_text(path)
+                                && !core.names(scope).contains(name)
+                            {
+                                missing.push(path);
+                            }
+                        }
+                    }
+                }
+                "resource_decl" | "source_decl" | "resource_extent" | "resource_body"
+                | "resource_member" => stack.extend(nodes(at)),
+                _ => {}
+            }
+        }
+        for path in missing {
+            self.fail(id, path, "E_MEMBER", "unknown row key field");
+        }
+    }
+
+    fn overrides(&mut self) {
+        use crate::declarations::kinds::{Modifier, Visibility};
+        let mut errors = vec![];
+        let core = &self.session.core;
+        for (id, s) in core.symbols() {
+            let ScopeRole::Owned(owner) = core.scope(s.scope).role else {
+                continue;
+            };
+            let Some(decl) = s.declaration() else {
+                continue;
+            };
+            if s.kind() == Kind::NameAlias {
+                continue;
+            }
+            let mut todo = self.bases.get(&owner).cloned().unwrap_or_default();
+            let mut seen = HashSet::new();
+            let mut target = None;
+            while let Some(base) = todo.pop() {
+                if !seen.insert(base) {
+                    continue;
+                }
+                if let Some(scope) = core.symbol(base).members()
+                    && let Some(child) = core.names(scope).get(&s.name)
+                    && core.symbol(child).visibility != Visibility::Private
+                {
+                    target = core.symbol(child).declaration();
+                    break;
+                }
+                if let Some(more) = self.bases.get(&base) {
+                    todo.extend(more);
+                }
+            }
+            let written = decl.modifiers.contains(Modifier::Override);
+            let code = match target {
+                None if written => "E_OVERRIDE_MISSING",
+                Some(_) if !written => "E_OVERRIDE_REQUIRED",
+                Some(t)
+                    if !t.modifiers.contains(Modifier::Replaceable)
+                        || t.modifiers.contains(Modifier::Final) =>
+                {
+                    "E_OVERRIDE_FORBIDDEN"
+                }
+                Some(t) if t.kind != decl.kind => "E_OVERRIDE_KIND",
+                _ => continue,
+            };
+            if let Some(at) = s.origin.node() {
+                errors.push((id, at, code));
+            }
+        }
+        for (id, at, code) in errors {
+            self.fail(id, at, code, "invalid inherited member override");
+        }
+    }
+
+    fn observe(
+        &mut self,
+        id: SymbolId,
+        site: &Value,
+        role: &str,
+        t: TermId,
+        depth: usize,
+        fact: &mut Json,
+    ) {
+        let t = self.session.store.unalias(t);
+        let category = self.session.store.category(t);
+        let term = self.session.store.term(t).clone();
+        if role == "type"
+            && matches!(
+                self.session.core.symbol(id).kind(),
+                Kind::Type | Kind::Field | Kind::ValueType
+            )
+            && category.is_some()
+            && !matches!(
+                category,
+                Some(Category::Record | Category::Type | Category::Intent)
+            )
+        {
+            self.fail(id, site, "E_TYPE", "expected a type");
+        }
+        if role == "base" {
+            let mut root = t;
+            while let Term::PendingApplication { family, .. } | Term::Application { family, .. } =
+                self.session.store.term(root)
+            {
+                root = *family;
+            }
+            if let Term::Family { symbol, .. }
+            | Term::Nominal { symbol, .. }
+            | Term::Bound { symbol, .. } = *self.session.store.term(root)
+            {
+                if self.session.core.symbol(symbol).kind() == self.session.core.symbol(id).kind() {
+                    self.bases.entry(id).or_default().push(symbol);
+                    let mut todo = vec![symbol];
+                    let mut visited = HashSet::new();
+                    while let Some(next) = todo.pop() {
+                        if next == id {
+                            self.fail(id, site, "E_INHERITANCE_CYCLE", "cyclic inheritance");
+                            break;
+                        }
+                        if visited.insert(next)
+                            && let Some(parents) = self.bases.get(&next)
+                        {
+                            todo.extend(parents);
+                        }
+                    }
+                    if matches!(term, Term::PendingApplication { .. }) {
+                        return;
+                    }
+                } else {
+                    self.fail(id, site, "E_BASE", "wrong base kind");
+                }
+            } else if category != Some(Category::Module) {
+                self.fail(id, site, "E_BASE", "expected a module base");
+            }
+        }
+        if role == "world" {
+            let mut definition = t;
+            loop {
+                definition = match *self.session.store.term(definition) {
+                    Term::Component { definition, .. } => definition,
+                    Term::Application { family, .. } | Term::PendingApplication { family, .. } => {
+                        family
+                    }
+                    _ => break,
+                };
+            }
+            let target = match *self.session.store.term(definition) {
+                Term::Nominal { symbol, .. }
+                | Term::Bound { symbol, .. }
+                | Term::Family { symbol, .. } => Some(symbol),
+                _ => None,
+            };
+            if !target.is_some_and(|s| self.session.core.symbol(s).kind() == Kind::World) {
+                self.fail(
+                    id,
+                    site,
+                    "E_CONFIGURATION_KIND",
+                    "application root must be a world",
+                );
+            } else if !matches!(term, Term::Component { .. })
+                && let Some(world) = target
+            {
+                let (line, column) = position(site);
+                self.record(
+                    id,
+                    Diagnostic {
+                        code: "E_WORLD_INCOMPLETE",
+                        message: "a consumer requires a created fully bound world".into(),
+                        file: self.session.core.note(id).file,
+                        line,
+                        column,
+                        related: vec![self.session.core.note(world)],
+                        source_node: None,
+                        cycle_origin: None,
+                    },
+                );
+            }
+            return;
+        }
+        if role == "open creation"
+            && category.is_some()
+            && !matches!(category, Some(Category::Module | Category::Family))
+        {
+            self.fail(
+                id,
+                site,
+                "E_CREATE_DEFINITION",
+                "expected a creatable definition",
+            );
+        }
+        if role == "open creation"
+            || matches!(
+                term,
+                Term::Member { .. }
+                    | Term::PendingApplication { .. }
+                    | Term::PendingValue { .. }
+                    | Term::PendingIndex { .. }
+                    | Term::PendingReference { .. }
+                    | Term::PendingExpansion { .. }
+            )
+        {
+            let (line, column) = position(site);
+            let member = if let Term::Member { name, .. } = term {
+                Some(self.session.store.name_text(name))
+            } else {
+                None
+            };
+            let mut parameters = vec![];
+            let mut owner = id;
+            loop {
+                let s = self.session.core.symbol(owner);
+                for &param in &s.formals {
+                    let origin = self.session.core.note(param);
+                    parameters.push(json!({"id":param.index(),"owner":owner.index(),"name":origin.declaration,"file":origin.file,"line":origin.line,"column":origin.column}));
+                }
+                let ScopeRole::Owned(parent) = self.session.core.scope(s.scope).role else {
+                    break;
+                };
+                owner = parent;
+            }
+            let inputs: Vec<_> = descendant_tokens(site).map(|v| v.text.as_str()).collect();
+            self.pending.push(json!({"declaration":id.index(),"member":member,"file":fact["file"],"line":line,"column":column,"parameters":parameters,"expression":inputs,"role":role}));
+        }
+        if role == "create" {
+            fact["identity"] = json!(format!("{t:?}"));
+        }
+        if role == "alias" || role == "type" {
+            fact["resolved"] = self.describe(t, 0, &mut HashSet::new());
+            if self.session.core.symbol(id).kind() == Kind::Target
+                || self.session.core.symbol(id).kind() == Kind::Source
+            {
+                self.keys(id, site, t);
+            }
+            fact["identity"] = json!(format!("{t:?}"));
+            if let Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } = term {
+                fact["target"] = json!(self.session.core.symbol(symbol).name);
+            }
+            fact["category"] = json!(category.map(|v| format!("{v:?}")));
+            if let Some(value) = self.session.constant_value(t) {
+                fact["value"] = constant(value);
+            }
+        }
+        let applied = if let Term::Component { instance, .. } = term {
+            let key = self.session.store.instance_key(instance);
+            Some((
+                key.declaration,
+                self.session.store.component_environment(
+                    key.environment,
+                    key.declaration,
+                    instance,
+                ),
+            ))
+        } else {
+            self.session.published_application(t)
+        };
+        if let Some((owner, bound)) = applied
+            && let Some(scope) = self.session.core.symbol(owner).members()
+        {
+            if depth >= self.limit {
+                self.fail(id, site, "E_LIMIT", "library binding depth exceeded");
+                return;
+            }
+            for (_, child) in self.session.core.names(scope).iter() {
+                self.queue.push_back((child, bound, depth + 1));
+            }
+        }
+    }
+}
+
+fn constant(v: &garns_values::Constant) -> Json {
+    use garns_values::Constant::*;
+    match v {
+        Integer(n) => json!({"integer":n.to_string()}),
+        Boolean(b) => json!(b),
+        Text(s) => json!(s.as_str()),
+        List(l) => Json::Array(l.items().iter().map(constant).collect()),
+    }
+}

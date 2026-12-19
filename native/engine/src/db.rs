@@ -66,6 +66,7 @@ pub enum Scalar {
 type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
+    library: bool,
     scopes: Interner<(ScopeId, bool)>,
     sites: Map<SiteKey<'a>, q::Site>,
     locations: Vec<Located<'a>>,
@@ -211,6 +212,16 @@ pub struct Db<'a> {
     runtime: RefCell<Runtime<q::AnyKey, Answer>>,
 }
 impl<'a> Db<'a> {
+    pub fn library(core: Core<'a>, max_depth: usize) -> Result<Self, String> {
+        let mut db = Self::new(core, max_depth)?;
+        db.ids.get_mut().library = true;
+        Ok(db)
+    }
+
+    pub(crate) fn checks_library(&self) -> bool {
+        self.ids.borrow().library
+    }
+
     pub fn new(mut core: Core<'a>, max_depth: usize) -> Result<Self, String> {
         let mut headers = Vec::new();
         let mut candidates: Map<_, Vec<_>> = map();
@@ -444,6 +455,58 @@ impl<'a> Db<'a> {
     }
     pub fn resolve(&self, site: q::Site) -> Result<TermId, (FaultKind, q::Site)> {
         self.resolve_in(site, self.empty()).map_err(|(kind, at, _)| (kind, at))
+    }
+    /// Check registrations even when the library has no executable references.
+    pub fn validate_headers(&self) -> Vec<Diagnostic> {
+        let Some(header) = self.headers.first() else {
+            return Vec::new();
+        };
+        let site = self.site(header.location.at, header.location.scope);
+        let key = q::Registration { family: None };
+        let depth = self.store().max_depth;
+        let result = self
+            .runtime
+            .borrow_mut()
+            .run(key.into(), depth, self, |task, key| {
+                let cx = Cx {
+                    db: self,
+                    task,
+                    calls: Cell::new(0),
+                };
+                Box::pin(crate::driver::run(cx, key))
+            });
+        let Some(answer) = result.ok().and_then(|r| r.read(key)) else {
+            return vec![(FaultKind::Internal, site, Detail::Plain)];
+        };
+        answer
+            .diagnostics
+            .iter()
+            .map(|reasons| {
+                let (kind, at, detail) = self.diagnostic(&reasons.conditions()[0].fault);
+                (kind, if at.0 == 0 { site } else { at }, detail)
+            })
+            .collect()
+    }
+
+    pub fn default_argument(&self, site: q::Site, env: EnvironmentId, formal: SymbolId) -> Result<TermId, Diagnostic> {
+        self.execute(site, q::Reference {
+            site,
+            environment: self.env(env),
+            mode: q::ReferenceMode::DefaultArgument(self.sym(formal)),
+            effects: false,
+        })
+    }
+
+    pub fn condition_in(&self, site: q::Site, env: EnvironmentId) -> Result<TermId, Diagnostic> {
+        self.execute(
+            site,
+            q::Reference {
+                site,
+                environment: self.env(env),
+                mode: q::ReferenceMode::Condition,
+                effects: false,
+            },
+        )
     }
     pub fn resolve_in(&self, site: q::Site, environment: EnvironmentId) -> Result<TermId, Diagnostic> {
         let key = q::Reference {

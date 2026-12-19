@@ -89,6 +89,71 @@ fn lookup(
     Ok(child)
 }
 
+// Preserve requester identity on every hop, including the cached base lookup.
+pub(super) async fn inherited(
+    cx: &Cx<'_, '_>,
+    owner: SymbolId,
+    env: EnvironmentId,
+    request: impl Fn(q::Term) -> q::Member,
+) -> Option<Eval<Fact>> {
+    let db = cx.db();
+    let s = db.symbol(owner);
+    let scope = s.members()?;
+    let mut found = None;
+    for spec in db.g().named(s.origin.node()?, "base_spec") {
+        let at = db.g().first(spec, "type_ref")?;
+        let site = db.site(at, scope);
+        let base = match cx.expr(site, env).await {
+            Ok(fact) => db.unalias(fact.term),
+            Err(error) => return Some(Err(error)),
+        };
+        let Some(parent) = declaration(db, base) else {
+            continue;
+        };
+        let mut key = request(db.term(base));
+        let name = db.text(key.name);
+        let view = db.symbol(parent);
+        let child = view
+            .members()
+            .and_then(|scope| db.core.names(scope).get(&name));
+        if child.is_none()
+            && !view
+                .origin
+                .node()
+                .is_some_and(|node| db.g().first(node, "base_spec").is_some())
+        {
+            continue;
+        }
+        // A derived declaration may read a protected member. Authorize
+        // before the cache lookup. Private members never receive this grant.
+        if let Some(id) = child
+            && db.symbol(id).visibility == Visibility::Protected
+            && inside(db, db.scope(key.scope), owner)
+        {
+            key.scope = db.scope_id(db.symbol(id).scope);
+        }
+        if found.is_some() {
+            return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
+        }
+        // An unapplied generic base can expose its lexical declarations.
+        // Concrete requests below always go through selection with bindings.
+        if matches!(db.node(base), Term::PendingApplication { .. })
+            && let Some(id) = child
+        {
+            if db.symbol(id).visibility != Visibility::Public
+                && !(db.symbol(id).visibility == Visibility::Protected
+                    && inside(db, db.scope(key.scope), parent))
+            {
+                return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
+            }
+            found = Some(super::symbol(cx, id, env, site).await);
+        } else {
+            found = Some(cx.read(key, site).await);
+        }
+    }
+    found
+}
+
 fn context(db: &Db<'_>, symbol: SymbolId, parent: EnvironmentId) -> (SymbolId, EnvironmentId) {
     (symbol, db.store().owned_environment(parent, symbol, vec![]))
 }
@@ -155,6 +220,16 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         _ => return Err(missing()),
     };
     let requester = db.scope(key.scope);
+    if !public_only && db
+        .symbol(owner)
+        .members()
+        .and_then(|scope| db.core.names(scope).get(&name))
+        .is_none()
+        && let Some(result) =
+            inherited(cx, owner, env, |receiver| q::Member { receiver, ..key }).await
+    {
+        return result;
+    }
     let child = lookup(db, requester, &name, owner, primary, public_only)?;
     let s = db.symbol(child);
     let site = db.site(s.origin.node().ok_or_else(missing)?, s.scope);

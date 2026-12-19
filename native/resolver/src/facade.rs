@@ -52,8 +52,20 @@ impl DerefMut for Session<'_> {
 
 impl<'a> Session<'a> {
     pub fn new(core: Core<'a>, max_depth: usize) -> Result<Self, Failure> {
-        let db = Db::new(core, max_depth).map_err(|message| Failure {
-            code: if max_depth == 0 { "E_USAGE" } else { "E_INTERNAL" },
+        Self::start(Db::new(core, max_depth), max_depth)
+    }
+
+    pub(crate) fn library(core: Core<'a>, max_depth: usize) -> Result<Self, Failure> {
+        Self::start(Db::library(core, max_depth), max_depth)
+    }
+
+    fn start(db: Result<Db<'a>, String>, max_depth: usize) -> Result<Self, Failure> {
+        let db = db.map_err(|message| Failure {
+            code: if max_depth == 0 {
+                "E_USAGE"
+            } else {
+                "E_INTERNAL"
+            },
             message,
         })?;
         Ok(Self {
@@ -83,6 +95,36 @@ impl<'a> Session<'a> {
         env: EnvironmentId,
     ) -> Result<TermId, Diagnostic> {
         self.query(|db| db.resolve_in(db.site(at, scope), env))
+    }
+
+    pub(crate) fn validate_headers(&mut self) -> Vec<Diagnostic> {
+        let db = self.resume();
+        let issues = db
+            .validate_headers()
+            .into_iter()
+            .map(|d| report(&db, d))
+            .collect();
+        self.frame = Some(db.suspend());
+        issues
+    }
+
+    pub(crate) fn default_argument(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        formal: garns_decl::declarations::model::SymbolId,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.default_argument(db.site(at, scope), env, formal))
+    }
+
+    pub(crate) fn condition(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.condition_in(db.site(at, scope), env))
     }
 
     pub(crate) fn apply_scheduled(

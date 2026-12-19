@@ -47,6 +47,8 @@ pub struct AliasInstance {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ReferenceMode {
+    Condition,
+    DefaultArgument(Symbol),
     Entry,
     RegisteredEntry,
     Ordinary,

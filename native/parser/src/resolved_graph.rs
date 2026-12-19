@@ -587,6 +587,24 @@ struct NativeApplicationDocuments {
 
 #[pymethods]
 impl NativeApplicationDocuments {
+    #[pyo3(signature = (require_complete=false, max_depth=128))]
+    fn check(
+        &self,
+        py: Python<'_>,
+        require_complete: bool,
+        max_depth: usize,
+    ) -> PyResult<Py<PyAny>> {
+        guarded(|| {
+            let report = py
+                .detach(|| self.inner.check(require_complete, max_depth))
+                .map_err(|err| graph_error(py, err))?;
+            Ok(py
+                .import("json")?
+                .call_method1("loads", (report.to_string(),))?
+                .unbind())
+        })
+    }
+
     #[pyo3(signature = (entry, max_depth=128))]
     fn resolve(
         &self,
@@ -604,6 +622,20 @@ impl NativeApplicationDocuments {
             Ok(NativeResolvedGraph { inner })
         })
     }
+}
+
+#[pyfunction]
+fn load_library_documents(
+    py: Python<'_>,
+    paths: Vec<String>,
+) -> PyResult<NativeApplicationDocuments> {
+    guarded(|| {
+        let parser = source_parser()?;
+        let inner = py
+            .detach(|| graph::ApplicationDocuments::load(parser, paths))
+            .map_err(|error| graph_error(py, error))?;
+        Ok(NativeApplicationDocuments { inner })
+    })
 }
 
 #[pyfunction]
@@ -666,6 +698,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeGraphRoot>()?;
     module.add_class::<NativeResolvedGraph>()?;
     module.add_class::<NativeApplicationDocuments>()?;
+    module.add_function(wrap_pyfunction!(load_library_documents, module)?)?;
     module.add_function(wrap_pyfunction!(parse_application_documents, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_library_sources, module)?)?;

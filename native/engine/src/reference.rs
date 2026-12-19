@@ -160,7 +160,15 @@ async fn definition(
         return Ok(reference);
     }
     let Some(node) = s.origin.node() else { return Ok(reference) };
-    let Some(body) = after_token(node, "=") else { return Ok(reference) };
+    let Some(body) = after_token(node, "=").or_else(|| {
+        if s.kind() == Kind::NameAlias {
+            db.g().first(node, "path")
+        } else {
+            None
+        }
+    }) else {
+        return Ok(reference);
+    };
     let at = db.site(body, s.members().unwrap_or(s.scope));
     let instance = q::AliasInstance {
         declaration: q::Family { symbol: db.sym(id), environment: db.env(env) },
@@ -218,12 +226,35 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     } else if let Some(name) = path.name {
         match db.core.lookup(name, loc.scope) {
             Some(id) => symbol(cx, id, env, site).await,
-            None => Err(db.fail_with(
-                FaultKind::Name,
-                site,
-                Dep::default(),
-                crate::db::Detail::Name(db.name(name)),
-            )),
+            None => {
+                let member = |receiver| q::Member {
+                    receiver,
+                    name: db.name(name),
+                    scope: db.scope_id(loc.scope),
+                    probe: key.mode == q::ReferenceMode::Probe,
+                    effects: key.effects,
+                };
+                let mut current = Some(loc.scope);
+                let mut answer = None;
+                while let Some(scope) = current {
+                    let layer = db.core.scope(scope);
+                    if let ScopeRole::Owned(owner) = layer.role {
+                        answer = members::inherited(cx, owner, env, member).await;
+                        if answer.is_some() {
+                            break;
+                        }
+                    }
+                    current = layer.parent;
+                }
+                answer.unwrap_or_else(|| {
+                    Err(db.fail_with(
+                        FaultKind::Name,
+                        site,
+                        Dep::default(),
+                        crate::db::Detail::Name(db.name(name)),
+                    ))
+                })
+            }
         }
     } else {
         cx.expr(db.site(path.root, loc.scope), env).await

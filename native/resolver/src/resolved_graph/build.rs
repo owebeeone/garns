@@ -11,6 +11,7 @@ use crate::templates::{EnvironmentId, InstanceId, PackId, Session, Term, TermId}
 use garns_syntax::{Failure, MAX_CST_DEPTH, Parser, Value};
 
 mod application;
+mod library;
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
 pub fn resolve_program(

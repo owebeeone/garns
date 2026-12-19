@@ -87,6 +87,35 @@ impl Policy<Key, Answer, q::EdgeLabel> for Db<'_> {
 pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
     let db = cx.db();
     let mut answer = match key {
+        Key::Reference(k) if matches!(k.mode, q::ReferenceMode::DefaultArgument(_)) => {
+            let q::ReferenceMode::DefaultArgument(formal) = k.mode else { unreachable!() };
+            let env = db.eid(k.environment);
+            let answer = async {
+                crate::selection::register(&cx, k.site).await?;
+                let (slot, _) = crate::binding::slot_for(&cx, db.sid(formal), env, k.site).await?;
+                let value = crate::binding::form(&cx, k.site, env, Some(&slot), env).await?;
+                crate::binding::admit(&cx, &slot, value, env, k.site).await?;
+                Ok(value)
+            }.await;
+            Answer::new(k, db.encode(answer), false)
+        }
+        Key::Reference(k) if k.mode == q::ReferenceMode::Condition => {
+            let env = db.eid(k.environment);
+            let answer = match crate::selection::register(&cx, k.site).await {
+                Ok(()) => crate::requirements::requirement(&cx, k.site, env, &db.owner(env)).await,
+                Err(error) => Err(error),
+            };
+            let answer = match answer {
+                Err(crate::db::Stop::Pending(_)) => Ok(crate::db::Fact::closed(db.intern(
+                    garns_kernel::Term::PendingValue {
+                        syntax: k.site.0,
+                        environment: env,
+                    },
+                ))),
+                result => result,
+            };
+            Answer::new(k, db.encode(answer), false)
+        }
         Key::Reference(k) if k.mode == q::ReferenceMode::Entry => {
             let answer = match crate::selection::register(&cx, k.site).await {
                 Ok(()) => cx.read(q::Reference { mode: q::ReferenceMode::Ordinary, ..k }, k.site).await,
