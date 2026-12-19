@@ -6,6 +6,7 @@ use garns_decl::{
     cst::position,
     declarations::model::{Note, ScopeRole},
 };
+use garns_kernel::{Facet, Path, Term};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct Segment {
@@ -23,6 +24,9 @@ struct Trace {
     // Until the written input is reached, the position is relative to
     // the outermost pack in the chain.
     pending: Option<(SymbolId, usize)>,
+    // A reference such as Y.R can consume a pack inside the actual
+    // supplied for module Y. Retain its relative binding path.
+    path: Option<Path>,
     via: u32,
 }
 
@@ -111,6 +115,7 @@ impl Db<'_> {
             empty_allowed,
             parameter,
             pending: Some((formal, offset)),
+            path: None,
             via,
         };
         Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0)
@@ -123,34 +128,43 @@ impl Db<'_> {
         let Some(Children::Bindings(inputs)) = view.as_deref() else {
             return answer;
         };
-        if !inputs.iter().any(|(_, fact)| fact.capture != 0) {
-            return answer;
-        }
         let bindings = self.roots(inputs);
-        if let Ok(result) = &mut answer {
-            // An inherited alias may return a receiver whose member fails later.
-            if let Some(Children::Bindings(items)) = self.children(result.children).as_deref()
-                && items.iter().any(|(_, fact)| fact.capture != 0)
-            {
-                let mut projected = items.clone();
-                for (_, item) in &mut projected {
-                    if item.capture != 0 {
-                        item.capture = self.bind_capture(item.capture, &bindings);
-                    }
-                }
-                result.children = self.children_id(Children::Bindings(projected));
-            }
-        } else {
+        let Ok(result) = answer else {
             self.project_capture(&mut answer, &bindings);
+            return answer;
+        };
+        if !inputs.iter().any(|(_, fact)| fact.capture != 0) {
+            return Ok(result);
         }
-        answer
+        let mut result = self.project_children(result, &bindings, |fact| fact)?;
+        // A lexical nested module may have no arguments of its own.
+        // As in through(), preserve its enclosing pack views for later reads.
+        if matches!(
+            self.node(self.unalias(result.term)),
+            Term::Bound { .. } | Term::Family { .. } | Term::Application { .. }
+        ) {
+            let mut items = match self.children(result.children).as_deref() {
+                Some(Children::Bindings(values)) => values.clone(),
+                None => Vec::new(),
+                _ => return Ok(result),
+            };
+            let local = self.roots(&items);
+            items.extend(
+                inputs
+                    .iter()
+                    .filter(|(id, f)| f.capture != 0 && !local.contains_key(&self.sym(*id).0))
+                    .copied(),
+            );
+            result.children = self.children_id(Children::Bindings(items));
+        }
+        Ok(result)
     }
 
     pub(crate) fn project_capture(&self, value: &mut Eval<Fact>, bindings: &Map<u32, Fact>) {
         let Err(Stop::Failed(report)) = value else { return };
-        // Shape-only projections can carry opaque faults. No source
-        // coordinate can move unless this frame supplies a capture.
-        if !bindings.values().any(|fact| fact.capture != 0) {
+        // Shape-only projections can carry opaque faults. They have no
+        // diagnostic record in this session's capture table.
+        if self.ids.borrow().captures.traces.is_empty() {
             return;
         }
         let (_, at, Detail::Captured(id)) = self.diagnostic(&report.reported) else {
@@ -160,9 +174,32 @@ impl Db<'_> {
         let Some((formal, offset)) = trace.pending else {
             return;
         };
-        let Some(pack) = bindings.get(&self.sym(formal).0) else {
+        let Some(pack) = (match trace.path {
+            Some(path) => self.capture_input(path, bindings),
+            None => bindings.get(&self.sym(formal).0).copied(),
+        }) else {
             return;
         };
+        if pack.capture == 0 {
+            // Only a unique caller path can identify the actual. Defer
+            // again when the receiver is itself a formal in an outer frame.
+            let path = {
+                let store = self.store();
+                let dep = pack.deps[Facet::Value];
+                if store.db.set_len(dep) != 1 {
+                    return;
+                }
+                let Some((path, Facet::Value)) = store.db.next(&mut store.db.cursor(dep)) else {
+                    return;
+                };
+                path
+            };
+            trace.path = Some(path);
+            let detail = Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0);
+            self.reposition(report, at, detail);
+            return;
+        }
+        trace.path = None;
         let mut frames = Vec::new();
         let mut capture = pack.capture;
         let mut index = offset;

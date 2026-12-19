@@ -200,3 +200,30 @@ class GoldenProduct(unittest.TestCase):
         self.assertEqual(error["origin"]["column"], source.index("M].R") + 1)
         self.assertIn("required arguments", error["message"])
         self.assertNotIn("M[]", error["message"])
+
+    def test_nested_receivers_keep_each_capture(self):
+        prefix = "module M[...As] {} module Take[module X] {} module F[...Xs]{public alias R=Take[Xs...]} "
+        for modules, use, packs in [
+            ("module Box[module Z]{public alias Q=Z} module Base[...Ys]{public alias R=Box[F[Ys...]]} "
+             "module A[...Ts] inherits Base[Ts...] {}", "A[M].R.Q.R", ["Ts", "Ys", "Xs"]),
+            ("module Base[...Zs] {public module I {public alias R=Take[Zs...]}} "
+             "module H[...Ys] inherits Base[Ys...] {}", "H[M].I.R", ["Ys", "Zs"]),
+            ("module H[module Y] {public alias R=Y.R}", "H[F[M]].R", ["Xs"]),
+        ]:
+            source = prefix + modules + f" module Test {{public alias D={use} public alias E={use}}}"
+            sites = {name: source.index("M]", source.index("alias " + name + "=")) + 1 for name in "DE"}
+            for order in ("DE", "ED"):
+                with self.subTest(use=use, order=order):
+                    live = resolve_sources({"a": source}, [("a", ("Test", n)) for n in order])
+                    for graph in (live, from_graph_json(live.to_json())):
+                        self.assertEqual(len(graph.diagnostics), 2)
+                        for name, root in zip(order, graph.roots()):
+                            error, = root.diagnostics
+                            self.assertEqual(error["code"], "E_ARGUMENT_KIND")
+                            self.assertEqual(error["origin"]["column"], sites[name])
+                            self.assertEqual([n["message"] for n in error["related"]],
+                                             ["Test", name, "X", "M"] +
+                                             [v for pack in packs for v in (pack, "forwarded argument")])
+            errors = snapshots({"a": parse_document(source, "a")}).check()["diagnostics"]
+            self.assertEqual(sorted(e["column"] for e in errors if e["code"] == "E_ARGUMENT_KIND"),
+                             sorted(sites.values()))

@@ -266,6 +266,10 @@ impl Db<'_> {
             }
         }
     }
+    pub(crate) fn capture_input(&self, path: Path, bindings: &Map<u32, Fact>) -> Option<Fact> {
+        self.lookup(path, Facet::Value, bindings, &mut map(), &mut map())
+    }
+
     pub(crate) fn roots(&self, items: &[(SymbolId, Fact)]) -> Map<u32, Fact> {
         items.iter().map(|(s, v)| (self.sym(*s).0, *v)).collect()
     }
@@ -336,10 +340,30 @@ impl Db<'_> {
             self.immediate(v, indexed)
         };
         let leaf = matches!(&value, Ok(f) if f.children == 0);
-        let mut root = project(value)?;
+        let root = project(value)?;
         if leaf || indexed.is_empty() {
             return Ok(root);
         }
+        self.project_children(root, indexed, project)
+    }
+
+    // Inherited members use the same nonrecursive child walk, with the
+    // identity transformation for semantic proofs.
+    pub(crate) fn project_children(
+        &self,
+        mut root: Fact,
+        indexed: &Map<u32, Fact>,
+        project: impl Fn(Eval<Fact>) -> Eval<Fact>,
+    ) -> Eval<Fact> {
+        // Compressed runs and ordinary views must project the same leaf.
+        let project_item = |value: Eval<Fact>| {
+            let item = value?;
+            let mut projected = project(Ok(item))?;
+            if item.capture != 0 {
+                projected.capture = self.bind_capture(item.capture, indexed);
+            }
+            Ok(projected)
+        };
         let mut rewritten: Map<u32, u32> = map();
         rewritten.insert(0, 0);
         let mut stack = vec![(root.children, false)];
@@ -347,7 +371,7 @@ impl Db<'_> {
             if rewritten.contains_key(&id) {
                 continue;
             }
-            if !ready && let Some(result) = self.project_run(id, &project)? {
+            if !ready && let Some(result) = self.project_run(id, &project_item)? {
                 rewritten.insert(id, result);
                 continue;
             }
@@ -364,10 +388,7 @@ impl Db<'_> {
             }
             let mut output = (*view).clone();
             let apply = |item: &mut Fact| -> Eval<()> {
-                let mut projected = project(Ok(*item))?;
-                if item.capture != 0 {
-                    projected.capture = self.bind_capture(item.capture, indexed);
-                }
+                let mut projected = project_item(Ok(*item))?;
                 if item.children != 0 {
                     projected.children = rewritten[&item.children];
                 }
