@@ -568,12 +568,103 @@ impl ResolvedGraph {
                 }
             }
         }
+        // A callable parameter belongs to exactly one declaration. The
+        // lexical template formals are separate and may be captured.
+        let mut parameter_owner = BTreeMap::new();
+        for (owner, node) in nodes.iter().enumerate() {
+            let mut previous = None;
+            for &p in &node.facts.parameters {
+                let site = nodes[p]
+                    .origin
+                    .as_ref()
+                    .ok_or_else(|| bad("missing parameter origin"))?;
+                let start = (site.line, site.column);
+                if parameter_owner.insert(p, owner).is_some()
+                    || previous.is_some_and(|prev| prev >= start)
+                {
+                    return Err(bad("shared or unordered callable parameter"));
+                }
+                previous = Some(start);
+            }
+        }
         // Validate linked categories only after every identity exists. This
         // avoids recursive graph reconstruction and preserves shared links.
         for (index, node) in nodes.iter().enumerate() {
             for &(formal, _) in &node.context.bindings {
                 if nodes[formal].kind != Kind::Parameter {
                     return Err(bad("binding formal must be a parameter declaration"));
+                }
+            }
+            for (tree, is_body) in node
+                .facts
+                .body
+                .iter()
+                .map(|tree| (tree, true))
+                .chain(node.facts.requires.iter().map(|tree| (tree, false)))
+                .chain(
+                    node.facts
+                        .requirements
+                        .iter()
+                        .map(|(_, _, tree)| (tree, false)),
+                )
+            {
+                let mut todo = vec![(&tree.root, &tree.syntax)];
+                while let Some((expr, syntax)) = todo.pop() {
+                    if syntax.kind == "binding_head" {
+                        continue;
+                    }
+                    if let Link::Name(target) = expr.link
+                        && let Some(&owner) = parameter_owner.get(&target)
+                        && (!is_body || owner != index)
+                    {
+                        return Err(bad("foreign callable parameter"));
+                    }
+                    if syntax.kind == "path" {
+                        let first = syntax
+                            .children
+                            .first()
+                            .and_then(|s| s.children.first())
+                            .and_then(|s| s.text.as_deref());
+                        if is_body
+                            && let Some(&param) = node
+                                .facts
+                                .parameters
+                                .iter()
+                                .find(|&&p| Some(nodes[p].name.as_str()) == first)
+                            && !matches!(expr.link,Link::Name(target) if param==target)
+                        {
+                            return Err(bad("missing or redirected parameter reference"));
+                        }
+                        if let Link::Name(target) = expr.link
+                            && parameter_owner.contains_key(&target)
+                            && first != Some(nodes[target].name.as_str())
+                        {
+                            return Err(bad("parameter reference name mismatch"));
+                        }
+                        if (node.kind == Kind::Predicate && is_body
+                            || !is_body
+                                && matches!(node.kind, Kind::Type | Kind::Intent)
+                                && tree.syntax.kind == "boolean_sequence")
+                            && syntax.children.len() == 2
+                            && syntax.children[1]
+                                .children
+                                .first()
+                                .and_then(|s| s.text.as_deref())
+                                == Some("(")
+                        {
+                            let Link::Call(callee, _) = expr.link else {
+                                return Err(bad("missing callable edge"));
+                            };
+                            if first != Some(nodes[callee].name.as_str()) {
+                                return Err(bad("mismatched callable name"));
+                            }
+                        }
+                    }
+                    todo.extend(
+                        expr.children
+                            .iter()
+                            .zip(syntax.children.iter().filter(|s| s.text.is_none())),
+                    );
                 }
             }
             if node.kind == Kind::Query {

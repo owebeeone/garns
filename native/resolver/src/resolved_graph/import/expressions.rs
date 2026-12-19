@@ -115,7 +115,7 @@ impl<'a> Reader<'a> {
         };
         use r::ExpressionView as E;
         let link = match part.view {
-            E::Structural => Link::Structural,
+            E::Structural if syntax.kind != "validation_input" => Link::Structural,
             E::Name if syntax.kind == "path" => {
                 let target = &part
                     .name_details

@@ -178,3 +178,36 @@ class Publication(unittest.TestCase):
                       "intent Label:Text requires " + expr + "}" + ROOT)
             with self.assertRaises(ValueError):
                 resolve_application_sources({"a": source}, "a")
+
+    def test_callable_local_edges(self):
+        from garns.backends.postgresql.probe.expressions import lower_expression
+        source = ("world App {predicate IsLong(text:Text)=length(text)>3 "
+                  "predicate IsShort(text:Text)=length(text)<4 "
+                  "intent Label:Text requires IsLong($) intent Other:Text requires IsShort($)}" + ROOT)
+        for world in self.views(source):
+            for name, predicate, operation in [("Label", "IsLong", "> 3"), ("Other", "IsShort", "< 4")]:
+                function = world.find((predicate,))
+                param, = targets(function.body)
+                self.assertEqual(function.parameters[0].identity, param.identity)
+                expression, = world.find((name,)).requires
+                self.assertEqual(lower_expression(expression, validation_input="label"),
+                                 '((char_length("label") ' + operation + '::numeric))')
+        encoded = resolve_application_sources({"a": source}, "a").to_json()
+        for damage in ("foreign", "remove input", "remove reference", "redirect call"):
+            with self.subTest(damage=damage):
+                data = json.loads(encoded)
+                nodes = data["nodes"].values()
+                refs = [n for n in nodes if n.get("view") == "name"]
+                if damage == "foreign":
+                    refs[0]["name_details"] = refs[1]["name_details"]
+                elif damage == "redirect call":
+                    calls = [n["call"] for n in nodes if n.get("view") == "call"]
+                    fn = [c for c in calls if data["nodes"][c["callee"]["ref"]]["kind"] == "predicate"]
+                    fn[0]["callee"] = fn[1]["callee"]
+                else:
+                    part = (next(n for n in nodes if n.get("view") == "validation_input")
+                            if damage == "remove input" else refs[0])
+                    del part["validation_input" if damage == "remove input" else "name_details"]
+                    part["view"] = "structural"
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(data))
