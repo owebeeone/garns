@@ -35,7 +35,7 @@ struct Trace {
 #[derive(Clone, Eq, PartialEq, Hash)]
 enum Capture {
     Inputs(Vec<Segment>),
-    Project { inner: u32, bindings: Vec<(u32, u32)> },
+    Project { inner: u32, bindings: Vec<(u32, Fact)> },
 }
 
 #[derive(Default)]
@@ -62,12 +62,17 @@ impl Db<'_> {
     pub(crate) fn bind_capture(&self, inner: u32, indexed: &Map<u32, Fact>) -> u32 {
         let mut bindings: Vec<_> = indexed
             .iter()
-            .filter_map(|(&formal, fact)| (fact.capture != 0).then_some((formal, fact.capture)))
+            .filter_map(|(&formal, &fact)| {
+                // A module actual can carry a capture inside a child, or
+                // be relative to an outer formal whose caller is still unknown.
+                (fact.capture != 0 || fact.children != 0 || self.capture_path(fact).is_some())
+                    .then_some((formal, fact))
+            })
             .collect();
         if bindings.is_empty() {
             return inner;
         }
-        bindings.sort_unstable();
+        bindings.sort_unstable_by_key(|&(symbol, _)| symbol);
         self.ids
             .borrow_mut()
             .captures
@@ -133,10 +138,37 @@ impl Db<'_> {
             self.project_capture(&mut answer, &bindings);
             return answer;
         };
-        if !inputs.iter().any(|(_, fact)| fact.capture != 0) {
+        if !inputs
+            .iter()
+            .any(|(_, fact)| fact.capture != 0 || fact.children != 0 || self.capture_path(*fact).is_some())
+        {
             return Ok(result);
         }
-        let mut result = self.project_children(result, &bindings, |fact| fact)?;
+        // A returned formal may be the root itself or a leaf in a
+        // constructor. Attach the corresponding child view exactly once.
+        let forward = |value: Eval<Fact>| {
+            let mut item = value?;
+            if item.children == 0
+                && let Some(path) = self.capture_path(item)
+                && let Some(actual) = self.capture_input(path, &bindings)
+                && self.unalias(actual.term) == self.unalias(item.term)
+            {
+                item.children = actual.children;
+                if item.children == 0
+                    && self.capture_path(actual).is_some()
+                    && let Some(inputs) = self.relative_bindings(actual)
+                    && !inputs.is_empty()
+                {
+                    item.children = self.children_id(Children::Bindings(inputs));
+                }
+            }
+            Ok(item)
+        };
+        let mut result = if result.children == 0 {
+            forward(Ok(result))?
+        } else {
+            self.project_children(result, &bindings, forward)?
+        };
         // A lexical nested module may have no arguments of its own.
         // As in through(), preserve its enclosing pack views for later reads.
         if matches!(
@@ -160,6 +192,18 @@ impl Db<'_> {
         Ok(result)
     }
 
+    pub(crate) fn capture_path(&self, fact: Fact) -> Option<Path> {
+        let store = self.store();
+        let dep = fact.deps[Facet::Value];
+        if store.db.set_len(dep) != 1 {
+            return None;
+        }
+        let (path, Facet::Value) = store.db.next(&mut store.db.cursor(dep))? else {
+            return None;
+        };
+        Some(path)
+    }
+
     pub(crate) fn project_capture(&self, value: &mut Eval<Fact>, bindings: &Map<u32, Fact>) {
         let Err(Stop::Failed(report)) = value else { return };
         // Shape-only projections can carry opaque faults. They have no
@@ -180,30 +224,37 @@ impl Db<'_> {
         }) else {
             return;
         };
-        if pack.capture == 0 {
-            // Only a unique caller path can identify the actual. Defer
-            // again when the receiver is itself a formal in an outer frame.
-            let path = {
-                let store = self.store();
-                let dep = pack.deps[Facet::Value];
-                if store.db.set_len(dep) != 1 {
-                    return;
-                }
-                let Some((path, Facet::Value)) = store.db.next(&mut store.db.cursor(dep)) else {
-                    return;
-                };
-                path
-            };
-            trace.path = Some(path);
-            let detail = Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0);
-            self.reposition(report, at, detail);
-            return;
-        }
-        trace.path = None;
         let mut frames = Vec::new();
-        let mut capture = pack.capture;
+        let mut pack = pack;
         let mut index = offset;
         let primary = loop {
+            trace.path = None;
+            // Each hop may enter a module formal. Resolve its path in
+            // the next outer frame, or defer it to the next projection.
+            if pack.capture == 0 {
+                let Some(path) = self.capture_path(pack) else {
+                    break at;
+                };
+                trace.path = Some(path);
+                let mut actual = None;
+                while let Some(frame) = frames.pop() {
+                    let roots: Map<_, _> = {
+                        let ids = self.ids.borrow();
+                        let Capture::Project { bindings, .. } = ids.captures.segments.get(frame - 1) else {
+                            continue;
+                        };
+                        bindings.iter().copied().collect()
+                    };
+                    actual = self.capture_input(path, &roots);
+                    if actual.is_some() {
+                        break;
+                    }
+                }
+                let Some(next) = actual else { break at };
+                pack = next;
+                continue;
+            }
+            let capture = pack.capture;
             let Some(segment) = self.find_segment(capture, index, &mut frames) else {
                 return;
             };
@@ -229,7 +280,7 @@ impl Db<'_> {
             }) else {
                 break at;
             };
-            capture = parent;
+            pack = parent;
             index = next;
         };
         // Keep the causal failure and classification intact. Only the

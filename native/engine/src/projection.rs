@@ -361,6 +361,13 @@ impl Db<'_> {
             let mut projected = project(Ok(item))?;
             if item.capture != 0 {
                 projected.capture = self.bind_capture(item.capture, indexed);
+            } else if projected.capture == 0
+                && matches!(self.node(self.unalias(item.term)), garns_kernel::Term::Pack(_))
+                && let Some(path) = self.capture_path(item)
+                && matches!(self.store().db.input(path), I::Binding(_, _))
+                && let Some(actual) = self.capture_input(path, indexed)
+            {
+                projected.capture = actual.capture;
             }
             Ok(projected)
         };
@@ -544,6 +551,25 @@ impl Db<'_> {
         }
     }
 
+    pub(crate) fn relative_bindings(&self, f: Fact) -> Option<Vec<(SymbolId, Fact)>> {
+        let mut inherited = Vec::new();
+        // A formal can carry an instance. Its enclosing bindings are
+        // paths inside that formal, not ambient roots of this use.
+        let garns_kernel::Term::Application { family, arguments, .. } = self.node(self.unalias(f.term))
+        else {
+            return None;
+        };
+        let garns_kernel::Term::Family { symbol, .. } = self.node(family) else { return None };
+        for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
+            let term = self.store().element(arguments, i);
+            if let Some(term) = term {
+                let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0), &ALL);
+                inherited.push((s, Fact::new(term, d)));
+            }
+        }
+        Some(inherited)
+    }
+
     pub(crate) fn through(&self, f: Fact, v: Eval<Fact>) -> Eval<Fact> {
         let children = self.children(f.children);
         if matches!(v, Err(Stop::Failed(_)))
@@ -557,24 +583,12 @@ impl Db<'_> {
             roots.insert(self.sym(symbol).0, f);
             return self.immediate(v, &roots);
         }
-        let mut inherited = Vec::new();
+        let inherited;
         let bindings = if let Some(Children::Bindings(values)) = children.as_deref() {
             values
         } else {
-            // A formal can carry an instance. Its enclosing bindings are
-            // paths inside that formal, not ambient roots of this use.
-            let garns_kernel::Term::Application { family, arguments, .. } = self.node(self.unalias(f.term))
-            else {
-                return v;
-            };
-            let garns_kernel::Term::Family { symbol, .. } = self.node(family) else { return v };
-            for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
-                let term = self.store().element(arguments, i);
-                if let Some(term) = term {
-                    let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0), &ALL);
-                    inherited.push((s, Fact::new(term, d)));
-                }
-            }
+            let Some(inputs) = self.relative_bindings(f) else { return v };
+            inherited = inputs;
             &inherited
         };
         let mut value = self.substitute(v, bindings)?;

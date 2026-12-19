@@ -209,6 +209,18 @@ class GoldenProduct(unittest.TestCase):
             ("module Base[...Zs] {public module I {public alias R=Take[Zs...]}} "
              "module H[...Ys] inherits Base[Ys...] {}", "H[M].I.R", ["Ys", "Zs"]),
             ("module H[module Y] {public alias R=Y.R}", "H[F[M]].R", ["Xs"]),
+            ("module Base[module Z]{public alias Q=Z} module H[module Y] inherits Base[Y] {}",
+             "H[F[M]].Q.R", ["Xs"]),
+            ("module Base[module Z]{public alias Q=Z} module H[module Y] inherits Base[Y] {public alias R=Q.R}",
+             "H[F[M]].R", ["Xs"]),
+            ("module Base[module Z]{public alias Q=Z} module H[...Ys] inherits Base[F[Ys...]] {}",
+             "H[M].Q.R", ["Ys", "Xs"]),
+            ("module Base[module Y] {public alias R=Y} module H[...Ys] inherits Base[F[Ys...]] {}",
+             "H[M].R.R", ["Ys", "Xs"]),
+            ("module Base[...Ys]{public alias Q=F[Ys...]} module H[module Y] {public alias R=Y.Q.R}",
+             "H[Base[M]].R", ["Ys", "Xs"]),
+            ("module Base[...Ys]{public alias Q=F[Ys...]} module H[module Y] {public alias R=Y.Q}",
+             "H[Base[M]].R.R", ["Ys", "Xs"]),
         ]:
             source = prefix + modules + f" module Test {{public alias D={use} public alias E={use}}}"
             sites = {name: source.index("M]", source.index("alias " + name + "=")) + 1 for name in "DE"}
