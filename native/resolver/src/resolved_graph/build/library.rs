@@ -119,6 +119,12 @@ impl<'a> ApplicationDocuments<'a> {
     }
 }
 
+enum KeyState {
+    Valid,
+    Invalid,
+    Pending,
+}
+
 struct Library<'a> {
     session: Session<'a>,
     bases: Map<SymbolId, Vec<SymbolId>>,
@@ -498,7 +504,7 @@ impl<'a> Library<'a> {
         data
     }
 
-    fn keys(&mut self, id: SymbolId, site: &Value, t: TermId, env: EnvironmentId) {
+    fn keys(&mut self, id: SymbolId, site: &Value, t: TermId, env: EnvironmentId, fact: &Json) {
         let core = &self.session.core;
         let Some(node) = core.symbol(id).origin.node() else {
             return;
@@ -535,7 +541,14 @@ impl<'a> Library<'a> {
                     .filter(|v| v.text != ".")
                     .map(|v| v.text.as_str())
                     .collect();
-                if !unique.insert(parts.clone()) || !self.key_path(t, env, &parts, source) {
+                let state = if unique.insert(parts.clone()) {
+                    self.key_path(t, env, &parts, source)
+                } else {
+                    KeyState::Invalid
+                };
+                if matches!(state, KeyState::Pending) {
+                    self.obligation(id, path, "key", None, fact);
+                } else if matches!(state, KeyState::Invalid) {
                     self.fail(
                         id,
                         path,
@@ -583,17 +596,21 @@ impl<'a> Library<'a> {
         mut env: EnvironmentId,
         parts: &[&str],
         source: bool,
-    ) -> bool {
+    ) -> KeyState {
         for &part in parts {
             let Some((row, bound)) = self.row(ty, env) else {
-                return self.session.store.contains_dependent(ty);
+                return if self.session.store.contains_dependent(ty) {
+                    KeyState::Pending
+                } else {
+                    KeyState::Invalid
+                };
             };
             let core = &self.session.core;
             let Some(scope) = core.symbol(row).members() else {
-                return false;
+                return KeyState::Invalid;
             };
             let Some(field) = core.names(scope).get(part) else {
-                return false;
+                return KeyState::Invalid;
             };
             let view = core.symbol(field);
             if view.kind() != Kind::Field
@@ -603,48 +620,56 @@ impl<'a> Library<'a> {
                         .node()
                         .is_some_and(|n| descendant_tokens(n).any(|x| x.text == "optional")))
             {
-                return false;
+                return KeyState::Invalid;
             }
             let Some(node) = view.declaration().and_then(|d| d.declared_type) else {
-                return false;
+                return KeyState::Invalid;
             };
             let Ok(next) = self.session.resolve_scheduled(node, scope, bound) else {
-                return false;
+                return KeyState::Invalid;
             };
             ty = self.session.store.unalias(next);
             env = bound;
         }
         if !source {
-            return true;
+            return KeyState::Valid;
         }
         let mut seen = HashSet::new();
         while seen.insert(ty) {
             let Some((symbol, bound)) = self.row(ty, env) else {
-                return self.session.store.contains_dependent(ty);
+                return if self.session.store.contains_dependent(ty) {
+                    KeyState::Pending
+                } else {
+                    KeyState::Invalid
+                };
             };
             let s = self.session.core.symbol(symbol);
             match s.kind() {
-                Kind::Enum => return true,
+                Kind::Enum => return KeyState::Valid,
                 Kind::BuiltinType => {
-                    return matches!(
+                    return if matches!(
                         s.name.as_str(),
                         "Text" | "Integer" | "Boolean" | "Bytes" | "ExactNumber" | "identity"
-                    );
+                    ) {
+                        KeyState::Valid
+                    } else {
+                        KeyState::Invalid
+                    };
                 }
                 Kind::Intent | Kind::ValueType | Kind::Format => {
                     let Some(node) = s.declaration().and_then(|d| d.declared_type) else {
-                        return false;
+                        return KeyState::Invalid;
                     };
                     let Ok(next) = self.session.resolve_scheduled(node, s.scope, bound) else {
-                        return false;
+                        return KeyState::Invalid;
                     };
                     ty = self.session.store.unalias(next);
                     env = bound;
                 }
-                _ => return false,
+                _ => return KeyState::Invalid,
             }
         }
-        false
+        KeyState::Invalid
     }
 
     fn overrides(&mut self) {
@@ -883,7 +908,7 @@ impl<'a> Library<'a> {
             if self.session.core.symbol(id).kind() == Kind::Target
                 || self.session.core.symbol(id).kind() == Kind::Source
             {
-                self.keys(id, site, t, env);
+                self.keys(id, site, t, env, fact);
             }
             fact["identity"] = json!(format!("{t:?}"));
             if let Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } = term {
@@ -907,16 +932,17 @@ impl<'a> Library<'a> {
         } else {
             self.session.published_application(t)
         };
-        if let Some((owner, bound)) = applied
-            && let Some(scope) = self.session.core.symbol(owner).members()
-        {
+        if let Some((owner, bound)) = applied {
+            if self.seen.contains(&(owner, bound)) {
+                return;
+            }
             if depth >= self.limit {
                 self.fail(id, site, "E_LIMIT", "library binding depth exceeded");
                 return;
             }
-            for (_, child) in self.session.core.names(scope).iter() {
-                self.queue.push_back((child, bound, depth + 1));
-            }
+            // Owner contracts (bases, equality requirements, guards) need
+            // the same concrete environment as their nested declarations.
+            self.queue.push_back((owner, bound, depth + 1));
         }
     }
 }

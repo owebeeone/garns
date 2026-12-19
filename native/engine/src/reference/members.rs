@@ -58,7 +58,8 @@ fn inside(db: &Db<'_>, mut scope: ScopeId, owner: SymbolId) -> bool {
 
 // A protected grant follows lexical ownership and the transitive base chain.
 // Never rewrite a requester's cache key to impersonate the declaring scope.
-fn derives(db: &Db<'_>, mut scope: ScopeId, expected: SymbolId) -> bool {
+async fn derives(cx: &Cx<'_, '_>, mut scope: ScopeId, expected: SymbolId) -> bool {
+    let db = cx.db();
     let mut todo = Vec::new();
     loop {
         let layer = db.core.scope(scope);
@@ -79,37 +80,29 @@ fn derives(db: &Db<'_>, mut scope: ScopeId, expected: SymbolId) -> bool {
         let view = db.symbol(owner);
         let Some(at) = view.origin.node() else { continue };
         for spec in db.g().named(at, "base_spec") {
-            if let Some(base) = db.g().first(spec, "type_ref")
-                && let Ok(Some(path)) = garns_decl::declarations::references::spine(db.g(), base)
-                && let Some(mut id) = path.name.and_then(|n| db.core.lookup(n, view.members().unwrap_or(view.scope)))
+            let Some(base) = db.g().first(spec, "type_ref") else { continue };
+            let site = db.site(base, view.members().unwrap_or(view.scope));
+            // Ask the scheduler for the actual base, including lexical aliases
+            // and imports. Never authorize by walking the spelling of a path.
+            if let Ok(fact) = cx.expr(site, db.empty()).await
+                && let Some(id) = declaration(db, fact.term)
             {
-                let mut resolved = true;
-                for step in path.steps {
-                    if let garns_decl::declarations::references::Step::Member {name,..} = step {
-                        let Some(next) = db.symbol(id).members().and_then(|s| db.core.names(s).get(name)) else {
-                            resolved = false;
-                            break;
-                        };
-                        id = next;
-                    }
-                }
-                if resolved {
-                    todo.push(id);
-                }
+                todo.push(id);
             }
         }
     }
     false
 }
 
-fn lookup(
-    db: &Db<'_>,
+async fn lookup(
+    cx: &Cx<'_, '_>,
     requester: ScopeId,
     name: &str,
     owner: SymbolId,
     primary: Option<SymbolId>,
     public_only: bool,
 ) -> Eval<SymbolId> {
+    let db = cx.db();
     let find = |id| db.symbol(id).members().and_then(|scope| db.core.names(scope).get(name));
     let missing = || {
         let detail = crate::db::Detail::Member(primary.unwrap_or(owner), db.name(name));
@@ -129,7 +122,7 @@ fn lookup(
             return Err(missing());
         }
         if !inside(db, requester, owner)
-            && !(db.symbol(child).visibility == Visibility::Protected && derives(db, requester, owner))
+            && !(db.symbol(child).visibility == Visibility::Protected && derives(cx, requester, owner).await)
         {
             return Err(db.fail(FaultKind::Visibility, REQUESTER, Dep::default()));
         }
@@ -186,7 +179,7 @@ pub(super) async fn inherited(
         {
             if db.symbol(id).visibility != Visibility::Public
                 && !(db.symbol(id).visibility == Visibility::Protected
-                    && derives(db, db.scope(key.scope), parent))
+                    && derives(cx, db.scope(key.scope), parent).await)
             {
                 return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
             }
@@ -274,7 +267,7 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     {
         return result;
     }
-    let child = lookup(db, requester, &name, owner, primary, public_only)?;
+    let child = lookup(cx, requester, &name, owner, primary, public_only).await?;
     let s = db.symbol(child);
     let site = db.site(s.origin.node().ok_or_else(missing)?, s.scope);
     let reference = q::Reference {

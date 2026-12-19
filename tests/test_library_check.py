@@ -211,6 +211,40 @@ class LibraryCheck(unittest.TestCase):
         self.assertEqual(codes(check('module M {record R {id:Integer default "bad"}}')),
                          ['E_CONSTANT_OPERAND_TYPE'])
 
+    def test_resolved_base_access(self):
+        for base in ['A', 'Base']:
+            chain = ('module A {protected type T=Text} alias Base=A '
+                     'module B inherits ' + base + ' {public type X=T} ')
+            self.assertTrue(check(chain, require_complete=True)['complete'])
+            for source in ['alias Bad=B.T ' + chain, chain + 'alias Bad=B.T']:
+                self.assertEqual(codes(check(source)), ['E_VISIBILITY'])
+
+    def test_bound_owners(self):
+        generic = 'module A[type T] {} module B[module D] inherits A[D.Bad] {} '
+        equality = ('module X {} create X as a create X as b '
+                    'module M[component A:X.Surface, component B:X.Surface] '
+                    '{require module A == B} ')
+        for source, code in [(generic + 'module X {} create B[X] as a', 'E_MEMBER'),
+                             (equality + 'create M[a,b] as bad', 'E_INSTANCE_IDENTITY')]:
+            with self.subTest(source=source):
+                report = check(source, require_complete=True)
+                self.assertEqual(report['exit_code'], 1)
+                self.assertIn(code, codes(report))
+        self.assertTrue(check(equality + 'create M[a,a] as good')['passed'])
+
+    def test_generic_source_key(self):
+        source = 'module M[type T] {record R {id:T} source S of R {key(id)}} '
+        report = check(source, require_complete=True)
+        self.assertEqual(report['exit_code'], 3)
+        self.assertFalse(report['complete'])
+        pending, = report['dependent_obligations']
+        self.assertEqual(pending['role'], 'key')
+        self.assertEqual(pending['parameters'][0]['name'], 'T')
+        self.assertTrue(check(source + 'create M[Integer] as ok')['passed'])
+        invalid = check(source + 'create M[list[Integer]] as bad')
+        self.assertEqual(invalid['exit_code'], 1)
+        self.assertIn('E_COLLECTION_KEY', codes(invalid))
+
     def test_depth_and_reuse(self):
         report = check(DEPTH, max_depth=5)
         self.assertEqual([(e['code'], e['column']) for e in report['diagnostics']],
