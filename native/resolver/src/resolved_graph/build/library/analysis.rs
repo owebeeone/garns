@@ -490,7 +490,7 @@ impl<'a> Library<'a> {
                     }
                 }
             }
-            self.call_sites(id, env, &mut walk);
+            self.call_sites(id, env, depth, &mut walk);
             self.observations.clear();
             self.visit(id, env, depth);
             for (role, t) in std::mem::take(&mut self.observations) {
@@ -499,7 +499,7 @@ impl<'a> Library<'a> {
                         walk.used_types.insert(declaration.index());
                     }
                     if kind == Kind::Field {
-                        self.relationship(id, env, t, &mut walk);
+                        self.relationship(id, env, t, depth, &mut walk);
                     }
                 }
                 if role == "depends"
@@ -509,7 +509,7 @@ impl<'a> Library<'a> {
                         Kind::View | Kind::Source | Kind::Target
                     )
                 {
-                    self.schedule_relation(relation, bound);
+                    self.schedule_relation(relation, bound, depth);
                 }
                 if role == "depends"
                     && !self.row(t, env).is_some_and(|(id, _)| {
@@ -528,7 +528,7 @@ impl<'a> Library<'a> {
                             Kind::Target | Kind::Source | Kind::View
                         )
                     {
-                        self.schedule_relation(relation, bound);
+                        self.schedule_relation(relation, bound, depth);
                         let selected = self.selection(relation, bound);
                         walk.reads.push((
                             self.selection(id, env),
@@ -657,7 +657,7 @@ impl<'a> Library<'a> {
     // A relation can be reached through executable use or a structural
     // dependency. Validate the owner in either case. Only executable uses
     // contribute access edges. The queue deduplicates concrete environments.
-    fn schedule_relation(&mut self, relation: SymbolId, bound: EnvironmentId) {
+    fn schedule_relation(&mut self, relation: SymbolId, bound: EnvironmentId, depth: usize) {
         if let Some(instance) = self.session.store.environment_instance(bound) {
             let key = self.session.store.instance_key(instance);
             let env = self.session.store.component_environment(
@@ -665,9 +665,9 @@ impl<'a> Library<'a> {
                 key.declaration,
                 instance,
             );
-            self.queue.push_back((key.declaration, env, 1));
+            self.queue.push_back((key.declaration, env, depth + 1));
         }
-        self.queue.push_back((relation, bound, 1));
+        self.queue.push_back((relation, bound, depth + 1));
     }
 
     fn owned_resource(&mut self, id: SymbolId, env: EnvironmentId, walk: &mut Walk) {
@@ -709,7 +709,14 @@ impl<'a> Library<'a> {
         }
     }
 
-    fn relationship(&mut self, id: SymbolId, env: EnvironmentId, t: TermId, walk: &mut Walk) {
+    fn relationship(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        t: TermId,
+        depth: usize,
+        walk: &mut Walk,
+    ) {
         let node = self.session.core.symbol(id).origin.node().unwrap();
         let g = self.session.core.grammar();
         let mut target = t;
@@ -759,7 +766,7 @@ impl<'a> Library<'a> {
         if let Some((owner, bound)) = self.row(target, env)
             && self.session.core.symbol(owner).kind() == Kind::Target
         {
-            self.schedule_relation(owner, bound);
+            self.schedule_relation(owner, bound, depth);
             walk.relationships.push(json!({"field":self.selection(id,env),"target":self.selection(owner,bound),"properties":properties}));
         } else {
             self.fail(id, node, "E_TYPE", "expected a resource relationship");

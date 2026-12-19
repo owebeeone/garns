@@ -167,7 +167,13 @@ impl<'a> Library<'a> {
         }
         vec![(String::new(), self.slot(id, id, env, walk), id)]
     }
-    pub(super) fn call_sites(&mut self, id: SymbolId, env: EnvironmentId, walk: &mut Walk) {
+    pub(super) fn call_sites(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        depth: usize,
+        walk: &mut Walk,
+    ) {
         let sym = self.session.core.symbol(id);
         let kind = sym.kind();
         let at = sym.origin.node().unwrap();
@@ -230,7 +236,7 @@ impl<'a> Library<'a> {
                     );
                     return;
                 }
-                self.schedule_relation(dep, bound);
+                self.schedule_relation(dep, bound, depth);
                 walk.calls.view_sites.insert(key(&origin), id);
                 let mut projected = BTreeMap::new();
                 if let (Some((row, row_env)), Some((out, out_env)), Some(items)) =
@@ -410,7 +416,7 @@ impl<'a> Library<'a> {
                         && let Some((relation, bound)) = self.row(arg, env)
                         && self.session.core.symbol(relation).kind() == Kind::Target
                     {
-                        self.schedule_relation(relation, bound);
+                        self.schedule_relation(relation, bound, depth);
                         walk.reads
                             .push((origin.clone(), key(&self.selection(relation, bound))));
                     } else {
@@ -477,7 +483,7 @@ impl<'a> Library<'a> {
                         self.fail(id, node, "E_MEMBER", "expected callable member");
                         continue;
                     };
-                    self.queue.push_back((owner, frame, 1));
+                    self.queue.push_back((owner, frame, depth + 1));
                     target = child;
                     bound = child_env;
                     rest = tail;

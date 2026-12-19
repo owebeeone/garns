@@ -297,3 +297,22 @@ class NativeSelected(unittest.TestCase):
             self.assertFalse(report['coverage_complete'])
         good = 'world App {resource Rows {identity Text unique(key)} query q(){select {Rows}}}'
         self.assertEqual(selected(good + ROOT)['exit_code'], 0)
+
+    def test_external_view_chain_respects_depth(self):
+        source = ('module M0 {public record R {id:Text} public source V of R {key(id)}} '
+                  'create M0 as m0 ')
+        for i in range(1, 18):
+            source += (f'module M{i} {{public record R {{id:Text}} public view V of R '
+                       f'{{key(id) select {{from m{i-1}.V as r show id=r.id}}}}}} '
+                       f'create M{i} as m{i} ')
+        doc = snapshot(source + 'world App {query q() {select {m17.V}}}' + ROOT)
+        shallow = doc.analyze('main.garns', max_depth=3)
+        self.assertIn('E_CREATION_LIMIT', codes(shallow))
+        self.assertEqual(shallow['exit_code'], 1)
+        self.assertFalse(shallow['complete'] or shallow['coverage_complete'])
+        self.assertFalse(shallow['renamer_proposals'])
+        full = doc.analyze('main.garns', max_depth=128)
+        self.assertEqual(full['exit_code'], 0, full['diagnostics'])
+        self.assertEqual(len(full['reference_inventory']), 18)
+        self.assertTrue(full['coverage_complete'])
+        self.assertEqual(doc.analyze('main.garns', max_depth=3), shallow)
