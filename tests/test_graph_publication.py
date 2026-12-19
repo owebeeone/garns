@@ -193,13 +193,23 @@ class Publication(unittest.TestCase):
                 self.assertEqual(lower_expression(expression, validation_input="label"),
                                  '((char_length("label") ' + operation + '::numeric))')
         encoded = resolve_application_sources({"a": source}, "a").to_json()
-        for damage in ("foreign", "remove input", "remove reference", "redirect call"):
+        for damage in ("foreign", "remove input", "remove reference", "redirect call",
+                       "orphan", "erase literal", "erase untyped literal"):
             with self.subTest(damage=damage):
                 data = json.loads(encoded)
                 nodes = data["nodes"].values()
                 refs = [n for n in nodes if n.get("view") == "name"]
                 if damage == "foreign":
                     refs[0]["name_details"] = refs[1]["name_details"]
+                elif damage == "orphan":
+                    fn = next(n for n in nodes if n.get("name") == "IsShort")
+                    fn["details"]["parameters"] = fn["arguments"]
+                elif damage.startswith("erase"):
+                    literal = next(n for n in nodes if n.get("view") == "literal")
+                    del literal["literal"]
+                    literal["view"] = "structural"
+                    if damage == "erase untyped literal":
+                        literal["result_type"] = None
                 elif damage == "redirect call":
                     calls = [n["call"] for n in nodes if n.get("view") == "call"]
                     fn = [c for c in calls if data["nodes"][c["callee"]["ref"]]["kind"] == "predicate"]

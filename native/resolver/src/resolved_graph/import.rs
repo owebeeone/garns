@@ -613,11 +613,59 @@ impl ResolvedGraph {
                     if syntax.kind == "binding_head" {
                         continue;
                     }
+                    // The producer keeps binding heads structural. Outside them,
+                    // a runtime literal must retain a value of the matching kind.
+                    let token = syntax.children.first().and_then(|s| s.text.as_deref());
+                    let literal = match expr.link {
+                        Link::Literal(id) => Some(&values[id]),
+                        _ => None,
+                    };
+                    let valid = match syntax.kind.as_str() {
+                        "number"
+                            if token.is_some_and(|n| {
+                                !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+                            }) || expr.ty.is_some() =>
+                        {
+                            matches!(literal, Some(Constant::Integer(_)))
+                        }
+                        "true" | "false" => {
+                            matches!(literal, Some(Constant::Boolean(b)) if *b == (syntax.kind == "true"))
+                        }
+                        "string" if expr.ty.is_some() => matches!(literal, Some(Constant::Text(_))),
+                        _ => true,
+                    };
+                    if !valid {
+                        return Err(bad("missing or mismatched literal value"));
+                    }
                     if let Link::Name(target) = expr.link
-                        && let Some(&owner) = parameter_owner.get(&target)
-                        && (!is_body || owner != index)
+                        && nodes[target].kind == Kind::Parameter
                     {
-                        return Err(bad("foreign callable parameter"));
+                        // An omitted parameter list cannot turn a callable's
+                        // local reference into a captured template formal.
+                        let path = &nodes[target].path;
+                        let local = is_body
+                            && path.len() == node.path.len() + 1
+                            && path.starts_with(&node.path)
+                            && !node
+                                .context
+                                .bindings
+                                .iter()
+                                .any(|&(formal, _)| formal == target)
+                            && matches!(
+                                node.kind,
+                                Kind::Predicate
+                                    | Kind::Query
+                                    | Kind::Operation
+                                    | Kind::Function
+                                    | Kind::Recipe
+                            );
+                        match parameter_owner.get(&target) {
+                            Some(&owner) if !is_body || owner != index => {
+                                return Err(bad("foreign callable parameter"));
+                            }
+                            None if local => return Err(bad("orphaned callable parameter")),
+                            _ => {}
+                        }
                     }
                     if syntax.kind == "path" {
                         let first = syntax
