@@ -365,6 +365,9 @@ impl Db<'_> {
             let mut output = (*view).clone();
             let apply = |item: &mut Fact| -> Eval<()> {
                 let mut projected = project(Ok(*item))?;
+                if item.capture != 0 {
+                    projected.capture = self.bind_capture(item.capture, indexed);
+                }
                 if item.children != 0 {
                     projected.children = rewritten[&item.children];
                 }
@@ -414,10 +417,11 @@ impl Db<'_> {
         true
     }
 
-    pub(crate) fn immediate(&self, value: Eval<Fact>, bindings: &Map<u32, Fact>) -> Eval<Fact> {
+    pub(crate) fn immediate(&self, mut value: Eval<Fact>, bindings: &Map<u32, Fact>) -> Eval<Fact> {
         if bindings.is_empty() {
             return value;
         }
+        self.project_capture(&mut value, bindings);
         // A returned pack can be indexed again. Keep its original shape
         // coordinate for that later descent, including through aliases.
         let pack = matches!(&value, Ok(f) if matches!(self.node(self.unalias(f.term)),

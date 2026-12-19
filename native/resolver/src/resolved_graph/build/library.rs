@@ -251,6 +251,12 @@ impl<'a> Library<'a> {
         }
     }
     fn record(&mut self, id: SymbolId, mut d: Diagnostic) {
+        // D-23 diagnostics arrive in presentation order with the owners
+        // of the original argument, independent of the requesting alias.
+        if d.code == "E_ARGUMENT_KIND" && !d.related.is_empty() {
+            self.errors.record(d);
+            return;
+        }
         let mut owner = id;
         loop {
             let n = self.session.core.note(owner);
@@ -557,12 +563,7 @@ impl<'a> Library<'a> {
                 self.session.resolve_scheduled(site, scope, env)
             };
             match result {
-                Err(mut d) => {
-                    if d.code == "E_ARGUMENT_KIND" {
-                        self.forward_origin(site, scope, &mut d);
-                    }
-                    self.record(id, d);
-                }
+                Err(d) => self.record(id, d),
                 Ok(t) => {
                     if role == "type" && kind == Kind::Field {
                         field_type = Some(t);
@@ -572,90 +573,6 @@ impl<'a> Library<'a> {
             }
         }
         self.facts.push(fact);
-    }
-
-    // D-23. Recover a unique written capture at the use site, never in a
-    // cached diagnostic shared by callers. Ambiguous expansions retain their site.
-    fn forward_origin(
-        &self,
-        site: &Value,
-        scope: crate::declarations::model::ScopeId,
-        d: &mut Diagnostic,
-    ) {
-        use crate::declarations::{
-            model::{FormalRole, Note},
-            references::{Step, spine},
-        };
-        let core = &self.session.core;
-        let g = core.grammar();
-        let Ok(Some(path)) = spine(g, site) else {
-            return;
-        };
-        let [Step::Bracket { arguments, .. }, Step::Member { name, .. }] = path.steps.as_slice()
-        else {
-            return;
-        };
-        let [arg] = arguments.as_slice() else { return };
-        let Some(owner) = path.name.and_then(|n| core.lookup(n, scope)) else {
-            return;
-        };
-        let view = core.symbol(owner);
-        let [formal] = view.formals.as_slice() else {
-            return;
-        };
-        let Entity::Formal(f) = &core.symbol(*formal).entity else {
-            return;
-        };
-        if f.role != FormalRole::Pack {
-            return;
-        }
-        let Some(body) = view
-            .members()
-            .and_then(|s| core.names(s).get(name))
-            .and_then(|id| core.symbol(id).origin.node())
-            .and_then(|node| after_token(node, "="))
-        else {
-            return;
-        };
-        let Ok(Some(call)) = spine(g, body) else {
-            return;
-        };
-        let [Step::Bracket { at, arguments, .. }] = call.steps.as_slice() else {
-            return;
-        };
-        let [expansion] = arguments.as_slice() else {
-            return;
-        };
-        let tokens: Vec<_> = descendant_tokens(expansion)
-            .map(|t| t.text.as_str())
-            .collect();
-        if tokens != [core.symbol(*formal).name.as_str(), "..."]
-            || position(at) != (d.line, d.column)
-            || d.file != core.scope_file(view.scope)
-        {
-            return;
-        }
-        d.related.push(Note {
-            file: d.file.clone(),
-            line: d.line,
-            column: d.column,
-            declaration: "forwarded argument".into(),
-        });
-        d.related.push(core.note(*formal));
-        if let Ok(Some(actual)) = spine(g, arg)
-            && let Some(symbol) = actual.name.and_then(|n| core.lookup(n, scope))
-        {
-            d.related.push(core.note(symbol));
-        }
-        if let Some(target) = call
-            .name
-            .and_then(|n| core.lookup(n, view.members().unwrap_or(view.scope)))
-            && let [parameter] = core.symbol(target).formals.as_slice()
-        {
-            d.related.push(core.note(*parameter));
-        }
-        d.file = core.scope_file(scope).to_owned();
-        (d.line, d.column) = position(arg);
     }
 
     fn describe(&self, t: TermId, depth: usize, seen: &mut HashSet<TermId>) -> Json {

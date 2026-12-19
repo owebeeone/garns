@@ -171,7 +171,9 @@ async fn drive(
         let env = db.store().owned_environment(outer, symbol, bindings);
         if let Some(formal) = sig.formals.last().filter(|f| f.slot == Slot::Pack) {
             let tail = db.store().binding(env, formal.symbol).expect("bound variadic formal");
-            frame.assigned.push((formal.symbol, tail_use(db, tail, &inputs, sig.fixed_len(), shape)));
+            let mut pack = tail_use(db, tail, &inputs, sig.fixed_len(), shape);
+            pack.capture = capture_sites(db, &inputs, sig.fixed_len(), site);
+            frame.assigned.push((formal.symbol, pack));
         }
         if let Term::FamilyView { family: next, .. } = db.node(family) {
             if let k::declarations::model::Entity::Formal(f) = &db.symbol(symbol).entity
@@ -321,7 +323,7 @@ impl Frame {
                     }
                     _ => self.site,
                 };
-                if let Err(error) = admit(cx, &formal.slot, value, self.prefix, self.site).await {
+                if let Err(mut error) = admit(cx, &formal.slot, value, self.prefix, self.site).await {
                     if let Stop::Failed(report) = &error
                         && db.issue(&report.reported) == (FaultKind::ConstantOperandType, self.site)
                         && at != self.site
@@ -329,6 +331,17 @@ impl Frame {
                         let dep = db.store().db.causes(&report.reasons);
                         let error = db.fail(FaultKind::ConstantOperandType, at, dep);
                         return self.project(db, Err(error)).map(|_| ());
+                    }
+                    if let BindOrigin::Captured { segment, offset } = origin
+                        && let Stop::Failed(report) = &mut error
+                        && db.issue(&report.reported) == (FaultKind::ArgumentKind, self.site)
+                        && matches!(formal.slot, Slot::Fixed { domain, .. } if domain.accepts(k::Category::Module))
+                        && let Term::Family { symbol, .. } = db.node(db.unalias(actual))
+                        && let Some(input) = inputs[segment].value
+                        && let Some((pack, index)) = db.segment(input.capture, offset).and_then(|s| s.source)
+                    {
+                        let detail = db.captured_kind(symbol, formal.symbol, pack, index, self.site);
+                        db.reposition(report, self.site, detail);
                     }
                     return self.project(db, Err(error)).map(|_| ());
                 }
@@ -457,6 +470,35 @@ fn forward(db: &Db<'_>, at: q::Site, values: &[(SymbolId, Fact)], fixed: usize) 
         .collect()
 }
 
+// Record the same input ranges consumed by the binder, including a fixed
+// prefix that ends partway through a spread. Never flatten a recursive pack.
+fn capture_sites(db: &Db<'_>, inputs: &[Input], fixed: usize, call: q::Site) -> u32 {
+    use crate::db::capture::Segment;
+    let mut segments = Vec::new();
+    let mut cursor = 0;
+    for input in inputs {
+        let width = match input.kind {
+            BindInput::Written => 1,
+            BindInput::Captured(pack) => db.store().len(pack),
+            BindInput::Pending(_) => continue,
+        };
+        if width > 0 && cursor + width > fixed {
+            let start = cursor.saturating_sub(fixed);
+            let source = match input.kind {
+                BindInput::Captured(_) => input
+                    .value
+                    .and_then(|value| db.segment(value.capture, fixed.saturating_sub(cursor)))
+                    .and_then(|s| s.source),
+                _ => None,
+            };
+            let site = if source.is_some() { call } else { input.at };
+            segments.push(Segment { start, site, source });
+        }
+        cursor += width;
+    }
+    db.segments(segments)
+}
+
 fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape: Dep) -> Fact {
     if skip == 0
         && let [Input { kind: BindInput::Captured(_), value: Some(v), .. }] = inputs
@@ -490,7 +532,7 @@ fn tail_use(db: &Db<'_>, term: TermId, inputs: &[Input], mut skip: usize, shape:
                         } else {
                             db.children_id(crate::projection::Children::Elements(elements, Some(value)))
                         };
-                        return Fact { term, deps, children };
+                        return Fact { term, deps, children, capture: 0 };
                     }
                     for i in skip..length {
                         let item = db.store().element(pack, i).expect("in pack bounds");

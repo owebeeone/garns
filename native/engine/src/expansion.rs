@@ -214,7 +214,11 @@ pub(crate) async fn expand<'a>(
     // Forward the captured view unchanged. Rebuilding each recursive tail
     // here would turn linear peeling into quadratic work.
     if let Some(source) = bare(db, pattern, &plan) {
-        return Ok(Some((BindInput::Captured(source.pack), source.fact)));
+        let mut fact = source.fact;
+        fact.capture = db.segments(vec![crate::db::capture::Segment {
+            start: 0, site, source: Some((source.id, 0)),
+        }]);
+        return Ok(Some((BindInput::Captured(source.pack), fact)));
     }
     let mut deps = Uses::default();
     let mut elements = Vec::with_capacity(length);

@@ -4,6 +4,7 @@ mod lineage;
 mod messages;
 mod publication;
 pub use messages::explanation;
+pub(crate) mod capture;
 mod diagnostics;
 pub use diagnostics::{Detail, Diagnostic};
 mod view;
@@ -35,10 +36,12 @@ pub(crate) struct Fact {
     pub term: TermId,
     pub deps: Uses,
     pub(crate) children: u32,
+    // Only on captured argument views, never part of semantic term identity.
+    pub(crate) capture: u32,
 }
 impl Fact {
     pub fn new(term: TermId, deps: Uses) -> Self {
-        Self { term, deps, children: 0 }
+        Self { term, deps, children: 0, capture: 0 }
     }
     pub fn closed(term: TermId) -> Self {
         Self::new(term, Uses::default())
@@ -87,6 +90,7 @@ struct Ids<'a> {
     slots: Interner<k::Slot>,
     faults: Interner<(Diagnostic, bool)>,
     lineages: lineage::Lineages,
+    captures: capture::Captures,
 }
 // Declaration collection needs the primary's symbol before the scheduler
 // can run. Keep the prefix of an indirect path for semantic validation in
@@ -527,7 +531,7 @@ impl<'a> Db<'a> {
         match r {
             q::Outcome::Known { value, deps } => {
                 let (term, children) = *self.ids.borrow().terms.get(value.0);
-                Ok(Fact { term, children, deps: *deps })
+                Ok(Fact { term, children, deps: *deps, capture: 0 })
             }
             q::Outcome::Failed(f) => Err(Stop::Failed(f.clone())),
             q::Outcome::Pending(p) => Err(Stop::Pending(*p)),

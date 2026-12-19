@@ -210,6 +210,20 @@ class LibraryCheck(unittest.TestCase):
                 self.assertEqual(len({named(report, name)['identity'] for name in 'ABEF'}), 1)
                 self.assertNotEqual(named(report, 'A')['identity'], named(report, 'C')['identity'])
 
+    def test_public_forwarding_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "main.garns"
+            path.write_text(FORWARD)
+            result = self.command(path)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            error, = json.loads(result.stdout)["diagnostics"]
+            self.assertEqual((error["code"], error["line"], error["column"]),
+                             ("E_ARGUMENT_KIND", 1, 348))
+            self.assertIn("M[]", error["message"])
+            self.assertEqual([(n["declaration"], n["line"], n["column"]) for n in error["related"]],
+                             [("Test", 1, 229), ("D", 1, 330), ("X", 1, 93), ("M", 1, 1),
+                              ("Xs", 1, 184), ("forwarded argument", 1, 219)])
+
     def test_transitive_protected_access(self):
         chain = ('module A {protected type T=Text} module B inherits A {} '
                  'module C inherits B {public type X=T} ')

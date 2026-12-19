@@ -1,0 +1,211 @@
+//! Position a failed admission in the caller's coordinates. A cached member
+//! knows which pack element it consumed, never who will supply that element.
+use super::{Db, Detail, Eval, Fact, Interner, Map, Stop, SymbolId, q};
+use garns_decl::{
+    cst::position,
+    declarations::model::{Note, ScopeRole},
+};
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub(crate) struct Segment {
+    pub start: usize,
+    pub site: q::Site,
+    // A bare spread forwards a range without copying the elements.
+    pub source: Option<(SymbolId, usize)>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+struct Trace {
+    family: SymbolId,
+    parameter: SymbolId,
+    // Until the written input is reached, the position is relative to
+    // the outermost pack in the chain.
+    pending: Option<(SymbolId, usize)>,
+    via: u32,
+}
+
+// A returned alias may be selected later, after its caller frame has
+// gone away. Retain references to pack views, without expanding them.
+#[derive(Clone, Eq, PartialEq, Hash)]
+enum Capture {
+    Inputs(Vec<Segment>),
+    Project { inner: u32, bindings: Vec<(u32, u32)> },
+}
+
+#[derive(Default)]
+pub(super) struct Captures {
+    segments: Interner<Capture>,
+    traces: Interner<Trace>,
+    hops: Interner<(SymbolId, q::Site, Option<u32>)>,
+}
+
+impl Db<'_> {
+    pub(crate) fn segments(&self, segments: Vec<Segment>) -> u32 {
+        if segments.is_empty() {
+            return 0;
+        }
+        self.ids
+            .borrow_mut()
+            .captures
+            .segments
+            .intern(Capture::Inputs(segments))
+            .0
+            + 1
+    }
+
+    pub(crate) fn bind_capture(&self, inner: u32, indexed: &Map<u32, Fact>) -> u32 {
+        let mut bindings: Vec<_> = indexed
+            .iter()
+            .filter_map(|(&formal, fact)| (fact.capture != 0).then_some((formal, fact.capture)))
+            .collect();
+        if bindings.is_empty() {
+            return inner;
+        }
+        bindings.sort_unstable();
+        self.ids
+            .borrow_mut()
+            .captures
+            .segments
+            .intern(Capture::Project { inner, bindings })
+            .0
+            + 1
+    }
+
+    pub(crate) fn segment(&self, id: u32, index: usize) -> Option<Segment> {
+        self.find_segment(id, index, &mut Vec::new())
+    }
+
+    fn find_segment(&self, mut id: u32, index: usize, frames: &mut Vec<u32>) -> Option<Segment> {
+        let ids = self.ids.borrow();
+        let segments = loop {
+            match ids.captures.segments.get(id.checked_sub(1)?) {
+                Capture::Inputs(segments) => break segments,
+                Capture::Project { inner, .. } => {
+                    frames.push(id);
+                    id = *inner;
+                }
+            }
+        };
+        let i = segments.partition_point(|s| s.start <= index);
+        let mut segment = *segments.get(i.checked_sub(1)?)?;
+        if let Some((_, offset)) = &mut segment.source {
+            *offset += index - segment.start;
+        }
+        Some(segment)
+    }
+
+    pub(crate) fn captured_kind(
+        &self,
+        family: SymbolId,
+        parameter: SymbolId,
+        formal: SymbolId,
+        offset: usize,
+        site: q::Site,
+    ) -> Detail {
+        let via = self.ids.borrow_mut().captures.hops.intern((formal, site, None)).0;
+        let trace = Trace {
+            family,
+            parameter,
+            pending: Some((formal, offset)),
+            via,
+        };
+        Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0)
+    }
+
+    pub(crate) fn project_capture(&self, value: &mut Eval<Fact>, bindings: &Map<u32, Fact>) {
+        let Err(Stop::Failed(report)) = value else { return };
+        let (_, at, Detail::Captured(id)) = self.diagnostic(&report.reported) else {
+            return;
+        };
+        let mut trace = *self.ids.borrow().captures.traces.get(id);
+        let Some((formal, offset)) = trace.pending else {
+            return;
+        };
+        let Some(pack) = bindings.get(&self.sym(formal).0) else {
+            return;
+        };
+        let mut frames = Vec::new();
+        let mut capture = pack.capture;
+        let mut index = offset;
+        let primary = loop {
+            let Some(segment) = self.find_segment(capture, index, &mut frames) else {
+                return;
+            };
+            trace.pending = segment.source;
+            let Some((outer, next)) = segment.source else {
+                break segment.site;
+            };
+            trace.via = self
+                .ids
+                .borrow_mut()
+                .captures
+                .hops
+                .intern((outer, segment.site, Some(trace.via)))
+                .0;
+            let symbol = self.sym(outer).0;
+            let Some(parent) = std::iter::from_fn(|| frames.pop()).find_map(|frame| {
+                let ids = self.ids.borrow();
+                let Capture::Project { bindings, .. } = ids.captures.segments.get(frame - 1) else {
+                    return None;
+                };
+                let i = bindings.binary_search_by_key(&symbol, |&(s, _)| s).ok()?;
+                Some(bindings[i].1)
+            }) else {
+                break at;
+            };
+            capture = parent;
+            index = next;
+        };
+        // Keep the causal failure and classification intact. Only the
+        // presentation of this use changes, including on a warm cache hit.
+        let detail = Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0);
+        self.reposition(report, primary, detail);
+    }
+
+    pub(crate) fn reposition(&self, report: &mut q::FailureReport, at: q::Site, detail: Detail) {
+        let kind = self.fault(&report.reported);
+        let sealed = self.is_sealed(&report.reported);
+        if let q::Issue::Fixed(id) | q::Issue::Rejectable(id) = &mut report.reported {
+            *id = q::FaultId(
+                self.ids
+                    .borrow_mut()
+                    .faults
+                    .intern(((kind, at, detail), sealed))
+                    .0,
+            );
+        }
+    }
+
+    pub fn capture_diagnostic(&self, at: q::Site, detail: Detail) -> Option<(String, Vec<Note>)> {
+        let Detail::Captured(id) = detail else { return None };
+        let trace = *self.ids.borrow().captures.traces.get(id);
+        let name = &self.symbol(trace.family).name;
+        let message = format!(
+            "argument has incompatible kind: captured family {name} stays unapplied; use an explicit empty application {name}[] (F[]) before capturing the family"
+        );
+        let mut notes = Vec::new();
+        let mut scope = self.loc(at).scope;
+        while let ScopeRole::Owned(owner) = self.core.scope(scope).role {
+            notes.push(self.core.note(owner));
+            scope = self.symbol(owner).scope;
+        }
+        notes.reverse();
+        notes.push(self.core.note(trace.parameter));
+        notes.push(self.core.note(trace.family));
+        let mut hop = Some(trace.via);
+        while let Some(i) = hop {
+            let (formal, site, next) = *self.ids.borrow().captures.hops.get(i);
+            hop = next;
+            notes.push(self.core.note(formal));
+            let loc = self.loc(site);
+            let (line, column) = position(loc.at);
+            notes.push(Note {
+                file: self.core.scope_file(loc.scope).to_owned(),
+                line,
+                column,
+                declaration: "forwarded argument".into(),
+            });
+        }
+        Some((message, notes))
+    }
+}

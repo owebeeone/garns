@@ -17,7 +17,7 @@ pub(super) fn formed(db: &Db<'_>, family: TermId, alternatives: Fact) -> Fact {
     // Alternative lookup reads the children individually. The enclosing
     // member facet is reserved for choosing this union, e.g. by index.
     deps[Facet::Member] = Dep::default();
-    Fact { term, children, deps }
+    Fact { term, children, deps, capture: 0 }
 }
 
 pub(super) async fn lookup(cx: &Cx<'_, '_>, key: q::Member, family: TermId, arguments: PackId) -> Eval<Fact> {

@@ -4,6 +4,7 @@ use super::{Db, Dep, FaultKind, Stop, SymbolId, q};
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Detail {
     Plain,
+    Captured(u32),
     Name(q::Name),
     Explanation(q::Name),
     Member(SymbolId, q::Name),

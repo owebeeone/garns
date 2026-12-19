@@ -190,16 +190,19 @@ impl<'a> Session<'a> {
 fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
     let site = db.loc(at);
     let (line, column) = position(site.at);
-    let related = match detail {
-        Detail::Duplicate(symbols) => symbols.into_iter().map(|s| db.core.note(s)).collect(),
-        _ => Vec::new(),
-    };
-    Diagnostic {
-        code: if detail == Detail::ConceptLimit { "E_CONCEPT_LIMIT" } else { diagnostic(kind) },
-        message: match detail {
+    let (message, related) = db.capture_diagnostic(at, detail).unwrap_or_else(|| {
+        let related = match detail {
+            Detail::Duplicate(symbols) => symbols.into_iter().map(|s| db.core.note(s)).collect(),
+            _ => Vec::new(),
+        };
+        let message = match detail {
             _ if kind == FaultKind::Limit => format!(
                 "{} resolution exceeds limit {}. Use --max-template-depth to increase it.",
-                if detail == Detail::ConceptLimit { "Concept" } else { "Template" },
+                if detail == Detail::ConceptLimit {
+                    "Concept"
+                } else {
+                    "Template"
+                },
                 db.store().max_depth
             ),
             Detail::Explanation(id) => db.text(id),
@@ -214,7 +217,16 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
             }
             Detail::Text(message) => message.to_owned(),
             _ => db::explanation(kind).to_owned(),
+        };
+        (message, related)
+    });
+    Diagnostic {
+        code: if detail == Detail::ConceptLimit {
+            "E_CONCEPT_LIMIT"
+        } else {
+            diagnostic(kind)
         },
+        message,
         file: db.core.scope_file(site.scope).to_owned(),
         line,
         column,
@@ -223,6 +235,7 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
         cycle_origin: None,
     }
 }
+
 fn diagnostic(kind: FaultKind) -> &'static str {
     match kind {
         FaultKind::AliasCycle => "E_ALIAS_CYCLE",

@@ -48,6 +48,23 @@ def with_offsets(text, source):
     return json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
 
 
+FORWARDED = "templates/inline_written_module_families_auto_apply_but_captured_families_do_not.resolved.garns.json"
+NOTES = [("Test", 229), ("D", 330), ("X", 93), ("M", 1), ("Xs", 184), ("forwarded argument", 219)]
+
+
+def with_provenance(text):
+    doc = json.loads(text)
+    diagnostic, = doc["diagnostics"]
+    diagnostic["id"] = "d-bdc5356ac066caae"
+    diagnostic["message"] = ("argument has incompatible kind: captured family M stays unapplied; "
+                             "use an explicit empty application M[] (F[]) before capturing the family")
+    diagnostic["origin"]["column"] = 348
+    diagnostic["related"] = [dict(message=title, origin=dict(diagnostic["origin"], column=column))
+                             for title, column in NOTES]
+    doc["roots"][3]["diagnostics"] = [diagnostic["id"]]
+    return json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+
+
 class GoldenProduct(unittest.TestCase):
     def test_programs_outcomes_and_graph_views(self):
         self.assertEqual(pins(), (HERE / 'switch-goldens.tsv').read_text())
@@ -67,6 +84,8 @@ class GoldenProduct(unittest.TestCase):
                     current = (with_offsets(text, source)
                                if graph is live and name == "resolved_graph/application.resolved.garns.json"
                                else text)
+                    if graph is live and name == FORWARDED:
+                        current = with_provenance(text)
                     self.assertEqual(graph.to_json(), current)
                     self.assertEqual(from_graph_json(current).to_json(), current)
                     self.assertEqual(graph.state, expected['state'])
@@ -85,3 +104,61 @@ class GoldenProduct(unittest.TestCase):
                         a, b = (root.declaration for root in graph.roots())
                         self.assertNotEqual(a.identity, b.identity)
                         self.assertEqual(a.alias_target.identity, b.alias_target.identity)
+
+    def test_forwarding_diagnostic_orders(self):
+        _, source, text = next(x for x in programs() if x[0] == FORWARDED)
+        for order in ("ABCDEF", "FEDCBA", "D"):
+            with self.subTest(order=order):
+                live = resolve_sources({"main.garns": source},
+                                       [("main.garns", ("Test", name)) for name in order],
+                                       max_depth=4096)
+                for graph in (live, from_graph_json(live.to_json())):
+                    roots = graph.roots()
+                    error, = graph.diagnostics
+                    self.assertEqual(roots[order.index("D")].diagnostics, (error,))
+                    self.assertEqual(error["code"], "E_ARGUMENT_KIND")
+                    self.assertIn("M[]", error["message"])
+                    sites = [error["origin"]] + [note["origin"] for note in error["related"]]
+                    self.assertEqual([(o["file"], o["line"], o["column"]) for o in sites],
+                                     [("main.garns", 1, col) for col in (348, 229, 330, 93, 1, 184, 219)])
+                    self.assertEqual([(n["message"], n["origin"]["column"]) for n in error["related"]], NOTES)
+                    if order != "D":
+                        ids = {root.selector[-1]: root.declaration.alias_target.identity
+                               for root in roots if root.state == "complete"}
+                        self.assertEqual(set(ids), set("ABCEF"))
+                        self.assertEqual(len({ids[n] for n in "ABEF"}), 1)
+                        self.assertNotEqual(ids["A"], ids["C"])
+                        expected = json.loads(with_provenance(text))
+                        if order == "FEDCBA":
+                            expected["roots"].reverse()
+                        self.assertEqual(json.loads(graph.to_json()), expected)
+
+    def test_depth_five_graph(self):
+        source = ("module Test { public alias A = B; public alias B = C; public alias C = D; "
+                  "public alias D = E; public alias E = F; public alias F = G; "
+                  "public alias G = Integer; public alias Good = Integer }")
+        live = resolve_sources({"test": source}, [("test", ("Test", n)) for n in ("A", "Good")],
+                               max_depth=5)
+        for graph in (live, from_graph_json(live.to_json())):
+            bad, good = graph.roots()
+            self.assertEqual((bad.state, good.state), ("failed", "complete"))
+            self.assertEqual(good.declaration.alias_target.name, "Integer")
+            error, = bad.diagnostics
+            self.assertEqual((error["code"], error["origin"]["line"], error["origin"]["column"]),
+                             ("E_ALIAS_LIMIT", 1, 132))
+            self.assertEqual(error["related"], ())
+
+    def test_projected_pack_origins(self):
+        source = ("module M[...Xs] {} module Take[module First,module Second] {} "
+                  "module F[...Xs]{public alias R=Take[Xs...]} "
+                  "alias A[...Ys]=F[M[],Ys...] module Test {public alias Bad=A[M].R}")
+        graph = resolve_sources({"main.garns": source}, [("main.garns", ("Test", "Bad"))],
+                                max_depth=4096)
+        for view in (graph, from_graph_json(graph.to_json())):
+            error, = view.diagnostics
+            self.assertEqual((error["code"], error["origin"]["column"]),
+                             ("E_ARGUMENT_KIND", source.index("M].R") + 1))
+            self.assertEqual([(n["message"], n["origin"]["column"]) for n in error["related"]],
+                             [("Test", 135), ("Bad", 155), ("Second", 45), ("M", 1),
+                              ("Ys", 115), ("forwarded argument", 123), ("Xs", 72),
+                              ("forwarded argument", 98)])

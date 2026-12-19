@@ -606,3 +606,73 @@ fn shared_missing_member_reports_each_support_call_site() {
         });
     }
 }
+
+#[test]
+fn cold_alias_budget_and_same_session_recovery() {
+    let source = "module Test { public alias A = B; public alias B = C; public alias C = D; public alias D = E; public alias E = F; public alias F = G; public alias G = Integer; public alias Good = Integer }";
+    for (limit, column) in [(4, 112), (5, 132), (6, 152)] {
+        support::program_with_depth(source, limit, move |s, scope| {
+            for _ in 0..2 {
+                let error = answer(s, scope, "A").unwrap_err();
+                assert_eq!(
+                    (error.code, error.line, error.column),
+                    ("E_ALIAS_LIMIT", 1, column)
+                );
+                assert!(error.related.is_empty());
+                assert_eq!(s.metrics().1.peak_depth, limit);
+                let good = scheduled(s, scope, "Good");
+                check_warm_read(s, scope, "Good", good);
+            }
+            s.store.max_depth = 7;
+            let healthy = scheduled(s, scope, "Good");
+            assert_eq!(scheduled(s, scope, "A"), healthy);
+            s.store.max_depth = 5;
+            check_warm_read(s, scope, "A", healthy);
+            support::assert_scheduler_roots(s);
+        });
+    }
+}
+
+#[test]
+fn cached_member_failures_keep_the_callers_pack_element() {
+    let source = "module M[...Xs] {} module Take[module First,module Second] {}
+module Forward[...Xs] {public alias Result=Take[Xs...]}
+module Outer[type T,...Ys] {public alias R=Forward[Ys...].Result}
+module Test {
+ public alias A=Outer[Text,M[],M].R
+ public alias B=Outer[Text,M[],M].R
+ public alias Good=Outer[Text,M[],M[]].R
+}";
+    for order in [["A", "B"], ["B", "A"]] {
+        support::program(source, move |s, scope| {
+            support::assert_warm(s, |s| {
+                for name in order {
+                    let d = answer(s, scope, name).unwrap_err();
+                    assert_eq!(
+                        (d.code, d.line, d.column),
+                        ("E_ARGUMENT_KIND", if name == "A" { 5 } else { 6 }, 32)
+                    );
+                    assert!(d.message.contains("M[]"));
+                    assert_eq!(
+                        d.related
+                            .iter()
+                            .map(|n| n.declaration.as_str())
+                            .collect::<Vec<_>>(),
+                        [
+                            "Test",
+                            name,
+                            "Second",
+                            "M",
+                            "Ys",
+                            "forwarded argument",
+                            "Xs",
+                            "forwarded argument"
+                        ]
+                    );
+                }
+                scheduled(s, scope, "Good");
+            });
+            support::assert_scheduler_roots(s);
+        });
+    }
+}

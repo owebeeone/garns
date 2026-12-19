@@ -82,7 +82,7 @@ impl Db<'_> {
             None => Tree::Plain(Rc::new(Children::Bindings(vec![run.leaf]))),
         };
         let children = t.views.intern(tail).0 + 1;
-        let item = Fact { term, deps: run.deps, children };
+        let item = Fact { term, deps: run.deps, children, capture: 0 };
         Some(Rc::new(Children::Bindings(vec![(symbol, item)])))
     }
 
@@ -144,14 +144,14 @@ mod tests {
             deps[Member] = item.deps[Value];
             for &(term, symbol) in links.iter().rev() {
                 let children = db.children_id(Children::Bindings(vec![(symbol, item)]));
-                item = Fact { term, deps, children };
+                item = Fact { term, deps, children, capture: 0 };
             }
             item
         };
         let input = wrap(leaf);
         let extra = db.children_id(Children::Bindings(vec![(x, Fact::closed(term))]));
         for children in [0, extra, 0] {
-            let caller = Fact { term, deps: db.root(y), children };
+            let caller = Fact { term, deps: db.root(y), children, capture: 0 };
             let Ok(mut result) = db.substitute(Ok(input), &[(x, caller)]) else { panic!() };
             assert_eq!(result, wrap(caller));
             for &(term, symbol) in &links {

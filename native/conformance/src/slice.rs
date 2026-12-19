@@ -188,14 +188,21 @@ impl Session<'_> {
             Err((kind, at, detail)) => {
                 let loc = self.db.loc(at);
                 let (line, column) = position(loc.at);
+                let (message, related) = match self.db.capture_diagnostic(at, detail) {
+                    Some((message, notes)) => (
+                        message,
+                        notes.into_iter().map(|n| (n.file, n.line as u32, n.column as u32)).collect(),
+                    ),
+                    None => (garns_engine::db::explanation(kind).into(), self.db.duplicate_notes(detail)),
+                };
                 view.result = Rendered::Error(DiagnosticView {
                     code: if detail == Detail::ConceptLimit { "E_CONCEPT_LIMIT" } else { diagnostic(kind) }
                         .into(),
-                    message: garns_engine::db::explanation(kind).into(),
+                    message,
                     file: self.db.core.scope_file(loc.scope).into(),
                     line: line as u32,
                     column: column as u32,
-                    related: self.db.duplicate_notes(detail),
+                    related,
                 })
             }
         }

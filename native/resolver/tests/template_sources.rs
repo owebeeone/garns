@@ -35,6 +35,7 @@ fn expansion_elements_do_not_receive_scalar_auto_application() {
             let failure = resolve(s, scope, "Bad").unwrap_err();
             assert_eq!(failure.code, "E_ARGUMENT_KIND");
             assert!(failure.message.contains("F[]"));
+            assert!(failure.message.contains("Store[]"));
         },
     );
 }
