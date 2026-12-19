@@ -85,10 +85,28 @@ impl<'a> Library<'a> {
                 if let Some(ty) = after_token(p, ":")
                     && let Some(t) = self.checked_term(id, ty, scope, env)
                 {
-                    if let Some(value) = after_token(p, "default")
-                        && let Err(d) = self.session.field_default(value, scope, env, t)
-                    {
-                        self.record(id, d);
+                    let mut defaults = after_token(p, "default").into_iter().collect::<Vec<_>>();
+                    if let Some(block) = g.first(p, "field_block") {
+                        for modifier in nodes(block) {
+                            if let Some(value) = after_token(modifier, "default") {
+                                defaults.push(value);
+                            } else if !matches!(
+                                first_text(modifier),
+                                Some("optional" | "key" | "immutable")
+                            ) {
+                                self.fail(
+                                    id,
+                                    modifier,
+                                    "E_NATIVE_REPORT_UNSUPPORTED",
+                                    "unchecked parameter modifier",
+                                );
+                            }
+                        }
+                    }
+                    for value in defaults {
+                        if let Err(d) = self.session.field_default(value, scope, env, t) {
+                            self.record(id, d);
+                        }
                     }
                     result.push((name.to_owned(), t));
                 }

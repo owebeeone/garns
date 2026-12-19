@@ -165,9 +165,7 @@ impl ResolvedGraph {
                         let owner = import_origin(owner, &sources)?;
                         let syntax =
                             import_syntax(&records, clause, &sources, &mut syntax_ids, &owner, 0)?;
-                        if !matches!(syntax.kind.as_str(), "unique_clause" | "rule_decl")
-                            || syntax.text.is_some()
-                        {
+                        if !constraint_shape(&syntax) {
                             return Err(bad("expected resource constraint syntax"));
                         }
                         let start = (syntax.origin.line, syntax.origin.column);
@@ -691,6 +689,86 @@ fn sequence_record(node: &r::NodeRecord) -> Result<&[r::NodeRef], Error> {
         return Err(bad("invalid or noncanonical sequence length"));
     }
     Ok(items)
+}
+
+// Only the shapes published by checked row guards are part of this view.
+// Validate structure without running the parser or evaluating expressions.
+fn constraint_shape(clause: &Syntax) -> bool {
+    fn token(n: &Syntax, kind: &str, text: &str) -> bool {
+        n.kind == kind && n.text.as_deref() == Some(text)
+    }
+    fn name(n: &Syntax) -> bool {
+        n.kind == "name"
+            && matches!(&n.children[..], [leaf] if leaf.text.is_some()
+            && (matches!(leaf.kind.as_str(), "NAME" | "FIELD_NAME") || token(leaf, "KW_VALUE", "value")))
+    }
+    fn path(n: &Syntax) -> bool {
+        n.kind == "path"
+            && n.children.first().is_some_and(name)
+            && n.children[1..].iter().all(|part| {
+                part.kind == "postfix_part" && matches!(&part.children[..], [dot, field] if token(dot, "DOT", ".") && name(field))
+            })
+    }
+    fn predicate(n: &Syntax) -> bool {
+        n.kind == "boolean_sequence" && n.children.len() % 2 == 1
+            && n.children.iter().enumerate().all(|(i, part)| {
+                if i % 2 == 1 {
+                    return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and") || token(op, "KW_OR", "or"));
+                }
+                match (part.kind.as_str(), &part.children[..]) {
+                    ("true", [v]) => token(v, "KW_TRUE", "true"),
+                    ("false", [v]) => token(v, "KW_FALSE", "false"),
+                    ("comparison", [a, op, b]) => path(a) && path(b)
+                        && (token(op, "__ANON_0", "==") || token(op, "__ANON_1", "!=")),
+                    _ => path(part),
+                }
+            })
+    }
+    let mut parts = clause.children.as_slice();
+    if clause.kind == "rule_decl" {
+        if parts.first().is_some_and(|p| token(p, "KW_FINAL", "final")) {
+            parts = &parts[1..];
+        }
+        return matches!(parts, [rule, colon, expr] if token(rule, "KW_RULE", "rule")
+            && token(colon, "COLON", ":") && predicate(expr));
+    }
+    if clause.kind != "unique_clause"
+        || !parts
+            .first()
+            .is_some_and(|p| token(p, "KW_UNIQUE", "unique"))
+    {
+        return false;
+    }
+    parts = &parts[1..];
+    if parts.first().is_some_and(name) {
+        parts = &parts[1..];
+    }
+    let [left, paths, right, rest @ ..] = parts else {
+        return false;
+    };
+    if !token(left, "LPAR", "(")
+        || !token(right, "RPAR", ")")
+        || paths.kind != "path_list"
+        || paths.children.len() % 2 != 1
+        || !paths.children.iter().enumerate().all(|(i, p)| {
+            if i % 2 == 0 {
+                path(p)
+            } else {
+                token(p, "COMMA", ",")
+            }
+        })
+    {
+        return false;
+    }
+    parts = rest;
+    if let [when, expr, rest @ ..] = parts
+        && token(when, "KW_WHEN", "when")
+        && predicate(expr)
+    {
+        parts = rest;
+    }
+    parts.is_empty()
+        || matches!(parts, [a, b] if token(a, "KW_ABSENCE", "absence") && token(b, "KW_EQUAL", "equal"))
 }
 
 fn import_syntax(

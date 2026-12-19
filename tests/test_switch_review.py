@@ -92,7 +92,8 @@ class SwitchReview(unittest.TestCase):
     def test_operation_signatures(self):
         for params, valid in [("r:R", True), ('r:Text default "ok"', True),
                               ("r:R,r:R", False), ("r:Text default missing", False),
-                              ("r:Text default 1", False)]:
+                              ("r:Text {default missing}", False), ("r:Text {default 1}", False),
+                              ('r:Text {default "ok"}', True), ("r:Text default 1", False)]:
             with self.subTest(params=params):
                 self.both("world App {record R {x:Integer} operation P(" + params
                           + ") {effects {new R {x=1}}}}" + ROOT, valid)
@@ -112,3 +113,20 @@ class SwitchReview(unittest.TestCase):
         sequence["representation"]["items"].reverse()
         with self.assertRaisesRegex(ValueError, "reversed resource constraints"):
             from_graph_json(json.dumps(document))
+
+    def test_constraint_shape(self):
+        source = ("world App {record R {id:Text x:Text} resource S of R "
+                  "{identity(id) supplied unique U(id,x) when row.x==row.id absence equal "
+                  "rule:true and false or row.id!=row.x}}" + ROOT)
+        live = from_documents({"a": parse_document(source, "a")}, "a")
+        resource, = from_graph_json(live.to_json()).world("App").resources()
+        self.assertEqual([c["node"] for c in resource.constraints()], ["unique_clause", "rule_decl"])
+        for old, new in [("path_list", "unique_clause"), ("comparison", "path"),
+                         ("boolean_operator", "name"), ("KW_UNIQUE", "KW_RULE")]:
+            with self.subTest(old=old):
+                document = json.loads(live.to_json())
+                node = next(n for n in document["nodes"].values()
+                            if n["tag"] == "syntax" and n["kind"] == old)
+                node["kind"] = new
+                with self.assertRaisesRegex(ValueError, "expected resource constraint syntax"):
+                    from_graph_json(json.dumps(document))
