@@ -42,8 +42,40 @@ pub fn resolve_application_program(
     entry: &str,
     max_depth: usize,
 ) -> Result<ResolvedGraph, Error> {
-    let documents = parse_sources(parser, files)?;
-    resolve_document_selection(parser, &documents, None, max_depth, Some(entry))
+    ApplicationDocuments::parse(parser, files)?.resolve(entry, max_depth)
+}
+
+/// Immutable parser-produced CSTs, tied to their original symbol table.
+/// No source text, filesystem handle or Python object is retained.
+pub struct ApplicationDocuments<'a> {
+    parser: &'a Parser,
+    trees: Vec<(String, Value)>,
+}
+
+impl<'a> ApplicationDocuments<'a> {
+    pub fn parse(parser: &'a Parser, files: &[(String, String)]) -> Result<Self, Error> {
+        let trees = parse_sources(parser, files)?;
+        Ok(Self { parser, trees })
+    }
+
+    /// Each request links and checks in one fresh session over the same trees.
+    pub fn resolve(&self, entry: &str, max_depth: usize) -> Result<ResolvedGraph, Error> {
+        resolve_document_selection(self.parser, &self.trees, None, max_depth, Some(entry))
+            .map_err(|mut failure| {
+                // Complete the primary span only at an exact token start.
+                if let Some(at) = &mut failure.origin
+                    && at.end_line.is_none()
+                    && let Some((_, tree)) = self.trees.iter().find(|(path, _)| *path == at.file)
+                    && let Some(token) = crate::cst::descendant_tokens(tree).find(|token| {
+                        (token.span.start.line, token.span.start.column) == (at.line, at.column)
+                    })
+                {
+                    at.end_line = Some(token.span.end.line);
+                    at.end_column = Some(token.span.end.column);
+                }
+                failure
+            })
+    }
 }
 
 fn parse_sources(

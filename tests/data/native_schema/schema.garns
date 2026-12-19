@@ -1,0 +1,6 @@
+export world Store[value Prefix: Text, value Capacity: Integer, value MinimumCapacity: Integer] {
+    public record City { id: Integer name: Text }
+    public record Office { number: Integer city: City }
+    public resource Cities of City { identity(id) supplied }
+    public resource Offices of Office { identity(number) supplied }
+}

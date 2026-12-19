@@ -77,5 +77,5 @@ if __name__ == '__main__':
         for mode, rows in [('cold', [run(1)[0] for _ in range(5)]),
                            ('repeat', run(10)[1:])]:
             for i, row in enumerate(rows):
-                print(mode, i+1, *row)
-            print(mode, 'median', *(statistics.median(c) for c in zip(*rows)))
+                print(mode_name, mode, i+1, *row)
+            print(mode_name, mode, 'median', *(statistics.median(c) for c in zip(*rows)))

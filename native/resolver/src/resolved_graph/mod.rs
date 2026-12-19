@@ -27,7 +27,7 @@ use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
 pub use build::{
-    resolve_application_program, resolve_documents, resolve_library_program, resolve_program,
+    ApplicationDocuments, resolve_application_program, resolve_documents, resolve_library_program, resolve_program,
 };
 pub use garns_values::Constant;
 pub use text::{read_records, write_records};

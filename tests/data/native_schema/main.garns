@@ -1,0 +1,16 @@
+import "schema.garns" as Data
+module Label[value S: Text] {}
+module Settings[...Options];
+specialize module Settings[] {
+    public alias Prefix = ""
+    public alias Present = false
+}
+specialize[value S: Text, ...Rest] module Settings[Label[S], Rest...]
+requires not evaluate(Settings[Rest...].Present) {
+    public alias Prefix = S
+    public alias Present = true
+}
+module Limit[value N: Integer, value Minimum: Integer] requires evaluate(N >= Minimum) { public alias Value = N public alias Floor = Minimum }
+alias Quota = Limit[50, 1]
+create Data.Store[Settings[Label["eu"]].Prefix, Quota.Value, Quota.Floor] as store
+build mainBuild {world store}

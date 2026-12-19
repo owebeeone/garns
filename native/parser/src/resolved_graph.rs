@@ -579,6 +579,47 @@ pub fn resolve_library_sources(
     })
 }
 
+/// Opaque syntax snapshot. Only the native parser can construct one.
+#[pyclass(module = "_garns_native", frozen)]
+struct NativeApplicationDocuments {
+    inner: graph::ApplicationDocuments<'static>,
+}
+
+#[pymethods]
+impl NativeApplicationDocuments {
+    #[pyo3(signature = (entry, max_depth=128))]
+    fn resolve(
+        &self,
+        py: Python<'_>,
+        entry: String,
+        max_depth: usize,
+    ) -> PyResult<NativeResolvedGraph> {
+        if max_depth == 0 {
+            return Err(PyValueError::new_err("max_depth must be positive"));
+        }
+        guarded(|| {
+            let inner = py
+                .detach(|| self.inner.resolve(&entry, max_depth))
+                .map_err(|error| graph_error(py, error))?;
+            Ok(NativeResolvedGraph { inner })
+        })
+    }
+}
+
+#[pyfunction]
+fn parse_application_documents(
+    py: Python<'_>,
+    files: Vec<(String, String)>,
+) -> PyResult<NativeApplicationDocuments> {
+    guarded(|| {
+        let parser = source_parser()?;
+        let inner = py
+            .detach(|| graph::ApplicationDocuments::parse(parser, &files))
+            .map_err(|error| graph_error(py, error))?;
+        Ok(NativeApplicationDocuments { inner })
+    })
+}
+
 /// Select conventional consumers and publish supported application worlds.
 #[pyfunction]
 #[pyo3(signature = (files, entry, max_depth=128))]
@@ -624,6 +665,8 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeGraphResource>()?;
     module.add_class::<NativeGraphRoot>()?;
     module.add_class::<NativeResolvedGraph>()?;
+    module.add_class::<NativeApplicationDocuments>()?;
+    module.add_function(wrap_pyfunction!(parse_application_documents, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_graph_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_library_sources, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_application_sources, module)?)?;

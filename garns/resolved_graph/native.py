@@ -95,6 +95,19 @@ def resolve_library_sources(documents, *, max_depth=128):
     return resolve(files, max_depth)
 
 
+def parse_application_documents(documents):
+    """Parse supplied source pairs once. Call snapshot.resolve(entry) on the frozen CSTs.
+
+    This preparatory entry takes logical text paths. It does not accept untrusted
+    dictionaries as trees or replace the public from_documents contract.
+    """
+    parse = getattr(_bindings(), "parse_application_documents", None)
+    if not callable(parse):
+        raise NativeGraphUnavailable("Rebuild the native extension for application snapshots")
+    pairs = documents.items() if isinstance(documents, Mapping) else documents
+    return parse([(_path(path), source) for path, source in pairs])
+
+
 def resolve_application_sources(documents, entry, *, max_depth=128):
     """Select conventional consumers and publish supported worlds in Rust.
 
