@@ -255,7 +255,26 @@ impl<'a> Library<'a> {
         } else if let Some(ty) = decl.declared_type {
             jobs.push((ty, scope, "type"));
         }
-        if let Some(body) = g.first(at, "module_body") {
+        if matches!(
+            kind,
+            Kind::Module | Kind::World | Kind::Build | Kind::Deployment
+        ) {
+            let body = g.first(at, "module_body").unwrap_or(at);
+            // Neither an unaliased shared base nor an adoption creates a
+            // declaration. Check these clauses at their owning environment.
+            for shared in g.named(body, "shared_inherit") {
+                if let Some(path) = g.first(shared, "path") {
+                    jobs.push((path, scope, "shared"));
+                }
+            }
+            for adoption in g.named(body, "adopt_decl") {
+                self.fail(
+                    id,
+                    adoption,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "resource profile adoption is not yet checked",
+                );
+            }
             for requirement in g.named(body, "module_requirement") {
                 let mut operands = Vec::new();
                 for path in g.named(requirement, "path") {
@@ -778,6 +797,19 @@ impl<'a> Library<'a> {
         {
             self.fail(id, site, "E_TYPE", "expected a type");
         }
+        if role == "shared" {
+            if self.session.store.contains_dependent(t) {
+                self.obligation(id, site, role, None, fact);
+            } else if !matches!(term, Term::Component { .. }) {
+                self.fail(
+                    id,
+                    site,
+                    "E_SHARED_INSTANCE",
+                    "shared inheritance requires a selected component",
+                );
+            }
+            return;
+        }
         if role == "base" {
             let mut root = t;
             while let Term::PendingApplication { family, .. } | Term::Application { family, .. } =
@@ -789,6 +821,10 @@ impl<'a> Library<'a> {
             | Term::Nominal { symbol, .. }
             | Term::Bound { symbol, .. } = *self.session.store.term(root)
             {
+                let symbol = self
+                    .session
+                    .published_application(t)
+                    .map_or(symbol, |(selected, _)| selected);
                 if self.session.core.symbol(symbol).kind() == self.session.core.symbol(id).kind() {
                     self.bases.entry(id).or_default().push(symbol);
                     let mut todo = vec![symbol];

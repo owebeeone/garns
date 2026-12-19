@@ -56,6 +56,26 @@ fn inside(db: &Db<'_>, mut scope: ScopeId, owner: SymbolId) -> bool {
     }
 }
 
+// Lookup and access must agree with the member query's selected body.
+// Leave the primary family intact for interface and surface queries.
+async fn base_owner(cx: &Cx<'_, '_>, term: TermId, site: q::Site) -> Eval<Option<SymbolId>> {
+    let db = cx.db();
+    let term = db.unalias(term);
+    match db.node(term) {
+        Term::Component { instance, .. } => Ok(Some(db.store().instance_key(instance).declaration)),
+        Term::Application { .. } => {
+            let key = q::Selection { application: db.term(term) };
+            let record = cx.get(key, cx.label(site, q::Phase::Source)).await;
+            match &record.choice {
+                q::Outcome::Known { value: (id, _), .. } => Ok(Some(db.sid(*id))),
+                q::Outcome::Failed(f) => Err(Stop::Failed(f.clone())),
+                q::Outcome::Pending(p) => Err(Stop::Pending(*p)),
+            }
+        }
+        _ => Ok(declaration(db, term)),
+    }
+}
+
 // A protected grant follows lexical ownership and the transitive base chain.
 // Never rewrite a requester's cache key to impersonate the declaring scope.
 async fn derives(cx: &Cx<'_, '_>, mut scope: ScopeId, expected: SymbolId) -> bool {
@@ -85,7 +105,7 @@ async fn derives(cx: &Cx<'_, '_>, mut scope: ScopeId, expected: SymbolId) -> boo
             // Ask the scheduler for the actual base, including lexical aliases
             // and imports. Never authorize by walking the spelling of a path.
             if let Ok(fact) = cx.expr(site, db.empty()).await
-                && let Some(id) = declaration(db, fact.term)
+                && let Ok(Some(id)) = base_owner(cx, fact.term, site).await
             {
                 todo.push(id);
             }
@@ -152,8 +172,10 @@ pub(super) async fn inherited(
             Ok(fact) => db.unalias(fact.term),
             Err(error) => return Some(Err(error)),
         };
-        let Some(parent) = declaration(db, base) else {
-            continue;
+        let parent = match base_owner(cx, base, site).await {
+            Ok(Some(parent)) => parent,
+            Ok(None) => continue,
+            Err(error) => return Some(Err(error)),
         };
         let key = request(db.term(base));
         let name = db.text(key.name);

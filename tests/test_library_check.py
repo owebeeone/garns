@@ -245,6 +245,37 @@ class LibraryCheck(unittest.TestCase):
         self.assertEqual(invalid['exit_code'], 1)
         self.assertIn('E_COLLECTION_KEY', codes(invalid))
 
+    def test_specialized_base_visibility(self):
+        for modifier in ['public', 'protected']:
+            for reference in ['P', 'A[Text].P']:
+                source = ('module A[type T] {} specialize module A[Text] {'
+                          + modifier + ' type P=Text} module B inherits A[Text] {public type X='
+                          + reference + '} ')
+                with self.subTest(modifier=modifier, reference=reference):
+                    report = check(source, require_complete=True)
+                    self.assertEqual(report['exit_code'], 0, report['diagnostics'])
+                    for outside in ['alias Other=A[Text].P ', 'alias Other=B.P ']:
+                        for program in [source + outside, outside + source]:
+                            self.assertEqual(codes(check(program)),
+                                             ['E_VISIBILITY'] if modifier == 'protected' else [])
+
+    def test_shared_bases_and_adoption(self):
+        for clause in ['shared inherit Missing', 'public shared inherit Missing as a']:
+            report = check('module M {' + clause + '}', require_complete=True)
+            self.assertEqual(codes(report), ['E_NAME'])
+            self.assertEqual(report['exit_code'], 1)
+        self.assertEqual(codes(check('module X {} module M {shared inherit X}')), ['E_SHARED_INSTANCE'])
+        self.assertTrue(check('module X {} create X as x module M {shared inherit x}')['complete'])
+        source = ('module X {} create X as x module M[component C:X.Surface] '
+                  '{shared inherit C} create M[x] as m')
+        result = check(source)
+        self.assertTrue(result['passed'], result['diagnostics'])
+        self.assertEqual(len(result['dependent_obligations']), 1)
+        report = check('module M {adopt Missing using Other {}}', require_complete=True)
+        self.assertEqual(codes(report), ['E_NATIVE_REPORT_UNSUPPORTED'])
+        self.assertFalse(report['complete'])
+        self.assertEqual(report['exit_code'], 1)
+
     def test_depth_and_reuse(self):
         report = check(DEPTH, max_depth=5)
         self.assertEqual([(e['code'], e['column']) for e in report['diagnostics']],
