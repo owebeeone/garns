@@ -266,3 +266,34 @@ class NativeSelected(unittest.TestCase):
         invalid = selected(text, ('names.garns', broken))
         self.assertIn('E_RENAMER_FORMAT', codes(invalid))
         self.assertFalse(invalid['renamer_proposals'])
+
+    def test_external_identity_removal_checks_owner(self):
+        source = (DATA + 'create Data[Text] as d world App {operation deleteRow(r:identity[d.Rows]) '
+                  '{effects {remove r}}}')
+        self.assertIn('E_NAME', self.blocked(source.replace('id:T', 'id:Missing')))
+        report = selected(source + ROOT)
+        self.assertEqual(report['exit_code'], 0, report['diagnostics'])
+        item, = report['reference_inventory']
+        self.assertEqual(item['selection']['path'], ['d', 'Rows'])
+        self.assertTrue(item['accessed'])
+
+    def test_view_dependency_cycles_and_chains(self):
+        source = ('world App {record R {id:Text} source S of R {key(id)} '
+                  'view V of R {key(id) select {from W as r show id=r.id}} '
+                  'view W of R {key(id) select {from S as r show id=r.id}} '
+                  'query q() {select {V}}}')
+        self.assertTrue(selected(source + ROOT)['coverage_complete'])
+        for target in ('W', 'V'):
+            self.assertIn('E_COLLECTION_CYCLE', self.blocked(source.replace('from S', 'from ' + target)))
+
+    def test_unique_paths_and_guards(self):
+        for body in ('resource Rows {identity Text unique(missing)}',
+                     'record R {id:Text} resource Rows of R {identity(id) supplied unique(id) when Missing}',
+                     'record R {id:Text} resource Rows of R {identity(id) supplied unique(missing)}'):
+            source = 'world App {' + body + ' query q(){select {Rows}}}'
+            self.blocked(source)
+            report = selected(source + DEPLOY, ('names.garns', MAPPING))
+            self.assertFalse(report['renamer_proposals'])
+            self.assertFalse(report['coverage_complete'])
+        good = 'world App {resource Rows {identity Text unique(key)} query q(){select {Rows}}}'
+        self.assertEqual(selected(good + ROOT)['exit_code'], 0)

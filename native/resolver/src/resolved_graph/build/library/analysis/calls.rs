@@ -19,6 +19,7 @@ pub(super) struct Calls {
     pub owners: BTreeMap<String, Json>,
     pub roots: HashSet<String>,
     pub edges: Vec<(Json, String)>,
+    pub view_sites: BTreeMap<String, SymbolId>,
     pub views: Vec<(String, String)>,
 }
 impl Calls {
@@ -229,7 +230,8 @@ impl<'a> Library<'a> {
                     );
                     return;
                 }
-                self.queue.push_back((dep, bound, 1));
+                self.schedule_relation(dep, bound);
+                walk.calls.view_sites.insert(key(&origin), id);
                 let mut projected = BTreeMap::new();
                 if let (Some((row, row_env)), Some((out, out_env)), Some(items)) =
                     (row, output, g.first(clauses, "projections"))
@@ -404,9 +406,11 @@ impl<'a> Library<'a> {
                             family, arguments, ..
                         } = *self.session.store.term(*ty)
                         && self.label(family, env) == "identity"
-                        && let Some(arg) = self.session.store.elements(arguments).next()
+                        && let Some(arg) = { self.session.store.elements(arguments).next() }
                         && let Some((relation, bound)) = self.row(arg, env)
+                        && self.session.core.symbol(relation).kind() == Kind::Target
                     {
+                        self.schedule_relation(relation, bound);
                         walk.reads
                             .push((origin.clone(), key(&self.selection(relation, bound))));
                     } else {

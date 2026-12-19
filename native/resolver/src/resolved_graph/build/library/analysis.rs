@@ -336,7 +336,35 @@ impl<'a> Library<'a> {
                                         }
                                     }
                                 }
-                                "unique_clause" | "relationship_decl" => {}
+                                "unique_clause" => {
+                                    // Row-backed static paths are checked by Library::keys.
+                                    // The selected analyzer does not evaluate row predicates.
+                                    if crate::cst::has_token(clause, "when") {
+                                        self.fail(
+                                            id,
+                                            clause,
+                                            "E_NATIVE_REPORT_UNSUPPORTED",
+                                            "unchecked uniqueness guard",
+                                        );
+                                    }
+                                    if g.first(at, "type_ref").is_none() {
+                                        let paths = g.first(clause, "path_list");
+                                        if !paths.is_some_and(|list| {
+                                            nodes(list).count() == 1
+                                                && descendant_tokens(list)
+                                                    .map(|t| t.text.as_str())
+                                                    .eq(["key"])
+                                        }) {
+                                            self.fail(
+                                                id,
+                                                clause,
+                                                "E_MEMBER",
+                                                "expected the synthetic identity key",
+                                            );
+                                        }
+                                    }
+                                }
+                                "relationship_decl" => {}
                                 _ => self.fail(
                                     id,
                                     clause,
@@ -475,6 +503,15 @@ impl<'a> Library<'a> {
                     }
                 }
                 if role == "depends"
+                    && let Some((relation, bound)) = self.row(t, env)
+                    && matches!(
+                        self.session.core.symbol(relation).kind(),
+                        Kind::View | Kind::Source | Kind::Target
+                    )
+                {
+                    self.schedule_relation(relation, bound);
+                }
+                if role == "depends"
                     && !self.row(t, env).is_some_and(|(id, _)| {
                         matches!(
                             self.session.core.symbol(id).kind(),
@@ -491,19 +528,7 @@ impl<'a> Library<'a> {
                             Kind::Target | Kind::Source | Kind::View
                         )
                     {
-                        // A query may reach a file-scope component directly.
-                        // Its selected definition must be checked as well.
-                        if let Some(instance) = self.session.store.environment_instance(bound) {
-                            let key = self.session.store.instance_key(instance);
-                            let owner_env = self.session.store.component_environment(
-                                key.environment,
-                                key.declaration,
-                                instance,
-                            );
-                            self.queue
-                                .push_back((key.declaration, owner_env, depth + 1));
-                        }
-                        self.queue.push_back((relation, bound, depth + 1));
+                        self.schedule_relation(relation, bound);
                         let selected = self.selection(relation, bound);
                         walk.reads.push((
                             self.selection(id, env),
@@ -586,6 +611,37 @@ impl<'a> Library<'a> {
             }
         }
         self.queue.clear();
+        // The queue's seen set deduplicates work. Only active-path repetition
+        // proves a cycle. Each supported view currently has a single input.
+        let edges: BTreeMap<_, _> = walk
+            .calls
+            .views
+            .iter()
+            .map(|(a, b)| (a.as_str(), b.as_str()))
+            .collect();
+        let mut done = HashSet::new();
+        for &start in edges.keys() {
+            let mut path = HashSet::new();
+            let mut current = start;
+            while let Some(&next) = edges.get(current) {
+                if done.contains(current) {
+                    break;
+                }
+                if !path.insert(current) {
+                    if let Some(&id) = walk.calls.view_sites.get(current) {
+                        self.fail(
+                            id,
+                            self.session.core.symbol(id).origin.node().unwrap(),
+                            "E_COLLECTION_CYCLE",
+                            "cyclic view dependency",
+                        );
+                    }
+                    break;
+                }
+                current = next;
+            }
+            done.extend(path);
+        }
         walk.calls.finish();
         if walk.worlds.is_empty() && self.errors.as_slice().len() == errors_before {
             self.fail(
@@ -596,6 +652,22 @@ impl<'a> Library<'a> {
             );
         }
         walk
+    }
+
+    // A relation can be reached through executable use or a structural
+    // dependency. Validate the owner in either case. Only executable uses
+    // contribute access edges. The queue deduplicates concrete environments.
+    fn schedule_relation(&mut self, relation: SymbolId, bound: EnvironmentId) {
+        if let Some(instance) = self.session.store.environment_instance(bound) {
+            let key = self.session.store.instance_key(instance);
+            let env = self.session.store.component_environment(
+                key.environment,
+                key.declaration,
+                instance,
+            );
+            self.queue.push_back((key.declaration, env, 1));
+        }
+        self.queue.push_back((relation, bound, 1));
     }
 
     fn owned_resource(&mut self, id: SymbolId, env: EnvironmentId, walk: &mut Walk) {
@@ -687,6 +759,7 @@ impl<'a> Library<'a> {
         if let Some((owner, bound)) = self.row(target, env)
             && self.session.core.symbol(owner).kind() == Kind::Target
         {
+            self.schedule_relation(owner, bound);
             walk.relationships.push(json!({"field":self.selection(id,env),"target":self.selection(owner,bound),"properties":properties}));
         } else {
             self.fail(id, node, "E_TYPE", "expected a resource relationship");
