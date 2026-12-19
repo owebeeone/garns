@@ -170,6 +170,14 @@ impl Library<'_> {
         let at = s.origin.node()?;
         let g = self.session.core.grammar();
         let source = self.session.core.note(id).file;
+        // The grammar accepts escape sequences before JSON scalar decoding.
+        // An invalid quoted value must never become an explicit none.
+        if descendant_tokens(at)
+            .any(|t| t.text.starts_with('"') && serde_json::from_str::<String>(&t.text).is_err())
+        {
+            self.fail(id, at, "E_RENAMER_FORMAT", "invalid string in renamer");
+            return None;
+        }
         let [store] = walk.stores.as_slice() else {
             self.fail(id, at, "E_RENAMER_BACKEND", "expected exactly one store");
             return None;
@@ -281,7 +289,13 @@ impl Library<'_> {
                 parts.insert(0, "mainDeployment".into());
             }
             let base = parts.join(".");
-            inventory.insert(base.clone(), (false, selected.clone()));
+            if inventory
+                .insert(base.clone(), (false, selected.clone()))
+                .is_some()
+            {
+                self.fail(id, at, "E_INHERITANCE_NAME", "ambiguous storage path");
+                return None;
+            }
             for item in check["data_contracts"][0]["fields"].as_array()? {
                 let mut selection = item["selection"].clone();
                 selection["reference_id"] = json!(format!(

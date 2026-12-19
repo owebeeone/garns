@@ -526,6 +526,19 @@ impl<'a> Db<'a> {
         };
         self.execute(site, key)
     }
+    /// Direct executable members obey the same visibility and cache identity
+    /// as a member in a type or value reference.
+    pub fn member_in(&self, receiver: TermId, site: q::Site, env: EnvironmentId, name: &str) -> Result<TermId, Diagnostic> {
+        self.execute(site, q::Member {
+            receiver: self.term(self.unalias(receiver)),
+            name: self.name(name),
+            scope: self.scope_id(self.loc(site).scope),
+            requester: self.env(env),
+            inherited_from: None,
+            probe: false,
+            effects: true,
+        })
+    }
     pub fn apply_in(
         &self,
         receiver: TermId,

@@ -208,6 +208,7 @@ impl<'a> Library<'a> {
         let mut walk = Walk::default();
         let mut visited = HashSet::new();
         let mut worlds = HashSet::new();
+        let mut inherited = HashSet::new();
         self.queue.push_back((root, env, 0));
         while let Some((id, env, depth)) = self.queue.pop_front() {
             if !visited.insert((id, env)) {
@@ -304,6 +305,58 @@ impl<'a> Library<'a> {
                 walk.types.push(self.selection(id, env));
             }
             if kind == Kind::Target {
+                if let Some(extent) = g.first(at, "resource_extent") {
+                    if let Some(body) = g.first(extent, "resource_body") {
+                        let mut identities = 0;
+                        for clause in nodes(body) {
+                            match g.rule(clause) {
+                                "identity_clause" => {
+                                    identities += 1;
+                                    if g.first(at, "type_ref").is_some()
+                                        && let Some(ty) = g.first(clause, "type_ref")
+                                    {
+                                        match self.session.resolve_scheduled(ty, scope, env) {
+                                            Err(d) => self.record(id, d),
+                                            Ok(t)
+                                                if !matches!(
+                                                    self.session
+                                                        .store
+                                                        .category(self.session.store.unalias(t)),
+                                                    Some(Category::Type | Category::Intent)
+                                                ) =>
+                                            {
+                                                self.fail(
+                                                    id,
+                                                    ty,
+                                                    "E_TYPE",
+                                                    "expected identity type",
+                                                )
+                                            }
+                                            _ => {}
+                                        }
+                                    }
+                                }
+                                "unique_clause" | "relationship_decl" => {}
+                                _ => self.fail(
+                                    id,
+                                    clause,
+                                    "E_NATIVE_REPORT_UNSUPPORTED",
+                                    "unchecked resource rule or member",
+                                ),
+                            }
+                        }
+                        if identities != 1 {
+                            self.fail(id, body, "E_TYPE", "expected exactly one resource identity");
+                        }
+                    } else {
+                        self.fail(
+                            id,
+                            extent,
+                            "E_NATIVE_REPORT_UNSUPPORTED",
+                            "unchecked resource conformance",
+                        );
+                    }
+                }
                 if self
                     .session
                     .core
@@ -314,7 +367,7 @@ impl<'a> Library<'a> {
                 {
                     self.owned_resource(id, env, &mut walk);
                 }
-                if self.session.store.environment_instance(env).is_none()
+                if inherited.contains(&env)
                     && self.session.core.symbol(id).visibility
                         == crate::declarations::kinds::Visibility::Private
                     && !walk.renamers.is_empty()
@@ -393,6 +446,22 @@ impl<'a> Library<'a> {
                     }
                 }
             }
+            if kind == Kind::Record
+                && let Some(body) = g
+                    .first(at, "record_extent")
+                    .and_then(|e| g.first(e, "record_body"))
+            {
+                for item in nodes(body) {
+                    if matches!(g.rule(item), "rule_decl" | "conformance") {
+                        self.fail(
+                            id,
+                            item,
+                            "E_NATIVE_REPORT_UNSUPPORTED",
+                            "unchecked record rule",
+                        );
+                    }
+                }
+            }
             self.call_sites(id, env, &mut walk);
             self.observations.clear();
             self.visit(id, env, depth);
@@ -422,6 +491,19 @@ impl<'a> Library<'a> {
                             Kind::Target | Kind::Source | Kind::View
                         )
                     {
+                        // A query may reach a file-scope component directly.
+                        // Its selected definition must be checked as well.
+                        if let Some(instance) = self.session.store.environment_instance(bound) {
+                            let key = self.session.store.instance_key(instance);
+                            let owner_env = self.session.store.component_environment(
+                                key.environment,
+                                key.declaration,
+                                instance,
+                            );
+                            self.queue
+                                .push_back((key.declaration, owner_env, depth + 1));
+                        }
+                        self.queue.push_back((relation, bound, depth + 1));
                         let selected = self.selection(relation, bound);
                         walk.reads.push((
                             self.selection(id, env),
@@ -451,6 +533,23 @@ impl<'a> Library<'a> {
                     }
                     if let Some((owner, bound)) = context(&mut self.session, t) {
                         let selected_kind = self.session.core.symbol(owner).kind();
+                        let mut bound = bound;
+                        if role == "base"
+                            && !component
+                            && let Some(instance) = self.session.store.environment_instance(env)
+                        {
+                            if matches!(
+                                self.session.store.term(t),
+                                Term::Bound { .. } | Term::Nominal { .. }
+                            ) {
+                                bound = self.session.store.owned_environment(bound, owner, vec![]);
+                            }
+                            bound = self
+                                .session
+                                .store
+                                .component_environment(bound, owner, instance);
+                            inherited.insert(bound);
+                        }
                         if role == "world"
                             && component
                             && selected_kind == Kind::World

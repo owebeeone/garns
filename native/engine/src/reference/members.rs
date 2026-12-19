@@ -222,7 +222,16 @@ pub(super) async fn inherited(
             Ok(None) => continue,
             Err(error) => return Some(Err(error)),
         };
-        let key = request(db.term(base));
+        let mut key = request(db.term(base));
+        // An inherited definition contributes members to the existing
+        // instance. A shared component keeps its own creation identity.
+        key.inherited_from = if !matches!(db.node(base), Term::Component { .. })
+            && db.store().environment_instance(env).is_some()
+        {
+            Some(db.env(env))
+        } else {
+            None
+        };
         let name = db.text(key.name);
         let view = db.symbol(parent);
         let child = view
@@ -323,6 +332,10 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         }
         _ => return Err(missing()),
     };
+    let instance = key.inherited_from.and_then(|frame| db.store().environment_instance(db.eid(frame)));
+    let env = if let Some(instance) = instance {
+        db.store().component_environment(env, owner, instance)
+    } else { env };
     let requester = db.scope(key.scope);
     if !public_only && db
         .symbol(owner)

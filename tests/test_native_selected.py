@@ -207,3 +207,62 @@ class NativeSelected(unittest.TestCase):
         mutation = DATA[:-2] + ' operation deleteRow(r:identity[Rows]) {effects {remove r}}} '
         self.assertTrue(selected(mutation + 'world App {create Data[Text] as d}' + ROOT)
                         ['coverage_complete'])
+
+    def blocked(self, source):
+        report = selected(source + ROOT)
+        self.assertEqual(report['exit_code'], 1, report)
+        self.assertFalse(report['complete'])
+        self.assertEqual(report['coverage_status'], 'blocked_by_incomplete_analysis')
+        self.assertFalse(report['renamer_proposals'])
+        return codes(report)
+
+    def test_external_relation_and_inherited_identity(self):
+        source = (DATA + 'create Data[Text] as d world App {query q() {select {d.Rows}}}')
+        self.assertIn('E_NAME', self.blocked(source.replace('id:T', 'id:Missing')))
+        report = selected(source + ROOT)
+        self.assertEqual(report['exit_code'], 0, report['diagnostics'])
+        self.assertEqual(report['reference_inventory'][0]['selection']['path'], ['d', 'Rows'])
+        self.assertEqual(report['reference_edges'][0]['target'],
+                         report['reference_inventory'][0]['selection'])
+        source = (DATA + 'module Sub inherits Data[Text] {} world App {create Sub as one '
+                  'create Sub as two query q() {select {one.Rows}}}')
+        report = selected(source + ROOT)
+        self.assertEqual([(r['selection']['path'], r['accessed'])
+                          for r in report['reference_inventory']],
+                         [(['app', 'one', 'Rows'], True), (['app', 'two', 'Rows'], False)])
+
+    def test_call_permissions_and_named_binding(self):
+        source = ('module D {requires pure function f():Boolean private predicate bad()=f()} '
+                  'world App {create D as d operation run() {returns {d.bad()}}}')
+        self.assertIn('E_VISIBILITY', self.blocked(source))
+        self.assertEqual(selected(source.replace('private', 'public') + ROOT)['exit_code'], 0)
+        source = ('module D {requires pure function f(x:Text,y:Integer):Text} '
+                  'world App {create D as d operation run() {returns {d.f(y=1,x="a")}}}')
+        self.assertEqual(selected(source + ROOT)['exit_code'], 0)
+        self.blocked(source.replace('y=1', 'bad=1'))
+        self.blocked(source.replace('y=1', 'x="b"'))
+
+    def test_view_proof_and_unchecked_rules(self):
+        source = ('world App {record R {id:Text} record O {id:Text} source Rows of R {key(id)} '
+                  'view V of O {key(id) select {from Rows as r show id=r.id}} '
+                  'query q() {select {V}}}')
+        self.assertEqual(selected(source + ROOT)['exit_code'], 0)
+        for invalid in (source.replace(' show', ' where Missing show'),
+                        source.replace(' select', ' depends {Missing} select', 1),
+                        source.replace('O {key(id)', 'O {key(bogus)'),
+                        source.replace('O {id:Text}', 'O {id:Integer}'),
+                        source.replace('O {id:Text}', 'O {id:Text more:Text}'),
+                        'world App {resource Rows {identity Text rule:Missing} query q(){select {Rows}}}'):
+            with self.subTest(invalid=invalid):
+                self.blocked(invalid)
+
+    def test_invalid_renamer_scalar_is_never_none(self):
+        text = DATA + 'world App {public create Data[Text] as data} ' + DEPLOY
+        proposal = selected(text, ('names.garns', MAPPING))['renamer_proposals'][0]
+        accepted = proposal['text'].replace('state proposed', 'state accepted').replace(
+            'state unmapped', 'state resolved')
+        broken = accepted.replace('= "id"', r'= "\uD800"')
+        self.assertNotEqual(accepted, broken)
+        invalid = selected(text, ('names.garns', broken))
+        self.assertIn('E_RENAMER_FORMAT', codes(invalid))
+        self.assertFalse(invalid['renamer_proposals'])

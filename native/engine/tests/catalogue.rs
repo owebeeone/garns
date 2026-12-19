@@ -42,6 +42,7 @@ fn member(probe: bool) -> Member {
         name: Name(3),
         scope: Scope(2),
         requester: ENV,
+        inherited_from: None,
         probe,
         effects: true,
     }

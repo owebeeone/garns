@@ -178,6 +178,20 @@ impl<'a> Library<'a> {
             return;
         }
         if kind == Kind::View {
+            if nodes(at).any(|n| {
+                !matches!(
+                    g.rule(n),
+                    "name" | "type_ref" | "collection_key" | "query_block"
+                )
+            }) {
+                self.fail(
+                    id,
+                    at,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "unchecked view dependency or authority clause",
+                );
+                return;
+            }
             let Some(clauses) = g
                 .first(at, "query_block")
                 .and_then(|b| g.first(b, "query_clauses"))
@@ -203,37 +217,117 @@ impl<'a> Library<'a> {
                     .and_then(|ty| self.checked_term(id, ty, scope, env))
                     .and_then(|t| self.row(t, env));
                 let alias = g.first(clauses, "name").and_then(first_text);
-                let mut seen = HashSet::new();
-                if let (Some((row, _)), Some((out, _)), Some(items)) =
+                if nodes(clauses).any(|n| !matches!(g.rule(n), "path" | "name" | "projections"))
+                    || crate::cst::child_tokens(clauses)
+                        .any(|t| !matches!(t.text.as_str(), "from" | "as" | "show"))
+                {
+                    self.fail(
+                        id,
+                        clauses,
+                        "E_NATIVE_REPORT_UNSUPPORTED",
+                        "unsupported filtered or joined view",
+                    );
+                    return;
+                }
+                self.queue.push_back((dep, bound, 1));
+                let mut projected = BTreeMap::new();
+                if let (Some((row, row_env)), Some((out, out_env)), Some(items)) =
                     (row, output, g.first(clauses, "projections"))
                 {
-                    for item in nodes(items) {
-                        let parts: Vec<_> =
-                            descendant_tokens(item).map(|t| t.text.as_str()).collect();
-                        if let [target, "=", base, ".", field] = parts.as_slice()
-                            && Some(*base) == alias
-                        {
-                            let find = |owner, name: &str| {
+                    let fields = |owner| {
+                        self.session
+                            .core
+                            .symbol(owner)
+                            .members()
+                            .map(|s| {
                                 self.session
                                     .core
-                                    .symbol(owner)
-                                    .members()
-                                    .and_then(|s| self.session.core.names(s).get(name))
+                                    .names(s)
+                                    .iter()
+                                    .filter(|(_, c)| {
+                                        self.session.core.symbol(*c).kind() == Kind::Field
+                                    })
+                                    .map(|(n, c)| (n.to_owned(), c))
+                                    .collect::<BTreeMap<_, _>>()
+                            })
+                            .unwrap_or_default()
+                    };
+                    let inputs = fields(row);
+                    let outputs = fields(out);
+                    for item in nodes(items) {
+                        let parts = descendant_tokens(item)
+                            .map(|t| t.text.as_str())
+                            .collect::<Vec<_>>();
+                        if let [target, "=", base, ".", field] = parts.as_slice()
+                            && Some(*base) == alias
+                            && let (Some(&src), Some(&dst)) =
+                                (inputs.get(*field), outputs.get(*target))
+                            && projected.insert(*target, *field).is_none()
+                        {
+                            let field_type = |this: &mut Self, child, frame| {
+                                let symbol = this.session.core.symbol(child);
+                                let scope = symbol.scope;
+                                symbol
+                                    .declaration()
+                                    .and_then(|d| d.declared_type)
+                                    .and_then(|ty| this.checked_term(id, ty, scope, frame))
                             };
-                            if !seen.insert(*target)
-                                || find(row, field).is_none()
-                                || find(out, target).is_none()
-                            {
-                                self.fail(id, item, "E_MEMBER", "invalid projection");
+                            let actual = field_type(self, src, row_env);
+                            if actual.is_none() || actual != field_type(self, dst, out_env) {
+                                self.fail(
+                                    id,
+                                    item,
+                                    "E_COLLECTION_PROJECTION_TYPE",
+                                    "incompatible projection type",
+                                );
                             }
                         } else {
                             self.fail(
                                 id,
                                 item,
-                                "E_NATIVE_REPORT_UNSUPPORTED",
-                                "unsupported projection expression",
+                                "E_COLLECTION_PROJECTION",
+                                "expected distinct direct field projections",
                             );
                         }
+                    }
+                    if projected.len() != outputs.len() {
+                        self.fail(
+                            id,
+                            items,
+                            "E_COLLECTION_PROJECTION",
+                            "incomplete projection",
+                        );
+                    }
+                    let key_fields = |node: &'a Value| {
+                        g.first(node, "collection_key")
+                            .and_then(|k| g.first(k, "path_list"))
+                            .map(|list| {
+                                nodes(list)
+                                    .map(|n| {
+                                        descendant_tokens(n)
+                                            .map(|t| t.text.as_str())
+                                            .collect::<String>()
+                                    })
+                                    .collect::<Vec<_>>()
+                            })
+                            .unwrap_or_default()
+                    };
+                    let source_keys =
+                        key_fields(self.session.core.symbol(dep).origin.node().unwrap());
+                    let target_keys = key_fields(at);
+                    if source_keys.is_empty()
+                        || target_keys.len() != source_keys.len()
+                        || target_keys
+                            .iter()
+                            .zip(&source_keys)
+                            .any(|(to, from)| projected.get(to.as_str()) != Some(&from.as_str()))
+                    {
+                        self.fail(
+                            id,
+                            at,
+                            "E_COLLECTION_KEY_PRESERVATION",
+                            "view must preserve its input key",
+                        );
                     }
                 } else {
                     self.fail(
@@ -367,15 +461,21 @@ impl<'a> Library<'a> {
                 if let Some(t) = self.checked_term(id, site, instance.scope, env)
                     && let Some((owner, frame)) = context(&mut self.session, t)
                     && let Some((member, tail)) = rest.split_first()
-                    && let Some(child) = self
-                        .session
-                        .core
-                        .symbol(owner)
-                        .members()
-                        .and_then(|s| self.session.core.names(s).get(member))
                 {
+                    let result = match self.session.executable_member(t, node, scope, env, member) {
+                        Ok(term) => term,
+                        Err(d) => {
+                            self.record(id, d);
+                            continue;
+                        }
+                    };
+                    let Some((child, child_env)) = self.row(result, frame) else {
+                        self.fail(id, node, "E_MEMBER", "expected callable member");
+                        continue;
+                    };
+                    self.queue.push_back((owner, frame, 1));
                     target = child;
-                    bound = frame;
+                    bound = child_env;
                     rest = tail;
                 } else {
                     self.fail(id, node, "E_MEMBER", "unknown component slot");
@@ -444,13 +544,15 @@ impl<'a> Library<'a> {
             let mut assigned = HashSet::new();
             for (index, arg) in args.iter().enumerate() {
                 let value = nodes(arg).last().unwrap_or(arg);
-                let Some((param, ty)) = (if g.is(node, "enqueue_effect") {
-                    expected
-                        .iter()
-                        .find(|(n, _)| Some(n.as_str()) == first_text(arg))
-                } else {
-                    expected.get(index)
-                }) else {
+                let Some((param, ty)) =
+                    (if g.is(node, "enqueue_effect") || crate::cst::has_token(arg, "=") {
+                        expected
+                            .iter()
+                            .find(|(n, _)| Some(n.as_str()) == first_text(arg))
+                    } else {
+                        expected.get(index)
+                    })
+                else {
                     self.fail(id, arg, "E_NAME", "unknown argument");
                     continue;
                 };

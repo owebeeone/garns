@@ -97,6 +97,17 @@ impl<'a> Session<'a> {
         self.query(|db| db.resolve_in(db.site(at, scope), env))
     }
 
+    pub(crate) fn executable_member(
+        &mut self,
+        receiver: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        name: &str,
+    ) -> Result<TermId, Diagnostic> {
+        self.query(|db| db.member_in(receiver, db.site(at, scope), env, name))
+    }
+
     pub(crate) fn validate_headers(&mut self) -> Vec<Diagnostic> {
         let db = self.resume();
         let issues = db
