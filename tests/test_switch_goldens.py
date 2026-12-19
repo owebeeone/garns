@@ -162,3 +162,41 @@ class GoldenProduct(unittest.TestCase):
                              [("Test", 135), ("Bad", 155), ("Second", 45), ("M", 1),
                               ("Ys", 115), ("forwarded argument", 123), ("Xs", 72),
                               ("forwarded argument", 98)])
+
+    def test_inherited_forwarding_is_per_caller(self):
+        for body, path in [("Take[Xs...]", "R"), ("F[Xs...]", "R.R")]:
+            source = ("module M[...Xs] {} module Take[module X] {} "
+                      "module F[...Xs]{public alias R=Take[Xs...]} "
+                      f"module Base[...Xs]{{public alias R={body}}} "
+                      "module H[...Ys] inherits Base[Ys...] {} "
+                      f"module Test {{ public alias A=H[M].{path} public alias B=H[M].{path} }}")
+            positions = [m.start() + 1 for m in re.finditer(r"M\]", source)]
+            for order in ("AB", "BA"):
+                with self.subTest(order=order, path=path):
+                    live = resolve_sources({"a": source}, [("a", ("Test", name)) for name in order])
+                    for graph in (live, from_graph_json(live.to_json())):
+                        self.assertEqual(len(graph.diagnostics), 2)
+                        for name, root in zip(order, graph.roots()):
+                            error, = root.diagnostics
+                            self.assertEqual(error["code"], "E_ARGUMENT_KIND")
+                            self.assertEqual(error["origin"]["column"], positions["AB".index(name)])
+                            notes = error["related"]
+                            self.assertEqual([n["message"] for n in notes[:6]],
+                                             ["Test", name, "X", "M", "Ys", "forwarded argument"])
+                            self.assertEqual(notes[5]["origin"]["column"], source.index("[Ys...") + 1)
+                            self.assertEqual(notes[-1]["origin"]["column"], source.index(
+                                "[Xs...]", source.index("module Base" if path == "R" else "module F")) + 1)
+            report = snapshots({"a": parse_document(source, "a")}).check()
+            self.assertEqual(sorted(d["column"] for d in report["diagnostics"]
+                                    if d["code"] == "E_ARGUMENT_KIND"), positions)
+
+    def test_required_family_arguments(self):
+        source = ("module M[type T] {} module Take[module X] {} "
+                  "module F[...Xs]{public alias R=Take[Xs...]} "
+                  "module Test {public alias Bad=F[M].R public alias Good=F[M[Text]].R}")
+        graph = resolve_sources({"a": source}, [("a", ("Test", n)) for n in ("Bad", "Good")])
+        self.assertEqual([r.state for r in graph.roots()], ["failed", "complete"])
+        error, = graph.diagnostics
+        self.assertEqual(error["origin"]["column"], source.index("M].R") + 1)
+        self.assertIn("required arguments", error["message"])
+        self.assertNotIn("M[]", error["message"])

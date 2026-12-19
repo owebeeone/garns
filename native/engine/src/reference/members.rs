@@ -201,23 +201,25 @@ pub(super) async fn inherited(
         if lexical_site == Some(site) {
             continue;
         }
-        let base = match cx.expr(site, env).await {
-            Ok(fact) => db.unalias(fact.term),
+        let receiver = match cx.expr(site, env).await {
+            Ok(fact) => fact,
             Err(error) => return Some(Err(error)),
         };
+        let base = db.unalias(receiver.term);
+        let inherit = |answer| db.inherit_capture(receiver, answer);
         let parent = match base_owner(cx, base, site, env).await {
             Ok(Some((parent, _)))
                 if matches!(db.node(base), Term::PendingApplication { .. })
                     && db.symbol(parent).kind() == Kind::NameAlias =>
             {
-                return Some(cx.read(request(db.term(base)), site).await);
+                return Some(inherit(cx.read(request(db.term(base)), site).await));
             }
             Ok(Some((parent, _))) => parent,
             // A dependent alias or nested selection may not have a
             // declaration yet. The member query preserves the symbolic
             // receiver until a concrete selection can check visibility.
             Ok(None) if db.store().contains_dependent(base) => {
-                return Some(cx.read(request(db.term(base)), site).await);
+                return Some(inherit(cx.read(request(db.term(base)), site).await));
             }
             Ok(None) => continue,
             Err(error) => return Some(Err(error)),
@@ -259,9 +261,9 @@ pub(super) async fn inherited(
             {
                 return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
             }
-            found = Some(super::symbol(cx, id, env, site).await);
+            found = Some(inherit(super::symbol(cx, id, env, site).await));
         } else {
-            found = Some(cx.read(key, site).await);
+            found = Some(inherit(cx.read(key, site).await));
         }
     }
     found

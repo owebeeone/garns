@@ -336,11 +336,13 @@ impl Frame {
                         && let Stop::Failed(report) = &mut error
                         && db.issue(&report.reported) == (FaultKind::ArgumentKind, self.site)
                         && matches!(formal.slot, Slot::Fixed { domain, .. } if domain.accepts(k::Category::Module))
-                        && let Term::Family { symbol, .. } = db.node(db.unalias(actual))
+                        && let Term::Family { symbol, signature, .. } = db.node(db.unalias(actual))
                         && let Some(input) = inputs[segment].value
                         && let Some((pack, index)) = db.segment(input.capture, offset).and_then(|s| s.source)
                     {
-                        let detail = db.captured_kind(symbol, formal.symbol, pack, index, self.site);
+                        let detail = db.captured_kind(
+                            symbol, accepts_empty(db, signature), formal.symbol, pack, index, self.site,
+                        );
                         db.reposition(report, self.site, detail);
                     }
                     return self.project(db, Err(error)).map(|_| ());
@@ -356,6 +358,13 @@ impl Frame {
     fn project(&mut self, db: &Db<'_>, value: Eval<Fact>) -> Eval<Fact> {
         self.projection.project(db, value, &self.assigned)
     }
+}
+
+// Recommend the same empty application that a written scalar permits.
+fn accepts_empty(db: &Db<'_>, signature: k::SignatureId) -> bool {
+    db.store().signature_of(signature).formals.iter().all(|f| {
+        matches!(f.slot, Slot::Pack | Slot::Fixed { default: Some(_), .. })
+    })
 }
 
 /// Only a written argument or an omitted default can be formed under an
@@ -387,12 +396,7 @@ pub(crate) async fn form(
     let actual = cx.expr(at, env).await?;
     if domain.accepts(k::Category::Module)
         && let Term::Family { signature, .. } = db.node(db.unalias(actual.term))
-        && db
-            .store()
-            .signature_of(signature)
-            .formals
-            .iter()
-            .all(|f| matches!(f.slot, Slot::Pack | Slot::Fixed { default: Some(_), .. }))
+        && accepts_empty(db, signature)
     {
         let empty = db.store().pack([]);
         let request = q::Apply {

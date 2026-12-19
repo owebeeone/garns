@@ -1,6 +1,7 @@
 //! Position a failed admission in the caller's coordinates. A cached member
 //! knows which pack element it consumed, never who will supply that element.
 use super::{Db, Detail, Eval, Fact, Interner, Map, Stop, SymbolId, q};
+use crate::projection::Children;
 use garns_decl::{
     cst::position,
     declarations::model::{Note, ScopeRole},
@@ -17,6 +18,7 @@ pub(crate) struct Segment {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct Trace {
     family: SymbolId,
+    empty_allowed: bool,
     parameter: SymbolId,
     // Until the written input is reached, the position is relative to
     // the outermost pack in the chain.
@@ -97,6 +99,7 @@ impl Db<'_> {
     pub(crate) fn captured_kind(
         &self,
         family: SymbolId,
+        empty_allowed: bool,
         parameter: SymbolId,
         formal: SymbolId,
         offset: usize,
@@ -105,6 +108,7 @@ impl Db<'_> {
         let via = self.ids.borrow_mut().captures.hops.intern((formal, site, None)).0;
         let trace = Trace {
             family,
+            empty_allowed,
             parameter,
             pending: Some((formal, offset)),
             via,
@@ -112,8 +116,43 @@ impl Db<'_> {
         Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0)
     }
 
+    // Member reads use the semantic base term as a key. Reattach only
+    // diagnostic coordinates here, keeping lookup and rejection proofs intact.
+    pub(crate) fn inherit_capture(&self, base: Fact, mut answer: Eval<Fact>) -> Eval<Fact> {
+        let view = self.children(base.children);
+        let Some(Children::Bindings(inputs)) = view.as_deref() else {
+            return answer;
+        };
+        if !inputs.iter().any(|(_, fact)| fact.capture != 0) {
+            return answer;
+        }
+        let bindings = self.roots(inputs);
+        if let Ok(result) = &mut answer {
+            // An inherited alias may return a receiver whose member fails later.
+            if let Some(Children::Bindings(items)) = self.children(result.children).as_deref()
+                && items.iter().any(|(_, fact)| fact.capture != 0)
+            {
+                let mut projected = items.clone();
+                for (_, item) in &mut projected {
+                    if item.capture != 0 {
+                        item.capture = self.bind_capture(item.capture, &bindings);
+                    }
+                }
+                result.children = self.children_id(Children::Bindings(projected));
+            }
+        } else {
+            self.project_capture(&mut answer, &bindings);
+        }
+        answer
+    }
+
     pub(crate) fn project_capture(&self, value: &mut Eval<Fact>, bindings: &Map<u32, Fact>) {
         let Err(Stop::Failed(report)) = value else { return };
+        // Shape-only projections can carry opaque faults. No source
+        // coordinate can move unless this frame supplies a capture.
+        if !bindings.values().any(|fact| fact.capture != 0) {
+            return;
+        }
         let (_, at, Detail::Captured(id)) = self.diagnostic(&report.reported) else {
             return;
         };
@@ -180,9 +219,15 @@ impl Db<'_> {
         let Detail::Captured(id) = detail else { return None };
         let trace = *self.ids.borrow().captures.traces.get(id);
         let name = &self.symbol(trace.family).name;
-        let message = format!(
-            "argument has incompatible kind: captured family {name} stays unapplied; use an explicit empty application {name}[] (F[]) before capturing the family"
-        );
+        let message = if trace.empty_allowed {
+            format!(
+                "argument has incompatible kind: captured family {name} stays unapplied; use an explicit empty application {name}[] (F[]) before capturing the family"
+            )
+        } else {
+            format!(
+                "argument has incompatible kind: captured family {name} stays unapplied; supply its required arguments before capture"
+            )
+        };
         let mut notes = Vec::new();
         let mut scope = self.loc(at).scope;
         while let ScopeRole::Owned(owner) = self.core.scope(scope).role {
