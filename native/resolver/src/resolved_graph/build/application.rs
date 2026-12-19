@@ -19,12 +19,14 @@ impl Builder<'_, '_> {
             targets
                 .into_iter()
                 .flat_map(|t| t.outcome.expect("checked outcomes").worlds),
+            false,
         )
     }
 
     pub(super) fn publish_worlds(
         mut self,
         worlds: impl IntoIterator<Item = TermId>,
+        checked: bool,
     ) -> Result<ResolvedGraph, Error> {
         let mut roots = Vec::new();
         let mut seen = map();
@@ -55,7 +57,7 @@ impl Builder<'_, '_> {
                 ));
             }
             let node = self.component_node(instance)?;
-            let declarations = self.component_inventory(instance)?;
+            let declarations = self.component_inventory(instance, checked)?;
             self.nodes[node].view = View::World { declarations };
             let creator = self
                 .session
@@ -80,7 +82,11 @@ impl Builder<'_, '_> {
         self.finish(roots)
     }
 
-    fn component_inventory(&mut self, world: InstanceId) -> Result<Vec<usize>, Error> {
+    fn component_inventory(
+        &mut self,
+        world: InstanceId,
+        checked: bool,
+    ) -> Result<Vec<usize>, Error> {
         let mut declarations = Vec::new();
         let mut pending = std::collections::VecDeque::from([(world, 0usize)]);
         let mut visited = std::collections::BTreeSet::new();
@@ -161,7 +167,12 @@ impl Builder<'_, '_> {
                         }
                     }
                     Kind::Target => {
-                        declarations.push(self.owned_resource(symbol, environment, owner)?);
+                        declarations.push(self.owned_resource(
+                            symbol,
+                            environment,
+                            owner,
+                            checked,
+                        )?);
                     }
                     Kind::Instance => {
                         let view = self.session.core.symbol(symbol);
@@ -214,6 +225,7 @@ impl Builder<'_, '_> {
         symbol: SymbolId,
         environment: EnvironmentId,
         owner: usize,
+        checked: bool,
     ) -> Result<usize, Error> {
         let view = self.session.core.symbol(symbol);
         let at = view.origin.node().unwrap();
@@ -238,10 +250,17 @@ impl Builder<'_, '_> {
         let body = grammar
             .first(extent, "resource_body")
             .ok_or_else(|| self.unsupported(symbol, "resource has no supported body"))?;
-        if nodes(body).any(|part| !grammar.is(part, "identity_clause")) {
+        if nodes(body).any(|part| {
+            !grammar.is(part, "identity_clause")
+                && !(checked && matches!(grammar.rule(part), "unique_clause" | "rule_decl"))
+        }) {
             return Err(self.unsupported(symbol, "resource constraints are not yet published"));
         }
-        let identities = nodes(body).collect::<Vec<_>>();
+        let identities = grammar.named(body, "identity_clause").collect::<Vec<_>>();
+        let constraints = nodes(body)
+            .filter(|part| !grammar.is(part, "identity_clause"))
+            .map(|part| syntax(grammar, part, self.session.core.scope_file(scope)))
+            .collect::<Result<Vec<_>, _>>()?;
         if identities.len() > 1 {
             return Err(self.unsupported(
                 symbol,
@@ -348,6 +367,7 @@ impl Builder<'_, '_> {
             View::Resource {
                 row_type,
                 identity_paths,
+                constraints,
             },
         );
         self.nodes[resource].path = self.nodes[owner].path[..self.nodes[owner].path.len() - 1]
@@ -603,4 +623,32 @@ impl Builder<'_, '_> {
         };
         Ok(node)
     }
+}
+
+fn syntax(g: crate::cst::Grammar<'_>, node: &Value, file: &str) -> Result<Syntax, Error> {
+    let (span, text) = match node {
+        Value::Token(t) => (t.span, Some(t.text.clone())),
+        Value::Tree(tree) => (
+            tree.span
+                .ok_or_else(|| error("E_GRAPH_UNSUPPORTED", "missing constraint span", None))?,
+            None,
+        ),
+    };
+    let origin = Origin {
+        file: file.into(),
+        line: span.start.line,
+        column: span.start.column,
+        end_line: Some(span.end.line),
+        end_column: Some(span.end.column),
+    };
+    let children = children(node)
+        .iter()
+        .map(|n| syntax(g, n, file))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Syntax {
+        kind: g.rule(node).into(),
+        text,
+        origin,
+        children,
+    })
 }

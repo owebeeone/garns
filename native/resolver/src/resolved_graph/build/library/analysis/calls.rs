@@ -14,7 +14,7 @@ pub(in crate::resolved_graph::build::library) fn is_call(
         .is_some_and(|s| matches!(s.steps.last(), Some(Step::Runtime { .. })))
 }
 #[derive(Default)]
-pub(super) struct Calls {
+pub(in crate::resolved_graph::build::library) struct Calls {
     pub slots: BTreeMap<String, Json>,
     pub owners: BTreeMap<String, Json>,
     pub roots: HashSet<String>,
@@ -223,7 +223,10 @@ impl<'a> Library<'a> {
                 let output = after_token(at, "of")
                     .and_then(|ty| self.checked_term(id, ty, scope, env))
                     .and_then(|t| self.row(t, env));
-                let alias = g.first(clauses, "name").and_then(first_text);
+                let alias = g
+                    .first(clauses, "name")
+                    .and_then(first_text)
+                    .or(Some("row"));
                 if nodes(clauses).any(|n| {
                     !matches!(
                         g.rule(n),

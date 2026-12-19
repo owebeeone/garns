@@ -137,7 +137,7 @@ class LibraryCheck(unittest.TestCase):
         for text in [private + outside, outside + private]:
             report = check(text)
             self.assertEqual(codes(report), ['E_VISIBILITY'])
-            self.assertEqual(named(report, 'Via')['value'], {'integer': '1'})
+            self.assertEqual(named(report, 'Via')['value'], 1)
         report = check('module M{} create M as a create M as b alias I=Integer alias J=I')
         self.assertTrue(report['complete'])
         self.assertNotEqual(named(report, 'a')['identity'], named(report, 'b')['identity'])
@@ -171,7 +171,7 @@ class LibraryCheck(unittest.TestCase):
         self.assertTrue(report['passed'], report['diagnostics'])
         self.assertIs(named(report, 'Yes')['value'], True)
         self.assertIs(named(report, 'No')['value'], False)
-        self.assertEqual(named(report, 'Big')['value'], {'integer': '9' * 32})
+        self.assertEqual(named(report, 'Big')['value'], int('9' * 32))
 
     def test_protected_inheritance(self):
         for visibility, expected in [('private', ['E_VISIBILITY']), ('protected', [])]:

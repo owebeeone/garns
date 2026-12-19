@@ -1,6 +1,7 @@
 """Opt-in whole-library check of trusted source files, separate from selected analysis."""
 import argparse
 import json
+from ._reports import dump_report
 from pathlib import Path
 import sys
 
@@ -31,7 +32,7 @@ def main(argv=None):
         print(json.dumps(diagnostic), file=sys.stderr)
     if report["exit_code"] == 3:
         print(json.dumps(dict(code="E_INCOMPLETE", message="pending library obligations")), file=sys.stderr)
-    print(json.dumps(report))
+    print(dump_report(report))
     return report["exit_code"]
 
 

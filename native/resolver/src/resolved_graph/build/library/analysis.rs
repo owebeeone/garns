@@ -4,7 +4,7 @@ use super::*;
 use crate::application::{consumer, context};
 use crate::cst::first_text;
 use std::collections::{BTreeMap, BTreeSet};
-mod calls;
+pub(super) mod calls;
 mod construct;
 mod coverage;
 mod deployment;
@@ -198,7 +198,7 @@ impl ApplicationDocuments<'_> {
                     None,
                 ));
             }
-            Some(new_builder(&mut check.session).publish_worlds(worlds)?)
+            Some(new_builder(&mut check.session).publish_worlds(worlds, true)?)
         } else {
             None
         };
@@ -207,6 +207,106 @@ impl ApplicationDocuments<'_> {
 }
 
 impl<'a> Library<'a> {
+    fn view_cycles(&mut self, calls: &calls::Calls) {
+        // Joins turn view chains into a DAG. Only a back edge on the
+        // active path is a cycle. Use an explicit stack for long chains.
+        let mut edges = BTreeMap::<_, Vec<_>>::new();
+        for (from, to) in &calls.views {
+            edges.entry(from).or_default().push(to);
+        }
+        let mut done = HashSet::new();
+        for &start in edges.keys() {
+            let mut path = HashSet::new();
+            let mut todo = vec![(start, false)];
+            while let Some((current, leaving)) = todo.pop() {
+                if leaving {
+                    path.remove(current);
+                    done.insert(current);
+                    continue;
+                }
+                if done.contains(current) {
+                    continue;
+                }
+                if !path.insert(current) {
+                    if let Some(&id) = calls.view_sites.get(current) {
+                        self.fail(
+                            id,
+                            self.session.core.symbol(id).origin.node().unwrap(),
+                            "E_COLLECTION_CYCLE",
+                            "cyclic view dependency",
+                        );
+                    }
+                    break;
+                }
+                todo.push((current, true));
+                if let Some(next) = edges.get(current) {
+                    todo.extend(next.iter().map(|&n| (n, false)));
+                }
+            }
+        }
+    }
+
+    pub(super) fn validate_library_body(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
+        let s = self.session.core.symbol(id);
+        let Some(at) = s.origin.node() else {
+            return;
+        };
+        let g = self.session.core.grammar();
+        match s.kind() {
+            Kind::View => {
+                let mut walk = Walk::default();
+                self.call_sites(id, env, depth, &mut walk);
+                self.library_views.views.extend(walk.calls.views);
+                self.library_views.view_sites.extend(walk.calls.view_sites);
+            }
+            Kind::Store => {
+                if let Some(c) = g.first(at, "backend_constructor")
+                    && descendant_tokens(c)
+                        .filter(|t| serde_json::from_str::<String>(&t.text).is_ok())
+                        .count()
+                        != 2
+                {
+                    self.fail(
+                        id,
+                        c,
+                        "E_CONFIGURATION_KIND",
+                        "expected two backend strings",
+                    );
+                }
+            }
+            Kind::Deployment => {
+                let mut walk = Walk::default();
+                for part in nodes(at) {
+                    self.configuration(id, env, part, &mut walk);
+                }
+            }
+            Kind::Target | Kind::Record => {
+                let body = if s.kind() == Kind::Target {
+                    g.first(at, "resource_extent")
+                        .and_then(|e| g.first(e, "resource_body"))
+                } else {
+                    g.first(at, "record_extent")
+                        .and_then(|e| g.first(e, "record_body"))
+                };
+                if let Some(body) = body {
+                    for clause in nodes(body) {
+                        if g.is(clause, "rule_decl")
+                            || g.is(clause, "unique_clause")
+                                && crate::cst::has_token(clause, "when")
+                        {
+                            self.row_guard(id, env, clause);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn library_cycles(&mut self) {
+        let calls = std::mem::take(&mut self.library_views);
+        self.view_cycles(&calls);
+    }
     fn sites(&self, mut env: EnvironmentId) -> Vec<SymbolId> {
         let store = &self.session.store;
         loop {
@@ -638,42 +738,7 @@ impl<'a> Library<'a> {
             }
         }
         self.queue.clear();
-        // Joins turn view chains into a DAG. Only a back edge on the
-        // active path is a cycle. Use an explicit stack for long chains.
-        let mut edges = BTreeMap::<_, Vec<_>>::new();
-        for (from, to) in &walk.calls.views {
-            edges.entry(from).or_default().push(to);
-        }
-        let mut done = HashSet::new();
-        for &start in edges.keys() {
-            let mut path = HashSet::new();
-            let mut todo = vec![(start, false)];
-            while let Some((current, leaving)) = todo.pop() {
-                if leaving {
-                    path.remove(current);
-                    done.insert(current);
-                    continue;
-                }
-                if done.contains(current) {
-                    continue;
-                }
-                if !path.insert(current) {
-                    if let Some(&id) = walk.calls.view_sites.get(current) {
-                        self.fail(
-                            id,
-                            self.session.core.symbol(id).origin.node().unwrap(),
-                            "E_COLLECTION_CYCLE",
-                            "cyclic view dependency",
-                        );
-                    }
-                    break;
-                }
-                todo.push((current, true));
-                if let Some(next) = edges.get(current) {
-                    todo.extend(next.iter().map(|&n| (n, false)));
-                }
-            }
-        }
+        self.view_cycles(&walk.calls);
         walk.calls.finish();
         if walk.worlds.is_empty() && self.errors.as_slice().len() == errors_before {
             self.fail(

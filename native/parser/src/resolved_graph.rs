@@ -262,8 +262,17 @@ impl NativeGraphResource {
         None
     }
 
-    fn constraints<'py>(&self, py: Python<'py>) -> Bound<'py, PyTuple> {
-        PyTuple::empty(py)
+    fn constraints<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let items = parent
+            .inner
+            .constraints()
+            .ok_or_else(|| PyRuntimeError::new_err("resource view missing"))?;
+        let views = items
+            .iter()
+            .map(|s| syntax_view(py, s))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, views)
     }
 }
 
@@ -613,6 +622,34 @@ struct NativeApplicationDocuments {
     inner: graph::ApplicationDocuments<'static>,
 }
 
+// CPython limits decimal string conversion. Decimal accepts arbitrary
+// length and int(Decimal(...)) is exact without process-wide policy changes.
+#[pyfunction]
+fn report_integer(py: Python<'_>, text: &str) -> PyResult<Py<PyAny>> {
+    if text.len() < 640 {
+        return Ok(py
+            .import("builtins")?
+            .getattr("int")?
+            .call1((text,))?
+            .unbind());
+    }
+    let decimal = py.import("decimal")?.getattr("Decimal")?.call1((text,))?;
+    Ok(py
+        .import("builtins")?
+        .getattr("int")?
+        .call1((decimal,))?
+        .unbind())
+}
+
+fn report_object(py: Python<'_>, report: serde_json::Value) -> PyResult<Py<PyAny>> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("parse_int", wrap_pyfunction!(report_integer, py)?)?;
+    Ok(py
+        .import("json")?
+        .call_method("loads", (report.to_string(),), Some(&kwargs))?
+        .unbind())
+}
+
 #[pymethods]
 impl NativeApplicationDocuments {
     #[pyo3(signature = (entry, max_depth=128))]
@@ -636,10 +673,7 @@ impl NativeApplicationDocuments {
             let report = py
                 .detach(|| self.inner.analyze(&entry, max_depth))
                 .map_err(|err| graph_error(py, err))?;
-            Ok(py
-                .import("json")?
-                .call_method1("loads", (report.to_string(),))?
-                .unbind())
+            report_object(py, report)
         })
     }
 
@@ -654,10 +688,7 @@ impl NativeApplicationDocuments {
             let report = py
                 .detach(|| self.inner.check(require_complete, max_depth))
                 .map_err(|err| graph_error(py, err))?;
-            Ok(py
-                .import("json")?
-                .call_method1("loads", (report.to_string(),))?
-                .unbind())
+            report_object(py, report)
         })
     }
 
@@ -782,4 +813,22 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
     module.add("RESOLVED_GRAPH_API_VERSION", 2)?;
     Ok(())
+}
+
+fn syntax_view(py: Python<'_>, value: &graph::Syntax) -> PyResult<Py<PyAny>> {
+    let data = PyDict::new(py);
+    data.set_item("span", origin(py, Some(&value.origin))?)?;
+    if let Some(text) = &value.text {
+        data.set_item("token", &value.kind)?;
+        data.set_item("text", text)?;
+    } else {
+        data.set_item("node", &value.kind)?;
+        let children = value
+            .children
+            .iter()
+            .map(|child| syntax_view(py, child))
+            .collect::<PyResult<Vec<_>>>()?;
+        data.set_item("children", PyTuple::new(py, children)?)?;
+    }
+    freeze(py, data)
 }

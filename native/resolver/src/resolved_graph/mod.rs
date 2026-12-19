@@ -27,7 +27,8 @@ use crate::declarations::model::Diagnostic;
 use crate::templates::RouteAudit;
 
 pub use build::{
-    ApplicationDocuments, resolve_application_program, resolve_documents, resolve_library_program, resolve_program,
+    ApplicationDocuments, resolve_application_program, resolve_documents, resolve_library_program,
+    resolve_program,
 };
 pub use garns_values::Constant;
 pub use text::{read_records, write_records};
@@ -72,6 +73,15 @@ impl Hash for Identity {
     }
 }
 
+/// Ordered, owned syntax of a checked resource clause.
+#[derive(Debug)]
+pub struct Syntax {
+    pub kind: String,
+    pub text: Option<String>,
+    pub origin: Origin,
+    pub children: Vec<Syntax>,
+}
+
 #[derive(Debug)]
 enum View {
     Base,
@@ -81,6 +91,7 @@ enum View {
     Resource {
         row_type: Option<usize>,
         identity_paths: Option<Vec<Vec<String>>>,
+        constraints: Vec<Syntax>,
     },
     Type {
         fields: Vec<usize>,
@@ -168,7 +179,10 @@ fn field_path(nodes: &[Node], mut node: usize, parts: &[String]) -> Option<usize
         let View::Type { fields } = &nodes[node].view else {
             return None;
         };
-        let field = fields.iter().copied().find(|&field| nodes[field].name == *part)?;
+        let field = fields
+            .iter()
+            .copied()
+            .find(|&field| nodes[field].name == *part)?;
         node = field;
         if index + 1 < parts.len() {
             let View::Field { declared_type } = nodes[field].view else {
@@ -487,6 +501,13 @@ impl Declaration {
             data: self.data.clone(),
             node,
         }))
+    }
+
+    pub fn constraints(&self) -> Option<&[Syntax]> {
+        let View::Resource { constraints, .. } = &self.data.nodes[self.node].view else {
+            return None;
+        };
+        Some(constraints)
     }
 
     pub fn identity_paths(&self) -> Option<&[Vec<String>]> {

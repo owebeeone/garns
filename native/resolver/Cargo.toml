@@ -12,6 +12,6 @@ garns_decl = { path = "../decl" }
 garns_syntax = { path = "../syntax" }
 garns_values = { path = "../values" }
 sha2 = "0.10"
-serde_json = "1"
+serde_json = { version = "1", features = ["arbitrary_precision"] }
 serde = { version = "1", features = ["derive"] }
 xxhash-rust = { version = "0.8.18", features = ["xxh3"] }

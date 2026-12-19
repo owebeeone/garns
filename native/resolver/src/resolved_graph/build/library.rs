@@ -23,7 +23,7 @@ impl<'a> ApplicationDocuments<'a> {
     ) -> Result<Self, Error> {
         use sha2::{Digest, Sha256};
         let mut pending = VecDeque::from(paths);
-        let mut imports = std::collections::HashMap::new();
+        let mut imports = std::collections::HashMap::<String, (String, usize, usize)>::new();
         let mut seen = HashSet::new();
         let mut trees = vec![];
         let g = crate::cst::Grammar::new(parser);
@@ -31,8 +31,23 @@ impl<'a> ApplicationDocuments<'a> {
             if !seen.insert(files::key(&path)) {
                 continue;
             }
-            let text = std::fs::read_to_string(&path)
-                .map_err(|e| error("E_INPUT", format!("{path}: {e}"), None))?;
+            let text = std::fs::read_to_string(&path).map_err(|e| {
+                if let Some((file, line, column)) = imports.get(&files::key(&path)) {
+                    error(
+                        "E_IMPORT_LOAD",
+                        format!("{path}: {e}"),
+                        Some(Origin {
+                            file: file.clone(),
+                            line: *line,
+                            column: *column,
+                            end_line: None,
+                            end_column: None,
+                        }),
+                    )
+                } else {
+                    error("E_INPUT", format!("{path}: {e}"), None)
+                }
+            })?;
             let saved = cache.map(|dir| {
                 let hash = Sha256::new()
                     .chain_update(parser.grammar_sha256())
@@ -40,46 +55,57 @@ impl<'a> ApplicationDocuments<'a> {
                     .finalize();
                 dir.join(format!("{hash:x}.garns-cst-v3"))
             });
-            let digest = saved
-                .as_ref()
-                .map(|_| format!("{:x}", Sha256::digest(text.as_bytes())));
+            // Content-addressed, trusted local cache. Authenticate accidental
+            // changes to both the source key and the exact serialized payload.
+            let checksum = |payload: &[u8]| {
+                let mut hash = Sha256::new();
+                hash.update(parser.grammar_sha256());
+                hash.update((text.len() as u64).to_le_bytes());
+                hash.update(text.as_bytes());
+                hash.update(payload);
+                format!("{:x}", hash.finalize())
+            };
             let cached = saved
                 .as_ref()
                 .and_then(|p| std::fs::read(p).ok())
                 .and_then(|bytes| {
-                    serde_json::from_slice::<(String, Vec<garns_syntax::snapshot::Item>)>(&bytes)
-                        .ok()
-                })
-                .filter(|(hash, _)| Some(hash) == digest.as_ref())
-                .and_then(|(_, items)| parser.snapshot(items).ok());
+                    let (digest, payload) = bytes.split_at_checked(64)?;
+                    if checksum(payload).as_bytes() != digest {
+                        return None;
+                    }
+                    let items = serde_json::from_slice(payload).ok()?;
+                    parser.snapshot(items).ok()
+                });
             let mut batch = if let Some(tree) = cached {
                 vec![(path.clone(), tree)]
             } else {
-                let batch = parse_sources(parser, &[(path.clone(), text)]).map_err(|mut err| {
-                    if let Some(&(ref file, line, column)) = imports.get(&files::key(&path)) {
-                        err.diagnostics.push(Diagnostic {
-                            code: "E_IMPORT_LOAD",
-                            message: "imported here".into(),
-                            file: String::clone(file),
-                            line,
-                            column,
-                            related: vec![],
-                            source_node: None,
-                            cycle_origin: None,
-                        });
-                    }
-                    err
-                })?;
+                let batch =
+                    parse_sources(parser, &[(path.clone(), text.clone())]).map_err(|mut err| {
+                        if let Some(&(ref file, line, column)) = imports.get(&files::key(&path)) {
+                            err.diagnostics.push(Diagnostic {
+                                code: "E_IMPORT_LOAD",
+                                message: "imported here".into(),
+                                file: String::clone(file),
+                                line,
+                                column,
+                                related: vec![],
+                                source_node: None,
+                                cycle_origin: None,
+                            });
+                        }
+                        err
+                    })?;
                 if let Some(dest) = saved
                     && let Some(dir) = dest.parent()
                 {
                     use std::io::Write;
-                    if let Ok(bytes) =
-                        serde_json::to_vec(&(digest, batch[0].1.snapshot_items(parser)))
+                    if let Ok(bytes) = serde_json::to_vec(&batch[0].1.snapshot_items(parser))
                         && std::fs::create_dir_all(dir).is_ok()
                         && let Ok(mut out) = std::fs::File::create_new(dest)
                     {
-                        let _ = out.write_all(&bytes);
+                        let _ = out
+                            .write_all(checksum(&bytes).as_bytes())
+                            .and_then(|_| out.write_all(&bytes));
                     }
                 }
                 batch
@@ -97,7 +123,13 @@ impl<'a> ApplicationDocuments<'a> {
                             return Err(error(
                                 "E_IMPORT_LOAD",
                                 format!("cannot load {target}"),
-                                None,
+                                Some(Origin {
+                                    file: path.clone(),
+                                    line: position(node).0,
+                                    column: position(node).1,
+                                    end_line: None,
+                                    end_column: None,
+                                }),
                             ));
                         }
                         let (line, column) = position(node);
@@ -148,6 +180,7 @@ impl<'a> ApplicationDocuments<'a> {
                 check.visit(id, env, depth);
             }
         }
+        check.library_cycles();
         check.overrides();
         let mut diagnostics:Vec<_>=check.errors.as_slice().iter().map(|d|{
                 let related:Vec<_>=d.related.iter().map(|n|json!({"file":n.file,"line":n.line,"column":n.column,"declaration":n.declaration})).collect();
@@ -184,6 +217,7 @@ enum KeyState {
 struct Library<'a> {
     session: Session<'a>,
     selected: bool,
+    library_views: analysis::calls::Calls,
     observations: Vec<(String, TermId)>,
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
@@ -200,6 +234,7 @@ impl<'a> Library<'a> {
         Self {
             session,
             selected,
+            library_views: Default::default(),
             observations: vec![],
             bases: map(),
             errors: Diagnostics::default(),
@@ -423,7 +458,12 @@ impl<'a> Library<'a> {
                 );
             }
         }
-        if !self.selected
+        if !self.selected {
+            self.validate_library_body(id, env, depth);
+        }
+        if !self.selected && matches!(kind, Kind::View | Kind::Store) {
+            // Checked with the same relation and deployment rules above.
+        } else if !self.selected
             && kind == Kind::Operation
             && let Some(body) = g.first(at, "operation_body")
             && g.first(at, "parameters")
@@ -1183,7 +1223,7 @@ fn nominal_base(session: &Session<'_>, id: SymbolId) -> bool {
 fn constant(v: &garns_values::Constant) -> Json {
     use garns_values::Constant::*;
     match v {
-        Integer(n) => json!({"integer":n.to_string()}),
+        Integer(n) => Json::Number(n.to_string().parse().expect("decimal integer")),
         Boolean(b) => json!(b),
         Text(s) => json!(s.as_str()),
         List(l) => Json::Array(l.items().iter().map(constant).collect()),

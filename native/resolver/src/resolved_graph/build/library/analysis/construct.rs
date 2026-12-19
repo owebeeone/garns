@@ -6,6 +6,15 @@ impl<'a> Library<'a> {
     pub(super) fn construct(&mut self, id: SymbolId, env: EnvironmentId, effect: &'a Value) {
         let scope = self.session.core.symbol(id).members().unwrap();
         let g = self.session.core.grammar();
+        if crate::cst::has_token(effect, "from") {
+            self.fail(
+                id,
+                effect,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "source and selector must be checked before constructing from a row",
+            );
+            return;
+        }
         let Some(ty) = g.first(effect, "type_ref") else {
             return;
         };

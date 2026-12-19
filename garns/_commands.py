@@ -1,5 +1,5 @@
 """Semantic command formatting and file integration over native snapshots."""
-import json
+from ._reports import dump_report
 from pathlib import Path
 import sys
 
@@ -31,15 +31,20 @@ def main(argv=None):
     parser = DiagnosticArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check")
-    check.add_argument("paths", type=Path, nargs="+")
-    check.add_argument("--require-complete", action="store_true")
+    check.add_argument("paths", type=Path, nargs="+", help="files or recursive *.garns directories")
+    check.add_argument("--require-complete", action="store_true",
+                       help="exit 3 for pending obligations (allowed by default)")
     analyze = commands.add_parser("analyze")
-    analyze.add_argument("entry", type=Path, nargs="?", default=Path("main.garns"))
-    analyze.add_argument("--write-renamer-proposals", action="store_true")
+    analyze.add_argument("entry", type=Path, nargs="?", default=Path("main.garns"),
+                         help="selected application file (default main.garns)")
+    analyze.add_argument("--write-renamer-proposals", action="store_true",
+                         help="create new proposal files (off by default). Remove generated files to undo")
     for command in (check, analyze):
         command.raw_arguments = argv
-        command.add_argument("--cache-dir", type=Path)
-        command.add_argument("--json", action="store_true")
+        command.add_argument("--cache-dir", type=Path,
+                             help="trusted local CST cache directory (disabled by default)")
+        command.add_argument("--json", action="store_true",
+                             help="emit the report as JSON on stdout (off by default)")
         add_diagnostic_option(command)
     args = parser.parse_args(argv)
     fmt = DiagnosticFormat(args.diagnostic_format)
@@ -72,7 +77,7 @@ def main(argv=None):
                      at.get("file"), at.get("line"), at.get("column"), related=notes)], fmt)
         return 2
     if args.json:
-        print(json.dumps(report, indent=2))
+        print(dump_report(report, indent=2))
     human = not args.json and fmt is DiagnosticFormat.HUMAN
     emit(diagnostics, fmt, stream=sys.stdout if checking and human else sys.stderr)
     if human:

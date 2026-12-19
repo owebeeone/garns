@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     args_parser.add_argument(
         "--dump-tree",
         action="store_true",
-        help="emit one JSON CST per valid file on stdout; status goes to stderr",
+        help="emit one JSON CST per valid file on stdout (off by default), status goes to stderr",
     )
     args_parser.add_argument(
         "--timeout",

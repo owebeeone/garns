@@ -141,7 +141,21 @@ impl ResolvedGraph {
                 View::Resource {
                     row_type,
                     identity_paths,
+                    constraints,
                 } => {
+                    let items = constraints
+                        .iter()
+                        .map(|c| {
+                            emit_syntax(
+                                &mut ids,
+                                &mut nodes,
+                                c,
+                                &declarations[index],
+                                &sources[&c.origin.file],
+                            )
+                        })
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let clauses = emit_sequence(&mut ids, &mut nodes, items)?;
                     let fields = row_type
                         .map(|row| {
                             let View::Type { fields } = &self.data.nodes[row].view else {
@@ -157,7 +171,7 @@ impl ResolvedGraph {
                     declaration["view"] = json!("resource");
                     declaration["resource"] = json!({"row_type":row_type.map(|row| reference(&declarations[row])),
                         "fields":reference(&sequence), "identity_paths":identity_paths.as_ref().map(|paths| paths.iter().map(|path| json!({"components":path})).collect::<Vec<_>>()),
-                        "constraints":reference(&empty), "target_name":null});
+                        "constraints":reference(&clauses), "target_name":null});
                 }
 
                 View::World {
@@ -242,6 +256,30 @@ impl ResolvedGraph {
         serde_json::from_value(json!({"format":"garns.resolved-graph","version":1,"state":self.state(),"sources":sources,"roots":roots,"nodes":nodes,"diagnostics":diagnostics,"generic_dependencies":[]}))
             .map_err(|e| bad(e.to_string()))
     }
+}
+
+fn emit_syntax(
+    ids: &mut Ids,
+    nodes: &mut BTreeMap<String, Value>,
+    item: &Syntax,
+    owner: &str,
+    source: &str,
+) -> Result<Value, Error> {
+    let parts = item
+        .children
+        .iter()
+        .map(|c| emit_syntax(ids, nodes, c, owner, source))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sequence = emit_sequence(ids, nodes, parts)?;
+    let o = &item.origin;
+    let payload = json!({"form":if item.text.is_some(){"token"}else{"tree"},"kind":item.kind,"text":item.text,
+        "children":{"node_id":sequence},"origin":{"source_id":source,"line":o.line,"column":o.column,"end_line":o.end_line,"end_column":o.end_column}});
+    let id = ids.assign(
+        "n",
+        &json!(["garns.graph.identity", 2, "syntax", owner, payload]),
+    )?;
+    nodes.insert(id.clone(), json!({"tag":"syntax","syntax":payload}));
+    Ok(json!({"node_id":id}))
 }
 
 fn emit_sequence(

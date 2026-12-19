@@ -153,6 +153,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                 }
                 payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
             }
+            "syntax" => origin(&mut payload["origin"], true)?,
             "binding" => {}
             "value" => {
                 let kind = payload["kind"]
@@ -393,6 +394,13 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     return Err(bad("only item sequences are supported"));
                 }
                 payload = json!({"representation":"items", "length":payload["length"], "items":{"items":payload["representation"]["items"]}});
+            }
+            "syntax" => {
+                exact(
+                    &payload,
+                    &["tag", "form", "kind", "text", "children", "origin"],
+                )?;
+                origin(&mut payload["origin"], false)?;
             }
             "binding" => {
                 exact(&payload, &["tag", "formal", "actual"])?;

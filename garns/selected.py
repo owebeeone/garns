@@ -1,6 +1,7 @@
 """Opt-in native selected analysis of trusted GARNS sources before the CLI switch."""
 import argparse
 import json
+from ._reports import dump_report
 from pathlib import Path
 import sys
 
@@ -40,7 +41,7 @@ def main(argv=None):
     if report["exit_code"] == 3:
         print(json.dumps(dict(code="E_INCOMPLETE", message="pending selected obligations")),
               file=sys.stderr)
-    print(json.dumps(report))
+    print(dump_report(report))
     return report["exit_code"]
 
 

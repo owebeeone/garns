@@ -94,13 +94,17 @@ impl ResolvedGraph {
                     .collect::<Result<Vec<_>, _>>()
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let mut syntax_ids = BTreeSet::new();
         let mut nodes = Vec::with_capacity(identities.len());
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
                 sequence_record(node)?;
                 continue;
             }
-            if matches!(node.tag, r::NodeTag::Value | r::NodeTag::Binding) {
+            if matches!(
+                node.tag,
+                r::NodeTag::Value | r::NodeTag::Binding | r::NodeTag::Syntax
+            ) {
                 continue;
             }
             let declaration = node
@@ -148,12 +152,24 @@ impl ResolvedGraph {
                         .resource
                         .as_ref()
                         .ok_or_else(|| bad("missing resource details"))?;
-                    if details.target_name.is_some()
-                        || !sequence(&records, &details.constraints)?.is_empty()
-                    {
-                        return Err(bad(
-                            "resource attachments and constraints are not yet imported",
-                        ));
+                    if details.target_name.is_some() {
+                        return Err(bad("resource attachments are not yet imported"));
+                    }
+                    let mut constraints = vec![];
+                    for clause in sequence(&records, &details.constraints)? {
+                        let owner = declaration
+                            .origin
+                            .as_ref()
+                            .ok_or_else(|| bad("missing resource origin"))?;
+                        let owner = import_origin(owner, &sources)?;
+                        let syntax =
+                            import_syntax(&records, clause, &sources, &mut syntax_ids, &owner, 0)?;
+                        if !matches!(syntax.kind.as_str(), "unique_clause" | "rule_decl")
+                            || syntax.text.is_some()
+                        {
+                            return Err(bad("expected resource constraint syntax"));
+                        }
+                        constraints.push(syntax);
                     }
                     let fields = sequence(&records, &details.fields)?;
                     let row_type = if let Some(row) = &details.row_type {
@@ -176,6 +192,7 @@ impl ResolvedGraph {
                     };
                     View::Resource {
                         row_type,
+                        constraints,
                         identity_paths: details.identity_paths.as_ref().map(|paths| {
                             paths.iter().map(|path| path.components.clone()).collect()
                         }),
@@ -325,6 +342,7 @@ impl ResolvedGraph {
                 View::Resource {
                     row_type,
                     identity_paths,
+                    ..
                 } => {
                     if let Some(row) = row_type {
                         if !matches!(nodes[*row].kind, Kind::Record | Kind::BuiltinType)
@@ -449,6 +467,15 @@ impl ResolvedGraph {
                     }
                 }
             }
+        }
+        if syntax_ids.len()
+            != records
+                .nodes
+                .values()
+                .filter(|node| node.tag == r::NodeTag::Syntax)
+                .count()
+        {
+            return Err(bad("unowned constraint syntax"));
         }
         // Even unused sequence entries must not contain dangling references.
         for node in records.nodes.values() {
@@ -658,6 +685,66 @@ fn sequence_record(node: &r::NodeRecord) -> Result<&[r::NodeRef], Error> {
         return Err(bad("invalid or noncanonical sequence length"));
     }
     Ok(items)
+}
+
+fn import_syntax(
+    records: &r::GraphDocument,
+    id: &r::NodeRef,
+    sources: &BTreeMap<&String, &String>,
+    seen: &mut BTreeSet<String>,
+    parent: &Origin,
+    depth: usize,
+) -> Result<Syntax, Error> {
+    if depth > garns_syntax::MAX_CST_DEPTH || !seen.insert(id.node_id.clone()) {
+        return Err(bad("cyclic, repeated or overdeep syntax"));
+    }
+    let item = records
+        .nodes
+        .get(&id.node_id)
+        .and_then(|n| n.syntax.as_ref())
+        .ok_or_else(|| bad("expected syntax reference"))?;
+    let origin = import_origin(
+        item.origin
+            .as_ref()
+            .ok_or_else(|| bad("missing syntax origin"))?,
+        sources,
+    )?;
+    let start = (origin.line, origin.column);
+    let end = origin
+        .end_line
+        .zip(origin.end_column)
+        .ok_or_else(|| bad("missing syntax end"))?;
+    if item.kind.is_empty()
+        || origin.file != parent.file
+        || start < (parent.line, parent.column)
+        || start >= end
+        || Some(end) > parent.end_line.zip(parent.end_column)
+    {
+        return Err(bad("invalid constraint span"));
+    }
+    let refs = sequence(records, &item.children)?;
+    match item.form {
+        r::SyntaxForm::Token
+            if refs.is_empty() && item.text.as_ref().is_some_and(|s| !s.is_empty()) => {}
+        r::SyntaxForm::Tree if !refs.is_empty() && item.text.is_none() => {}
+        _ => return Err(bad("invalid constraint syntax shape")),
+    }
+    let mut children = vec![];
+    let mut previous = start;
+    for child in refs {
+        let part = import_syntax(records, child, sources, seen, &origin, depth + 1)?;
+        if (part.origin.line, part.origin.column) < previous {
+            return Err(bad("overlapping constraint syntax"));
+        }
+        previous = part.origin.end_line.zip(part.origin.end_column).unwrap();
+        children.push(part);
+    }
+    Ok(Syntax {
+        kind: item.kind.clone(),
+        text: item.text.clone(),
+        origin,
+        children,
+    })
 }
 
 fn import_origin(
