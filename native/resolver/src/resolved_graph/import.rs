@@ -186,7 +186,7 @@ impl ResolvedGraph {
                 facts.requirements.push((
                     role,
                     at,
-                    reader.tree(&clause.expression, &mut syntax_ids)?,
+                    reader.tree(&clause.expression, &mut syntax_ids, None)?,
                 ));
             }
             let kind =
@@ -312,7 +312,9 @@ impl ResolvedGraph {
                         })
                         .transpose()?;
                     for r in sequence(&records, &details.requires)? {
-                        facts.requires.push(reader.tree(r, &mut syntax_ids)?);
+                        facts
+                            .requires
+                            .push(reader.tree(r, &mut syntax_ids, Some(nodes.len()))?);
                     }
                     let fields = sequence(&records, &details.fields)?
                         .iter()
@@ -343,7 +345,7 @@ impl ResolvedGraph {
                     facts.body = rel
                         .body
                         .as_ref()
-                        .map(|r| reader.tree(r, &mut syntax_ids))
+                        .map(|r| reader.tree(r, &mut syntax_ids, None))
                         .transpose()?;
                     let at = import_origin(
                         declaration
@@ -409,7 +411,7 @@ impl ResolvedGraph {
                     facts.body = c
                         .body
                         .as_ref()
-                        .map(|r| reader.tree(r, &mut syntax_ids))
+                        .map(|r| reader.tree(r, &mut syntax_ids, None))
                         .transpose()?;
                     View::Base
                 }
@@ -418,7 +420,7 @@ impl ResolvedGraph {
                         .concept
                         .as_ref()
                         .ok_or_else(|| bad("missing concept"))?;
-                    facts.body = Some(reader.tree(&c.condition, &mut syntax_ids)?);
+                    facts.body = Some(reader.tree(&c.condition, &mut syntax_ids, None)?);
                     if let Some(v) = &declaration.constant_value {
                         let id = lookup(&value_ids, v)?;
                         if !matches!(values[id], Constant::Boolean(_)) {
@@ -572,6 +574,38 @@ impl ResolvedGraph {
             for &(formal, _) in &node.context.bindings {
                 if nodes[formal].kind != Kind::Parameter {
                     return Err(bad("binding formal must be a parameter declaration"));
+                }
+            }
+            if node.kind == Kind::Query {
+                let body = node
+                    .facts
+                    .body
+                    .as_ref()
+                    .ok_or_else(|| bad("missing query body"))?;
+                if body.syntax.kind != "read_body" {
+                    return Err(bad("invalid query body"));
+                }
+                let mut todo = vec![(&body.root, &body.syntax)];
+                let mut selections = 0;
+                while let Some((expr, syntax)) = todo.pop() {
+                    if syntax.kind == "path" {
+                        let Link::Name(target) = expr.link else {
+                            return Err(bad("missing query relation edge"));
+                        };
+                        if !matches!(nodes[target].kind, Kind::Source | Kind::Target | Kind::View) {
+                            return Err(bad("wrong query relation category"));
+                        }
+                        selections += 1;
+                        continue;
+                    }
+                    todo.extend(
+                        expr.children
+                            .iter()
+                            .zip(syntax.children.iter().filter(|c| c.text.is_none())),
+                    );
+                }
+                if selections == 0 {
+                    return Err(bad("query has no selected relation"));
                 }
             }
             if matches!(node.kind, Kind::Record | Kind::BuiltinType)

@@ -104,7 +104,7 @@ class Publication(unittest.TestCase):
 
     def test_reject_corrupt_graph(self):
         graph = resolve_application_sources({"a": QUERY}, "a")
-        for field in ("target", "syntax", "children", "type", "body"):
+        for field in ("target", "category", "syntax", "children", "type", "body"):
             with self.subTest(field=field):
                 data = json.loads(graph.to_json())
                 nodes = data["nodes"]
@@ -112,6 +112,9 @@ class Publication(unittest.TestCase):
                 query = next(n for n in nodes.values() if n.get("kind") == "query")
                 if field == "target":
                     expr["name_details"]["referenced_declaration"] = expr["syntax"]
+                elif field == "category":
+                    record = next(key for key, n in nodes.items() if n.get("kind") == "record")
+                    expr["name_details"]["referenced_declaration"] = {"ref": record}
                 elif field == "syntax":
                     expr["syntax_kind"] = "number"
                 elif field == "children":
@@ -122,3 +125,56 @@ class Publication(unittest.TestCase):
                     query["details"]["body"] = expr["syntax"]
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
+
+    def test_external_view_provider(self):
+        data = DATA.replace("supplied}}", "supplied} public view V of Row "
+                            "{key(id) select {from Rows show id=row.id}}}")
+        source = (data + "create Data[Text] as d world App {query q() {select {d.V}} "
+                  "query other() {select {d.Rows}}}" + ROOT)
+        for world in self.views(source):
+            view, = targets(world.find(("q",)).body)
+            rows, = targets(world.find(("other",)).body)
+            self.assertEqual(view.path, ("d", "V"))
+            self.assertEqual(rows.path, ("d", "Rows"))
+            self.assertEqual(targets(view.body)[0].identity, rows.identity)
+            self.assertEqual(view.row_type.identity, rows.row_type.identity)
+            self.assertEqual(view.row_type.fields()[0].declared_type.name, "Text")
+            self.assertEqual(world.resources(), ())
+
+    def test_redirected_input(self):
+        source = ("world App {predicate IsLong(text:Text)=length(text)>3 "
+                  "intent Label:Text requires IsLong($) intent Other:Text requires IsLong($)}" + ROOT)
+        for world in self.views(source):
+            for name in ("Label", "Other"):
+                intent = world.find((name,))
+                owner, = [v.validation_owner for v in walk(intent.requires[0])
+                          if hasattr(v, "validation_owner")]
+                self.assertEqual(intent.identity, owner.identity)
+        data = json.loads(resolve_application_sources({"a": source}, "a").to_json())
+        first, second = [n["validation_input"] for n in data["nodes"].values()
+                         if n.get("view") == "validation_input"]
+        first["validation_owner"] = second["validation_owner"]
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(data))
+
+    def test_runtime_parameter_contract(self):
+        for template in ("default %s", "{default %s}"):
+            for value in ('"valid"', 'missing', '1'):
+                with self.subTest(template=template, value=value):
+                    source = ("world App {predicate IsLong(text:Text " + template % value +
+                              ")=length(text)>3 intent Label:Text requires IsLong(text=$)}" + ROOT)
+                    doc = snapshots({"a": parse_document(source, "a")})
+                    report = doc.analyze("a")
+                    if value == '"valid"':
+                        self.assertEqual(report["exit_code"], 0)
+                        for world in self.views(source):
+                            self.assertEqual(world.find(("IsLong",)).parameters[0].name, "text")
+                    else:
+                        self.assertFalse(report["passed"])
+                        with self.assertRaises(ValueError):
+                            doc.resolve("a")
+        for expr in ("1", "IsLong(y=$)", "IsLong(text=1)"):
+            source = ("world App {predicate IsLong(text:Text)=length(text)>3 "
+                      "intent Label:Text requires " + expr + "}" + ROOT)
+            with self.assertRaises(ValueError):
+                resolve_application_sources({"a": source}, "a")

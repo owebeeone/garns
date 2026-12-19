@@ -32,6 +32,7 @@ impl<'a> Reader<'a> {
         &mut self,
         id: &r::NodeRef,
         syntax_ids: &mut BTreeSet<String>,
+        validator: Option<usize>,
     ) -> Result<Expression, Error> {
         let expr = self.part(id)?;
         let at = self
@@ -50,7 +51,7 @@ impl<'a> Reader<'a> {
             &parent,
             0,
         )?;
-        let root = self.read(id, &expr.syntax, &syntax)?;
+        let root = self.read(id, &expr.syntax, &syntax, validator)?;
         Ok(Expression { syntax, root })
     }
     fn children(&self, id: &r::NodeRef) -> Result<&'a [r::NodeRef], Error> {
@@ -61,6 +62,7 @@ impl<'a> Reader<'a> {
         id: &r::NodeRef,
         expected: &r::NodeRef,
         syntax: &Syntax,
+        validator: Option<usize>,
     ) -> Result<Expr, Error> {
         let part = self.part(id)?;
         if &part.syntax != expected
@@ -86,7 +88,7 @@ impl<'a> Reader<'a> {
         let children = parts
             .iter()
             .zip(&sites)
-            .map(|(child, (site, s))| self.read(child, site, s))
+            .map(|(child, (site, s))| self.read(child, site, s, validator))
             .collect::<Result<Vec<_>, _>>()?;
         let ty = part
             .result_type
@@ -137,16 +139,20 @@ impl<'a> Reader<'a> {
                         .value,
                 )?)
             }
-            E::ValidationInput if syntax.kind == "validation_input" => Link::Input(
-                self.decl(
-                    &part
-                        .validation_input
-                        .as_ref()
-                        .ok_or_else(|| bad("missing input"))?
-                        .validation_owner,
+            E::ValidationInput if syntax.kind == "validation_input" => {
+                let input = part
+                    .validation_input
+                    .as_ref()
+                    .ok_or_else(|| bad("missing input"))?;
+                let owner = self.decl(
+                    &input.validation_owner,
                     &[Kind::Type, Kind::Intent, Kind::ValueType],
-                )?,
-            ),
+                )?;
+                if Some(owner) != validator {
+                    return Err(bad("foreign validation owner"));
+                }
+                Link::Input(owner)
+            }
             E::ConceptApplication if syntax.kind == "path" => {
                 let c = part
                     .concept_application

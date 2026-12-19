@@ -21,12 +21,7 @@ impl<'a> Library<'a> {
         let words = descendant_tokens(body)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
-        if words.contains(&".")
-            || (!words.contains(&"$")
-                && !words.contains(&"length")
-                && !words.contains(&"/")
-                && s.kind() != Kind::Predicate)
-        {
+        if words.contains(&".") {
             return false;
         }
         let scope = s.members().unwrap_or(s.scope);
@@ -38,25 +33,12 @@ impl<'a> Library<'a> {
         }) {
             return false;
         }
-        let outer = s.scope;
         let base = s.declaration().and_then(|d| d.declared_type);
         let mut locals = BTreeMap::new();
-        if let Some(p) = g.first(at, "parameters") {
-            for item in g.named(p, "parameter") {
-                let Some(ty) = after_token(item, ":") else {
-                    return false;
-                };
-                let Some(t) = self.checked_term(id, ty, outer, env) else {
-                    return true;
-                };
-                if let Some((target, _)) = self.row(t, env) {
-                    if locals
-                        .insert(first_text(item).unwrap_or(""), target)
-                        .is_some()
-                    {
-                        self.fail(id, item, "E_DUPLICATE", "duplicate parameter");
-                    }
-                }
+        let params = self.parameters(id, env);
+        for (name, t) in &params {
+            if let Some((target, _)) = self.row(*t, env) {
+                locals.insert(name.as_str(), target);
             }
         }
         if let Some(ty) = base
@@ -116,7 +98,7 @@ impl<'a> Library<'a> {
                         let args = g.named(step, "argument").collect::<Vec<_>>();
                         let (params, out) = if s.kind() == Kind::BuiltinFunction && name == "length"
                         {
-                            (vec![text], integer)
+                            (vec![(None, text)], integer)
                         } else if s.kind() == Kind::Predicate {
                             let mut types = vec![];
                             let outer = s.scope;
@@ -129,7 +111,10 @@ impl<'a> Library<'a> {
                                 let t = self
                                     .checked_term(id, ty, outer, env)
                                     .ok_or((at, "E_TYPE"))?;
-                                types.push(self.row(t, env).ok_or((at, "E_TYPE"))?.0);
+                                types.push((
+                                    first_text(param),
+                                    self.row(t, env).ok_or((at, "E_TYPE"))?.0,
+                                ));
                             }
                             (types, boolean)
                         } else {
@@ -138,12 +123,36 @@ impl<'a> Library<'a> {
                         if params.len() != args.len() {
                             return Err((at, "E_ARGUMENT_KIND"));
                         }
-                        for (arg, param) in args.into_iter().zip(params) {
-                            if self.runtime_type(id, env, arg, locals, facts)? != param {
+                        let mut assigned = HashSet::new();
+                        for (pos, arg) in args.into_iter().enumerate() {
+                            let (index, body) = if let Some(value) = after_token(arg, "=") {
+                                let label = first_text(arg).ok_or((arg, "E_NAME"))?;
+                                let index = params
+                                    .iter()
+                                    .position(|(n, _)| *n == Some(label))
+                                    .ok_or((arg, "E_NAME"))?;
+                                (index, value)
+                            } else {
+                                (pos, nodes(arg).last().ok_or((arg, "E_TYPE"))?)
+                            };
+                            if !assigned.insert(index) {
+                                return Err((arg, "E_DUPLICATE"));
+                            }
+                            let actual = self.runtime_type(id, env, body, locals, facts)?;
+                            if actual != params[index].1 {
                                 return Err((arg, "E_ARGUMENT_KIND"));
                             }
+                            facts.types.insert(std::ptr::from_ref(arg) as usize, actual);
                         }
                         out
+                    } else if s.kind() == Kind::NameAlias {
+                        let t = self
+                            .checked_term(id, at, scope, env)
+                            .ok_or((at, "E_TYPE"))?;
+                        let Term::Constant { ty, .. } = *self.session.store.term(t) else {
+                            return Err((at, "E_TYPE"));
+                        };
+                        self.row(ty, env).ok_or((at, "E_TYPE"))?.0
                     } else if let Entity::Formal(f) = &s.entity {
                         let ty = f.constraint.ok_or((at, "E_TYPE"))?;
                         let t = self

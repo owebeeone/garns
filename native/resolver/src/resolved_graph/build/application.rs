@@ -31,6 +31,7 @@ impl Builder<'_, '_> {
         checked: bool,
     ) -> Result<ResolvedGraph, Error> {
         self.checked = checked;
+        let mut delayed = Vec::new();
         let mut roots = Vec::new();
         let mut seen = map();
         for world in worlds {
@@ -62,7 +63,7 @@ impl Builder<'_, '_> {
                 ));
             }
             let node = self.component_node(instance)?;
-            let declarations = self.component_inventory(instance, checked)?;
+            let declarations = self.component_inventory(instance, checked, &mut delayed)?;
 
             self.nodes[node].view = View::World { declarations };
             let creator = self
@@ -85,6 +86,16 @@ impl Builder<'_, '_> {
                 diagnostics: Vec::new(),
             });
         }
+        // A query may reference a provider outside the world's inventory.
+        // Allocate all checked provider identities before linking any body.
+        for provider in std::mem::take(&mut self.retained.providers) {
+            if !self.inventory.contains_key(&provider) {
+                self.component_inventory(provider, checked, &mut delayed)?;
+            }
+        }
+        for (symbol, bound, owner, node) in delayed {
+            self.populate(symbol, bound, owner, node)?;
+        }
         self.finish(roots)
     }
 
@@ -92,8 +103,8 @@ impl Builder<'_, '_> {
         &mut self,
         world: InstanceId,
         checked: bool,
+        delayed: &mut Vec<(SymbolId, EnvironmentId, usize, usize)>,
     ) -> Result<Vec<usize>, Error> {
-        let mut delayed = vec![];
         let mut declarations = Vec::new();
         let mut pending = std::collections::VecDeque::from([(world, 0usize)]);
         let mut visited = std::collections::BTreeSet::new();
@@ -352,9 +363,6 @@ impl Builder<'_, '_> {
                 self.inventory.insert(instance, batch);
             }
         }
-        for (symbol, bound, owner, node) in delayed {
-            self.populate(symbol, bound, owner, node)?;
-        }
         Ok(declarations)
     }
 
@@ -391,7 +399,7 @@ impl Builder<'_, '_> {
             .collect()
     }
 
-    pub(super) fn owned_resource(
+    fn owned_resource(
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,

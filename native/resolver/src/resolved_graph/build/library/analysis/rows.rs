@@ -99,6 +99,9 @@ impl<'a> Library<'a> {
         let path = g.first(join, "path")?;
         let t = self.checked_term(id, path, self.session.core.symbol(id).scope, env)?;
         let (dep, bound) = self.row(t, env)?;
+        self.retained
+            .references
+            .insert((id, env, std::ptr::from_ref(path) as usize), (dep, bound));
         let source = self.session.core.symbol(dep);
         if !matches!(source.kind(), Kind::Source | Kind::View | Kind::Target) {
             return None;

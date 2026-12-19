@@ -259,6 +259,7 @@ fn resolve_document_selection(
 
 #[derive(Default)]
 struct Retained {
+    providers: Vec<InstanceId>,
     bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
     calls: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
     references: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,

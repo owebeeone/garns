@@ -788,6 +788,9 @@ impl<'a> Library<'a> {
     // contribute access edges. The queue deduplicates concrete environments.
     fn schedule_relation(&mut self, relation: SymbolId, bound: EnvironmentId, depth: usize) {
         if let Some(instance) = self.session.store.environment_instance(bound) {
+            if !self.retained.providers.contains(&instance) {
+                self.retained.providers.push(instance);
+            }
             let key = self.session.store.instance_key(instance);
             let env = self.session.store.component_environment(
                 key.environment,

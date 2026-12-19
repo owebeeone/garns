@@ -376,15 +376,10 @@ impl<'a> Builder<'_, 'a> {
                         Some(instance) => self.component_node(instance)?,
                         None => owner,
                     };
-                    let dest = if let Some(&n) = self.owned.get(&(target, provider)) {
-                        n
-                    } else if self.session.core.symbol(target).kind() == Kind::Target {
-                        let n = self.owned_resource(target, bound, provider, true)?;
-                        self.owned.insert((target, provider), n);
-                        n
-                    } else {
-                        return Err(self.unsupported(target, "missing selected relation"));
-                    };
+                    let dest = *self
+                        .owned
+                        .get(&(target, provider))
+                        .ok_or_else(|| self.unsupported(target, "missing selected relation"))?;
                     expr.link = Link::Name(dest);
                 } else if let Some((pos, call, (callee, bound))) =
                     nodes(at).enumerate().find_map(|(pos, part)| {
