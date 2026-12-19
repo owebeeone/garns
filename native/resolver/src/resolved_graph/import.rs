@@ -620,18 +620,28 @@ impl ResolvedGraph {
                         Link::Literal(id) => Some(&values[id]),
                         _ => None,
                     };
+                    // Syntax requires the value edge even when the optional
+                    // result type was omitted. Check any supplied type separately.
+                    let type_matches = |name: &str| {
+                        expr.ty.is_none_or(|ty| {
+                            nodes[ty].kind == Kind::BuiltinType && nodes[ty].name == name
+                        })
+                    };
                     let valid = match syntax.kind.as_str() {
+                        "string" => {
+                            matches!(literal, Some(Constant::Text(_))) && type_matches("Text")
+                        }
                         "number"
                             if token.is_some_and(|n| {
                                 !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
                             }) || expr.ty.is_some() =>
                         {
-                            matches!(literal, Some(Constant::Integer(_)))
+                            matches!(literal, Some(Constant::Integer(_))) && type_matches("Integer")
                         }
                         "true" | "false" => {
                             matches!(literal, Some(Constant::Boolean(b)) if *b == (syntax.kind == "true"))
+                                && type_matches("Boolean")
                         }
-                        "string" if expr.ty.is_some() => matches!(literal, Some(Constant::Text(_))),
                         _ => true,
                     };
                     if !valid {

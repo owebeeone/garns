@@ -221,3 +221,57 @@ class Publication(unittest.TestCase):
                     part["view"] = "structural"
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
+
+    def test_runtime_string_literals(self):
+        from garns.backends.postgresql.probe.expressions import lower_expression
+
+        def sql(graph):
+            expression, = graph.world("App").find(("Label",)).requires
+            return lower_expression(expression, validation_input="label")
+
+        for token, text in [('"xyz"', "xyz"), ('""', ""), (r'"e\u0301"', "é"),
+                            (r'"a\"b"', 'a"b')]:
+            with self.subTest(token=token):
+                source = ("world App {predicate IsLong(text:Text)=text==" + token +
+                          " intent Label:Text requires IsLong($)}" + ROOT)
+                live = resolve_application_sources({"a": source}, "a")
+                expected = f"""(("label" = E'{text}'))"""
+                self.assertEqual(sql(live), expected)
+                encoded = live.to_json()
+                self.assertEqual(sql(from_graph_json(encoded)), expected)
+                data = json.loads(encoded)
+                literal = next(n for n in data["nodes"].values()
+                               if n.get("syntax_kind") == "string")
+                literal["result_type"] = None
+                self.assertEqual(sql(from_graph_json(json.dumps(data))), expected)
+                del literal["literal"]
+                literal["view"] = "structural"
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(data))
+
+    def test_runtime_literal_edges(self):
+        source = ('world App {predicate P(text:Text)=text=="ok" and length(text)>3 '
+                  'and true or false intent Label:Text requires P($)}' + ROOT)
+        encoded = resolve_application_sources({"a": source}, "a").to_json()
+        for kind in ("string", "number", "true", "false"):
+            for damage in ("erase", "erase untyped", "wrong value", "wrong value untyped",
+                           "missing payload", "wrong type"):
+                with self.subTest(kind=kind, damage=damage):
+                    data = json.loads(encoded)
+                    literals = {n["syntax_kind"]: n for n in data["nodes"].values()
+                                if n.get("view") == "literal"}
+                    part = literals[kind]
+                    other = literals["number" if kind == "string" else "string"]
+                    if damage.endswith("untyped"):
+                        part["result_type"] = None
+                    if damage.startswith("erase"):
+                        del part["literal"]
+                        part["view"] = "structural"
+                    elif damage.startswith("wrong value"):
+                        part["literal"] = other["literal"]
+                    elif damage == "missing payload":
+                        del part["literal"]
+                    else:
+                        part["result_type"] = other["result_type"]
+                    with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                        from_graph_json(json.dumps(data))
