@@ -41,6 +41,7 @@ fn member(probe: bool) -> Member {
         receiver: APP,
         name: Name(3),
         scope: Scope(2),
+        requester: ENV,
         probe,
         effects: true,
     }
@@ -96,6 +97,13 @@ fn semantic_inputs_separate_keys_and_compatibility_uses_one_pair() {
         }
     );
     assert_ne!(member(true), member(false));
+    assert_ne!(
+        member(false),
+        Member {
+            requester: Environment::Linked(2),
+            ..member(false)
+        }
+    );
     assert_ne!(
         member(false),
         Member {

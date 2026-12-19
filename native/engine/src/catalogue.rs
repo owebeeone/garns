@@ -213,7 +213,7 @@ catalogue! {
     Slot { formal: Symbol, environment: Environment } => Outcome<SlotId>;
     Reference { site: Site, environment: Environment, mode: ReferenceMode, effects: bool } => Outcome<Term>;
     Apply { receiver: Term, site: Site, environment: Environment, formed: Option<Pack>, effects: bool } => Outcome<Term>;
-    Member { receiver: Term, name: Name, scope: Scope, probe: bool, effects: bool } => Outcome<Term>;
+    Member { receiver: Term, name: Name, scope: Scope, requester: Environment, probe: bool, effects: bool } => Outcome<Term>;
     Value { site: Site, environment: Environment, mode: ValueMode, effects: bool } => Outcome<ValueId>;
     Description { site: Site, environment: Environment } => Outcome<DescriptionId>;
     Compatible { actual: Unaliased, expected: Unaliased } => Outcome<()>;

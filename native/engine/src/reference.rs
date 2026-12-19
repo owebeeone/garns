@@ -231,6 +231,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                     receiver,
                     name: db.name(name),
                     scope: db.scope_id(loc.scope),
+                    requester: key.environment,
                     probe: key.mode == q::ReferenceMode::Probe,
                     effects: key.effects,
                 };
@@ -338,6 +339,7 @@ async fn segment<'a>(
                     receiver: db.term(t),
                     name: db.name(name),
                     scope: db.scope_id(loc.scope),
+                    requester: key.environment,
                     probe: key.mode == q::ReferenceMode::Probe,
                     effects: key.effects,
                 };

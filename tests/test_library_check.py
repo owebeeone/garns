@@ -29,6 +29,46 @@ class LibraryCheck(unittest.TestCase):
         return subprocess.run([sys.executable, '-B', '-m', 'garns.library', str(path), *options],
                               cwd=HERE.parent, text=True, capture_output=True)
 
+    def test_protected_access_tracks_selected_ancestry(self):
+        base = ('module A[type T] {protected type P=Integer} '
+                'specialize module A[Text] {protected type P=Text} ')
+        for body, strict_exit in [
+            ('module B[type U] inherits A[U] {public type X=P}', 0),
+            ('module B[type U] inherits A[U] {public type X=A[U].P}', 3),
+            ('alias Base=A module B[type U] inherits Base[U] {public type X=P}', 0),
+            ('module Mid[type V] inherits A[V] {} '
+             'module B[type U] inherits Mid[U] {public type X=P}', 3),
+            ('module B[type U] inherits A[U] {public module Child[type V] {public type X=P}}', 0),
+        ]:
+            for order in [(), ('Text',), ('Integer', 'Text'), ('Text', 'Integer')]:
+                with self.subTest(body=body, order=order):
+                    source = base + body + ''.join(f' create B[{t}] as b{i}' for i, t in enumerate(order))
+                    snapshot = native.parse_application_documents([('main.garns', source)])
+                    strict = snapshot.check(require_complete=True)
+                    ordinary = snapshot.check()
+                    self.assertEqual(strict, snapshot.check(require_complete=True))
+                    self.assertEqual(codes(strict), [])
+                    self.assertEqual(strict['exit_code'], strict_exit)
+                    self.assertEqual(ordinary['exit_code'], 0)
+                    for report in (ordinary, strict):
+                        targets = [d['resolved']['target']['name'] for d in report['declarations']
+                                   if d['name'] == 'X' and d['applied']]
+                        self.assertCountEqual(targets, order)
+
+    def test_protected_access_stays_local_to_derived_scope(self):
+        base = ('module A[type T] {protected type P=Integer} '
+                'specialize module A[Text] {protected type P=Text} '
+                'module B[type U] inherits A[U] {public type X=P} ')
+        for receiver in ('A', 'B'):
+            outside = f'alias External={receiver}[Text].P '
+            create = 'create B[Text] as b '
+            for tail in (outside + create, create + outside):
+                report = check(base + tail)
+                self.assertEqual(codes(report), ['E_VISIBILITY'])
+                self.assertEqual(report['diagnostics'][0]['column'], (base + tail).index('.P') + 1)
+                self.assertEqual([d['resolved']['target']['name'] for d in report['declarations']
+                                  if d['name'] == 'X' and d['applied']], ['Text'])
+
     def test_unused_errors_and_origins(self):
         report = check('module Bad { public type Item=Missing public type Other=Absent }')
         self.assertFalse(report['passed'])

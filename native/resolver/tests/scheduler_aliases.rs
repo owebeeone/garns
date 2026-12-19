@@ -183,3 +183,29 @@ fn enclosing_bindings_respect_each_candidates_rejection_permission() {
         });
     }
 }
+
+#[test]
+fn protected_access_depends_on_requester_even_with_a_fixed_receiver() {
+    let source = "module A[type T] {protected type P=Integer}
+        specialize module A[Text] {protected type P=Text}
+        module B[type U] inherits A[U] {public type X=A[Text].P}
+        module Test {
+            public alias Yes=B[Text].X
+            public alias No=B[Integer].X
+            public alias External=A[Text].P
+        }";
+    for order in [["Yes", "No", "External"], ["External", "No", "Yes"]] {
+        program(source, |s, scope| {
+            for _ in 0..2 {
+                for name in order {
+                    let result = resolve(s, scope, name);
+                    if name == "Yes" {
+                        result.unwrap();
+                    } else {
+                        assert_eq!(result.unwrap_err().code, "E_VISIBILITY", "{name}");
+                    }
+                }
+            }
+        });
+    }
+}

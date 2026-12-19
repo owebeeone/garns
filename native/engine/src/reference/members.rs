@@ -58,56 +58,81 @@ fn inside(db: &Db<'_>, mut scope: ScopeId, owner: SymbolId) -> bool {
 
 // Lookup and access must agree with the member query's selected body.
 // Leave the primary family intact for interface and surface queries.
-async fn base_owner(cx: &Cx<'_, '_>, term: TermId, site: q::Site) -> Eval<Option<SymbolId>> {
+async fn base_owner(
+    cx: &Cx<'_, '_>,
+    term: TermId,
+    site: q::Site,
+    env: EnvironmentId,
+) -> Eval<Option<(SymbolId, EnvironmentId)>> {
     let db = cx.db();
     let term = db.unalias(term);
     match db.node(term) {
-        Term::Component { instance, .. } => Ok(Some(db.store().instance_key(instance).declaration)),
+        Term::Component { instance, .. } => Ok(Some(crate::creation::owner(db, instance))),
         Term::Application { .. } => {
             let key = q::Selection { application: db.term(term) };
             let record = cx.get(key, cx.label(site, q::Phase::Source)).await;
             match &record.choice {
-                q::Outcome::Known { value: (id, _), .. } => Ok(Some(db.sid(*id))),
+                q::Outcome::Known { value: (id, frame), .. } => Ok(Some((db.sid(*id), db.eid(frame.environment)))),
                 q::Outcome::Failed(f) => Err(Stop::Failed(f.clone())),
                 q::Outcome::Pending(p) => Err(Stop::Pending(*p)),
             }
         }
-        _ => Ok(declaration(db, term)),
+        Term::Bound { symbol, environment, .. } => Ok(Some((symbol, environment))),
+        _ => Ok(declaration(db, term).map(|id| (id, env))),
     }
 }
 
-// A protected grant follows lexical ownership and the transitive base chain.
-// Never rewrite a requester's cache key to impersonate the declaring scope.
-async fn derives(cx: &Cx<'_, '_>, mut scope: ScopeId, expected: SymbolId) -> bool {
+// The requester and receiver can have different bindings. Start with the
+// requester's lexical environment and follow each selected base's own frame.
+async fn derives(
+    cx: &Cx<'_, '_>,
+    mut scope: ScopeId,
+    requester: EnvironmentId,
+    expected: SymbolId,
+) -> bool {
+    enum Visit {
+        Enter(SymbolId, EnvironmentId),
+        Leave(SymbolId),
+    }
     let db = cx.db();
     let mut todo = Vec::new();
     loop {
         let layer = db.core.scope(scope);
         if let ScopeRole::Owned(owner) = layer.role {
-            todo.push(owner);
+            todo.push(Visit::Enter(owner, requester));
         }
         let Some(parent) = layer.parent else { break };
         scope = parent;
     }
+    // Diamonds can visit a declaration under distinct bindings. Cut a cycle
+    // on the current path even when each turn would construct a fresh frame.
+    let mut active = std::collections::HashSet::new();
     let mut seen = std::collections::HashSet::new();
-    while let Some(owner) = todo.pop() {
+    while let Some(visit) = todo.pop() {
+        let (owner, env) = match visit {
+            Visit::Enter(owner, env) => (owner, env),
+            Visit::Leave(owner) => {
+                active.remove(&owner);
+                continue;
+            }
+        };
         if owner == expected {
             return true;
         }
-        if !seen.insert(owner) {
+        if active.contains(&owner) || !seen.insert((owner, env)) {
             continue;
         }
         let view = db.symbol(owner);
         let Some(at) = view.origin.node() else { continue };
+        active.insert(owner);
+        todo.push(Visit::Leave(owner));
         for spec in db.g().named(at, "base_spec") {
             let Some(base) = db.g().first(spec, "type_ref") else { continue };
             let site = db.site(base, view.members().unwrap_or(view.scope));
-            // Ask the scheduler for the actual base, including lexical aliases
-            // and imports. Never authorize by walking the spelling of a path.
-            if let Ok(fact) = cx.expr(site, db.empty()).await
-                && let Ok(Some(id)) = base_owner(cx, fact.term, site).await
+            if let Ok(fact) = cx.expr(site, env).await
+                && let Ok(Some((parent, bound))) = base_owner(cx, fact.term, site, env).await
             {
-                todo.push(id);
+                todo.push(Visit::Enter(parent, bound));
             }
         }
     }
@@ -117,6 +142,7 @@ async fn derives(cx: &Cx<'_, '_>, mut scope: ScopeId, expected: SymbolId) -> boo
 async fn lookup(
     cx: &Cx<'_, '_>,
     requester: ScopeId,
+    requester_env: EnvironmentId,
     name: &str,
     owner: SymbolId,
     primary: Option<SymbolId>,
@@ -142,7 +168,7 @@ async fn lookup(
             return Err(missing());
         }
         if !inside(db, requester, owner)
-            && !(db.symbol(child).visibility == Visibility::Protected && derives(cx, requester, owner).await)
+            && !(db.symbol(child).visibility == Visibility::Protected && derives(cx, requester, requester_env, owner).await)
         {
             return Err(db.fail(FaultKind::Visibility, REQUESTER, Dep::default()));
         }
@@ -172,8 +198,8 @@ pub(super) async fn inherited(
             Ok(fact) => db.unalias(fact.term),
             Err(error) => return Some(Err(error)),
         };
-        let parent = match base_owner(cx, base, site).await {
-            Ok(Some(parent)) => parent,
+        let parent = match base_owner(cx, base, site, env).await {
+            Ok(Some((parent, _))) => parent,
             Ok(None) => continue,
             Err(error) => return Some(Err(error)),
         };
@@ -201,7 +227,7 @@ pub(super) async fn inherited(
         {
             if db.symbol(id).visibility != Visibility::Public
                 && !(db.symbol(id).visibility == Visibility::Protected
-                    && derives(cx, db.scope(key.scope), parent).await)
+                    && derives(cx, db.scope(key.scope), db.eid(key.requester), parent).await)
             {
                 return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
             }
@@ -289,7 +315,7 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     {
         return result;
     }
-    let child = lookup(cx, requester, &name, owner, primary, public_only).await?;
+    let child = lookup(cx, requester, db.eid(key.requester), &name, owner, primary, public_only).await?;
     let s = db.symbol(child);
     let site = db.site(s.origin.node().ok_or_else(missing)?, s.scope);
     let reference = q::Reference {
