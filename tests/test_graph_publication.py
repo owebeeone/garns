@@ -423,6 +423,24 @@ class Publication(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(data))
 
+    def test_inverse_order_for_identical_field_paths_and_origins(self):
+        sources = {
+            "shared.garns": ("module D {public record R {id:Text} public resource Rows of R {identity(id) supplied}} "
+                             "create D as d export world App {record Child {parent:identity[d.Rows] inverse kids}}"),
+            "left12.garns": 'import "shared.garns" as Common export create Common.App as app',
+            "right.garns": 'import "shared.garns" as Common export create Common.App as app',
+            "main.garns": ('import "left12.garns" as L import "right.garns" as R '
+                           'build mainBuild {world L.app} deployment mainDeployment {world R.app}'),
+        }
+        live = resolve_application_sources(sources, "main.garns")
+        for graph in (live, from_graph_json(live.to_json())):
+            parents = [w.find(("Child", "parent")) for w in graph.worlds()]
+            self.assertEqual(len(parents), 2)
+            self.assertEqual(parents[0].path, parents[1].path)
+            self.assertNotEqual(parents[0].identity, parents[1].identity)
+            inverse = parents[0].relationship_target.inverse_fields()
+            self.assertEqual([f.identity for f in inverse], [f.identity for f in parents])
+
     def test_import_rejects_relationship_swaps_between_identically_named_worlds(self):
         sources = {
             "shared.garns": "export world App {" + ROWS + "record Child {parent:identity[Rows] inverse kids}}",

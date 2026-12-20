@@ -201,7 +201,7 @@ fn relationship_scopes(nodes: &[Node]) -> std::collections::BTreeMap<usize, &'st
 
 // Build the reverse view only from linked edges. Transport never duplicates
 // the index, and portable node ID order need not match live arena order.
-fn index_inverses(nodes: &mut [Node]) {
+fn index_inverses(nodes: &mut [Node], roots: &[Root]) {
     let mut fields: Vec<_> = nodes
         .iter()
         .enumerate()
@@ -210,11 +210,31 @@ fn index_inverses(nodes: &mut [Node]) {
             edge.inverse.as_ref().map(|_| (field, edge.target))
         })
         .collect();
+    if fields.is_empty() {
+        return;
+    }
+    // Identical creations can have the same logical path and source origin.
+    // Break ties by the first public world and inventory position, both
+    // preserved on the wire even when node IDs reorder the arena.
+    let mut position = vec![(usize::MAX, usize::MAX); nodes.len()];
+    for (world, root) in roots.iter().enumerate() {
+        if root.role != "world" {
+            continue;
+        }
+        if let Some(index) = root.declaration
+            && let View::World { declarations } = &nodes[index].view
+        {
+            for (ordinal, &field) in declarations.iter().enumerate() {
+                position[field] = position[field].min((world, ordinal));
+            }
+        }
+    }
     fields.sort_by_key(|&(field, _)| {
         let node = &nodes[field];
         (
             &node.path,
             node.origin.as_ref().map(|o| (&o.file, o.line, o.column)),
+            position[field],
         )
     });
     for (field, target) in fields {

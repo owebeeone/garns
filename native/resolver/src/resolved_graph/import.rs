@@ -1192,7 +1192,7 @@ impl ResolvedGraph {
             retained_transport_bytes: canonical.len() as u64,
             ..Work::default()
         };
-        index_inverses(&mut nodes);
+        index_inverses(&mut nodes, &roots);
         Ok(Self {
             data: Arc::new(Data {
                 identity: Arc::new(()),

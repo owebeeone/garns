@@ -339,7 +339,7 @@ impl<'a> Builder<'_, 'a> {
                 *diagnostic = remap[*diagnostic];
             }
         }
-        index_inverses(&mut self.nodes);
+        index_inverses(&mut self.nodes, &roots);
         self.work.published_nodes =
             (self.nodes.len() + self.values.len() + self.packs.len()) as u64;
         Ok(ResolvedGraph {
