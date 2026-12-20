@@ -239,3 +239,44 @@ class GoldenProduct(unittest.TestCase):
             errors = snapshots({"a": parse_document(source, "a")}).check()["diagnostics"]
             self.assertEqual(sorted(e["column"] for e in errors if e["code"] == "E_ARGUMENT_KIND"),
                              sorted(sites.values()))
+
+    def test_inherited_lexical_module_keeps_enclosing_actual(self):
+        for pack, base, use, wrapper, names, sites in [
+            ("As", "module Base[module Z]{public module I {public alias Q=Z}}", "H[M].I.Q.R",
+             "module Test {public alias D=%s public alias E=%s}", "DE", [220, 246]),
+            ("Xs", "module Base[module Y] {public module I {public alias R=Y.R}}", "H[M].I.R",
+             "module Test { public alias A=%s public alias B=%s }", "AB", [224, 248]),
+        ]:
+            prefix = (f"module M[...{pack}] {{}} module Take[module X] {{}} "
+                      "module F[...Xs]{public alias R=Take[Xs...]} "
+                      f"{base} module H[...Ys] inherits Base[F[Ys...]] {{}} ")
+            for direct in (False, True):
+                expr = use.replace("H[M]", "Base[F[M]]") if direct else use
+                source = prefix + wrapper % (expr, expr)
+                columns = [m.start() + 1 for m in re.finditer(r"M\]", source)]
+                if not direct:
+                    self.assertEqual(columns, sites)
+                expected = {}
+                for name, column in zip(names, columns):
+                    notes = [("Test", source.index("module Test") + 1),
+                             (name, source.index("alias " + name + "=") + 1), ("X", 32), ("M", 1)]
+                    if not direct:
+                        notes += [("Ys", source.index("...Ys") + 1),
+                                  ("forwarded argument", source.index("[Ys...") + 1)]
+                    notes += [("Xs", source.index("...Xs", source.index("module F")) + 1),
+                              ("forwarded argument", 80)]
+                    expected[name] = ("E_ARGUMENT_KIND", column, notes)
+                with self.subTest(use=expr):
+                    for order in (names, names[::-1]):
+                        live = resolve_sources({"a": source}, [("a", ("Test", n)) for n in order])
+                        for graph in (live, from_graph_json(live.to_json())):
+                            self.assertEqual(len(graph.diagnostics), 2)
+                            for name, root in zip(order, graph.roots(), strict=True):
+                                error, = root.diagnostics
+                                notes = [(n["message"], n["origin"]["column"]) for n in error["related"]]
+                                self.assertEqual((error["code"], error["origin"]["column"], notes),
+                                                 expected[name])
+                    report = snapshots({"a": parse_document(source, "a")}).check()
+                    self.assertCountEqual([(d["code"], d["column"],
+                                            [(n["declaration"], n["column"]) for n in d["related"]])
+                                           for d in report["diagnostics"]], expected.values())

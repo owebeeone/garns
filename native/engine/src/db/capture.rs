@@ -6,7 +6,7 @@ use garns_decl::{
     cst::position,
     declarations::model::{Note, ScopeRole},
 };
-use garns_kernel::{Facet, Path, Term};
+use garns_kernel::{Facet, Path};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct Segment {
@@ -164,32 +164,12 @@ impl Db<'_> {
             }
             Ok(item)
         };
-        let mut result = if result.children == 0 {
+        let result = if result.children == 0 {
             forward(Ok(result))?
         } else {
             self.project_children(result, &bindings, forward)?
         };
-        // A lexical nested module may have no arguments of its own.
-        // As in through(), preserve its enclosing pack views for later reads.
-        if matches!(
-            self.node(self.unalias(result.term)),
-            Term::Bound { .. } | Term::Family { .. } | Term::Application { .. }
-        ) {
-            let mut items = match self.children(result.children).as_deref() {
-                Some(Children::Bindings(values)) => values.clone(),
-                None => Vec::new(),
-                _ => return Ok(result),
-            };
-            let local = self.roots(&items);
-            items.extend(
-                inputs
-                    .iter()
-                    .filter(|(id, f)| f.capture != 0 && !local.contains_key(&self.sym(*id).0))
-                    .copied(),
-            );
-            result.children = self.children_id(Children::Bindings(items));
-        }
-        Ok(result)
+        Ok(self.with_enclosing_bindings(result, inputs))
     }
 
     pub(crate) fn capture_path(&self, fact: Fact) -> Option<Path> {

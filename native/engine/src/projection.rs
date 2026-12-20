@@ -591,7 +591,13 @@ impl Db<'_> {
             inherited = inputs;
             &inherited
         };
-        let mut value = self.substitute(v, bindings)?;
+        let value = self.substitute(v, bindings)?;
+        Ok(self.with_enclosing_bindings(value, bindings))
+    }
+
+    // A nested module can read any enclosing formal, including a module
+    // whose own children carry pack origins. Local bindings take precedence.
+    pub(crate) fn with_enclosing_bindings(&self, mut value: Fact, bindings: &[(SymbolId, Fact)]) -> Fact {
         if matches!(
             self.node(self.unalias(value.term)),
             garns_kernel::Term::Family { .. }
@@ -609,7 +615,7 @@ impl Db<'_> {
                 value.children = self.children_id(Children::Bindings(combined));
             }
         }
-        Ok(value)
+        value
     }
     pub(crate) fn anchor(&self, v: Eval<Fact>, site: q::Site) -> Eval<Fact> {
         match v {
