@@ -241,11 +241,15 @@ class GoldenProduct(unittest.TestCase):
                              sorted(sites.values()))
 
     def test_inherited_lexical_module_keeps_enclosing_actual(self):
-        for pack, base, use, wrapper, names, sites in [
+        for pack, base, use, wrapper, names, sites, direct_sites in [
             ("As", "module Base[module Z]{public module I {public alias Q=Z}}", "H[M].I.Q.R",
-             "module Test {public alias D=%s public alias E=%s}", "DE", [220, 246]),
+             "module Test {public alias D=%s public alias E=%s}", "DE", [220, 246], [225, 257]),
             ("Xs", "module Base[module Y] {public module I {public alias R=Y.R}}", "H[M].I.R",
-             "module Test { public alias A=%s public alias B=%s }", "AB", [224, 248]),
+             "module Test { public alias A=%s public alias B=%s }", "AB", [224, 248], [229, 259]),
+            ("As", "module Base[module Z]{public module I inherits Z {}}", "H[M].I.R",
+             "module Test {public alias D=%s public alias E=%s}", "DE", [215, 239], [220, 250]),
+            ("Xs", "module Base[module Y] {public module I inherits Y {}}", "H[M].I.R",
+             "module Test { public alias A=%s public alias B=%s }", "AB", [217, 241], [222, 252]),
         ]:
             prefix = (f"module M[...{pack}] {{}} module Take[module X] {{}} "
                       "module F[...Xs]{public alias R=Take[Xs...]} "
@@ -254,8 +258,7 @@ class GoldenProduct(unittest.TestCase):
                 expr = use.replace("H[M]", "Base[F[M]]") if direct else use
                 source = prefix + wrapper % (expr, expr)
                 columns = [m.start() + 1 for m in re.finditer(r"M\]", source)]
-                if not direct:
-                    self.assertEqual(columns, sites)
+                self.assertEqual(columns, direct_sites if direct else sites)
                 expected = {}
                 for name, column in zip(names, columns):
                     notes = [("Test", source.index("module Test") + 1),

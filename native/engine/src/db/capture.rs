@@ -130,8 +130,15 @@ impl Db<'_> {
     // diagnostic coordinates here, keeping lookup and rejection proofs intact.
     pub(crate) fn inherit_capture(&self, base: Fact, mut answer: Eval<Fact>) -> Eval<Fact> {
         let view = self.children(base.children);
-        let Some(Children::Bindings(inputs)) = view.as_deref() else {
-            return answer;
+        // A nested module can inherit a formal whose actual is supplied
+        // by its enclosing instance. As in through(), defer that lookup.
+        let relative;
+        let inputs = if let Some(Children::Bindings(inputs)) = view.as_deref() {
+            inputs
+        } else {
+            let Some(inputs) = self.relative_bindings(base) else { return answer };
+            relative = inputs;
+            &relative
         };
         let bindings = self.roots(inputs);
         let Ok(result) = answer else {
