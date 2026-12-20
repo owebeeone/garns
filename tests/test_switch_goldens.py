@@ -241,7 +241,7 @@ class GoldenProduct(unittest.TestCase):
                              sorted(sites.values()))
 
     def test_inherited_lexical_module_keeps_enclosing_actual(self):
-        for pack, base, use, wrapper, names, sites, direct_sites in [
+        cases = [
             ("As", "module Base[module Z]{public module I {public alias Q=Z}}", "H[M].I.Q.R",
              "module Test {public alias D=%s public alias E=%s}", "DE", [220, 246], [225, 257]),
             ("Xs", "module Base[module Y] {public module I {public alias R=Y.R}}", "H[M].I.R",
@@ -250,36 +250,53 @@ class GoldenProduct(unittest.TestCase):
              "module Test {public alias D=%s public alias E=%s}", "DE", [215, 239], [220, 250]),
             ("Xs", "module Base[module Y] {public module I inherits Y {}}", "H[M].I.R",
              "module Test { public alias A=%s public alias B=%s }", "AB", [217, 241], [222, 252]),
-        ]:
+        ]
+        for pack, base, use, wrapper, names, sites, direct_sites in cases:
             prefix = (f"module M[...{pack}] {{}} module Take[module X] {{}} "
                       "module F[...Xs]{public alias R=Take[Xs...]} "
                       f"{base} module H[...Ys] inherits Base[F[Ys...]] {{}} ")
-            for direct in (False, True):
-                expr = use.replace("H[M]", "Base[F[M]]") if direct else use
-                source = prefix + wrapper % (expr, expr)
-                columns = [m.start() + 1 for m in re.finditer(r"M\]", source)]
-                self.assertEqual(columns, direct_sites if direct else sites)
-                expected = {}
-                for name, column in zip(names, columns):
-                    notes = [("Test", source.index("module Test") + 1),
-                             (name, source.index("alias " + name + "=") + 1), ("X", 32), ("M", 1)]
-                    if not direct:
-                        notes += [("Ys", source.index("...Ys") + 1),
-                                  ("forwarded argument", source.index("[Ys...") + 1)]
-                    notes += [("Xs", source.index("...Xs", source.index("module F")) + 1),
-                              ("forwarded argument", 80)]
-                    expected[name] = ("E_ARGUMENT_KIND", column, notes)
-                with self.subTest(use=expr):
-                    for order in (names, names[::-1]):
-                        live = resolve_sources({"a": source}, [("a", ("Test", n)) for n in order])
-                        for graph in (live, from_graph_json(live.to_json())):
-                            self.assertEqual(len(graph.diagnostics), 2)
-                            for name, root in zip(order, graph.roots(), strict=True):
-                                error, = root.diagnostics
-                                notes = [(n["message"], n["origin"]["column"]) for n in error["related"]]
-                                self.assertEqual((error["code"], error["origin"]["column"], notes),
-                                                 expected[name])
-                    report = snapshots({"a": parse_document(source, "a")}).check()
-                    self.assertCountEqual([(d["code"], d["column"],
-                                            [(n["declaration"], n["column"]) for n in d["related"]])
-                                           for d in report["diagnostics"]], expected.values())
+            self.check_lexical_views(prefix, use, wrapper, names, sites, direct_sites)
+
+    def test_bound_module_actual_keeps_enclosing_inputs(self):
+        prefix = ("module M[...As] {} module Take[module X] {} "
+                  "module F[...Xs]{public module K {public alias R=Take[Xs...]}} "
+                  "module Base[module Z]{public module I inherits Z {}} "
+                  "module H[...Ys] inherits Base[F[Ys...].K] {} ")
+        self.check_lexical_views(prefix, "H[M].I.R", "module Test {public alias D=%s public alias E=%s}",
+                                 "DE", [235, 259], [240, 272], "Base[F[M].K]")
+        prefix = ("module M[...Xs] {} module Take[module X] {} module F[...Xs]{public alias R=Take[Xs...]} "
+                  "module Base[module Y] {public module I inherits Y {}} "
+                  "module H[...Ys] inherits Base[F[Ys...]] {} module Via[module W] inherits W {} ")
+        self.check_lexical_views(prefix, "Via[H[M].I].R", "module Test { public alias A=%s public alias B=%s }",
+                                 "AB", [256, 285], [261, 296])
+
+    def check_lexical_views(self, prefix, use, wrapper, names, sites, direct_sites, actual="Base[F[M]]"):
+        for direct in (False, True):
+            expr = use.replace("H[M]", actual) if direct else use
+            source = prefix + wrapper % (expr, expr)
+            columns = [m.start() + 1 for m in re.finditer(r"M\]", source)]
+            self.assertEqual(columns, direct_sites if direct else sites)
+            expected = {}
+            for name, column in zip(names, columns):
+                notes = [("Test", source.index("module Test") + 1),
+                         (name, source.index("alias " + name + "=") + 1), ("X", 32), ("M", 1)]
+                if not direct:
+                    notes += [("Ys", source.index("...Ys") + 1),
+                              ("forwarded argument", source.index("[Ys...") + 1)]
+                notes += [("Xs", source.index("...Xs", source.index("module F")) + 1),
+                          ("forwarded argument", source.index("[Xs...") + 1)]
+                expected[name] = ("E_ARGUMENT_KIND", column, notes)
+            with self.subTest(use=expr):
+                for order in (names, names[::-1]):
+                    live = resolve_sources({"a": source}, [("a", ("Test", n)) for n in order])
+                    for graph in (live, from_graph_json(live.to_json())):
+                        self.assertEqual(len(graph.diagnostics), 2)
+                        for name, root in zip(order, graph.roots(), strict=True):
+                            error, = root.diagnostics
+                            notes = [(n["message"], n["origin"]["column"]) for n in error["related"]]
+                            self.assertEqual((error["code"], error["origin"]["column"], notes),
+                                             expected[name])
+                report = snapshots({"a": parse_document(source, "a")}).check()
+                self.assertCountEqual([(d["code"], d["column"],
+                                        [(n["declaration"], n["column"]) for n in d["related"]])
+                                       for d in report["diagnostics"]], expected.values())

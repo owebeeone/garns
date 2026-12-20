@@ -552,19 +552,43 @@ impl Db<'_> {
     }
 
     pub(crate) fn relative_bindings(&self, f: Fact) -> Option<Vec<(SymbolId, Fact)>> {
+        use garns_kernel::{Category, Term};
         let mut inherited = Vec::new();
-        // A formal can carry an instance. Its enclosing bindings are
-        // paths inside that formal, not ambient roots of this use.
-        let garns_kernel::Term::Application { family, arguments, .. } = self.node(self.unalias(f.term))
-        else {
-            return None;
+        let add = |inherited: &mut Vec<_>, s: SymbolId, term| {
+            let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0), &ALL);
+            inherited.push((s, Fact::new(term, d)));
         };
-        let garns_kernel::Term::Family { symbol, .. } = self.node(family) else { return None };
-        for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
-            let term = self.store().element(arguments, i);
-            if let Some(term) = term {
-                let d = self.descend(f.deps, I::Binding(self.store_path(0), self.sym(s).0), &ALL);
-                inherited.push((s, Fact::new(term, d)));
+        // A module actual carries its own arguments and the bindings of
+        // its lexical parents. Both are paths relative to the receiver.
+        let environment = match self.node(self.unalias(f.term)) {
+            Term::Application { family, arguments, .. } => {
+                let Term::Family { symbol, environment, .. } = self.node(family) else { return None };
+                for (i, &s) in self.symbol(symbol).formals.iter().enumerate() {
+                    let term = self.store().element(arguments, i);
+                    if let Some(term) = term {
+                        add(&mut inherited, s, term);
+                    }
+                }
+                environment
+            }
+            Term::Bound { category: Category::Module, environment, .. }
+            | Term::Family { environment, .. } if self.capture_path(f).is_some() => environment,
+            _ => return None,
+        };
+        if environment != self.empty() && self.capture_path(f).is_some() {
+            let mut seen = map();
+            for &(s, _) in &inherited {
+                seen.insert(s, ());
+            }
+            let mut current = Some(environment);
+            while let Some(env) = current {
+                let entries = self.store().bindings(env).to_vec();
+                for (s, term) in entries {
+                    if seen.insert(s, ()).is_none() {
+                        add(&mut inherited, s, term);
+                    }
+                }
+                current = self.store().parent_environment(env);
             }
         }
         Some(inherited)
@@ -578,7 +602,7 @@ impl Db<'_> {
             // Substitute the signature and enclosing inputs simultaneously.
             let mut roots = match children.as_deref() {
                 Some(Children::Bindings(items)) => self.roots(items),
-                _ => map(),
+                _ => self.relative_bindings(f).map(|inputs| self.roots(&inputs)).unwrap_or_else(map),
             };
             roots.insert(self.sym(symbol).0, f);
             return self.immediate(v, &roots);
