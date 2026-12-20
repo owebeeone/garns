@@ -370,3 +370,30 @@ fn imported_owned_bindings_and_record_links_must_be_coherent() {
         );
     }
 }
+
+#[test]
+fn relationship_edges_keep_the_selected_external_resource() {
+    let parser = Parser::embedded().unwrap();
+    let source = "module P {public record R {id:Text}
+        public resource Rows of R {identity(id) supplied}}
+        create P as ext
+        world App {record Child {parent:identity[ext.Rows] inverse children deletion cascade}}
+        create App as app build mainBuild {world app}";
+    let live =
+        resolve_application_program(&parser, &[("a".into(), source.into())], "a", 128).unwrap();
+    let json = live.to_json().unwrap();
+    for graph in [live, ResolvedGraph::from_json(&json).unwrap()] {
+        let world = graph.worlds().next().unwrap();
+        let parent = world.find(&["Child".into(), "parent".into()]).unwrap();
+        let target = parent.relationship_target().unwrap();
+        assert_eq!(target.path(), ["ext", "Rows"]);
+        assert_eq!(target.inverse_fields().count(), 1);
+        assert_eq!(
+            target.inverse_fields().next().unwrap().identity(),
+            parent.identity()
+        );
+        assert_eq!(parent.inverse(), Some("children"));
+        assert_eq!(parent.deletion(), Some("cascade"));
+        assert_eq!(parent.declared_type().unwrap().name(), "identity");
+    }
+}

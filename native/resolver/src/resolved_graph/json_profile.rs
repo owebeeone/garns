@@ -113,6 +113,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "resource" => "resource",
                     "type_view" => "type_details",
                     "field" => "field",
+                    "relationship" => "relationship",
                     "declaration" => "",
                     _ => return Err(bad("declaration view not yet supported by this JSON slice")),
                 };
@@ -129,6 +130,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     "resource",
                     "type_details",
                     "field",
+                    "relationship",
                     "callable",
                     "concept",
                     "relation",
@@ -375,6 +377,11 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                             "constraints",
                             "target_name",
                         ],
+                    ),
+                    "relationship" => (
+                        "relationship",
+                        "relationship",
+                        &["declared_type", "target", "inverse", "deletion", "optional"],
                     ),
                     "field" => ("field", "field", &["declared_type"]),
                     "declaration" => ("declaration", "", &[]),

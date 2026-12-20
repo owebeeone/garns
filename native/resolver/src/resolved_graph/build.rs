@@ -257,8 +257,20 @@ fn resolve_document_selection(
     .map_err(|message| error("E_INTERNAL", message, None))?
 }
 
+#[derive(Clone)]
+struct CheckedRelationship {
+    identity_type: Option<TermId>,
+    target: SymbolId,
+    environment: EnvironmentId,
+    inverse: Option<String>,
+    deletion: Option<String>,
+    optional: bool,
+}
+
 #[derive(Default)]
 struct Retained {
+    relationships: Map<(SymbolId, EnvironmentId), CheckedRelationship>,
+    relationship_fields: Vec<(usize, usize, SymbolId, CheckedRelationship)>,
     providers: Vec<InstanceId>,
     bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
     calls: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
@@ -327,6 +339,7 @@ impl<'a> Builder<'_, 'a> {
                 *diagnostic = remap[*diagnostic];
             }
         }
+        index_inverses(&mut self.nodes);
         self.work.published_nodes =
             (self.nodes.len() + self.values.len() + self.packs.len()) as u64;
         Ok(ResolvedGraph {

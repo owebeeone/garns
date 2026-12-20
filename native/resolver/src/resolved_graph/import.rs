@@ -438,6 +438,26 @@ impl ResolvedGraph {
                 {
                     View::Base
                 }
+                r::DeclarationView::Relationship if kind == Kind::Field => {
+                    let edge = declaration
+                        .relationship
+                        .as_ref()
+                        .ok_or_else(|| bad("missing relationship details"))?;
+                    for path in edge.inverse.iter().chain(&edge.deletion) {
+                        if !property_path(path) {
+                            return Err(bad("invalid relationship property path"));
+                        }
+                    }
+                    facts.relationship = Some(Relationship {
+                        target: lookup(&identities, &edge.target)?,
+                        inverse: edge.inverse.clone(),
+                        deletion: edge.deletion.clone(),
+                        optional: edge.optional,
+                    });
+                    View::Field {
+                        declared_type: lookup(&identities, &edge.declared_type)?,
+                    }
+                }
                 r::DeclarationView::Field => {
                     if kind != Kind::Field {
                         return Err(bad("field view has the wrong declaration kind"));
@@ -535,6 +555,18 @@ impl ResolvedGraph {
         // An explicit shared edge authorizes only its provider subtree.
         // Retain world identity independently of logical paths or bindings:
         // different source files may use identical creation names and actuals.
+        let mut relationship_owners = BTreeSet::new();
+        for node in &nodes {
+            if let View::Type { fields } = &node.view {
+                for &field in fields {
+                    if nodes[field].facts.relationship.is_some()
+                        && (node.kind != Kind::Record || !relationship_owners.insert(field))
+                    {
+                        return Err(bad("invalid relationship field owner"));
+                    }
+                }
+            }
+        }
         let mut world_owners = vec![None; nodes.len()];
         for (world, node) in nodes.iter().enumerate() {
             if let View::World { declarations } = &node.view {
@@ -881,6 +913,18 @@ impl ResolvedGraph {
                 }
                 View::Field { declared_type } => {
                     let ty = &nodes[*declared_type];
+                    let identity = ty.kind == Kind::BuiltinType && ty.name == "identity";
+                    if let Some(edge) = &node.facts.relationship {
+                        if !relationship_owners.contains(&index)
+                            || !identity
+                            || !matches!(nodes[edge.target].view, View::Resource { .. })
+                            || ty.context.arguments != [Target::Declaration(edge.target)]
+                        {
+                            return Err(bad("identity field and relationship resource disagree"));
+                        }
+                    } else if identity {
+                        return Err(bad("identity field requires a relationship"));
+                    }
                     let typed = matches!(ty.view, View::Type { .. })
                         || matches!(ty.view,View::Alias{target} if ty.kind==Kind::NameAlias && matches!(nodes[target].view,View::Type{..}));
                     if !typed && ty.kind != Kind::Parameter {
@@ -1123,6 +1167,7 @@ impl ResolvedGraph {
             retained_transport_bytes: canonical.len() as u64,
             ..Work::default()
         };
+        index_inverses(&mut nodes);
         Ok(Self {
             data: Arc::new(Data {
                 identity: Arc::new(()),

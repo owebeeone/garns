@@ -103,6 +103,9 @@ def _expand(document):
                 if view == "resource" and details["identity_paths"] is not None:
                     details["identity_paths"] = [{"components": p} for p in details["identity_paths"]]
                 node[view] = details
+            elif view == "relationship":
+                _exact(node["details"], ["declared_type", "target", "inverse", "deletion", "optional"])
+                node["relationship"] = node.pop("details")
             elif view == "field":
                 _exact(node["details"], ["declared_type"])
                 node["field"] = node.pop("details")
@@ -166,7 +169,7 @@ def _flatten(document):
                 if arm is None or payload[arm] is None:
                     raise ValueError("Missing or unsupported declaration details")
                 details = payload.pop(arm)
-            for other in ("world", "resource", "type_details", "field", "callable", "concept", "relation"):
+            for other in ("world", "resource", "type_details", "field", "callable", "concept", "relation", "relationship"):
                 if payload.pop(other, None) is not None:
                     raise ValueError("Mismatched declaration details")
             if view == "resource" and details["identity_paths"] is not None:

@@ -6,7 +6,13 @@ Use stable logical paths across graphs and identity within a graph. Queries,
 predicates and concepts expose expression trees with links to their selected
 declarations. Sources and views expose row_type, keys and the optional body.
 An unbound declaration can retain its authored guard. A pending selected
-obligation prevents complete publication. Native graph API version 3 is required.
+obligation prevents complete publication. Native graph API version 4 is required.
+
+For an identity field, relationship_target and declared_type.arguments[0]
+refer to the same Resource. Read inverse and deletion for the authored dotted
+paths (None if absent), and relationship_optional for the optional modifier.
+Resource.inverse_fields() returns the linked fields with inverse names. These
+are checked declarations, with no row navigation or deletion execution.
 """
 import os
 from pathlib import Path

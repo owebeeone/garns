@@ -243,6 +243,15 @@ impl ResolvedGraph {
                     declaration["view"] = json!("declaration");
                     declaration["alias_target"] = reference(&declarations[*target]);
                 }
+                View::Field { declared_type } if node.facts.relationship.is_some() => {
+                    let edge = node.facts.relationship.as_ref().unwrap();
+                    declaration["view"] = json!("relationship");
+                    declaration["relationship"] = json!({
+                        "declared_type":reference(&declarations[*declared_type]),
+                        "target":reference(&declarations[edge.target]),
+                        "inverse":edge.inverse, "deletion":edge.deletion, "optional":edge.optional,
+                    });
+                }
                 View::Field { declared_type } => {
                     declaration["view"] = json!("field");
                     declaration["field"] =

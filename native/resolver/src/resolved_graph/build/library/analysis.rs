@@ -853,6 +853,8 @@ impl<'a> Library<'a> {
         let g = self.session.core.grammar();
         let mut target = t;
         let mut identity = g.is(node, "relationship_decl");
+        let mut identity_type = None;
+        let mut optional = false;
         while let Term::Application {
             family, arguments, ..
         } = *self.session.store.term(target)
@@ -864,8 +866,12 @@ impl<'a> Library<'a> {
                 break;
             };
             match self.session.core.symbol(family).name.as_str() {
-                "optional" => target = arg,
+                "optional" => {
+                    optional = true;
+                    target = arg;
+                }
                 "identity" => {
+                    identity_type = Some(target);
                     target = arg;
                     identity = true;
                     break;
@@ -874,7 +880,11 @@ impl<'a> Library<'a> {
             }
         }
         let mut properties = json!({});
-        for modifier in nodes(g.first(node, "field_block").unwrap_or(node)) {
+        let modifiers = g.first(node, "field_block").unwrap_or(node);
+        optional |= children(modifiers)
+            .iter()
+            .any(|v| matches!(v, Value::Token(t) if t.text == "optional"));
+        for modifier in nodes(modifiers) {
             if let Some(key @ ("inverse" | "deletion" | "optional")) = first_text(modifier) {
                 properties[key] = json!(
                     descendant_tokens(modifier)
@@ -899,6 +909,17 @@ impl<'a> Library<'a> {
             && self.session.core.symbol(owner).kind() == Kind::Target
         {
             self.schedule_relation(owner, bound, depth);
+            self.retained.relationships.insert(
+                (id, env),
+                CheckedRelationship {
+                    identity_type,
+                    target: owner,
+                    environment: bound,
+                    inverse: properties["inverse"].as_str().map(str::to_owned),
+                    deletion: properties["deletion"].as_str().map(str::to_owned),
+                    optional,
+                },
+            );
             walk.relationships.push(json!({"field":self.selection(id,env),"target":self.selection(owner,bound),"properties":properties}));
         } else {
             self.fail(id, node, "E_TYPE", "expected a resource relationship");

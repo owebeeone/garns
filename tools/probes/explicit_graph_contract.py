@@ -63,6 +63,7 @@ def contract_schema(schema, *, node_map="nodes", reference_key="node_id"):
             "resource": "resource",
             "type_view": "type_details",
             "field": "field",
+            "relationship": "relationship",
             "callable": "callable",
             "concept": "concept",
             "relation": "relation",

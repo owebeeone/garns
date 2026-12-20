@@ -241,6 +241,30 @@ pub struct NativeGraphField;
 #[pymethods]
 impl NativeGraphField {
     #[getter]
+    fn relationship_target(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        this.into_super()
+            .inner
+            .relationship_target()
+            .map(|target| declaration(py, target))
+            .transpose()
+    }
+
+    #[getter]
+    fn inverse(this: PyRef<'_, Self>) -> Option<String> {
+        this.into_super().inner.inverse().map(str::to_owned)
+    }
+
+    #[getter]
+    fn deletion(this: PyRef<'_, Self>) -> Option<String> {
+        this.into_super().inner.deletion().map(str::to_owned)
+    }
+
+    #[getter]
+    fn relationship_optional(this: PyRef<'_, Self>) -> bool {
+        this.into_super().inner.relationship_optional()
+    }
+
+    #[getter]
     fn declared_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let parent = this.into_super();
         let ty = parent
@@ -256,6 +280,19 @@ pub struct NativeGraphResource;
 
 #[pymethods]
 impl NativeGraphResource {
+    fn inverse_fields<'py>(
+        this: PyRef<'py, Self>,
+        py: Python<'py>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent
+            .inner
+            .inverse_fields()
+            .map(|field| declaration(py, field))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
+    }
+
     #[getter]
     fn row_type(this: PyRef<'_, Self>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
         this.into_super()
@@ -1113,7 +1150,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(resolve_application_sources, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
-    module.add("RESOLVED_GRAPH_API_VERSION", 3)?;
+    module.add("RESOLVED_GRAPH_API_VERSION", 4)?;
     Ok(())
 }
 

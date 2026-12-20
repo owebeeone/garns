@@ -17,7 +17,7 @@ NodeTag = Enum("NodeTag",
 
 DeclarationView = Enum("DeclarationView",
         declaration=0, world=1, resource=2, type_view=3,
-        field=4, callable=5, concept=6, relation=7,
+        field=4, callable=5, concept=6, relation=7, relationship=8,
     )
 
 SequenceKind = Enum("SequenceKind",items=0, slice=1, concat=2)
@@ -150,6 +150,14 @@ SCHEMA = schema(
         fields=F(3, Ref.NodeRef),
         next_id=4,
     ),
+    RelationshipDetails=Msg(
+        declared_type=F(1, Ref.NodeRef),
+        target=F(2, Ref.NodeRef),
+        inverse=F(3, STR, optional=True),
+        deletion=F(4, STR, optional=True),
+        optional=F(5, BOOL),
+        next_id=6,
+    ),
     FieldDetails=Msg(
         declared_type=F(1, Ref.NodeRef),
         next_id=2,
@@ -189,7 +197,8 @@ SCHEMA = schema(
         callable=F(16, Ref.CallableDetails, Case(view=DeclarationView.case.callable)),
         concept=F(17, Ref.ConceptDetails, Case(view=DeclarationView.case.concept)),
         relation=F(18, Ref.RelationDetails, Case(view=DeclarationView.case.relation)),
-        next_id=19,
+        relationship=F(19, Ref.RelationshipDetails, Case(view=DeclarationView.case.relationship)),
+        next_id=20,
     ),
     BindingRecord=Msg(
         formal=F(1, Ref.NodeRef),

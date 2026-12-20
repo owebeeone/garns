@@ -275,3 +275,99 @@ class Publication(unittest.TestCase):
                         part["result_type"] = other["result_type"]
                     with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                         from_graph_json(json.dumps(data))
+
+    def test_relationship_fields_and_inverse_index(self):
+        source = ('world App {record Child {parent:identity[Rows] inverse children deletion cascade '
+                  'other:identity[Rows] identity backup:Rows {optional inverse history.items deletion policy.keep}} '
+                  + ROWS + '}' + ROOT)
+        checked = snapshots({"a": parse_document(source, "a")})
+        analysis = checked.analyze("a")
+        self.assertTrue(analysis["complete"])
+        self.assertEqual(len(analysis["relationships"]), 3)
+        expected = resolve_application_sources({"a": source}, "a").to_json()
+        self.assertEqual(checked.resolve("a").to_json(), expected)
+        for world in self.views(source):
+            rows = world.find(("Rows",))
+            parent, other, backup = world.find(("Child",)).fields()
+            self.assertEqual((parent.inverse, parent.deletion), ("children", "cascade"))
+            self.assertEqual((other.inverse, other.deletion), (None, None))
+            self.assertEqual((backup.inverse, backup.deletion), ("history.items", "policy.keep"))
+            self.assertTrue(backup.relationship_optional)
+            self.assertFalse(parent.relationship_optional)
+            for field in (parent, other, backup):
+                self.assertEqual(field.declared_type.name, "identity")
+                self.assertEqual(field.declared_type.identity, parent.declared_type.identity)
+                target, = field.declared_type.arguments
+                self.assertEqual(target.identity, rows.identity)
+                self.assertEqual(field.relationship_target.identity, rows.identity)
+                self.assertEqual(world.find(("Child", field.name)).identity, field.identity)
+            self.assertEqual([f.identity for f in rows.inverse_fields()], [backup.identity, parent.identity])
+            plain, = rows.fields()
+            self.assertEqual((plain.relationship_target, plain.inverse, plain.deletion), (None, None, None))
+
+    def test_relationship_instances_and_cycles(self):
+        source = ('module Data {record R {id:Text parent:identity[Rows] inverse children deletion cascade} '
+                  'resource Rows of R {identity(id) supplied}} '
+                  'world App {create Data as one create Data as two}' + ROOT)
+        for world in self.views(source):
+            types = set()
+            for component in ("one", "two"):
+                rows = world.find((component, "Rows"))
+                parent = rows.fields()[1]
+                types.add(parent.declared_type.identity)
+                self.assertEqual(parent.relationship_target.identity, rows.identity)
+                self.assertEqual([f.identity for f in rows.inverse_fields()], [parent.identity])
+            self.assertEqual(len(types), 2)
+        source = ('world App {record A {id:Text b:identity[Bs] inverse related} '
+                  'resource As of A {identity(id) supplied} record B {id:Text a:identity[As] inverse related} '
+                  'resource Bs of B {identity(id) supplied}}' + ROOT)
+        for world in self.views(source):
+            a, b = world.resources()
+            self.assertEqual(a.fields()[1].relationship_target.identity, b.identity)
+            self.assertEqual(b.inverse_fields()[0].identity, a.fields()[1].identity)
+            self.assertEqual(b.fields()[1].relationship_target.identity, a.identity)
+
+    def test_reject_corrupt_relationship_imports(self):
+        source = ('world App {' + ROWS + 'resource Others of R {identity(id) supplied} '
+                  'record Child {parent:identity[Rows] inverse children deletion cascade}}' + ROOT)
+        text = resolve_application_sources({"a": source}, "a").to_json()
+        for damage in ("absent", "dangling", "wrong kind", "wrong resource", "wrong type",
+                       "empty inverse", "invalid deletion", "optional", "missing property", "stripped"):
+            with self.subTest(damage=damage):
+                nodes = (data := json.loads(text))["nodes"]
+                names = {n["name"]: {"ref": i} for i, n in nodes.items() if n["tag"] == "declaration"}
+                field = nodes[names["parent"]["ref"]]
+                edge = field["details"]
+                if damage == "absent":
+                    del edge["target"]
+                elif damage == "dangling":
+                    edge["target"] = {"ref": "n-0000000000000000"}
+                elif damage == "wrong kind":
+                    edge["target"] = names["R"]
+                elif damage == "wrong resource":
+                    edge["target"] = names["Others"]
+                elif damage == "wrong type":
+                    edge["declared_type"] = names["Text"]
+                elif damage == "empty inverse":
+                    edge["inverse"] = ""
+                elif damage == "invalid deletion":
+                    edge["deletion"] = "policy..cascade"
+                elif damage == "optional":
+                    edge["optional"] = 1
+                elif damage == "missing property":
+                    del edge["deletion"]
+                else:
+                    field["view"] = "field"
+                    field["details"] = {"declared_type": edge["declared_type"]}
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(data))
+
+    def test_relationship_alias_and_unsupported_modifiers(self):
+        source = ('world App {' + ROWS + 'alias Parent=identity[Rows] '
+                  'record Child {parent:Parent inverse children}}' + ROOT)
+        for world in self.views(source):
+            parent = world.find(("Child", "parent"))
+            self.assertEqual(parent.declared_type.identity, world.find(("Parent",)).alias_target.identity)
+            self.assertEqual(parent.relationship_target.identity, world.find(("Rows",)).identity)
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
+            list(self.views(source.replace("inverse children", "inverse children immutable")))

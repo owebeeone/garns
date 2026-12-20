@@ -154,8 +154,48 @@ pub struct Expression {
     pub syntax: Syntax,
     pub root: Expr,
 }
+#[derive(Debug)]
+struct Relationship {
+    target: usize,
+    inverse: Option<String>,
+    deletion: Option<String>,
+    optional: bool,
+}
+
+fn property_path(path: &str) -> bool {
+    path.split('.').all(|name| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+// Build the reverse view only from linked edges. Transport never duplicates
+// the index, and portable node ID order need not match live arena order.
+fn index_inverses(nodes: &mut [Node]) {
+    let mut fields: Vec<_> = nodes
+        .iter()
+        .enumerate()
+        .filter_map(|(field, node)| {
+            let edge = node.facts.relationship.as_ref()?;
+            edge.inverse.as_ref().map(|_| (field, edge.target))
+        })
+        .collect();
+    fields.sort_by_key(|&(field, _)| {
+        let node = &nodes[field];
+        (
+            &node.path,
+            node.origin.as_ref().map(|o| (&o.file, o.line, o.column)),
+        )
+    });
+    for (field, target) in fields {
+        nodes[target].facts.inverse_fields.push(field);
+    }
+}
+
 #[derive(Debug, Default)]
 struct Facts {
+    inverse_fields: Vec<usize>,
+    relationship: Option<Relationship>,
     relation_row: Option<usize>,
     keys: Vec<Syntax>,
 
@@ -625,6 +665,18 @@ impl Declaration {
         })
     }
 
+    /// Incoming fields with an authored inverse, ordered by logical path.
+    pub fn inverse_fields(&self) -> impl Iterator<Item = Declaration> + '_ {
+        self.data.nodes[self.node]
+            .facts
+            .inverse_fields
+            .iter()
+            .map(|&node| Declaration {
+                data: self.data.clone(),
+                node,
+            })
+    }
+
     pub fn resource_fields(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
         let View::Resource { row_type, .. } = self.data.nodes[self.node].view else {
             return None;
@@ -655,6 +707,40 @@ impl Declaration {
             return None;
         };
         identity_paths.as_deref()
+    }
+
+    pub fn relationship_target(&self) -> Option<Declaration> {
+        let edge = self.data.nodes[self.node].facts.relationship.as_ref()?;
+        Some(Declaration {
+            data: self.data.clone(),
+            node: edge.target,
+        })
+    }
+
+    pub fn inverse(&self) -> Option<&str> {
+        self.data.nodes[self.node]
+            .facts
+            .relationship
+            .as_ref()?
+            .inverse
+            .as_deref()
+    }
+
+    pub fn deletion(&self) -> Option<&str> {
+        self.data.nodes[self.node]
+            .facts
+            .relationship
+            .as_ref()?
+            .deletion
+            .as_deref()
+    }
+
+    pub fn relationship_optional(&self) -> bool {
+        self.data.nodes[self.node]
+            .facts
+            .relationship
+            .as_ref()
+            .is_some_and(|edge| edge.optional)
     }
 
     pub fn declared_type(&self) -> Option<Declaration> {

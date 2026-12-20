@@ -93,10 +93,65 @@ impl Builder<'_, '_> {
                 self.component_inventory(provider, checked, &mut delayed)?;
             }
         }
+        self.link_relationships()?;
         for (symbol, bound, owner, node) in delayed {
             self.populate(symbol, bound, owner, node)?;
         }
         self.finish(roots)
+    }
+
+    // Do not descend into another record to find a resource. All selected
+    // providers have arena identities now, even for cycles and forward references.
+    fn link_relationships(&mut self) -> Result<(), Error> {
+        let mut types = map();
+        for (field, owner, site, edge) in std::mem::take(&mut self.retained.relationship_fields) {
+            if edge
+                .inverse
+                .iter()
+                .chain(&edge.deletion)
+                .any(|path| !property_path(path))
+            {
+                return Err(self.unsupported(site, "relationship properties require a static path"));
+            }
+            let provider = match self.session.store.environment_instance(edge.environment) {
+                Some(instance) => self.component_node(instance)?,
+                None => owner,
+            };
+            let target = *self
+                .owned
+                .get(&(edge.target, provider))
+                .ok_or_else(|| self.unsupported(site, "missing checked relationship resource"))?;
+            if !matches!(self.nodes[target].view, View::Resource { .. }) {
+                return Err(self.unsupported(site, "invalid checked relationship resource"));
+            }
+            // Both relationship spellings denote the same applied identity
+            // type for the same concrete resource, including its owner.
+            let declared_type = *types.entry(target).or_insert_with(|| {
+                let identity = self
+                    .session
+                    .core
+                    .intrinsic("identity")
+                    .expect("builtin identity");
+                let ty = self.append(identity, View::Type { fields: Vec::new() });
+                self.nodes[ty].context.role = "application";
+                self.nodes[ty]
+                    .context
+                    .arguments
+                    .push(Target::Declaration(target));
+                ty
+            });
+            if let Some(term) = edge.identity_type {
+                self.terms.insert(term, Target::Declaration(declared_type));
+            }
+            self.nodes[field].view = View::Field { declared_type };
+            self.nodes[field].facts.relationship = Some(Relationship {
+                target,
+                inverse: edge.inverse,
+                deletion: edge.deletion,
+                optional: edge.optional,
+            });
+        }
+        Ok(())
     }
 
     fn component_inventory(
@@ -619,7 +674,12 @@ impl Builder<'_, '_> {
             .any(|part| !matches!(grammar.rule(part), "name" | "record_extent" | "record_body"))
             || extent
                 .is_some_and(|extent| nodes(extent).any(|part| !grammar.is(part, "record_body")))
-            || body.is_none_or(|body| nodes(body).any(|part| !grammar.is(part, "field_decl")))
+            || body.is_none_or(|body| {
+                nodes(body).any(|part| {
+                    !grammar.is(part, "field_decl")
+                        && !(self.checked && grammar.is(part, "relationship_decl"))
+                })
+            })
         {
             return Err(
                 self.unsupported(symbol, "selected record requires unsupported publication")
@@ -658,9 +718,31 @@ impl Builder<'_, '_> {
                 .and_then(|d| d.declared_type)
                 .ok_or_else(|| self.unsupported(field, "field has no type"))?;
             let name = self.session.core.grammar().first(at, "name").unwrap();
+            let relationship = self
+                .retained
+                .relationships
+                .get(&(field, environment))
+                .or_else(|| self.retained.relationships.get(&(field, local)))
+                .cloned();
+            let modifier = |part: &Value| match part {
+                Value::Token(t) => matches!(t.text.as_str(), "optional" | "{" | "}" | ";"),
+                Value::Tree(_) => {
+                    grammar.is(part, "field_modifier")
+                        && matches!(crate::cst::first_text(part), Some("inverse" | "deletion"))
+                }
+            };
             if view.kind() != Kind::Field
                 || children(at).iter().any(|part| match part {
-                    Value::Token(token) => token.text != ":",
+                    _ if relationship.is_some() && modifier(part) => false,
+                    Value::Token(token) => {
+                        token.text != ":"
+                            && !(relationship.is_some()
+                                && grammar.is(at, "relationship_decl")
+                                && token.text == "identity")
+                    }
+                    Value::Tree(_) if relationship.is_some() && grammar.is(part, "field_block") => {
+                        !children(part).iter().all(modifier)
+                    }
                     Value::Tree(_) => !std::ptr::eq(part, name) && !std::ptr::eq(part, declared),
                 })
             {
@@ -683,47 +765,59 @@ impl Builder<'_, '_> {
             };
             let original = ty;
             let ty = self.session.store.unalias(ty);
-            let declared_type = if self.checked
-                && !matches!(self.session.store.term(ty), Term::Nominal{symbol,..}|Term::Bound{symbol,..} if self.session.core.symbol(*symbol).kind()==Kind::Record)
-            {
-                self.field_type(original, field, owner, declared, scope)?
+            let node = if let Some(edge) = relationship {
+                let node = self.append(field, View::Base);
+                self.retained
+                    .relationship_fields
+                    .push((node, owner, field, edge));
+                node
             } else {
-                let (target, captured) = match *self.session.store.term(ty) {
-                    Term::Nominal { symbol, .. } => (symbol, environment),
-                    Term::Bound {
-                        symbol,
-                        environment,
-                        ..
-                    } => (symbol, environment),
-                    _ => {
-                        return Err(self
-                            .unsupported(field, "selected field requires unpublished type view"));
+                let declared_type = if self.checked
+                    && !matches!(self.session.store.term(ty), Term::Nominal{symbol,..}|Term::Bound{symbol,..} if self.session.core.symbol(*symbol).kind()==Kind::Record)
+                {
+                    self.field_type(original, field, owner, declared, scope)?
+                } else {
+                    let (target, captured) = match *self.session.store.term(ty) {
+                        Term::Nominal { symbol, .. } => (symbol, environment),
+                        Term::Bound {
+                            symbol,
+                            environment,
+                            ..
+                        } => (symbol, environment),
+                        _ => {
+                            return Err(self.unsupported(
+                                field,
+                                "selected field requires unpublished type view",
+                            ));
+                        }
+                    };
+                    match self.session.core.symbol(target).kind() {
+                        Kind::BuiltinType
+                            if self.session.core.symbol(target).formals.is_empty() =>
+                        {
+                            let Target::Declaration(node) = self.publish_term(ty, field)? else {
+                                unreachable!();
+                            };
+                            node
+                        }
+                        Kind::Record
+                            if self.session.core.symbol(target).scope
+                                == self.session.core.symbol(symbol).scope
+                                && self.session.store.environment_instance(captured)
+                                    == self.session.store.environment_instance(environment) =>
+                        {
+                            self.owned_record_at(target, captured, owner, depth + 1)?
+                        }
+                        _ => {
+                            return Err(self.unsupported(
+                                field,
+                                "selected field requires unpublished type category",
+                            ));
+                        }
                     }
                 };
-                match self.session.core.symbol(target).kind() {
-                    Kind::BuiltinType if self.session.core.symbol(target).formals.is_empty() => {
-                        let Target::Declaration(node) = self.publish_term(ty, field)? else {
-                            unreachable!();
-                        };
-                        node
-                    }
-                    Kind::Record
-                        if self.session.core.symbol(target).scope
-                            == self.session.core.symbol(symbol).scope
-                            && self.session.store.environment_instance(captured)
-                                == self.session.store.environment_instance(environment) =>
-                    {
-                        self.owned_record_at(target, captured, owner, depth + 1)?
-                    }
-                    _ => {
-                        return Err(self.unsupported(
-                            field,
-                            "selected field requires unpublished type category",
-                        ));
-                    }
-                }
+                self.append(field, View::Field { declared_type })
             };
-            let node = self.append(field, View::Field { declared_type });
             self.nodes[node].path = self.nodes[record]
                 .path
                 .iter()

@@ -110,6 +110,26 @@ class Concept(Declaration):
 
 class Field(Declaration):
     @property
+    def relationship_target(self):
+        """Selected Resource for an identity relationship, otherwise None."""
+        return None
+
+    @property
+    def inverse(self):
+        """Authored inverse path as dotted text, or None when omitted."""
+        return None
+
+    @property
+    def deletion(self):
+        """Authored deletion policy path as dotted text, or None when omitted."""
+        return None
+
+    @property
+    def relationship_optional(self):
+        """Whether this relationship carries the optional modifier."""
+        return False
+
+    @property
     @abstractmethod
     def declared_type(self):
         """Resolved authored type; record-valued fields remain records."""
@@ -149,6 +169,10 @@ class Callable(Declaration):
 
 
 class Resource(Declaration):
+    def inverse_fields(self):
+        """Incoming fields with an authored inverse, in logical path order."""
+        return ()
+
     @property
     def target_name(self):
         """Resource base-name module attachment, or None."""
