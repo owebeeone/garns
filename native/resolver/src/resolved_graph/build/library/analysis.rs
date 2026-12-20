@@ -884,7 +884,7 @@ impl<'a> Library<'a> {
         optional |= children(modifiers)
             .iter()
             .any(|v| matches!(v, Value::Token(t) if t.text == "optional"));
-        for modifier in nodes(modifiers) {
+        for modifier in nodes(modifiers).filter(|part| g.is(part, "field_modifier")) {
             if let Some(key @ ("inverse" | "deletion" | "optional")) = first_text(modifier) {
                 properties[key] = json!(
                     descendant_tokens(modifier)

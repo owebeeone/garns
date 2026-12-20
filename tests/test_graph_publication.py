@@ -371,3 +371,38 @@ class Publication(unittest.TestCase):
             self.assertEqual(parent.relationship_target.identity, world.find(("Rows",)).identity)
         with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
             list(self.views(source.replace("inverse children", "inverse children immutable")))
+
+    def test_relationship_names_are_not_modifiers(self):
+        for name in ("inverse", "deletion"):
+            with self.subTest(name=name):
+                source = "world App {" + ROWS + "record Child {" + name + ":identity[Rows]}}" + ROOT
+                analysis = snapshots({"a": parse_document(source, "a")}).analyze("a")
+                self.assertEqual(analysis["relationships"][0]["properties"], {})
+                for world in self.views(source):
+                    field = world.find(("Child", name))
+                    self.assertEqual((field.inverse, field.deletion), (None, None))
+                    self.assertEqual(field.relationship_target.inverse_fields(), ())
+
+    def test_relationship_through_resource_alias(self):
+        for declaration in ("parent:identity[Target] inverse kids", "identity parent:Target {inverse kids}"):
+            with self.subTest(declaration=declaration):
+                source = "world App {" + ROWS + "alias Target=Rows record Child {" + declaration + "}}" + ROOT
+                for world in self.views(source):
+                    field = world.find(("Child", "parent"))
+                    target = world.find(("Rows",))
+                    self.assertEqual(world.find(("Target",)).alias_target.identity, target.identity)
+                    self.assertEqual(field.relationship_target.identity, target.identity)
+                    self.assertEqual(field.inverse, "kids")
+                    self.assertEqual([f.identity for f in target.inverse_fields()], [field.identity])
+
+    def test_alias_cannot_hide_stripped_relationship(self):
+        source = ("world App {" + ROWS + "alias Parent=identity[Rows] "
+                  "record Child {parent:Parent inverse children}}" + ROOT)
+        data = json.loads(resolve_application_sources({"a": source}, "a").to_json())
+        nodes = data["nodes"]
+        alias = next(i for i, n in nodes.items() if n.get("name") == "Parent")
+        field = next(n for n in nodes.values() if n.get("name") == "parent")
+        field["view"] = "field"
+        field["details"] = {"declared_type": {"ref": alias}}
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(data))

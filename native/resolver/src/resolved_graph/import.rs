@@ -895,6 +895,9 @@ impl ResolvedGraph {
                             && matches!(nodes[*target].view, View::Base)
                             && nodes[*target].path.len() == node.path.len() + 1
                             && nodes[*target].path.starts_with(&node.path)
+                    } else if nodes[*target].kind == Kind::Target {
+                        node.kind == Kind::NameAlias
+                            && matches!(nodes[*target].view, View::Resource { .. })
                     } else {
                         matches!(
                             nodes[*target].kind,
@@ -922,7 +925,10 @@ impl ResolvedGraph {
                         {
                             return Err(bad("identity field and relationship resource disagree"));
                         }
-                    } else if identity {
+                    } else if identity
+                        || matches!(ty.view, View::Alias { target }
+                        if nodes[target].kind == Kind::BuiltinType && nodes[target].name == "identity")
+                    {
                         return Err(bad("identity field requires a relationship"));
                     }
                     let typed = matches!(ty.view, View::Type { .. })
