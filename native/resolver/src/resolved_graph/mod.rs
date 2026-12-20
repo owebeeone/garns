@@ -169,6 +169,36 @@ fn property_path(path: &str) -> bool {
     })
 }
 
+// Paths alone cannot distinguish two creations in identically named worlds.
+// Use actual inventory membership, including every world sharing a provider.
+// An explicit external reference can legitimately cross a world boundary.
+fn relationship_scopes(nodes: &[Node]) -> std::collections::BTreeMap<usize, &'static str> {
+    let mut scopes = std::collections::BTreeMap::new();
+    for node in nodes {
+        let View::World { declarations } = &node.view else {
+            continue;
+        };
+        let members = declarations
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>();
+        for &field in declarations {
+            let Some(edge) = &nodes[field].facts.relationship else {
+                continue;
+            };
+            if members.contains(&edge.target) {
+                let source = &nodes[field].path;
+                let target = &nodes[edge.target].path;
+                let local = source.len() >= 2
+                    && !target.is_empty()
+                    && source[..source.len() - 2] == target[..target.len() - 1];
+                scopes.insert(field, if local { "component" } else { "world" });
+            }
+        }
+    }
+    scopes
+}
+
 // Build the reverse view only from linked edges. Transport never duplicates
 // the index, and portable node ID order need not match live arena order.
 fn index_inverses(nodes: &mut [Node]) {

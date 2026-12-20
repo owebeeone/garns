@@ -381,7 +381,14 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     "relationship" => (
                         "relationship",
                         "relationship",
-                        &["declared_type", "target", "inverse", "deletion", "optional"],
+                        &[
+                            "declared_type",
+                            "target",
+                            "inverse",
+                            "deletion",
+                            "optional",
+                            "target_scope",
+                        ],
                     ),
                     "field" => ("field", "field", &["declared_type"]),
                     "declaration" => ("declaration", "", &[]),

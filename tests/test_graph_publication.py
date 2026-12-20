@@ -406,3 +406,54 @@ class Publication(unittest.TestCase):
         field["details"] = {"declared_type": {"ref": alias}}
         with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
             from_graph_json(json.dumps(data))
+
+    def test_import_rejects_split_identity_applications(self):
+        source = ("world App {" + ROWS +
+                  "record Child {parent:identity[Rows] inverse a other:identity[Rows] inverse b}}" + ROOT)
+        live = resolve_application_sources({"a": source}, "a")
+        for graph in (live, from_graph_json(live.to_json())):
+            first, second = graph.world("App").find(("Child",)).fields()
+            self.assertEqual(first.declared_type.identity, second.declared_type.identity)
+        for name, fresh in (("parent", "n-000000000000001f"), ("other", "n-0000000000000000")):
+            data = json.loads(live.to_json())
+            nodes = data["nodes"]
+            ref = next(n["details"]["declared_type"] for n in nodes.values() if n.get("name") == name)
+            nodes[fresh] = nodes[ref["ref"]]
+            ref["ref"] = fresh
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(data))
+
+    def test_import_rejects_relationship_swaps_between_identically_named_worlds(self):
+        sources = {
+            "shared.garns": "export world App {" + ROWS + "record Child {parent:identity[Rows] inverse kids}}",
+            "left.garns": 'import "shared.garns" as Common export create Common.App as app',
+            "right.garns": 'import "shared.garns" as Common export create Common.App as app',
+            "main.garns": ('import "left.garns" as L import "right.garns" as R '
+                           'build mainBuild {world L.app} deployment mainDeployment {world R.app}'),
+        }
+        live = resolve_application_sources(sources, "main.garns")
+        for graph in (live, from_graph_json(live.to_json())):
+            first, second = graph.worlds()
+            self.assertEqual(first.path, second.path)
+            for world in (first, second):
+                field = world.find(("Child", "parent"))
+                self.assertEqual(field.relationship_target.identity, world.find(("Rows",)).identity)
+        data = json.loads(live.to_json())
+        a, b = [n for n in data["nodes"].values() if n.get("view") == "relationship"]
+        a["details"], b["details"] = b["details"], a["details"]
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(data))
+
+    def test_relationship_shared_and_external_providers(self):
+        source = ('module P {public record R {id:Text} public resource Rows of R {identity(id) supplied}} '
+                  'create P as p world App {shared inherit p record C {parent:identity[Rows] inverse kids}} '
+                  'world Second {shared inherit p record D {parent:identity[Rows] inverse other}} '
+                  'create App as a create Second as b build mainBuild {world a} deployment mainDeployment {world b}')
+        for program in (source, source.replace('shared inherit p record D {parent:identity[Rows]',
+                                               'record D {parent:identity[p.Rows]')):
+            live = resolve_application_sources({"a": program}, "a")
+            for graph in (live, from_graph_json(live.to_json())):
+                first = graph.world("App").find(("C", "parent"))
+                second = graph.world("Second").find(("D", "parent"))
+                self.assertEqual(first.relationship_target.identity, second.relationship_target.identity)
+                self.assertEqual([f.inverse for f in first.relationship_target.inverse_fields()], ["kids", "other"])

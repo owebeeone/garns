@@ -104,7 +104,7 @@ def _expand(document):
                     details["identity_paths"] = [{"components": p} for p in details["identity_paths"]]
                 node[view] = details
             elif view == "relationship":
-                _exact(node["details"], ["declared_type", "target", "inverse", "deletion", "optional"])
+                _exact(node["details"], ["declared_type", "target", "inverse", "deletion", "optional", "target_scope"])
                 node["relationship"] = node.pop("details")
             elif view == "field":
                 _exact(node["details"], ["declared_type"])

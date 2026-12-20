@@ -101,6 +101,7 @@ impl ResolvedGraph {
         };
         let mut syntax_ids = BTreeSet::new();
         let mut attachments = BTreeSet::new();
+        let mut scopes = BTreeMap::new();
         let mut nodes = Vec::with_capacity(identities.len());
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
@@ -448,6 +449,7 @@ impl ResolvedGraph {
                             return Err(bad("invalid relationship property path"));
                         }
                     }
+                    scopes.insert(nodes.len(), edge.target_scope.as_str());
                     facts.relationship = Some(Relationship {
                         target: lookup(&identities, &edge.target)?,
                         inverse: edge.inverse.clone(),
@@ -555,8 +557,25 @@ impl ResolvedGraph {
         // An explicit shared edge authorizes only its provider subtree.
         // Retain world identity independently of logical paths or bindings:
         // different source files may use identical creation names and actuals.
+        let actual_scopes = relationship_scopes(&nodes);
+        for (field, scope) in scopes {
+            if scope != actual_scopes.get(&field).copied().unwrap_or("external") {
+                return Err(bad(
+                    "relationship target scope disagrees with world membership",
+                ));
+            }
+        }
+        let mut identity_types = BTreeSet::new();
         let mut relationship_owners = BTreeSet::new();
         for node in &nodes {
+            if node.kind == Kind::BuiltinType
+                && node.name == "identity"
+                && let [Target::Declaration(resource)] = node.context.arguments.as_slice()
+                && matches!(nodes[*resource].view, View::Resource { .. })
+                && !identity_types.insert(*resource)
+            {
+                return Err(bad("duplicate applied identity type for one resource"));
+            }
             if let View::Type { fields } = &node.view {
                 for &field in fields {
                     if nodes[field].facts.relationship.is_some()

@@ -156,7 +156,8 @@ SCHEMA = schema(
         inverse=F(3, STR, optional=True),
         deletion=F(4, STR, optional=True),
         optional=F(5, BOOL),
-        next_id=6,
+        target_scope=F(6, STR),  # component, world, or external provider
+        next_id=7,
     ),
     FieldDetails=Msg(
         declared_type=F(1, Ref.NodeRef),

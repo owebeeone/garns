@@ -93,6 +93,7 @@ impl ResolvedGraph {
             .iter()
             .map(|value| emit_constant(&mut ids, &mut nodes, value))
             .collect::<Result<Vec<_>, _>>()?;
+        let edge_scopes = relationship_scopes(&self.data.nodes);
         let selected = self.data.roots.iter().any(|r| r.role == "world");
         let (declarations, packs) = contextual_ids(&self.data, &values, &mut ids)?;
         let target_ref = |target: Target| match target {
@@ -249,6 +250,7 @@ impl ResolvedGraph {
                     declaration["relationship"] = json!({
                         "declared_type":reference(&declarations[*declared_type]),
                         "target":reference(&declarations[edge.target]),
+                        "target_scope":edge_scopes.get(&index).copied().unwrap_or("external"),
                         "inverse":edge.inverse, "deletion":edge.deletion, "optional":edge.optional,
                     });
                 }
