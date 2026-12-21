@@ -1,0 +1,15 @@
+"""Focused decision under implementationv2.gyld.py and reportv2verdict.gyld.py."""
+from gyld import Component, model, use
+
+
+class Decision(Component):
+    status = 'Accepted at GARNS e8bc9be405493575c88b74e9007ad72b5b83675e and GWZ ad0da263a285ec9949af5c708cfa547fde4f18de after ImplementationV2-ReviewCode-2.md and ImplementationV2-ReviewState-2.md reported GO. This accepts the native report switch, reader migration and tested outcomes only. Phase 5 remains open.'
+    ledger = 'At GARNS 5358045f19f225929de9fc48d13e5a1b800c4d68 and GWZ f5b81a5aa6c22a1dea8cb2cbb6d7fd9de1b206e8 both peer-blind axes reported NO-GO. One local correction under ImplementationV2-RemPlan.md. Code and State P2-1 closed on receiver argument specialization. Code P2-2 closed on configuration. State P2-2 closed on configuration, references and coverage. Both reviewers also verified created consumer selections. No open review findings.'
+    tests = '22 December 2026 macOS arm64 Python 3.13. Compared all changed code and test inputs with release build copy. Locked offline maturin wheel SHA256 78ecf0320c8e72ca10d5d0e8c4250a5ddb0d7a0eeebc9d3f26b547ba14d4a7d9. Installed 194 overlapping checks under legacy import blocks as in referencesverdict including 22 Switch goldens. tools/run_tests.py unit 1174 passed in matching environment. A preliminary run inherited a stale native binary in subprocesses and correctly rejected its schema. Final cargo test --locked --offline --release -p garns_resolver --tests --no-fail-fast exited zero, 53 outer results with 446 passes plus one nested filtered rerun. Two harness runs on test_report_v2.py compared 69 calls with zero differences.'
+    comparison = 'record-corpus recorded all 39 calls, including 13 raised graph errors and 26 report hashes. Both public reader gates still fail for all 13 applications. See implementationv2 Evidence.outside. On identical paths all 26 pre-change native versus revised comparisons agreed on the six fields identified there. No evidence of full historical parity. Separate follow-up needed on unsupported bodies, constant evaluation, collection types, representations, resources, aliases and graph publication. Keep old evidence. No release or Retirement authorization.'
+    timing = 'Directional only on tests/analysis_fixtures/main.garns. Median of seven fresh isolated Python processes per command including startup, parsing, conversion and JSON output, and fifteen in-process command runs after one warmup including parsing and writing to memory. No disk cache option. Revised check 69.28 ms cold and 2.02 ms repeated with 95455 characters, analyze 66.42 and 2.31 with 125448. Previous native 65.84 and 1.02 with 21886, 65.22 and 1.63 with 79037. Different payloads. Each run checked identical output within its series, check E_WORLD_INCOMPLETE at 16 and 22 column 11, analyze success with four edges and inventory rows. Revised selection and read counts checked. No equal-output or historical speedup claim.'
+
+
+@model
+class FrontendImplementationVerdict(Component):
+    decision = use(Decision)
