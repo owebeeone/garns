@@ -278,18 +278,18 @@ impl<'a> Library<'a> {
         }
         vec![(String::new(), self.slot(id, id, env, env, walk), id, env)]
     }
-    fn host_result(
+    fn host_result_constraint(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
         actual: TermId,
         required: TermId,
-    ) -> bool {
+    ) -> TermId {
         let store = &self.session.store;
         let actual = store.unalias(actual);
         let mut required = store.unalias(required);
         if store.equivalent(actual, required) {
-            return true;
+            return required;
         }
         if let Term::Application {
             family, arguments, ..
@@ -300,23 +300,23 @@ impl<'a> Library<'a> {
         {
             required = store.unalias(inner);
             if store.equivalent(actual, required) {
-                return true;
+                return required;
             }
         }
         // A host can supply the carrier to be validated by the field's
         // intent. Do not equate two distinct intents through a common base.
         let Some((owner, frame)) = self.row(required, env) else {
-            return false;
+            return required;
         };
         let s = self.session.core.symbol(owner);
         if s.kind() != Kind::Intent {
-            return false;
+            return required;
         }
-        let scope = s.scope;
+        let scope = s.members().unwrap_or(s.scope);
         s.declaration()
             .and_then(|d| d.declared_type)
             .and_then(|base| self.checked_term(id, base, scope, frame))
-            .is_some_and(|base| self.session.store.equivalent(actual, base))
+            .unwrap_or(required)
     }
     pub(super) fn call_sites(
         &mut self,
@@ -776,8 +776,11 @@ impl<'a> Library<'a> {
                 let actual = result.and_then(|ty| self.checked_term(id, ty, outer, bound));
                 let required =
                     after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env));
-                match (actual, required) {
-                    (Some(a), Some(b)) if self.host_result(id, env, a, b) => {}
+                let constraint = actual
+                    .zip(required)
+                    .map(|(a, b)| self.host_result_constraint(id, env, a, b));
+                match (actual, constraint) {
+                    (Some(a), Some(b)) if self.session.store.equivalent(a, b) => {}
                     (Some(a), Some(b))
                         if !self.selected
                             && (self.session.store.contains_dependent(a)
@@ -876,8 +879,26 @@ impl<'a> Library<'a> {
                     if actual != *ty {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
                     }
-                } else if let Some(Err(d)) = self.default_value(value, scope, env, *ty) {
-                    self.record(id, d);
+                } else if let Some(result) = self.default_value(value, scope, env, *ty) {
+                    match result {
+                        Err(d) => self.record(id, d),
+                        Ok(t)
+                            if !self.selected
+                                && kind == Kind::Field
+                                && target_kind == Kind::Host
+                                && self.session.store.contains_dependent(t) =>
+                        {
+                            let note = self.session.core.note(id);
+                            self.obligation(
+                                id,
+                                value,
+                                "callback argument",
+                                None,
+                                &json!({"file":note.file}),
+                            );
+                        }
+                        _ => {}
+                    }
                 }
             }
             self.retained.calls.insert(

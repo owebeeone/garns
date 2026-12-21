@@ -346,7 +346,7 @@ impl<'a> Library<'a> {
                 return None;
             }
             let base = symbol.declaration()?.declared_type?;
-            t = self.checked_term(id, base, symbol.scope, bound)?;
+            t = self.checked_term(id, base, symbol.members().unwrap_or(symbol.scope), bound)?;
             env = bound;
         }
         self.runtime_operand(t, env)

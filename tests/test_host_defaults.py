@@ -65,3 +65,26 @@ class HostDefaults(unittest.TestCase):
             session = docs(base + "export create M[" + arg + "] as item")
             self.assertEqual(session.check()["exit_code"], status)
             self.assertEqual(session.check(True)["exit_code"], status or 3)
+
+    def test_applied_intent_scope(self):
+        for member, failure in [("default f()", "E_TYPE"), ("rule:length(x)<=5", "E_COLLECTION_TYPE")]:
+            declaration = "intent I[type U]:U "
+            if member.startswith("default"):
+                declaration += "requires pure function f():Text "
+            self.both("type U = Text " + declaration + "record R {x:I[Integer] " + member + "}", failure)
+            self.both(declaration + "record R {x:I[Text] " + member + "}")
+
+    def test_pending_inputs_and_carriers(self):
+        for base, good, bad in [
+            ("module M[type T] {intent I:T requires pure function f():Text "
+             "record R {x:I default f()}} ", "Text", "Integer"),
+            ("module M[type T,value V:T] {requires pure function f(x:Text):Text "
+             "record R {id:Text default f(V)}} ", 'Text,"a"', "Integer,1"),
+        ]:
+            for args, status in [("", 0), (good, 0), (bad, 1)]:
+                with self.subTest(base=base, args=args):
+                    session = docs(base + ("export create M[" + args + "] as m" if args else ""))
+                    for strict in (True, False, True):
+                        report = session.check(strict)
+                        self.assertEqual(report["exit_code"], status or (3 if strict else 0))
+                        self.assertTrue(report["dependent_obligations"])

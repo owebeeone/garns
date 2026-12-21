@@ -1,0 +1,3 @@
+# HostDefaults remediation 1
+
+Code P2-1 requires resolving carriers in the applied intent scope and frame. Test outer name collision and no outer name. The same counterexample reproduced in record rule length checks, so include that local scope correction and controls within the shared compiler parity work. Code P2-2 requires preserving a dependent intent base as an obligation. State P2-1 requires retaining unresolved supplied argument values. Test open and concrete bindings, ordinary and strict, compatible and incompatible. Merge in one checker patch and reverify both axes. No shared interface or graph changes.
