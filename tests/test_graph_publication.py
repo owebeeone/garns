@@ -322,6 +322,17 @@ class Publication(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
 
+    def test_invalid_runtime_string_stops_before_publication(self):
+        prefix = "world App {predicate IsLong(text:Text)=text=="
+        for token in ('"a\tb"', '"a\x01b"', r'"\ud800"', r'"\udc00"'):
+            source = prefix + token + " intent Label:Text requires IsLong($)}" + ROOT
+            docs = snapshots({"a": parse_document(source, "a")})
+            error, = docs.analyze("a")["diagnostics"]
+            self.assertEqual((error["code"], error["line"], error["column"]),
+                             ("E_CONSTANT_INVALID_VALUE", 1, len(prefix) + 1))
+            with self.assertRaisesRegex(ValueError, "E_CONSTANT_INVALID_VALUE"):
+                docs.resolve("a")
+
     def test_runtime_string_literals(self):
         from garns.backends.postgresql.probe.expressions import lower_expression
 
@@ -329,7 +340,8 @@ class Publication(unittest.TestCase):
             expression, = graph.world("App").find(("Label",)).requires
             return lower_expression(expression, validation_input="label")
 
-        for token, text in [('"xyz"', "xyz"), ('""', ""), (r'"e\u0301"', "é"),
+        for token, text in [(r'"a\tb"', "a\tb"), (r'"a\u0009b"', "a\tb"),
+                            ('"xyz"', "xyz"), ('""', ""), (r'"e\u0301"', "é"),
                             (r'"a\"b"', 'a"b')]:
             with self.subTest(token=token):
                 source = ("world App {predicate IsLong(text:Text)=text==" + token +

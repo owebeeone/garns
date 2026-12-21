@@ -14,10 +14,17 @@ mod application;
 mod publication;
 #[derive(Default)]
 struct RuntimeTypes {
+    strings: Map<usize, Constant>,
     types: Map<usize, SymbolId>,
     targets: Map<usize, SymbolId>,
 }
 mod library;
+
+// Match the native scalar evaluator's JSON decoding and GARNS text checks.
+fn string_constant(at: &Value) -> Option<Constant> {
+    let text = serde_json::from_str::<String>(crate::cst::first_text(at)?).ok()?;
+    Constant::text(&text).ok()
+}
 
 /// Resolve selected records or scalar-result aliases with no legacy fallback.
 pub fn resolve_program(

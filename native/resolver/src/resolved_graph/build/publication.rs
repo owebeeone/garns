@@ -409,11 +409,17 @@ impl<'a> Builder<'_, 'a> {
                 }
             }
             "string" => {
-                if let Ok(text) = serde_json::from_str::<String>(first_text(at).unwrap_or(""))
-                    && let Ok(value) = Constant::text(&text)
-                {
-                    expr.link = Link::Literal(self.constant_node(value));
-                }
+                // A string can never be published as bare structural syntax.
+                // Non-predicate contexts may lack runtime type annotations.
+                let value = self
+                    .retained
+                    .runtime
+                    .get(&(id, env))
+                    .and_then(|m| m.strings.get(&key))
+                    .cloned()
+                    .or_else(|| string_constant(at))
+                    .ok_or_else(|| self.unsupported(id, "invalid string literal"))?;
+                expr.link = Link::Literal(self.constant_node(value));
             }
             "path" => {
                 let name = first_text(at).unwrap_or("");

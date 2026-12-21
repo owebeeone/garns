@@ -78,7 +78,11 @@ impl<'a> Library<'a> {
             "number" if first_text(at).is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) => {
                 integer
             }
-            "string" => text,
+            "string" => {
+                let value = string_constant(at).ok_or((at, "E_CONSTANT_INVALID_VALUE"))?;
+                facts.strings.insert(key, value);
+                text
+            }
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
