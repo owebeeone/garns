@@ -44,7 +44,7 @@ def _bindings():
                 "NativeGraphField", "NativeGraphRoot", "NativeGraphIdentity",
                 "NativeGraphRelation", "NativeGraphCallable", "NativeGraphConcept", "NativeGraphResource", "NativeGraphWorld",
                 "resolve_graph_sources", "import_graph_json", "read_graph_json")
-    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 4 or any(
+    if getattr(module, "RESOLVED_GRAPH_API_VERSION", None) != 5 or any(
             not hasattr(module, name) for name in required):
         raise NativeGraphUnavailable("The native graph bindings are incompatible; rebuild the extension")
     # Virtual ABC registration preserves the existing consumer interface without

@@ -272,6 +272,14 @@ class NativeGraphViewsTests(unittest.TestCase):
 
 
 class NativeGraphAvailabilityTests(unittest.TestCase):
+    def test_prior_complete_reader_requires_rebuild_before_import(self):
+        module = native._bindings()
+        with patch.object(module, "RESOLVED_GRAPH_API_VERSION", 4), patch.object(
+                module, "import_graph_json") as reader:
+            with self.assertRaisesRegex(native.NativeGraphUnavailable, "rebuild"):
+                from_graph_json(GOLDEN)
+            reader.assert_not_called()
+
     def test_missing_or_incomplete_extension_is_explicit_unavailability(self):
         for target in (ImportError("missing"), SimpleNamespace(RESOLVED_GRAPH_API_VERSION=0), SimpleNamespace(RESOLVED_GRAPH_API_VERSION=1)):
             kwargs = {"side_effect": target} if isinstance(target, Exception) else {"return_value": target}
