@@ -1,0 +1,7 @@
+profile	all	hashLeaf	execLeaf	dep	sets	intern	union	both	hash
+peel-new	3481	2337	11	3299	2992	2239	1462	709	2266
+peel-old	3248	1470	150	-	-	-	-	-	-
+peel-repeat	3568	2380	11	3352	3052	2258	1538	744	2306
+projected-new	3230	1991	34	2467	2031	1846	394	209	1786
+projected-old	2329	875	97	-	-	-	-	-	-
+projected-repeat	3227	1957	27	2442	1984	1804	392	212	1746
