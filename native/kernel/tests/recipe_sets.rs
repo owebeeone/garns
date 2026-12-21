@@ -47,3 +47,32 @@ fn persistent_sets_share_projection_identities_and_preserve_the_input() {
     assert_eq!(metrics.lookups, 72);
     assert!(metrics.nodes_allocated > 0 && metrics.iteration_visits > 0);
 }
+
+#[test]
+fn repeated_paths_reuse_complete_roots_without_conflating_runs() {
+    for root in [0, u32::MAX] {
+        let mut db = Db::default();
+        let base = db.path(InputPath::Root(root));
+        let first = db.path(InputPath::Element(base, 0));
+        let second = db.path(InputPath::Element(base, 1));
+        let start = db.metrics().node_visits;
+        let single = db.atom(first, Facet::Type);
+        let cold = db.metrics().node_visits - start;
+        let next = db.atom(second, Facet::Type);
+        let pair = db.run((first, Facet::Type), 2, false);
+        assert_ne!(single, next);
+        assert_ne!(single, pair);
+        assert_eq!(pair, db.union(single, next));
+        assert!(db.contains(pair, (second, Facet::Type)));
+        assert!(!db.contains(single, (second, Facet::Type)));
+        assert_ne!(single, db.atom(first, Facet::Value));
+        assert_eq!(db.run((first, Facet::Type), 0, false), Dep::default());
+
+        let before = db.metrics().node_visits;
+        assert_eq!(single, db.atom(first, Facet::Type));
+        assert_eq!(pair, db.run((first, Facet::Type), 2, false));
+        assert_eq!(next, db.atom(second, Facet::Type));
+        let warm = db.metrics().node_visits - before;
+        assert!(warm > 0 && warm < cold, "cold {cold}, three hits {warm}");
+    }
+}

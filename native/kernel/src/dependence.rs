@@ -133,6 +133,9 @@ struct Sets {
     packed: Vec<bool>,
     observations: SetMetrics,
     sets: HashMap<Node, Dep>,
+    // Each canonical leaf includes its base atom and run, so it determines
+    // both the trie key and the payload within this store.
+    wrapped: HashMap<Dep, Dep>,
     unions: HashMap<(Dep, Dep), Dep>,
     paths: Vec<InputPath>,
     ids: HashMap<InputPath, Path>,
@@ -183,7 +186,14 @@ impl Sets {
     pub fn atom(&mut self, path: Path, facet: Facet) -> Dep {
         self.run((path, facet), 1, false)
     }
-    fn wrap(&mut self, key: u128, mut dep: Dep) -> Dep {
+    fn wrap(&mut self, base: Atom, run: u32) -> Dep {
+        let leaf = self.intern(Node::Leaf(base, run));
+        self.work.node_visits += 1;
+        if let Some(&root) = self.wrapped.get(&leaf) {
+            return root;
+        }
+        let key = atom_prefix(base);
+        let mut dep = leaf;
         for bit in 0..ATOM_BITS {
             dep = if key & (1 << bit) == 0 {
                 self.intern(Node::Fork(dep, Dep::default()))
@@ -191,6 +201,7 @@ impl Sets {
                 self.intern(Node::Fork(Dep::default(), dep))
             };
         }
+        self.wrapped.insert(leaf, dep);
         dep
     }
 

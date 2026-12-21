@@ -184,8 +184,7 @@ impl Sets {
             assert_eq!(count, 1, "not an indexed input");
             (atom, 0)
         };
-        let leaf = self.intern(Node::Leaf(base, id));
-        self.wrap(atom_prefix(base), leaf)
+        self.wrap(base, id)
     }
     pub(super) fn at(&mut self, base: Atom, i: Point) -> Atom {
         let Some(&(axis, index)) = self.runs.columns.get(&base.0) else { return base };
