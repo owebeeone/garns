@@ -159,3 +159,22 @@ class InverseLookup(unittest.TestCase):
             text = 'import "bridge.garns" as ' + qualifier + " " + EXTERNAL.replace("d.Rows.kids", qualifier + ".id")
             for _, path in self.views(self.check(text, **files), "Rows"):
                 self.assertIsNone(path.result_type)
+
+    def test_unnamed_shared_provider_visibility_and_identity(self):
+        main = 'import "f.garns" as F ' + EXTERNAL.replace("d.Rows", "F.d.Rows")
+        data = D.replace("create D", "export create D") + P + "create P as p "
+        def lookup(clause, extra="", error=None):
+            file = data + "module X {" + clause + "} export create X as x " + extra
+            return self.check(main, error, **{"f.garns": file})
+
+        for clause in ("public shared inherit p", "public shared inherit p as visible"):
+            for _, path in self.views(lookup(clause), "Children"):
+                self.assertEqual(path.target.path, ("p", "Children"))
+            diag = lookup(clause, "export create P as second", "E_INVERSE_AMBIGUOUS")
+            self.assertTrue({"p", "second"} <= {n["declaration"] for n in diag["related"]})
+            list(self.views(lookup(clause, "export alias p as again"), "Children"))
+        for visibility in ("", "private ", "protected "):
+            clause = visibility + "shared inherit p"
+            lookup(clause, error="E_MEMBER")
+            for _, path in self.views(lookup(clause, "export create P as second"), "Children"):
+                self.assertEqual(path.target.path, ("second", "Children"))

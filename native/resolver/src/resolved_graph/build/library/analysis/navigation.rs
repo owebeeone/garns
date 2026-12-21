@@ -45,7 +45,13 @@ impl<'a> Library<'a> {
         (identity && self.session.core.symbol(id).kind() == Kind::Target).then_some((id, bound))
     }
 
-    fn provider_names(&mut self, at: ScopeId, frame: EnvironmentId) -> Vec<(SymbolId, bool)> {
+    fn provider_members(
+        &mut self,
+        at: ScopeId,
+        frame: EnvironmentId,
+        lexical: bool,
+    ) -> (Vec<(SymbolId, bool)>, Vec<TermId>) {
+        let mut shared = Vec::new();
         // Inherited names are looked up through the derived receiver.
         // The scheduler supplies the captured base environment and checks
         // overrides and protected access against the actual requester.
@@ -70,6 +76,26 @@ impl<'a> Library<'a> {
                 continue;
             };
             let g = self.session.core.grammar();
+            // An unnamed shared clause has no entry in the name table.
+            // Authorize the edge at the caller, resolve it in its authoring
+            // frame and keep the shared creation's own identity.
+            let body = g.first(node, "module_body").unwrap_or(node);
+            for clause in g.named(body, "shared_inherit") {
+                if g.first(clause, "name").is_some() {
+                    continue;
+                }
+                let visible = match g.first(clause, "visibility").and_then(first_text) {
+                    Some("public") => true,
+                    Some("protected") => lexical,
+                    _ => lexical && members == at,
+                };
+                if visible
+                    && let Some(path) = g.first(clause, "path")
+                    && let Ok(value) = self.session.resolve_scheduled(path, members, bound)
+                {
+                    shared.push(value);
+                }
+            }
             for spec in g.named(node, "base_spec") {
                 let Some(base) = g.first(spec, "type_ref") else {
                     continue;
@@ -94,7 +120,7 @@ impl<'a> Library<'a> {
                 );
             }
         }
-        names
+        (names, shared)
     }
 
     // Walk visible selections, never all module definitions. Package member
@@ -117,7 +143,8 @@ impl<'a> Library<'a> {
             if !seen.insert((at, frame)) || depth > self.limit {
                 continue;
             }
-            for (child, inherited) in self.provider_names(at, frame) {
+            let (names, mut selections) = self.provider_members(at, frame, receiver.is_none());
+            for (child, inherited) in names {
                 let s = self.session.core.symbol(child);
                 match s.kind() {
                     Kind::Package => {
@@ -180,7 +207,9 @@ impl<'a> Library<'a> {
                     let Some(expr) = expr else { continue };
                     self.session.resolve_scheduled(expr, s.scope, frame).ok()
                 };
-                let Some(value) = value else { continue };
+                selections.extend(value);
+            }
+            for value in selections {
                 let value = self.session.store.unalias(value);
                 if let Term::Component { .. } = self.session.store.term(value) {
                     if let Some((owner, bound)) = context(&mut self.session, value)
