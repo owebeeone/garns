@@ -1,0 +1,3 @@
+# Conditions remediation 1
+
+Code P2-1 and State P2-1 are independent local blockers. Strip only transparent singleton groups when recognizing a guarded record condition. Keep the original diagnostic and obligation site. Share direct record field equality checking with membership across all direct field operands, retaining guarded payload terms and scalar literal support. Replay both examples including nested groups, sibling isolation, mixed intents and identical intents in check and analysis. Repeat suites, corpus and both reviews. Track existing direct intent parameter graph import separately.

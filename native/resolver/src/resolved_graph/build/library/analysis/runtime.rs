@@ -309,6 +309,11 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         expr: &'a Value,
     ) -> Option<(&'a str, TermId, Operand, &'a Value)> {
+        let g = self.session.core.grammar();
+        let mut expr = expr;
+        while matches!(g.rule(expr), "grouped" | "boolean_sequence") && nodes(expr).count() == 1 {
+            expr = nodes(expr).next()?;
+        }
         let mut parts = nodes(expr);
         let guard = parts.next()?;
         let op = parts.next()?;
@@ -380,6 +385,44 @@ impl<'a> Library<'a> {
             env = bound;
         }
         self.runtime_operand(t, env)
+    }
+
+    // Equality and membership compare declared fields before scalar
+    // operations erase their intent identity. Ignore literals here.
+    fn compare_fields(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        names: impl Iterator<Item = &'a str>,
+        facts: &mut Expression,
+    ) -> Result<(), (&'a Value, &'static str)> {
+        let mut expected = None;
+        for name in names {
+            let term = if let Some((guarded, payload)) = &facts.guarded
+                && guarded == name
+            {
+                *payload
+            } else {
+                self.field_term(id, (id, env), name)
+                    .ok_or((at, "E_MEMBER"))?
+            };
+            let left = *expected.get_or_insert(term);
+            if left != term {
+                if !self.selected
+                    && (self.session.store.contains_dependent(left)
+                        || self.session.store.contains_dependent(term))
+                {
+                    facts.pending = true;
+                    if !self.session.store.contains_dependent(term) {
+                        expected = Some(term);
+                    }
+                } else {
+                    return Err((at, "E_TYPE"));
+                }
+            }
+        }
+        Ok(())
     }
 
     fn runtime_type(
@@ -595,6 +638,12 @@ impl<'a> Library<'a> {
                 if !g.is(set, "set_literal") || nodes(set).next().is_none() {
                     return Err((set, "E_NATIVE_REPORT_UNSUPPORTED"));
                 }
+                if record {
+                    let fields = std::iter::once(lhs)
+                        .chain(nodes(set))
+                        .filter_map(direct_field);
+                    self.compare_fields(id, env, at, fields, facts)?;
+                }
                 let mut expected = self.runtime_type(id, env, lhs, locals, facts)?;
                 for item in nodes(set) {
                     let actual = self.runtime_type(id, env, item, locals, facts)?;
@@ -625,28 +674,7 @@ impl<'a> Library<'a> {
                         .any(|op| matches!(op.text.as_str(), "==" | "!="))
                     && nodes(at).all(|n| direct_field(n).is_some()) =>
             {
-                // Same typed fields remain comparable even in an open record.
-                let mut fields = nodes(at).map(|path| {
-                    let name = direct_field(path)?;
-                    if let Some((guarded, payload)) = &facts.guarded
-                        && guarded == name
-                    {
-                        return Some(*payload);
-                    }
-                    self.field_term(id, (id, env), name)
-                });
-                let left = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
-                let right = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
-                if left != right {
-                    if !self.selected
-                        && (self.session.store.contains_dependent(left)
-                            || self.session.store.contains_dependent(right))
-                    {
-                        facts.pending = true;
-                    } else {
-                        return Err((at, "E_TYPE"));
-                    }
-                }
+                self.compare_fields(id, env, at, nodes(at).filter_map(direct_field), facts)?;
                 boolean
             }
             "argument" | "grouped" | "comparison" | "boolean_sequence" | "sum" | "product"

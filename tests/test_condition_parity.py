@@ -40,3 +40,19 @@ class Conditions(unittest.TestCase):
                      "x==null or 123", "x!=null or length(x)<=5",
                      "(x==null or length(x)<=5) and length(x)<=6"):
             self.verify("predicate ok(x:optional Text,y:optional Text)=" + expr, False)
+
+    def test_grouped_guard(self):
+        for expr in ("(x==null or x>0)", "((x==null or x>0))"):
+            prefix = "record R {x:optional Integer rule {"
+            self.verify(prefix + expr + "}}")
+            self.verify(prefix + expr + "; x>0}}", False)
+        self.verify("record R {x:optional Integer y:optional Integer "
+                    "rule {((x==null or y>0))}}", False)
+
+    def test_membership_identity(self):
+        prefix = "intent A:Text intent B:Text record R {a:A b:B c:optional A d:A rule {"
+        for expr in ("a in {a,b}", "(a) in {(b)}", "c==null or c in {b}",
+                     '"x" in {a,b}'):
+            self.verify(prefix + expr + "}}", False)
+        for expr in ('a in {d,"ok"}', 'c==null or c in {(a),d}'):
+            self.verify(prefix + expr + "}}")
