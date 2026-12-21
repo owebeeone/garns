@@ -590,22 +590,35 @@ impl ResolvedGraph {
         let mut world_owners = vec![None; nodes.len()];
         for (world, node) in nodes.iter().enumerate() {
             if let View::World { declarations } = &node.view {
+                // Follow only creation and sharing markers in this inventory.
+                // A detached cycle cannot authorize itself. Do not depend on
+                // marker order or recurse through untrusted input.
+                let prefix = &node.path[..node.path.len() - 1];
+                let mut edges = BTreeMap::<_, Vec<_>>::new();
                 for &member in declarations {
-                    let prefix = &node.path[..node.path.len() - 1];
+                    let marker = &nodes[member];
+                    if matches!(marker.kind, Kind::Instance | Kind::Shared)
+                        && let View::Alias { target } = marker.view
+                        && let Some((_, owner)) = marker.path.split_last()
+                        && let Some((_, provider)) = nodes[target].path.split_last()
+                        && !provider.is_empty()
+                    {
+                        edges.entry(owner).or_default().push(provider);
+                    }
+                }
+                let mut reachable = BTreeSet::new();
+                let mut pending = vec![prefix];
+                while let Some(owner) = pending.pop() {
+                    if reachable.insert(owner)
+                        && let Some(next) = edges.remove(owner)
+                    {
+                        pending.extend(next);
+                    }
+                }
+                for &member in declarations {
                     if !nodes[member].path.starts_with(prefix) {
-                        if !declarations.iter().any(|&d| {
-                            if nodes[d].kind != Kind::Shared || !nodes[d].path.starts_with(prefix) {
-                                return false;
-                            }
-                            let View::Alias { target } = nodes[d].view else {
-                                return false;
-                            };
-                            let provider = &nodes[target].path;
-                            provider.len() >= 2
-                                && nodes[member]
-                                    .path
-                                    .starts_with(&provider[..provider.len() - 1])
-                        }) {
+                        let path = nodes[member].path.as_slice();
+                        if !(1..path.len()).any(|n| reachable.contains(&path[..n])) {
                             return Err(bad("unlinked shared declaration"));
                         }
                         world_owners[member].get_or_insert(world);

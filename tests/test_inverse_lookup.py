@@ -208,3 +208,30 @@ class InverseLookup(unittest.TestCase):
                 else:
                     for _, path in self.views(self.check(main, **{"f.garns": file}), "Children"):
                         self.assertEqual(path.target.path, ("p", "Children"))
+
+    def test_world_inventory_follows_only_connected_shared_markers(self):
+        prefix = (D + "module X {public shared inherit d} create X as x "
+                  "world App {public shared inherit x ")
+        for body in ("alias Parent=identity[Rows]", "query q(){select {Rows}}"):
+            docs = self.check(prefix + body + "}" + ROOT)
+            live = docs.resolve("main.garns")
+            for graph in live, from_graph_json(live.to_json()):
+                world = graph.world("App")
+                rows, = world.resources()
+                self.assertEqual(rows.path, ("d", "Rows"))
+                if body.startswith("alias"):
+                    target, = world.find(("Parent",)).alias_target.arguments
+                else:
+                    target, = [e.target for e in walk(world.find(("q",)).body)
+                               if isinstance(e, NameExpression) and e.syntax_kind == "path"]
+                self.assertEqual(target.identity, rows.identity)
+            for name in ("x", "d"):
+                doc = json.loads(live.to_json())
+                nodes = doc["nodes"]
+                world = next(n for n in nodes.values() if n.get("kind") == "world")
+                batch = nodes[world["details"]["declarations"]["ref"]]
+                items = batch["representation"]["items"]
+                items.remove(next(item for item in items if nodes[item["ref"]].get("name") == name))
+                batch["length"] = str(len(items))
+                with self.assertRaisesRegex(ValueError, "unlinked shared"):
+                    from_graph_json(json.dumps(doc))
