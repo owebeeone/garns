@@ -27,6 +27,25 @@ impl<'a> Builder<'_, 'a> {
         self.owned.insert((symbol, owner), node);
         node
     }
+    pub(super) fn applied_builtin(&mut self, name: &str, arg: usize) -> Result<usize, Error> {
+        let symbol = self
+            .session
+            .core
+            .intrinsic(name)
+            .ok_or_else(|| error("E_INTERNAL", "missing projection type", None))?;
+        if let Some(&ty) = self.unary_types.get(&(symbol, arg)) {
+            return Ok(ty);
+        }
+        let ty = self.append(symbol, View::Type { fields: vec![] });
+        self.nodes[ty].context.role = "application";
+        self.nodes[ty]
+            .context
+            .arguments
+            .push(Target::Declaration(arg));
+        self.unary_types.insert((symbol, arg), ty);
+        Ok(ty)
+    }
+
     fn builtin(&mut self, symbol: SymbolId) -> usize {
         if let Some(&node) = self.identities.get(&symbol) {
             return node;
@@ -381,6 +400,35 @@ impl<'a> Builder<'_, 'a> {
                         .get(&(target, provider))
                         .ok_or_else(|| self.unsupported(target, "missing selected relation"))?;
                     expr.link = Link::Name(dest);
+                    if let Some(&(field, inverse)) = self.retained.projections.get(&(id, env, key))
+                    {
+                        let name = self.session.core.symbol(field).name.clone();
+                        let member = field_path(&self.nodes, dest, &[name]).ok_or_else(|| {
+                            self.unsupported(field, "missing checked projection field")
+                        })?;
+                        let View::Field { declared_type } = self.nodes[member].view else {
+                            return Err(self.unsupported(field, "expected projection field"));
+                        };
+                        if let Some(&parameter) = self.nodes[node]
+                            .facts
+                            .parameters
+                            .iter()
+                            .find(|&&p| self.nodes[p].name == first_text(at).unwrap_or(""))
+                        {
+                            expr.children[0].link = Link::Name(parameter);
+                        }
+                        let suffix = expr
+                            .children
+                            .last_mut()
+                            .ok_or_else(|| self.unsupported(field, "missing projection suffix"))?;
+                        suffix.link = Link::Name(member);
+                        expr.ty = Some(if inverse {
+                            let identity = self.applied_builtin("identity", dest)?;
+                            self.applied_builtin("list", identity)?
+                        } else {
+                            declared_type
+                        });
+                    }
                 } else if let Some((pos, call, (callee, bound))) =
                     nodes(at).enumerate().find_map(|(pos, part)| {
                         self.retained

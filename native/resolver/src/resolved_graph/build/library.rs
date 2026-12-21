@@ -541,6 +541,9 @@ impl<'a> Library<'a> {
         }
         let mut field_type = None;
         for (site, scope, role) in jobs {
+            if role == "selection" && self.navigation(id, env, scope, site) {
+                continue;
+            }
             if self.selected
                 && role == "expression"
                 && self.retained.runtime.contains_key(&(id, env))

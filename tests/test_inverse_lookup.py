@@ -1,0 +1,116 @@
+"""Lookup is scoped to a use. Enumerating inverse declarations chooses no winner."""
+import json
+import unittest
+
+from garns import parse_document
+from garns._snapshot import snapshots
+from garns.resolved_graph import NameExpression, from_graph_json
+from test_graph_publication import ROOT, walk
+
+ROWS = "public record R {id:Text} public resource Rows of R {identity(id) supplied} "
+CHILD = ("public record C {id:Text parent:identity[Rows] inverse kids} "
+         "public resource Children of C {identity(id) supplied} ")
+D = "module D {" + ROWS + "} create D as d "
+P = "module P {" + CHILD.replace("[Rows]", "[d.Rows]") + "} "
+READ = "query q(){select {Rows.kids}} "
+EXTERNAL = "world App {" + READ.replace("Rows.", "d.Rows.") + "}" + ROOT
+
+
+class InverseLookup(unittest.TestCase):
+    def check(self, text, expected=None, **others):
+        docs = snapshots({k: parse_document(v, k) for k, v in
+                          {"main.garns": text, **others}.items()})
+        reports = [docs.check(), docs.analyze("main.garns")]
+        for report in reports:
+            self.assertEqual([d["code"] for d in report["diagnostics"]],
+                             [expected] if expected else [], report["diagnostics"])
+        if expected:
+            with self.assertRaisesRegex(ValueError, expected):
+                docs.resolve("main.garns")
+            return reports[1]["diagnostics"][0]
+        return docs
+
+    def views(self, docs, dependency):
+        edges = docs.analyze("main.garns")["reference_edges"]
+        self.assertEqual([(e["origin"]["name"], e["target"]["name"]) for e in edges],
+                         [("q", dependency)])
+        live = docs.resolve("main.garns")
+        for graph in live, from_graph_json(live.to_json()):
+            query = graph.world("App").find(("q",))
+            selection, = [e for e in walk(query.body)
+                          if isinstance(e, NameExpression) and e.syntax_kind == "path"]
+            self.assertEqual(selection.target.name, dependency)
+            yield query, selection
+
+    def test_lookup_cardinality_and_precedence(self):
+        two = CHILD + CHILD.replace("Children", "Siblings").replace("C", "Other")
+        for query in (READ, "query q(p:identity[Rows]){select {p.kids}} "):
+            for before in (True, False):
+                def app(children, rows=ROWS):
+                    body = query + children if before else children + query
+                    return "world App {" + rows + body + "}" + ROOT
+                self.check(app(""), "E_MEMBER")
+                for q, path in self.views(self.check(app(CHILD)), "Children"):
+                    self.assertEqual(path.result_type.name, "list")
+                    identity, = path.result_type.arguments
+                    self.assertEqual(identity.name, "identity")
+                    self.assertEqual(identity.arguments[0].identity, path.target.identity)
+                    self.assertEqual(path.children[-1].target.identity, path.target.fields()[1].identity)
+                    if q.parameters:
+                        self.assertEqual(path.children[0].target.identity, q.parameters[0].identity)
+                diag = self.check(app(two), "E_INVERSE_AMBIGUOUS")
+                self.assertTrue({"Children.parent", "Siblings.parent"} <=
+                                {note["declaration"] for note in diag["related"]})
+                for _, path in self.views(self.check(app(two, ROWS.replace("id:Text", "id:Text kids:Text"))), "Rows"):
+                    self.assertEqual(path.result_type.name, "Text")
+                    self.assertEqual(path.children[-1].target.identity, path.target.fields()[1].identity)
+        self.check("world App {" + ROWS + two + "}" + ROOT)
+
+    def test_public_and_hidden_providers(self):
+        for creation in ("create P as p alias p as again",
+                         "module X {public create P as p} create X as x",
+                         "module X inherits P as base {} create X as x"):
+            with self.subTest(creation=creation):
+                list(self.views(self.check(D + P + creation + " " + EXTERNAL), "Children"))
+        for creation in ("", "module X {private create P as p} create X as x",
+                         "world Other {public create P as p} create Other as x",
+                         "create D as other create P as p"):
+            target = EXTERNAL.replace("d.Rows", "other.Rows") if "as other" in creation else EXTERNAL
+            self.check(D + P + creation + " " + target, "E_MEMBER")
+
+    def test_same_definition_distinct_instances(self):
+        text = ("module Pair {" + ROWS + CHILD + "} create Pair as left create Pair as right "
+                "world App {" + READ.replace("Rows.", "right.Rows.") + "}" + ROOT)
+        for _, path in self.views(self.check(text), "Children"):
+            self.assertEqual(path.target.path, ("right", "Children"))
+            self.assertEqual(path.children[-1].target.relationship_target.path, ("right", "Rows"))
+
+    def test_imported_instances_and_reexports(self):
+        files = {"shared.garns": D.replace("create D", "export create D") + "export " + P,
+                 "left0.garns": 'import "shared.garns" as Common export create Common.P as p',
+                 "right.garns": 'import "shared.garns" as Common export create Common.P as p'}
+        imports = ('import "shared.garns" as S import "left0.garns" as L '
+                   'import "right.garns" as R ')
+        main = imports + EXTERNAL.replace("d.Rows", "S.d.Rows")
+        diag = self.check(main, "E_INVERSE_AMBIGUOUS", **files)
+        self.assertTrue({"left0.garns", "right.garns"} <= {n["file"] for n in diag["related"]})
+        for alternative in ('import "left0.garns" as L select {export p as again}',
+                            'import "shared.garns" as Common create Common.P as p'):
+            files["right.garns"] = alternative
+            list(self.views(self.check(main, **files), "Children"))
+
+    def test_damaged_query_links(self):
+        text = "world App {" + ROWS + CHILD + "query q(p:identity[Rows]){select {p.kids}}}" + ROOT
+        encoded = self.check(text).resolve("main.garns").to_json()
+        for part in ("path", "postfix_part", "name", "type"):
+            data = json.loads(encoded)
+            nodes = data["nodes"]
+            expr = next(n for n in nodes.values() if n.get("view") == "name" and
+                        n["syntax_kind"] == ("path" if part == "type" else part))
+            if part == "type":
+                expr["result_type"] = None
+            else:
+                wrong = next(k for k, n in nodes.items() if n.get("name") == "Rows")
+                expr["name_details"]["referenced_declaration"] = {"ref": wrong}
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(data))

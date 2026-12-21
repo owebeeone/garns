@@ -9,6 +9,7 @@ mod construct;
 mod coverage;
 mod deployment;
 mod naming;
+mod navigation;
 mod rows;
 mod runtime;
 pub(super) use calls::is_call;

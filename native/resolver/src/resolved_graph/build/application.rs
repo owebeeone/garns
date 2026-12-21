@@ -103,7 +103,6 @@ impl Builder<'_, '_> {
     // Do not descend into another record to find a resource. All selected
     // providers have arena identities now, even for cycles and forward references.
     fn link_relationships(&mut self) -> Result<(), Error> {
-        let mut types = map();
         for (field, owner, site, edge) in std::mem::take(&mut self.retained.relationship_fields) {
             if edge
                 .inverse
@@ -126,20 +125,7 @@ impl Builder<'_, '_> {
             }
             // Both relationship spellings denote the same applied identity
             // type for the same concrete resource, including its owner.
-            let declared_type = *types.entry(target).or_insert_with(|| {
-                let identity = self
-                    .session
-                    .core
-                    .intrinsic("identity")
-                    .expect("builtin identity");
-                let ty = self.append(identity, View::Type { fields: Vec::new() });
-                self.nodes[ty].context.role = "application";
-                self.nodes[ty]
-                    .context
-                    .arguments
-                    .push(Target::Declaration(target));
-                ty
-            });
+            let declared_type = self.applied_builtin("identity", target)?;
             if let Some(term) = edge.identity_type {
                 self.terms.insert(term, Target::Declaration(declared_type));
             }

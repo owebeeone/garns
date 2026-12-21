@@ -659,8 +659,14 @@ impl ResolvedGraph {
                         .map(|(_, _, tree)| (tree, false)),
                 )
             {
-                let mut todo = vec![(&tree.root, &tree.syntax)];
-                while let Some((expr, syntax)) = todo.pop() {
+                let mut todo = vec![(&tree.root, &tree.syntax, false)];
+                while let Some((expr, syntax, projected_part)) = todo.pop() {
+                    if syntax.kind != "path"
+                        && matches!(expr.link, Link::Name(_) | Link::Value(_))
+                        && !projected_part
+                    {
+                        return Err(bad("unexpected projection edge"));
+                    }
                     if syntax.kind == "binding_head" {
                         continue;
                     }
@@ -728,13 +734,25 @@ impl ResolvedGraph {
                             _ => {}
                         }
                     }
+                    let mut projection = false;
                     if syntax.kind == "path" {
                         let first = syntax
                             .children
                             .first()
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
-                        if is_body
+                        projection = is_body
+                            && node.kind == Kind::Query
+                            && (expr.ty.is_some()
+                                || expr
+                                    .children
+                                    .iter()
+                                    .any(|child| matches!(child.link, Link::Name(_))));
+                        if projection {
+                            validate_projection(&nodes, node, expr, syntax)?;
+                        }
+                        if !projection
+                            && is_body
                             && let Some(&param) = node
                                 .facts
                                 .parameters
@@ -772,7 +790,8 @@ impl ResolvedGraph {
                     todo.extend(
                         expr.children
                             .iter()
-                            .zip(syntax.children.iter().filter(|s| s.text.is_none())),
+                            .zip(syntax.children.iter().filter(|s| s.text.is_none()))
+                            .map(|(child, part)| (child, part, projection)),
                     );
                 }
             }
@@ -1614,4 +1633,86 @@ fn same_bindings(left: &Context, right: &Context) -> bool {
         .bindings
         .iter()
         .all(|(formal, actual)| bindings.get(formal) == Some(actual))
+}
+
+// Query paths keep the selected dependency on the path and the concrete
+// field on its final suffix. Check both before exposing a restored result.
+fn validate_projection(
+    nodes: &[Node],
+    query: &Node,
+    expr: &Expr,
+    syntax: &Syntax,
+) -> Result<(), Error> {
+    let Link::Name(source) = expr.link else {
+        return Err(bad("missing projection resource"));
+    };
+    let [root, .., suffix] = expr.children.as_slice() else {
+        return Err(bad("missing projection suffix"));
+    };
+    let Link::Name(member) = suffix.link else {
+        return Err(bad("missing projection field"));
+    };
+    let field = &nodes[member];
+    let View::Field { declared_type } = field.view else {
+        return Err(bad("expected projection field"));
+    };
+    if nodes[source].kind != Kind::Target
+        || field_path(nodes, source, std::slice::from_ref(&field.name)) != Some(member)
+    {
+        return Err(bad("foreign projection field"));
+    }
+    let name = syntax
+        .children
+        .last()
+        .filter(|s| s.kind == "postfix_part")
+        .and_then(|s| s.children.last())
+        .and_then(|s| s.children.first())
+        .and_then(|s| s.text.as_deref())
+        .ok_or_else(|| bad("missing projection member"))?;
+    let expected = syntax
+        .children
+        .first()
+        .and_then(|s| s.children.first())
+        .and_then(|s| s.text.as_ref());
+    if let Some(&param) = query
+        .facts
+        .parameters
+        .iter()
+        .find(|&&p| Some(&nodes[p].name) == expected)
+    {
+        if !matches!(root.link,Link::Name(t) if t==param) {
+            return Err(bad("missing or redirected parameter reference"));
+        }
+    } else if !matches!(root.link, Link::Structural) {
+        return Err(bad("unexpected projection receiver"));
+    }
+    if expr.children[1..expr.children.len() - 1]
+        .iter()
+        .any(|c| !matches!(c.link, Link::Structural))
+    {
+        return Err(bad("unexpected intermediate projection edge"));
+    }
+    let argument = |ty: usize, kind: &str| match nodes[ty].context.arguments.as_slice() {
+        [Target::Declaration(t)]
+            if nodes[ty].kind == Kind::BuiltinType && nodes[ty].name == kind =>
+        {
+            Some(*t)
+        }
+        _ => None,
+    };
+    let ty = expr.ty.ok_or_else(|| bad("missing projection result"))?;
+    if field.name == name && declared_type == ty {
+        return Ok(());
+    }
+    if field
+        .facts
+        .relationship
+        .as_ref()
+        .and_then(|r| r.inverse.as_deref())
+        != Some(name)
+        || argument(ty, "list").and_then(|t| argument(t, "identity")) != Some(source)
+    {
+        return Err(bad("incorrect inverse projection"));
+    }
+    Ok(())
 }
