@@ -278,7 +278,7 @@ impl<'a> Library<'a> {
         }
         vec![(String::new(), self.slot(id, id, env, env, walk), id, env)]
     }
-    fn host_result_constraint(
+    pub(super) fn host_result_constraint(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,

@@ -667,7 +667,11 @@ impl<'a> Library<'a> {
             let result = if role == "field default"
                 && let Some(ty) = field_type
             {
-                let Some(result) = self.default_value(site, scope, env, ty) else {
+                if self.required_default(id, site, scope, env, ty, &fact) {
+                    continue;
+                }
+                let constraint = self.literal_constraint(id, site, env, ty, &fact);
+                let Some(result) = self.default_value(site, scope, env, constraint) else {
                     continue;
                 };
                 result

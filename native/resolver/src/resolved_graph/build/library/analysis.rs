@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) mod calls;
 mod construct;
 mod coverage;
+mod defaults;
 mod deployment;
 mod naming;
 mod navigation;
