@@ -876,7 +876,7 @@ impl ResolvedGraph {
                 if body.syntax.kind != "read_body" {
                     return Err(bad("invalid query body"));
                 }
-                let mut todo = vec![(&body.root, &body.syntax, false, false)];
+                let mut todo = vec![(&body.root, &body.syntax, false, None)];
                 let mut selections = 0;
                 while let Some((expr, syntax, label, operand)) = todo.pop() {
                     if syntax.kind == "path" {
@@ -889,7 +889,7 @@ impl ResolvedGraph {
                         let Link::Name(target) = expr.link else {
                             return Err(bad("missing query relation edge"));
                         };
-                        if operand && node.facts.parameters.contains(&target) {
+                        if operand.is_some() && node.facts.parameters.contains(&target) {
                             // Parameter owner and spelling were checked above.
                             if syntax.children.len() != 1 {
                                 return Err(bad("invalid query parameter path"));
@@ -902,11 +902,24 @@ impl ResolvedGraph {
                         if expr.projection.is_none() && expr.ty.is_some() {
                             return Err(bad("unexpected result type on resource read"));
                         }
-                        if !operand {
+                        if let Some(source) = operand {
+                            if source != target {
+                                return Err(bad("query operand refers to another resource"));
+                            }
+                        } else {
                             selections += 1;
                         }
                         continue;
                     }
+                    let clause_source = if syntax.kind == "query_clauses" {
+                        let Some(Link::Name(source)) = expr.children.first().map(|e| &e.link)
+                        else {
+                            return Err(bad("missing clause source"));
+                        };
+                        Some(*source)
+                    } else {
+                        None
+                    };
                     todo.extend(
                         expr.children
                             .iter()
@@ -914,7 +927,11 @@ impl ResolvedGraph {
                             .enumerate()
                             .map(|(i, (child, part))| {
                                 let label = projection_label(syntax, i);
-                                let operand = operand || (syntax.kind == "query_clauses" && i != 0);
+                                let operand = if i == 0 {
+                                    operand
+                                } else {
+                                    clause_source.or(operand)
+                                };
                                 (child, part, label, operand)
                             }),
                     );

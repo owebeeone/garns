@@ -324,6 +324,9 @@ impl<'a> Library<'a> {
                         return Err((at, "E_TYPE"));
                     }
                     local
+                } else if facts.read.is_some() {
+                    // Only row and parameter paths have checked read edges.
+                    return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
                 } else {
                     let target = core.lookup(name, scope).ok_or((at, "E_NAME"))?;
                     facts.annotations.targets.insert(key, target);

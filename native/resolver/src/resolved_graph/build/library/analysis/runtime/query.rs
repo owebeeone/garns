@@ -44,6 +44,13 @@ impl<'a> Library<'a> {
             self.fail(id, clause, "E_TYPE", "missing read source");
             return;
         };
+        if params
+            .iter()
+            .any(|(name, _)| first_text(path) == Some(name.as_str()))
+        {
+            self.fail(id, path, "E_MEMBER", "query parameter shadows the relation");
+            return;
+        }
         let Some(term) = self.checked_term(id, path, scope, env) else {
             return;
         };

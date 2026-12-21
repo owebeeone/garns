@@ -80,3 +80,37 @@ class PublicParity(unittest.TestCase):
                 docs = read("from Rows as r " + expr)
                 for report in docs.check(), docs.analyze("a"):
                     self.assertIn(code, [d["code"] for d in report["diagnostics"]])
+
+    def test_query_admission_precedes_publication(self):
+        for name, expr, code in [
+            ("Rows", "where r.id == Rows", "E_MEMBER"),
+            ("Rows", "", "E_MEMBER"),
+            ("x", "where length(r.id) == 4", "E_NATIVE_REPORT_UNSUPPORTED"),
+        ]:
+            with self.subTest(expr=expr):
+                docs = documents(
+                    "world App {record Row {id:Text} resource Rows of Row {identity(id) supplied} "
+                    f"query q({name}:Text) {{from Rows as r {expr} show r.id}}}} "
+                    "create App as app build mainBuild {world app}"
+                )
+                for report in docs.check(), docs.analyze("a"):
+                    self.assertIn(code, [d["code"] for d in report["diagnostics"]])
+                with self.assertRaisesRegex(ValueError, code):
+                    docs.checked_graph("a")
+
+    def test_whole_row_cannot_switch_resource(self):
+        docs = documents(
+            "world App {record Row {id:Text} resource Rows of Row {identity(id) supplied} "
+            "resource Others of Row {identity(id) supplied} query q() {from Rows as r show r}} "
+            "create App as app build mainBuild {world app}"
+        )
+        wire = docs.checked_graph("a").to_json()
+        self.assertEqual(from_graph_json(wire).to_json(), wire)
+        graph = json.loads(wire)
+        nodes = graph["nodes"]
+        other = next(k for k, n in nodes.items() if n.get("name") == "Others")
+        operand = max((n for n in nodes.values() if n.get("syntax_kind") == "path"),
+                      key=lambda n: nodes[n["syntax"]["ref"]]["origin"]["start"])
+        operand["name_details"]["referenced_declaration"]["ref"] = other
+        with self.assertRaisesRegex(ValueError, "query operand refers to another resource"):
+            from_graph_json(json.dumps(graph))
