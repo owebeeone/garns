@@ -105,6 +105,34 @@ class GoldenProduct(unittest.TestCase):
                         self.assertNotEqual(a.identity, b.identity)
                         self.assertEqual(a.alias_target.identity, b.alias_target.identity)
 
+    def test_forwarded_store_across_lines(self):
+        path = (RUST.parents[1] / "conformance/cases/captured/template_sources"
+                / "expansion_elements_do_not_receive_scalar_auto_application__0.json")
+        capture = path.read_bytes()
+        self.assertEqual(hashlib.sha256(capture).hexdigest(),
+                         "df92040e4a4be135b36b89474cc4abb52293e5da04b6f10d44469bc43e2c01ee")
+        document, = json.loads(capture)["documents"]
+        file, source = document["path"], document["text"]
+        sites = [(4, 122), (4, 1), (4, 102), (2, 13), (1, 1), (3, 16), (3, 51)]
+        batch = snapshots({file: parse_document(source, file)})
+        error, = batch.check()["diagnostics"]
+        self.assertEqual(error["code"], "E_ARGUMENT_KIND")
+        self.assertEqual([(d["line"], d["column"]) for d in [error, *error["related"]]], sites)
+        for order in (("Direct", "Good", "Bad"), ("Bad", "Good", "Direct"), ("Bad",)):
+            live = resolve_sources({file: source}, [(file, ("Test", name)) for name in order])
+            for graph in live, from_graph_json(live.to_json()):
+                error, = graph.diagnostics
+                self.assertEqual(error["code"], "E_ARGUMENT_KIND")
+                self.assertIn("Store[]", error["message"])
+                self.assertEqual(graph.roots()[order.index("Bad")].diagnostics, (error,))
+                origins = [d["origin"] for d in [error, *error["related"]]]
+                self.assertEqual([(o["file"], o["line"], o["column"]) for o in origins],
+                                 [(file, line, column) for line, column in sites])
+                if len(order) > 1:
+                    first, second = [r.declaration.alias_target for r in graph.roots()
+                                     if r.state == "complete"]
+                    self.assertEqual(first.identity, second.identity)
+
     def test_forwarding_diagnostic_orders(self):
         _, source, text = next(x for x in programs() if x[0] == FORWARDED)
         for order in ("ABCDEF", "FEDCBA", "D"):
