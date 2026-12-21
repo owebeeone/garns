@@ -132,6 +132,10 @@ struct Sets {
     sizes: Vec<usize>,
     packed: Vec<bool>,
     observations: SetMetrics,
+    // Indexed like nodes. Each child has at most one canonical parent per
+    // side when its sibling is empty. Zero means no such parent yet.
+    unary_parents: Vec<[Dep; 2]>,
+    // Leaves and forks without a unique nonempty child.
     sets: HashMap<Node, Dep>,
     // Each canonical leaf includes its base atom and run, so it determines
     // both the trie key and the payload within this store.
@@ -146,7 +150,20 @@ struct Sets {
 impl Sets {
     fn intern(&mut self, node: Node) -> Dep {
         self.work.node_visits += 1;
-        *self.sets.entry(node).or_insert_with(|| {
+        let unary = match node {
+            Node::Fork(Dep(0), Dep(0)) | Node::Leaf(..) => None,
+            Node::Fork(child, Dep(0)) => Some((child.0 as usize - 1, 0)),
+            Node::Fork(Dep(0), child) => Some((child.0 as usize - 1, 1)),
+            Node::Fork(..) => None,
+        };
+        if let Some((child, side)) = unary {
+            let parent = self.unary_parents[child][side];
+            if parent != Dep::default() {
+                return parent;
+            }
+        }
+
+        let mut allocate = || {
             let len = |d: Dep| {
                 if d.0 == 0 {
                     0
@@ -166,8 +183,15 @@ impl Sets {
                 Node::Fork(a, b) => packed(a) || packed(b),
             });
             self.nodes.push(node);
+            self.unary_parents.push([Dep::default(); 2]);
             Dep(self.nodes.len().try_into().expect("dependence store full"))
-        })
+        };
+        if let Some((child, side)) = unary {
+            let parent = allocate();
+            self.unary_parents[child][side] = parent;
+            return parent;
+        }
+        *self.sets.entry(node).or_insert_with(allocate)
     }
 
     fn node(&self, dep: Dep) -> Node {
@@ -619,5 +643,51 @@ impl Db {
         } else {
             Known(op == Boolean::And, deps)
         }
+    }
+}
+
+#[cfg(test)]
+mod indexing {
+    use super::{Dep, Facet, InputPath, Node, Sets};
+
+    #[test]
+    fn both_orientations_remain_canonical_across_growth() {
+        let mut sets = Sets::default();
+        let empty = Dep::default();
+        assert_eq!(sets.fork(empty, empty), empty);
+        assert!(sets.nodes.is_empty());
+
+        let path = sets.path(InputPath::Root(0));
+        let child = sets.atom(path, Facet::Value);
+        let left = sets.fork(child, empty);
+        let right = sets.fork(empty, child);
+        assert_ne!(left, right);
+        let pair = sets.fork(left, right);
+        let capacity = sets.unary_parents.capacity();
+        for i in 1..256 {
+            let path = sets.path(InputPath::Root(i));
+            let other = sets.atom(path, Facet::Type);
+            let branch = sets.fork(child, other);
+            assert_eq!(sets.fork(child, other), branch);
+        }
+        assert!(sets.unary_parents.capacity() > capacity);
+        assert_eq!(sets.nodes.len(), sets.unary_parents.len());
+        assert_eq!(sets.nodes.len(), sets.sizes.len());
+        assert_eq!(sets.nodes.len(), sets.packed.len());
+        assert_eq!(sets.sizes[pair.0 as usize - 1], 2);
+
+        let count = sets.nodes.len();
+        for i in 0..count {
+            let node = sets.nodes[i];
+            let id = Dep((i + 1) as u32);
+            assert_eq!(sets.intern(node), id);
+            match node {
+                Node::Fork(_, Dep(0)) | Node::Fork(Dep(0), _) => {
+                    assert!(!sets.sets.contains_key(&node));
+                }
+                _ => assert_eq!(sets.sets.get(&node), Some(&id)),
+            }
+        }
+        assert_eq!(sets.nodes.len(), count);
     }
 }
