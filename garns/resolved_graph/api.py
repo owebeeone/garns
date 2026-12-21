@@ -73,8 +73,9 @@ class Declaration(ABC):
     def alias_target(self):
         """Resolved target, or None for a non-alias or unapplied alias template.
 
-        Alias views preserve authored names. Ordinary world.find follows aliases;
-        world.declarations exposes alias declarations without allocating targets.
+        A terminal name alias retains its authored name. For example, given
+        `alias d.Rows as rr`, use world.find(("rr",)).alias_target to read
+        the resource. world.declarations also exposes the alias declaration.
         """
         return None
 
