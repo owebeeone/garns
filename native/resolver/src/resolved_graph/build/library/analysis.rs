@@ -10,9 +10,16 @@ mod coverage;
 mod deployment;
 mod naming;
 mod navigation;
+pub(super) mod references;
 mod rows;
 mod runtime;
 pub(super) use calls::is_call;
+
+struct Access {
+    origin: Json,
+    target: String,
+    position: (usize, usize),
+}
 
 #[derive(Default)]
 struct Walk {
@@ -20,7 +27,7 @@ struct Walk {
     world_terms: Vec<TermId>,
     components: Vec<Json>,
     relations: Vec<Json>,
-    reads: Vec<(Json, String)>,
+    reads: Vec<Access>,
     external: Vec<Json>,
     configuration: Vec<Json>,
     stores: Vec<Vec<String>>,
@@ -178,13 +185,16 @@ impl ApplicationDocuments<'_> {
         report["files"] = json!(self.trees.len());
         report["analysis_targets"] = Json::Array(targets);
         report["diagnostics"] = Json::Array(diagnostics);
-        report["dependent_obligations"] = Json::Array(check.pending);
+        report["dependent_obligations"] = Json::Array(std::mem::take(&mut check.pending));
         report["passed"] = json!(passed);
         report["complete"] = json!(complete);
         report["exit_code"] = json!(exit);
         report["renamer_proposals"] = Json::Array(proposals);
         report["naming_attachments"] = Json::Array(attachments);
         report["relationships"] = Json::Array(relationships);
+        if !publish {
+            check.publish_references(&mut report);
+        }
         report["declarations"] = Json::Array(check.facts);
         let graph = if publish {
             if !passed {
@@ -349,7 +359,12 @@ impl<'a> Library<'a> {
             .and_then(|instance| self.session.published_component(instance))
             .map(|app| self.session.rejected_candidates(app))
             .unwrap_or_default();
-        json!({"rejected_candidates":rejected,"name":s.name,"kind":s.kind().as_str(),"declaration":id.index(),"reference_id":format!("{}:{env:?}",id.index()),"path":path,"instance":instance,"file":note.file,"line":note.line,"column":note.column})
+        let handle = format!("{}:{env:?}", id.index());
+        self.references
+            .selections
+            .borrow_mut()
+            .insert(handle.clone(), (id, env));
+        json!({"rejected_candidates":rejected,"name":s.name,"kind":s.kind().as_str(),"declaration":id.index(),"reference_id":handle,"path":path,"instance":instance,"file":note.file,"line":note.line,"column":note.column})
     }
     fn walk(&mut self, root: SymbolId, env: EnvironmentId) -> Walk {
         let errors_before = self.errors.as_slice().len();
@@ -625,10 +640,14 @@ impl<'a> Library<'a> {
             }
             self.observations.clear();
             self.visit(id, env, depth);
-            self.retained
-                .terms
-                .insert((id, env), self.observations.clone());
-            for (role, t) in std::mem::take(&mut self.observations) {
+            self.retained.terms.insert(
+                (id, env),
+                self.observations
+                    .iter()
+                    .map(|(role, t, _)| (role.clone(), *t))
+                    .collect(),
+            );
+            for (role, t, site) in std::mem::take(&mut self.observations) {
                 if role == "type" {
                     if let Some((declaration, _)) = self.row(t, env) {
                         walk.used_types.insert(declaration.index());
@@ -683,10 +702,11 @@ impl<'a> Library<'a> {
                     {
                         self.schedule_relation(relation, bound, depth);
                         let selected = self.selection(relation, bound);
-                        walk.reads.push((
-                            self.selection(id, env),
-                            selected["reference_id"].as_str().unwrap().to_owned(),
-                        ));
+                        walk.reads.push(Access {
+                            origin: self.selection(id, env),
+                            target: selected["reference_id"].as_str().unwrap().to_owned(),
+                            position: site,
+                        });
                     } else {
                         self.fail(
                             id,
@@ -854,7 +874,12 @@ impl<'a> Library<'a> {
                 let mut key = selected.clone();
                 key["name"] = json!("key");
                 key["kind"] = json!("field");
-                key["reference_id"] = json!(format!("{}:key", selected["reference_id"]));
+                let handle = selected["reference_id"].as_str().unwrap().to_owned();
+                let field = format!("{handle}:key");
+                self.references
+                    .composites
+                    .insert(field.clone(), (handle, "key".to_owned()));
+                key["reference_id"] = json!(field);
                 walk.relations.push(json!({"relation":selected,"data_contracts":[{"fields":[{"name":"key","value_type":self.describe(t,0,&mut HashSet::new()),"selection":key}]}],"keys":[["identity","key"]]}));
             }
         }

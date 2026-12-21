@@ -221,7 +221,8 @@ struct Library<'a> {
     session: Session<'a>,
     selected: bool,
     library_views: analysis::calls::Calls,
-    observations: Vec<(String, TermId)>,
+    references: analysis::references::Sources,
+    observations: Vec<(String, TermId, (usize, usize))>,
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
     pending: Vec<Json>,
@@ -239,6 +240,7 @@ impl<'a> Library<'a> {
             selected,
             retained: Retained::default(),
             library_views: Default::default(),
+            references: Default::default(),
             observations: vec![],
             bases: map(),
             errors: Diagnostics::default(),
@@ -921,7 +923,12 @@ impl<'a> Library<'a> {
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
         if self.selected {
-            self.observations.push((role.to_owned(), t));
+            let at = if role == "selection" {
+                analysis::references::access_position(site)
+            } else {
+                position(site)
+            };
+            self.observations.push((role.to_owned(), t, at));
             if role == "type" {
                 self.retained.types.insert((id, env), t);
             }

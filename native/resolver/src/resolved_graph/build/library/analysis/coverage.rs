@@ -6,11 +6,23 @@ pub(super) struct Coverage {
     targets: BTreeMap<String, BTreeSet<String>>,
     access: BTreeMap<String, BTreeSet<String>>,
     edges: Vec<Json>,
+    emitted: BTreeSet<(String, String)>,
     functions: BTreeMap<String, (Json, BTreeSet<String>)>,
     owners: BTreeMap<String, Json>,
     unused: BTreeMap<String, (Json, BTreeSet<String>)>,
 }
 impl Coverage {
+    fn edge(&mut self, access: &Access, selection: &Json, signature: &Json) {
+        let source = access.origin["reference_id"].as_str().unwrap();
+        if self
+            .emitted
+            .insert((source.to_owned(), access.target.clone()))
+        {
+            let (line, column) = access.position;
+            self.edges.push(json!({"origin":access.origin,"target":selection,"signature":signature,
+                "location":{"file":access.origin["file"],"line":line,"column":column,"end_line":null,"end_column":null}}));
+        }
+    }
     pub(super) fn add(&mut self, target: &str, walk: &Walk) {
         self.owners.extend(walk.calls.owners.clone());
         for (k, slot) in &walk.calls.slots {
@@ -22,9 +34,9 @@ impl Coverage {
                     .insert(target.to_owned());
             }
         }
-        for (origin, k) in &walk.calls.edges {
-            if let Some(slot) = walk.calls.slots.get(k) {
-                self.edges.push(json!({"origin":origin,"target":slot["selection"],"signature":slot["signature"],"consumer":target}));
+        for access in &walk.calls.edges {
+            if let Some(slot) = walk.calls.slots.get(&access.target) {
+                self.edge(access, &slot["selection"], &slot["signature"]);
             }
         }
         for ty in &walk.types {
@@ -47,7 +59,8 @@ impl Coverage {
             }
             targets.insert(target.to_owned());
         }
-        for (origin, key) in &walk.reads {
+        for read in &walk.reads {
+            let key = &read.target;
             self.access
                 .entry(key.clone())
                 .or_default()
@@ -57,8 +70,7 @@ impl Coverage {
                 .iter()
                 .find(|r| r["relation"]["reference_id"] == *key)
             {
-                self.edges
-                    .push(json!({"origin":origin,"target":relation["relation"],"consumer":target}));
+                self.edge(read, &relation["relation"], &Json::Null);
             }
         }
         loop {
@@ -122,10 +134,11 @@ impl Coverage {
                 .collect::<Vec<_>>()
                 .join(", ");
             let label = slot["signature"]["label"].as_str().unwrap();
+            let location = group["diagnostic"]["location"].clone();
             group["diagnostic"]["related"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!({"message":format!("{label} selected instance {path} {bindings}")}));
+                .push(json!({"location":location,"message":format!("{label} selected instance {path} {bindings}")}));
             slot["targets"] = json!(targets);
             group["occurrences"].as_array_mut().unwrap().push(slot);
         }

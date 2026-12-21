@@ -119,9 +119,19 @@ class Publication(unittest.TestCase):
         self.assertTrue(docs.check()["complete"])
         report = docs.analyze("a")
         self.assertTrue(report["complete"], report["diagnostics"])
-        for consumer in ("mainBuild", "mainDeployment"):
-            self.assertEqual([e["target"]["name"] for e in report["reference_edges"]
-                              if e["consumer"] == consumer], ["LeftRows", "RightRows"])
+        edges = report["reference_edges"]
+        self.assertEqual([e["target"]["name"] for e in edges], ["LeftRows", "RightRows"])
+        for line, edge in enumerate(edges, 7):
+            self.assertEqual(set(edge), {"origin", "target", "bindings", "signature", "location"})
+            self.assertIsNone(edge["signature"])
+            self.assertEqual(edge["bindings"], [])
+            self.assertEqual(edge["location"], dict(file="a", line=line, column=17,
+                                                    end_line=None, end_column=None))
+            self.assertEqual(edge["origin"]["declaration"], "a:178:operation:writeBoth")
+            self.assertEqual(edge["target"]["instance"],
+                             ["a:367:instance:application", "a:345:instance:data"])
+        for item in report["reference_inventory"]:
+            self.assertEqual(item["accessed_targets"], ["mainBuild", "mainDeployment"])
         live = docs.resolve("a")
         for graph in live, from_graph_json(live.to_json()):
             world = graph.world("Application")

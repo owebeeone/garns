@@ -317,10 +317,13 @@ impl Library<'_> {
             }
             for item in check["data_contracts"][0]["fields"].as_array()? {
                 let mut selection = item["selection"].clone();
-                selection["reference_id"] = json!(format!(
-                    "{}:{}",
-                    selected["reference_id"], selection["reference_id"]
-                ));
+                let owner = selected["reference_id"].as_str()?.to_owned();
+                let field = selection["reference_id"].as_str()?.to_owned();
+                let handle = format!("{owner}:{field}");
+                self.references
+                    .composites
+                    .insert(handle.clone(), (owner, field));
+                selection["reference_id"] = json!(handle);
                 inventory.insert(
                     format!("{base}.{}", item["name"].as_str()?),
                     (true, selection),

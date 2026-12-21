@@ -413,7 +413,11 @@ impl<'a> Library<'a> {
                 environment: source.1,
                 category: Category::Target,
             });
-            self.observations.push(("selection".to_owned(), term));
+            self.observations.push((
+                "selection".to_owned(),
+                term,
+                super::references::access_position(at),
+            ));
         }
         true
     }

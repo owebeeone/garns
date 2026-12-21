@@ -18,7 +18,7 @@ pub(in crate::resolved_graph::build::library) struct Calls {
     pub slots: BTreeMap<String, Json>,
     pub owners: BTreeMap<String, Json>,
     pub roots: HashSet<String>,
-    pub edges: Vec<(Json, String)>,
+    pub(super) edges: Vec<Access>,
     pub view_sites: BTreeMap<String, SymbolId>,
     pub views: Vec<(String, String)>,
 }
@@ -26,7 +26,12 @@ impl Calls {
     pub fn finish(&mut self) {
         loop {
             let count = self.roots.len();
-            for (from, to) in &self.edges {
+            for Access {
+                origin: from,
+                target: to,
+                ..
+            } in &self.edges
+            {
                 if self.roots.contains(from["reference_id"].as_str().unwrap()) {
                     self.roots.insert(to.clone());
                 }
@@ -126,12 +131,17 @@ impl<'a> Library<'a> {
         if host != member {
             selection["role_owner"] = json!(key(&owner));
             selection["reference_id"] = json!(format!("{}/{}", key(&owner), key(&selection)));
+            self.references
+                .methods
+                .insert(key(&selection), (key(&owner), member, env));
             walk.calls.owners.insert(key(&owner), owner);
         }
         let k = key(&selection);
         if !walk.calls.slots.contains_key(&k) {
-            let params = self
-                .parameters(member, env)
+            let terms = self.parameters(member, env);
+            let parameters=terms.iter().map(|(n,t)|json!({"name":n,"label":self.label(*t,env),"selection":self.references.term(*t)})).collect::<Vec<_>>();
+            let mut result = Json::Null;
+            let params = terms
                 .into_iter()
                 .map(|(n, t)| format!("{n}: {}", self.label(t, env)))
                 .collect::<Vec<_>>()
@@ -142,6 +152,7 @@ impl<'a> Library<'a> {
             if let Some(ty) = symbol.declaration().and_then(|d| d.declared_type)
                 && let Some(t) = self.checked_term(member, ty, scope, env)
             {
+                result = json!({"label":self.label(t,env),"selection":self.references.term(t)});
                 label.push_str(&format!(": {}", self.label(t, env)));
             }
             let mut bindings = vec![];
@@ -158,7 +169,7 @@ impl<'a> Library<'a> {
             }
             walk.calls.slots.insert(
                 k.clone(),
-                json!({"selection":selection,"signature":{"label":label},"bindings":bindings}),
+                json!({"selection":selection,"signature":{"label":label,"parameters":parameters,"result":result},"bindings":bindings}),
             );
         }
         k
@@ -460,8 +471,13 @@ impl<'a> Library<'a> {
                 "new_effect" => {
                     if let Some((relation, bound)) = self.construct(id, env, node) {
                         self.schedule_relation(relation, bound, depth);
-                        walk.reads
-                            .push((origin.clone(), key(&self.selection(relation, bound))));
+                        walk.reads.push(Access {
+                            origin: origin.clone(),
+                            target: key(&self.selection(relation, bound)),
+                            position: references::access_position(
+                                g.first(node, "type_ref").unwrap_or(node),
+                            ),
+                        });
                     }
                     continue;
                 }
@@ -478,8 +494,14 @@ impl<'a> Library<'a> {
                         && self.session.core.symbol(relation).kind() == Kind::Target
                     {
                         self.schedule_relation(relation, bound, depth);
-                        walk.reads
-                            .push((origin.clone(), key(&self.selection(relation, bound))));
+                        walk.reads.push(Access {
+                            origin: origin.clone(),
+                            target: key(&self.selection(relation, bound)),
+                            position: descendant_tokens(node)
+                                .nth(1)
+                                .map(|t| (t.span.start.line, t.span.start.column))
+                                .unwrap_or_else(|| position(node)),
+                        });
                     } else {
                         self.fail(id, node, "E_TYPE", "remove requires an identity parameter");
                     }
@@ -677,7 +699,12 @@ impl<'a> Library<'a> {
                 (id, env, std::ptr::from_ref(call) as usize),
                 (callable, bound),
             );
-            walk.calls.edges.push((origin.clone(), target_key));
+            let site = references::access_position(node);
+            walk.calls.edges.push(Access {
+                origin: origin.clone(),
+                target: target_key,
+                position: site,
+            });
         }
     }
 }
