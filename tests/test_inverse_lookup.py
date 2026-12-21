@@ -114,3 +114,31 @@ class InverseLookup(unittest.TestCase):
                 expr["name_details"]["referenced_declaration"] = {"ref": wrong}
             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(data))
+
+    def test_inverse_on_resource_without_row(self):
+        two = CHILD + CHILD.replace("Children", "Siblings").replace("C", "Other")
+        for query in (READ, "query q(p:identity[Rows]){select {p.kids}}"):
+            for children, error in (("", "E_MEMBER"), (CHILD, None), (two, "E_INVERSE_AMBIGUOUS")):
+                text = "world App {public resource Rows {identity Text} " + children + query + "}" + ROOT
+                result = self.check(text, error)
+                if error is None:
+                    edges = result.analyze("main.garns")["reference_edges"]
+                    self.assertEqual([e["target"]["name"] for e in edges], ["Children"])
+
+    def test_stripped_projection_and_qualified_reads(self):
+        for member in ("id", "kids"):
+            text = "world App {" + ROWS + CHILD + READ.replace("kids", member) + "}" + ROOT
+            data = json.loads(self.check(text).resolve("main.garns").to_json())
+            for expr in data["nodes"].values():
+                if expr.get("view") == "name":
+                    if expr["syntax_kind"] == "path":
+                        expr["result_type"] = None
+                    else:
+                        expr["view"] = "structural"
+                        del expr["name_details"]
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(data))
+        for provider,member in (("d","Rows"),("d","id"),("Rows","id")):
+            text = ("module D {" + ROWS + "public alias Rows as id} create D as " + provider + " "
+                    "world App {query q(){select {" + provider + "." + member + "}}}" + ROOT)
+            list(self.views(self.check(text), "Rows"))

@@ -814,6 +814,9 @@ impl ResolvedGraph {
                         if !matches!(nodes[target].kind, Kind::Source | Kind::Target | Kind::View) {
                             return Err(bad("wrong query relation category"));
                         }
+                        if expr.ty.is_none() && stripped_projection(&nodes, target, syntax) {
+                            return Err(bad("missing query projection links"));
+                        }
                         selections += 1;
                         continue;
                     }
@@ -1715,4 +1718,52 @@ fn validate_projection(
         return Err(bad("incorrect inverse projection"));
     }
     Ok(())
+}
+
+// A qualified resource read ends at that resource (possibly through
+// an alias). A further field or inverse suffix requires projection facts
+// even if both the optional result type and the field link were erased.
+fn stripped_projection(nodes: &[Node], source: usize, syntax: &Syntax) -> bool {
+    fn segment(s: &Syntax) -> Option<&str> {
+        let name = if s.kind == "postfix_part" {
+            s.children.last()?
+        } else {
+            s
+        };
+        name.children.first()?.text.as_deref()
+    }
+    let [.., receiver, last] = syntax.children.as_slice() else {
+        return false;
+    };
+    let (Some(receiver), Some(last)) = (segment(receiver), segment(last)) else {
+        return false;
+    };
+    let View::Resource {
+        row_type: Some(row),
+        ..
+    } = nodes[source].view
+    else {
+        return false;
+    };
+    let View::Type { ref fields } = nodes[row].view else {
+        return false;
+    };
+    // A component and its resource may share a name, and a public
+    // alias for that resource may itself be named like a row field.
+    let names = |target: usize, name: &str| {
+        nodes[target].name == name
+            || nodes
+                .iter()
+                .any(|n| n.name == name && matches!(n.view, View::Alias{target:t} if t==target))
+    };
+    if names(source, last) {
+        return false;
+    }
+    fields.iter().any(|&f| {
+        let field = &nodes[f];
+        (last == field.name && names(source, receiver))
+            || field.facts.relationship.as_ref().is_some_and(|edge| {
+                edge.inverse.as_deref() == Some(last) && names(edge.target, receiver)
+            })
+    })
 }

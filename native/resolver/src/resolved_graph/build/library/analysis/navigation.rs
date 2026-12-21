@@ -316,14 +316,11 @@ impl<'a> Library<'a> {
                 .filter(|(s, _)| self.session.core.symbol(*s).kind() == Kind::Target)
         };
         let Some(target) = target else { return false };
-        let Some((record, _)) = self.resource_record(target) else {
-            return false;
-        };
+        // A typed identity can be the endpoint of incoming fields
+        // even when the resource has no row of its own.
         let direct = self
-            .session
-            .core
-            .symbol(record)
-            .members()
+            .resource_record(target)
+            .and_then(|(record, _)| self.session.core.symbol(record).members())
             .and_then(|m| self.session.core.names(m).get(name))
             .filter(|&s| self.session.core.symbol(s).kind() == Kind::Field);
         let (source, field, inverse) = if let Some(field) = direct {
