@@ -2,6 +2,7 @@
 import json
 import re
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from garns import parse_document
@@ -99,6 +100,42 @@ class Publication(unittest.TestCase):
                         field, = world.find(("Child",)).fields()
                         self.assertEqual(field.relationship_target.identity, resource.identity)
                         self.assertEqual(field.declared_type.identity, ty.identity)
+
+    def test_path_alias_uses_external_creation(self):
+        source = (DATA + "create Data[Integer] as d create Data[Text] as e "
+                  "world App {alias d.Rows as rr alias e.Rows as other "
+                  "alias d.Rows as again}" + ROOT)
+        for world in self.views(source):
+            first, second, again = [world.find((name,)).alias_target
+                                    for name in ("rr", "other", "again")]
+            self.assertNotEqual(first.identity, second.identity)
+            self.assertEqual(first.identity, again.identity)
+            self.assertEqual([first.path, second.path], [("d", "Rows"), ("e", "Rows")])
+
+    def test_checked_resource_writes(self):
+        path = Path(__file__).parent / "backend_fixtures/atomic-writes.garns"
+        source = path.read_text()
+        docs = snapshots({"a": parse_document(source, "a")})
+        self.assertTrue(docs.check()["complete"])
+        report = docs.analyze("a")
+        self.assertTrue(report["complete"], report["diagnostics"])
+        for consumer in ("mainBuild", "mainDeployment"):
+            self.assertEqual([e["target"]["name"] for e in report["reference_edges"]
+                              if e["consumer"] == consumer], ["LeftRows", "RightRows"])
+        live = docs.resolve("a")
+        for graph in live, from_graph_json(live.to_json()):
+            world = graph.world("Application")
+            op = world.find(("data", "writeBoth"))
+            targets = [e.target.identity for e in walk(op.body)
+                       if isinstance(e, NameExpression) and e.syntax_kind == "path"]
+            self.assertEqual(targets, [world.find(("data", name)).identity
+                                       for name in ("LeftRows", "RightRows")])
+        for invalid in ('unknown="left"', 'id=1', 'id="left", id="again"'):
+            text = source.replace('id="left"', invalid)
+            docs = snapshots({"a": parse_document(text, "a")})
+            for result in docs.check(), docs.analyze("a"):
+                self.assertFalse(result["complete"], invalid)
+                self.assertTrue(result["diagnostics"])
 
     def test_review_query(self):
         document = snapshots({"a": parse_document(QUERY, "a")})

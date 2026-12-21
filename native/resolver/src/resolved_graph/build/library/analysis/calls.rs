@@ -441,7 +441,9 @@ impl<'a> Library<'a> {
             let mut call = node;
             match g.rule(node) {
                 "operation_body" | "result_block" | "effects_block" | "change_handler" => {
+                    let start = todo.len();
                     todo.extend(nodes(node).filter(|n| !g.is(n, "event_list")));
+                    todo[start..].reverse();
                     continue;
                 }
                 "operation_section"
@@ -450,11 +452,17 @@ impl<'a> Library<'a> {
                         Some("effects" | "returns" | "after_commit")
                     ) =>
                 {
+                    let start = todo.len();
                     todo.extend(nodes(node));
+                    todo[start..].reverse();
                     continue;
                 }
                 "new_effect" => {
-                    self.construct(id, env, node);
+                    if let Some((relation, bound)) = self.construct(id, env, node) {
+                        self.schedule_relation(relation, bound, depth);
+                        walk.reads
+                            .push((origin.clone(), key(&self.selection(relation, bound))));
+                    }
                     continue;
                 }
                 "remove_effect" => {

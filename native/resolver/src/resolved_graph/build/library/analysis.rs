@@ -638,6 +638,12 @@ impl<'a> Library<'a> {
                     }
                 }
                 if role == "alias"
+                    && let Some((resource, bound)) = self.row(t, env)
+                    && self.session.core.symbol(resource).kind() == Kind::Target
+                {
+                    self.schedule_relation(resource, bound, depth);
+                }
+                if role == "alias"
                     && let Term::Application {
                         family, arguments, ..
                     } = *self.session.store.term(self.session.store.unalias(t))

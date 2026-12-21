@@ -83,6 +83,21 @@ impl<'a> Builder<'_, 'a> {
             Term::Declared { reference, .. } => {
                 return self.selected_target(reference, site, owner);
             }
+            Term::Bound {
+                symbol,
+                environment,
+                ..
+            } if self.session.core.symbol(symbol).kind() == Kind::Target => {
+                let provider = match self.session.store.environment_instance(environment) {
+                    Some(instance) => self.component_node(instance)?,
+                    None => owner,
+                };
+                let resource = self
+                    .owned
+                    .get(&(symbol, provider))
+                    .ok_or_else(|| self.unsupported(site, "missing checked resource provider"))?;
+                return Ok(Target::Declaration(*resource));
+            }
             Term::Bound { symbol, .. } | Term::Nominal { symbol, .. } => {
                 if let Some(&node) = self.owned.get(&(symbol, owner)) {
                     return Ok(Target::Declaration(node));
@@ -95,23 +110,7 @@ impl<'a> Builder<'_, 'a> {
                     && Some(symbol) == self.session.core.intrinsic("identity")
                     && let Some(arg) = self.session.store.element(arguments, 0)
                 {
-                    let target = match *self.session.store.term(self.session.store.unalias(arg)) {
-                        Term::Bound {
-                            symbol,
-                            environment,
-                            ..
-                        } => {
-                            let provider =
-                                match self.session.store.environment_instance(environment) {
-                                    Some(instance) => self.component_node(instance)?,
-                                    None => owner,
-                                };
-                            self.owned.get(&(symbol, provider)).copied()
-                        }
-                        Term::Nominal { symbol, .. } => self.owned.get(&(symbol, owner)).copied(),
-                        _ => None,
-                    };
-                    if let Some(resource) = target
+                    if let Target::Declaration(resource) = self.selected_target(arg, site, owner)?
                         && matches!(self.nodes[resource].view, View::Resource { .. })
                     {
                         let ty = Target::Declaration(self.applied_builtin("identity", resource)?);

@@ -3,7 +3,13 @@
 use super::*;
 
 impl<'a> Library<'a> {
-    pub(super) fn construct(&mut self, id: SymbolId, env: EnvironmentId, effect: &'a Value) {
+    pub(super) fn construct(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+    ) -> Option<rows::Row> {
+        let before = self.errors.as_slice().len();
         let scope = self.session.core.symbol(id).members().unwrap();
         let g = self.session.core.grammar();
         if crate::cst::has_token(effect, "from") {
@@ -13,10 +19,10 @@ impl<'a> Library<'a> {
                 "E_NATIVE_REPORT_UNSUPPORTED",
                 "source and selector must be checked before constructing from a row",
             );
-            return;
+            return None;
         }
         let Some(ty) = g.first(effect, "type_ref") else {
-            return;
+            return None;
         };
         let Some(body) = g.first(effect, "object_literal") else {
             self.fail(
@@ -25,14 +31,41 @@ impl<'a> Library<'a> {
                 "E_NATIVE_REPORT_UNSUPPORTED",
                 "unchecked construction source",
             );
-            return;
+            return None;
         };
         let Some(t) = self.checked_term(id, ty, scope, env) else {
-            return;
+            return None;
         };
-        let Some(root) = self
-            .row(t, env)
-            .filter(|(r, _)| self.session.core.symbol(*r).kind() == Kind::Record)
+        let target = self.row(t, env);
+        let mut resource = None;
+        let root = match target {
+            Some((symbol, bound)) if self.session.core.symbol(symbol).kind() == Kind::Target => {
+                resource = target;
+                let relation = self.session.core.symbol(symbol);
+                let scope = relation.scope;
+                relation
+                    .declaration()
+                    .and_then(|d| d.declared_type)
+                    .and_then(|shape| self.checked_term(id, shape, scope, bound))
+                    .and_then(|t| self.row(t, bound))
+            }
+            Some((symbol, _))
+                if matches!(
+                    self.session.core.symbol(symbol).kind(),
+                    Kind::Source | Kind::View
+                ) =>
+            {
+                self.fail(
+                    id,
+                    effect,
+                    "E_COLLECTION_READ_ONLY",
+                    "source/view relations cannot be mutation targets",
+                );
+                return None;
+            }
+            _ => target,
+        };
+        let Some(root) = root.filter(|(r, _)| self.session.core.symbol(*r).kind() == Kind::Record)
         else {
             self.fail(
                 id,
@@ -40,7 +73,7 @@ impl<'a> Library<'a> {
                 "E_NATIVE_REPORT_UNSUPPORTED",
                 "expected a record constructor",
             );
-            return;
+            return None;
         };
         let mut assigned = std::collections::BTreeSet::new();
         for binding in nodes(body) {
@@ -94,6 +127,17 @@ impl<'a> Library<'a> {
                 );
             }
         }
+        if self.errors.as_slice().len() != before {
+            return None;
+        }
+        if let Some(target) = resource
+            && let Some(path) = g.first(ty, "path")
+        {
+            self.retained
+                .references
+                .insert((id, env, std::ptr::from_ref(path) as usize), target);
+        }
+        resource
     }
 
     pub(in crate::resolved_graph::build::library) fn construction_body(
@@ -106,11 +150,19 @@ impl<'a> Library<'a> {
         let mut todo = vec![body];
         while let Some(part) = todo.pop() {
             match g.rule(part) {
-                "operation_body" | "effects_block" => todo.extend(nodes(part)),
-                "operation_section" if first_text(part) == Some("effects") => {
-                    todo.extend(nodes(part))
+                "operation_body" | "effects_block" => {
+                    let start = todo.len();
+                    todo.extend(nodes(part));
+                    todo[start..].reverse();
                 }
-                "new_effect" => self.construct(id, env, part),
+                "operation_section" if first_text(part) == Some("effects") => {
+                    let start = todo.len();
+                    todo.extend(nodes(part));
+                    todo[start..].reverse();
+                }
+                "new_effect" => {
+                    self.construct(id, env, part);
+                }
                 _ => self.fail(
                     id,
                     part,
