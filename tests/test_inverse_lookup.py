@@ -178,3 +178,33 @@ class InverseLookup(unittest.TestCase):
             lookup(clause, error="E_MEMBER")
             for _, path in self.views(lookup(clause, "export create P as second"), "Children"):
                 self.assertEqual(path.target.path, ("second", "Children"))
+
+    def test_ordinary_shared_resource_requires_visible_edges_at_every_hop(self):
+        data = D.replace("create D", "export create D") + P + "create P as p "
+        for visibility in ("public ", "private ", "protected ", ""):
+            file = (data + "module X {" + visibility + "shared inherit p} export create X as x "
+                    "module Y {public shared inherit x} export create Y as y")
+            for provider in ("x", "y"):
+                name = "F." + provider + ".Children"
+                main = 'import "f.garns" as F ' + EXTERNAL.replace("d.Rows.kids", name)
+                if visibility == "public ":
+                    docs = self.check(main, **{"f.garns": file})
+                    for _, path in self.views(docs, "Children"):
+                        self.assertEqual(path.target.path, ("p", "Children"))
+                else:
+                    self.check(main, "E_MEMBER", **{"f.garns": file})
+
+    def test_shared_diamond_and_unrelated_sibling(self):
+        data = (D + P + "create P as p create P as other "
+                "module X {public shared inherit p} create X as x "
+                "module Z {public record Other {n:Text}} create Z as z ")
+        main = 'import "f.garns" as F ' + EXTERNAL.replace("d.Rows.kids", "F.y.Children")
+        for provider in ("p", "other", "z"):
+            for order in ((provider, "x"), ("x", provider)):
+                shares = " ".join("public shared inherit " + item for item in order)
+                file = data + "module Y {" + shares + "} export create Y as y"
+                if provider == "other":
+                    self.check(main, "E_MEMBER", **{"f.garns": file})
+                else:
+                    for _, path in self.views(self.check(main, **{"f.garns": file}), "Children"):
+                        self.assertEqual(path.target.path, ("p", "Children"))

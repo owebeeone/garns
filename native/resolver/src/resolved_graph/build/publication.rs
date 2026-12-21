@@ -92,6 +92,34 @@ impl<'a> Builder<'_, 'a> {
                 family, arguments, ..
             } => {
                 if let Term::Family { symbol, .. } = *self.session.store.term(family)
+                    && Some(symbol) == self.session.core.intrinsic("identity")
+                    && let Some(arg) = self.session.store.element(arguments, 0)
+                {
+                    let target = match *self.session.store.term(self.session.store.unalias(arg)) {
+                        Term::Bound {
+                            symbol,
+                            environment,
+                            ..
+                        } => {
+                            let provider =
+                                match self.session.store.environment_instance(environment) {
+                                    Some(instance) => self.component_node(instance)?,
+                                    None => owner,
+                                };
+                            self.owned.get(&(symbol, provider)).copied()
+                        }
+                        Term::Nominal { symbol, .. } => self.owned.get(&(symbol, owner)).copied(),
+                        _ => None,
+                    };
+                    if let Some(resource) = target
+                        && matches!(self.nodes[resource].view, View::Resource { .. })
+                    {
+                        let ty = Target::Declaration(self.applied_builtin("identity", resource)?);
+                        self.terms.insert(t, ty);
+                        return Ok(ty);
+                    }
+                }
+                if let Term::Family { symbol, .. } = *self.session.store.term(family)
                     && matches!(
                         self.session.core.symbol(symbol).kind(),
                         Kind::Concept | Kind::Type | Kind::Intent

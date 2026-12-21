@@ -182,6 +182,7 @@ pub(super) async fn inherited(
     owner: SymbolId,
     env: EnvironmentId,
     request: impl Fn(q::Term) -> q::Member,
+    caller: (ScopeId, EnvironmentId),
     lexical_site: Option<q::Site>,
 ) -> Option<Eval<Fact>> {
     let db = cx.db();
@@ -190,13 +191,30 @@ pub(super) async fn inherited(
     let mut found = None;
     let node = s.origin.node()?;
     let body = db.g().first(node, "module_body").unwrap_or(node);
-    let direct = db.g().named(node, "base_spec").filter_map(|spec| db.g().first(spec, "type_ref"));
+    let direct = db
+        .g()
+        .named(node, "base_spec")
+        .filter_map(|spec| db.g().first(spec, "type_ref"))
+        .map(|at| (at, None));
     let shared = db
         .g()
         .named(body, "shared_inherit")
         .filter(|spec| db.g().first(spec, "name").is_none())
-        .filter_map(|spec| db.g().first(spec, "path"));
-    for at in direct.chain(shared) {
+        .filter_map(|spec| db.g().first(spec, "path").map(|at| (at, Some(spec))));
+    for (at, clause) in direct.chain(shared) {
+        if let Some(shared) = clause {
+            // The provider's public members are reachable only through a
+            // visible sharing edge, including at intermediate hops.
+            let visibility = db.g().first(shared, "visibility").and_then(garns_decl::cst::first_text);
+            if visibility != Some("public") {
+                let (scope, requester_env) = caller;
+                if !inside(db, scope, owner)
+                    && !(visibility == Some("protected") && derives(cx, scope, requester_env, owner).await)
+                {
+                    continue;
+                }
+            }
+        }
         let site = db.site(at, scope);
         if lexical_site == Some(site) {
             continue;
@@ -236,23 +254,19 @@ pub(super) async fn inherited(
         };
         let name = db.text(key.name);
         let view = db.symbol(parent);
-        let child = view
-            .members()
-            .and_then(|scope| db.core.names(scope).get(&name));
+        let child = view.members().and_then(|scope| db.core.names(scope).get(&name));
         if child.is_none()
-            && !view
-                .origin
-                .node()
-                .is_some_and(|node| db.g().first(node, "base_spec").is_some())
+            && !view.origin.node().is_some_and(|node| {
+                let body = db.g().first(node, "module_body").unwrap_or(node);
+                db.g().first(node, "base_spec").is_some()
+                    || db.g().named(body, "shared_inherit").any(|spec| db.g().first(spec, "name").is_none())
+            })
         {
             continue;
         }
-        if found.is_some() {
-            return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
-        }
         // An unapplied generic base can expose its lexical declarations.
         // Concrete requests below always go through selection with bindings.
-        if matches!(db.node(base), Term::PendingApplication { .. })
+        let result = if matches!(db.node(base), Term::PendingApplication { .. })
             && let Some(id) = child
         {
             if db.symbol(id).visibility != Visibility::Public
@@ -261,10 +275,28 @@ pub(super) async fn inherited(
             {
                 return Some(Err(db.fail(FaultKind::Visibility, site, Dep::default())));
             }
-            found = Some(inherit(super::symbol(cx, id, env, site).await));
+            inherit(super::symbol(cx, id, env, site).await)
         } else {
-            found = Some(inherit(cx.read(key, site).await));
+            let result = cx.read(key, site).await;
+            if child.is_none()
+                && let Err(Stop::Failed(f)) = &result
+                && db.issue(&f.reported) == (FaultKind::Member, REQUESTER)
+            {
+                continue;
+            }
+            inherit(result)
+        };
+        // A diamond may expose the same checked declaration twice. A
+        // distinct creation or a different captured fact must stay distinct.
+        if let (Some(Ok(prior)), Ok(candidate)) = (&found, &result)
+            && prior == candidate
+        {
+            continue;
         }
+        if found.is_some() {
+            return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
+        }
+        found = Some(result);
     }
     found
 }
@@ -337,15 +369,21 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     let instance = key.inherited_from.and_then(|frame| db.store().environment_instance(db.eid(frame)));
     let env = if let Some(instance) = instance {
         db.store().component_environment(env, owner, instance)
-    } else { env };
+    } else {
+        env
+    };
     let requester = db.scope(key.scope);
-    if !public_only && db
-        .symbol(owner)
-        .members()
-        .and_then(|scope| db.core.names(scope).get(&name))
-        .is_none()
-        && let Some(result) =
-            inherited(cx, owner, env, |receiver| q::Member { receiver, ..key }, None).await
+    if !public_only
+        && db.symbol(owner).members().and_then(|scope| db.core.names(scope).get(&name)).is_none()
+        && let Some(result) = inherited(
+            cx,
+            owner,
+            env,
+            |receiver| q::Member { receiver, ..key },
+            (requester, db.eid(key.requester)),
+            None,
+        )
+        .await
     {
         return result;
     }

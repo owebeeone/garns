@@ -637,6 +637,18 @@ impl<'a> Library<'a> {
                         self.relationship(id, env, t, depth, &mut walk);
                     }
                 }
+                if role == "alias"
+                    && let Term::Application {
+                        family, arguments, ..
+                    } = *self.session.store.term(self.session.store.unalias(t))
+                    && let Some((symbol, _)) = self.row(family, env)
+                    && Some(symbol) == self.session.core.intrinsic("identity")
+                    && let Some(arg) = self.session.store.element(arguments, 0)
+                    && let Some((resource, bound)) = self.row(arg, env)
+                    && self.session.core.symbol(resource).kind() == Kind::Target
+                {
+                    self.schedule_relation(resource, bound, depth);
+                }
                 if role == "depends"
                     && let Some((relation, bound)) = self.row(t, env)
                     && matches!(

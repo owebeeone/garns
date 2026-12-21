@@ -79,6 +79,27 @@ class Publication(unittest.TestCase):
             for graph in (live, restored):
                 yield graph.world("App")
 
+    def test_standalone_identity_alias_publication(self):
+        for target in ("Rows", "d.Rows"):
+            external = target == "d.Rows"
+            provider = DATA.replace("Data[type T]", "Data").replace("id:T", "id:Text")
+            prefix = provider + "create Data as d world App {" if external else "world App {" + ROWS
+            alias = "alias Parent=identity[" + target + "] "
+            for member in ("", "parent:Text", "identity parent:" + target, "parent:Parent"):
+                if external and member == "parent:Parent":
+                    # Computed alias reading a creation still fails before publication.
+                    continue
+                child = "record Child {" + member + "}" if member else ""
+                for world in self.views(prefix + alias + child + "}" + ROOT):
+                    ty = world.find(("Parent",)).alias_target
+                    self.assertEqual(ty.name, "identity")
+                    resource, = ty.arguments
+                    self.assertEqual(resource.path, ("d" if external else "app", "Rows"))
+                    if member and member != "parent:Text":
+                        field, = world.find(("Child",)).fields()
+                        self.assertEqual(field.relationship_target.identity, resource.identity)
+                        self.assertEqual(field.declared_type.identity, ty.identity)
+
     def test_review_query(self):
         document = snapshots({"a": parse_document(QUERY, "a")})
         self.assertEqual(document.analyze("a")["exit_code"], 0)
