@@ -91,7 +91,12 @@ impl<'a> Library<'a> {
 
     fn runtime_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
         let store = &self.session.store;
-        let t = store.unalias(t);
+        // Compare the carrier, as row() does for publication, but retain
+        // the complete applied term even through multiple declared wrappers.
+        let mut t = store.unalias(t);
+        while let Term::Declared { target, .. } = *store.term(t) {
+            t = store.unalias(target);
+        }
         if store.category(t).is_some_and(|category| {
             !matches!(
                 category,
@@ -155,9 +160,12 @@ impl<'a> Library<'a> {
         if library.is_some()
             && s.kind() != Kind::Predicate
             && !words.contains(&"$")
-            && !matches!(words.as_slice(), [name] if self.session.core.lookup(name, scope)
-                .is_some_and(|n| matches!(&self.session.core.symbol(n).entity,
-                    Entity::Formal(f) if f.role == FormalRole::Tagged(ParameterKind::Value))))
+            && !words.iter().any(|name| {
+                self.session.core.lookup(name, scope).is_some_and(|n| {
+                    matches!(&self.session.core.symbol(n).entity,
+                    Entity::Formal(f) if f.role == FormalRole::Tagged(ParameterKind::Value))
+                })
+            })
             && !words.windows(2).any(|pair| {
                 pair[1] == "("
                     && self

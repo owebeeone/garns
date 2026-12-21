@@ -589,9 +589,7 @@ impl<'a> Library<'a> {
                                 self.row(ty, env).map(|(s, _)| s)
                                     == self.session.core.intrinsic("Boolean")
                             }
-                            Term::Variable { domain, .. } => {
-                                domain.accepts(Category::Value) || domain.accepts(Category::Policy)
-                            }
+                            Term::Variable { domain, .. } => domain.accepts(Category::Policy),
                             _ => {
                                 self.session.store.category(value) == Some(Category::Policy)
                                     || self.session.store.contains_dependent(value)
@@ -1205,17 +1203,15 @@ impl<'a> Library<'a> {
             let Some((owner, bound)) = applied else {
                 continue;
             };
-            if t != root || role == "parameter" {
-                let declaration = self.session.core.symbol(owner);
-                if !matches!(declaration.kind(), Kind::Intent | Kind::Type)
-                    || declaration
-                        .origin
-                        .node()
-                        .and_then(|node| after_token(node, "requires"))
-                        .is_none()
-                {
-                    continue;
-                }
+            // An intermediate carrier may itself apply another validator.
+            // Visit it even when it has no local requires clause.
+            if (t != root || role == "parameter")
+                && !matches!(
+                    self.session.core.symbol(owner).kind(),
+                    Kind::Intent | Kind::Type
+                )
+            {
+                continue;
             }
             let (line, column) = position(site);
             let note = self.session.core.note(owner);

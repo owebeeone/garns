@@ -121,3 +121,33 @@ class LibraryPredicates(unittest.TestCase):
                             self.assertEqual(len(result['dependent_obligations']), 1)
                             self.assertEqual([a['selected']['name'] for a in result['template_applications']],
                                              ['R'] * len(inputs))
+
+    def test_grouping_preserves_the_formal_value_type(self):
+        for expr in ('N', '(N)', '((N))'):
+            for kind in ('Boolean', 'Integer'):
+                source = f'module M[value N:{kind}] {{type R=Text requires {expr}}}'
+                with self.subTest(source=source):
+                    report = documents(source).check(True)
+                    self.assertEqual([d['code'] for d in report['diagnostics']],
+                                     [] if kind == 'Boolean' else ['E_TYPE'])
+
+    def test_intermediate_owner_can_apply_a_validator(self):
+        for arg in ('Integer', 'Text'):
+            source = ('module M {intent R[type T]:T requires $=="abc" '
+                      'intent Q[type U]:R[U] predicate P(x:Q[' + arg + '])=true}')
+            doc = documents(source)
+            for strict in (False, True):
+                result = doc.check(strict)
+                self.assertEqual(result['exit_code'], 1 if arg == 'Integer' else 3 if strict else 0)
+                self.assertEqual([(d['code'], d['column']) for d in result['diagnostics']],
+                                 [('E_TYPE', 39)] if arg == 'Integer' else [])
+
+    def test_declared_carriers_keep_their_applied_arguments(self):
+        prefix = 'module M {type A=list[Text] type B=list[Integer] type C=B predicate P(x:A)=true '
+        for use in ('predicate Q(x:%s)=P(x)', 'intent L:%s requires P($)'):
+            for carrier in ('A', 'B', 'C', 'list[Text]', 'list[Integer]'):
+                source = prefix + use % carrier + '}'
+                with self.subTest(source=source):
+                    report = documents(source).check(True)
+                    self.assertEqual([d['code'] for d in report['diagnostics']],
+                                     [] if carrier in ('A', 'list[Text]') else ['E_ARGUMENT_KIND'])
