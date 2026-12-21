@@ -69,6 +69,16 @@ impl<'a> Library<'a> {
         {
             rows.insert("row", row);
         }
+        if rows.contains_key("")
+            && g.is(clause, "rule_decl")
+            && !crate::cst::has_token(clause, "timing")
+            && let Some(block) = g.first(clause, "condition_block")
+        {
+            for condition in nodes(block) {
+                self.record_rule(id, env, condition);
+            }
+            return;
+        }
         if let Some(expr) = after_token(
             clause,
             if g.is(clause, "rule_decl") {

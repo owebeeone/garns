@@ -276,6 +276,31 @@ impl<'a> Library<'a> {
         }
     }
 
+    fn present_operand(&self, value: Operand, env: EnvironmentId) -> Option<Operand> {
+        match value {
+            Operand::Applied(_, t) => self.runtime_operand(self.optional_payload(t)?, env),
+            Operand::Pending => Some(Operand::Pending),
+            _ => None,
+        }
+    }
+
+    fn null_guard(&self, expr: &'a Value) -> Option<(&'a str, &'a Value)> {
+        let g = self.session.core.grammar();
+        if !g.is(expr, "boolean_sequence") {
+            return None;
+        }
+        let mut parts = nodes(expr);
+        let guard = parts.next()?;
+        let op = parts.next()?;
+        let rhs = parts.next()?;
+        if parts.next().is_some() || first_text(op) != Some("or") || !g.is(guard, "comparison") {
+            return None;
+        }
+        let mut tokens = descendant_tokens(guard).map(|t| t.text.as_str());
+        let name = tokens.next()?;
+        tokens.eq(["==", "null"]).then_some((name, rhs))
+    }
+
     // Only the right side of absent(field) or <condition> can rely on
     // presence. Never extend that assumption to a sibling rule or field.
     fn guarded_field(
@@ -291,19 +316,24 @@ impl<'a> Library<'a> {
         if parts.next().is_some() || first_text(op) != Some("or") {
             return None;
         }
-        let mut words = descendant_tokens(guard).map(|t| t.text.as_str());
-        if words.next()? != "absent" || words.next()? != "(" {
-            return None;
-        }
-        let name = words.next()?;
-        if !words.eq([")"]) {
-            return None;
-        }
-        let core = &self.session.core;
-        let function = core.lookup("absent", core.symbol(id).members()?)?;
-        if core.symbol(function).kind() != Kind::BuiltinFunction {
-            return None;
-        }
+        let name = if let Some((name, _)) = self.null_guard(expr) {
+            name
+        } else {
+            let mut words = descendant_tokens(guard).map(|t| t.text.as_str());
+            if words.next()? != "absent" || words.next()? != "(" {
+                return None;
+            }
+            let name = words.next()?;
+            if !words.eq([")"]) {
+                return None;
+            }
+            let core = &self.session.core;
+            let function = core.lookup("absent", core.symbol(id).members()?)?;
+            if core.symbol(function).kind() != Kind::BuiltinFunction {
+                return None;
+            }
+            name
+        };
         let t = self.field_term(id, (id, env), name)?;
         let store = &self.session.store;
         let (family, arguments) = match store.term(store.unalias(t)) {
@@ -389,12 +419,16 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
-        if record && g.is(at, "comparison") {
+        let condition = matches!(
+            sym.kind(),
+            Kind::Record | Kind::Predicate | Kind::Type | Kind::Intent
+        );
+        if condition && g.is(at, "comparison") {
             let mut operators = crate::cst::child_tokens(at);
             if nodes(at).count() != 2
                 || !matches!(
                     operators.next().map(|t| t.text.as_str()),
-                    Some("==" | "!=" | "<" | "<=" | ">" | ">=")
+                    Some("==" | "!=" | "<" | "<=" | ">" | ">=" | "in")
                 )
                 || operators.next().is_some()
             {
@@ -554,6 +588,37 @@ impl<'a> Library<'a> {
                     }
                 }
             }
+            "comparison" if condition && crate::cst::has_token(at, "in") => {
+                let mut inputs = nodes(at);
+                let lhs = inputs.next().ok_or((at, "E_TYPE"))?;
+                let set = inputs.next().ok_or((at, "E_TYPE"))?;
+                if !g.is(set, "set_literal") || nodes(set).next().is_none() {
+                    return Err((set, "E_NATIVE_REPORT_UNSUPPORTED"));
+                }
+                let mut expected = self.runtime_type(id, env, lhs, locals, facts)?;
+                for item in nodes(set) {
+                    let actual = self.runtime_type(id, env, item, locals, facts)?;
+                    if !self.compatible(expected, actual) {
+                        return Err((item, "E_TYPE"));
+                    }
+                    if expected == Operand::Pending {
+                        expected = actual;
+                    }
+                }
+                boolean
+            }
+            "comparison" if condition && nodes(at).any(|part| g.is(part, "null")) => {
+                let value = nodes(at)
+                    .find(|part| !g.is(part, "null"))
+                    .ok_or((at, "E_TYPE"))?;
+                let ty = self.runtime_type(id, env, value, locals, facts)?;
+                if !(crate::cst::has_token(at, "==") || crate::cst::has_token(at, "!="))
+                    || self.present_operand(ty, env).is_none()
+                {
+                    return Err((at, "E_TYPE"));
+                }
+                boolean
+            }
             "comparison"
                 if record
                     && crate::cst::child_tokens(at)
@@ -588,7 +653,21 @@ impl<'a> Library<'a> {
             | "negate" | "not_expr" => {
                 let mut types = vec![];
                 for part in nodes(at).filter(|x| !g.is(x, "boolean_operator")) {
-                    types.push(self.runtime_type(id, env, part, locals, facts)?);
+                    if condition
+                        && !record
+                        && types.len() == 1
+                        && let Some((name, _)) = self.null_guard(at)
+                        && let Some(&original) = locals.get(name)
+                        && let Some(payload) = self.present_operand(original, env)
+                    {
+                        // The guard itself reads the optional. Only its right arm
+                        // reads the payload, even inside a larger condition.
+                        let mut narrowed = locals.clone();
+                        narrowed.insert(name, payload);
+                        types.push(self.runtime_type(id, env, part, &narrowed, facts)?);
+                    } else {
+                        types.push(self.runtime_type(id, env, part, locals, facts)?);
+                    }
                 }
                 let first = types
                     .iter()
