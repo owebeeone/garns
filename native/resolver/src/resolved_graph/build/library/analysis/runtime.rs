@@ -389,6 +389,18 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
+        if record && g.is(at, "comparison") {
+            let mut operators = crate::cst::child_tokens(at);
+            if nodes(at).count() != 2
+                || !matches!(
+                    operators.next().map(|t| t.text.as_str()),
+                    Some("==" | "!=" | "<" | "<=" | ">" | ">=")
+                )
+                || operators.next().is_some()
+            {
+                return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+        }
         let direct_field = |mut n: &'a Value| {
             while matches!(g.rule(n), "grouped" | "boolean_sequence") && nodes(n).count() == 1 {
                 n = nodes(n).next()?;
@@ -541,9 +553,6 @@ impl<'a> Library<'a> {
                         return Err((at, "E_TYPE"));
                     }
                 }
-            }
-            "comparison" if record && nodes(at).count() != 2 => {
-                return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
             }
             "comparison"
                 if record

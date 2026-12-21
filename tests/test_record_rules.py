@@ -61,7 +61,8 @@ class RecordRules(unittest.TestCase):
         self.assertEqual(snapshots({"a": parse_document(bad, "a")}).check()["exit_code"], 1)
 
     def test_comparison_tail_cannot_be_skipped(self):
-        for rule in ("a == a == missing", "a == a == s", 's == "test" < "hi"', "a >= 1 in 2"):
+        for rule in ("a == a == missing", "a == a == s", 's == "test" < "hi"', "a >= 1 in 2",
+                     "a == a is immutable", "a is immutable == a", "a >= 1 is immutable"):
             self.both("record R {a:Integer s:Text rule:" + rule + "}", False)
 
     def test_guarded_equality_compares_payload_terms(self):
