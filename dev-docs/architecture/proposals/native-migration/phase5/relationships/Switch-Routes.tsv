@@ -1,0 +1,20 @@
+Phase 1 route	Current evidence on 1a2744e	Disposition
+P	test_native_parser, test_native_switch and parser removal ruling in ../result.gyld.py	Native parse covered. Legacy parser injection, engine selection, raw trees and custom grammar removed by owner ruling.
+N	test_native_parser and physical no-binary and v4 runs with v5 Python package	Stale and missing binary checks passed. No fallback.
+CLI	test_native_switch, test_diagnostic_output, test_native_reopen	Mixed valid and invalid commands, installed extension isolation and source reopen trap covered. Exact report parity open.
+L	test_native_switch frozen loaded import, test_native_reopen, test_switch_review damaged cache and source positions	Partial. Legacy import path tests still use internal Python fixtures.
+C	test_library_check and test_switch_review	Partial. Valid runtime predicate supported by selected analysis still fails whole-library validation.
+T	test_concepts_graph, test_pack_syntax, test_switch_goldens and switch.py --replay	Partial. 835 reviewed cases passed. See Switch-Gaps.tsv for remaining rule questions.
+V	test_graph_publication runtime strings, test_switch_review exact integers and adapted test_resolved_graph_native	Partial. Escaped tabs and NFC checked through live and imported SQL. No full scalar parity claim.
+M	test_native_selected, test_switch_goldens, test_inverse_lookup, test_graph_publication	Partial. Transitive access, diamond and path alias cases pass. Computed external creation alias used as a field type remains unsupported.
+R	test_inverse_lookup, test_graph_publication and adapted test_references	Partial. Inverse ambiguity, ordering and static object writes pass. Typed rowless publication and Rows.identity remain open.
+A	test_native_selected, adapted test_analysis and CLI comparison on atomic-writes.garns	Partial. Both targets selected. Report keys differ. Deployment overlays need further coverage.
+F	Adapted test_references and CLI comparison on atomic-writes.garns	Blocked. Two historical edges become four per-consumer edges and lose bindings, location and signature.
+D	Adapted test_renamer_mapping and target naming methods in ../publication/cases.tsv	Existing probes passed. Proof of fingerprint and complete mapping compatibility open.
+W	test_renamer_cli and test_native_selected	Explicit proposal write and no clobber controls passed.
+G	test_native_switch, test_graph_publication, test_inverse_lookup and adapted SQL probe	Partial. Frozen document and file entry points covered. Some successful analyses cannot publish.
+B	test_native_library_entry, test_native_application_graph and test_switch_goldens	All 22 pinned product outcomes matched using existing approved overlays. No additional fixture deltas.
+J	test_resolved_graph_records and test_graph_publication	Rank corruption, missing literals, links, generated records and import controls passed. Old tied exports require regeneration.
+S	Adapted test_postgresql_probe and test_graph_publication	Existing SQL generation probes passed including expression goldens. No backend execution.
+O	Adapted test_backends	Blocked. Foreign-key and atomic-writes fixtures pass, derived-scalar.garns fails on the computed member.
+X	Reference only	No migration or database execution.
