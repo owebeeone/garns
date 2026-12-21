@@ -442,7 +442,7 @@ impl<'a> Library<'a> {
         // Validation input and predicate parameters are runtime values. A
         // handled body (including a diagnosed failure) must not be scheduled
         // again as a constant. Other clauses still have their own jobs.
-        let runtime = !self.selected && self.check_runtime(id, env, Some(&fact));
+        let runtime = !self.selected && self.check_runtime(id, env, Some((&fact, depth)));
         if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
             for token in ["requires", "default"] {
                 if token == "requires" && runtime {
@@ -582,12 +582,24 @@ impl<'a> Library<'a> {
                     if !self.selected
                         && role == "expression"
                         && matches!(kind, Kind::Type | Kind::Intent)
-                        && let Term::Constant { ty, .. } =
-                            *self.session.store.term(self.session.store.unalias(t))
-                        && self.row(ty, env).map(|(symbol, _)| symbol)
-                            != self.session.core.intrinsic("Boolean")
                     {
-                        self.fail(id, site, "E_TYPE", "expected Boolean predicate");
+                        let value = self.session.store.unalias(t);
+                        let valid = match *self.session.store.term(value) {
+                            Term::Constant { ty, .. } => {
+                                self.row(ty, env).map(|(s, _)| s)
+                                    == self.session.core.intrinsic("Boolean")
+                            }
+                            Term::Variable { domain, .. } => {
+                                domain.accepts(Category::Value) || domain.accepts(Category::Policy)
+                            }
+                            _ => {
+                                self.session.store.category(value) == Some(Category::Policy)
+                                    || self.session.store.contains_dependent(value)
+                            }
+                        };
+                        if !valid {
+                            self.fail(id, site, "E_TYPE", "expected Boolean predicate");
+                        }
                     }
                     if role == "type" && kind == Kind::Field {
                         field_type = Some(t);
@@ -1121,20 +1133,90 @@ impl<'a> Library<'a> {
         if self.selected {
             return;
         }
-        let applied = if let Term::Component { instance, .. } = term {
-            let key = self.session.store.instance_key(instance);
-            Some((
-                key.declaration,
-                self.session.store.component_environment(
-                    key.environment,
-                    key.declaration,
-                    instance,
-                ),
-            ))
-        } else {
-            self.session.published_application(t)
-        };
-        if let Some((owner, bound)) = applied {
+        self.observe_applications(id, site, role, t, depth, fact);
+    }
+
+    fn observe_applications(
+        &mut self,
+        id: SymbolId,
+        site: &Value,
+        role: &str,
+        root: TermId,
+        depth: usize,
+        fact: &Json,
+    ) {
+        // A declared type keeps its application on the reference even when
+        // row() exposes only the carrier. Read the recorded selection from
+        // that exact application, never infer a frame from the carrier.
+        if !matches!(
+            self.session.store.term(root),
+            Term::Declared { .. }
+                | Term::Application { .. }
+                | Term::Component { .. }
+                | Term::PendingApplication { .. }
+                | Term::Pack(_)
+        ) {
+            return;
+        }
+        let mut todo = vec![root];
+        let mut visited = HashSet::new();
+        while let Some(t) = todo.pop() {
+            let t = self.session.store.unalias(t);
+            if !visited.insert(t) {
+                continue;
+            }
+            let applied = match *self.session.store.term(t) {
+                Term::Component { instance, .. } if t == root => {
+                    let key = self.session.store.instance_key(instance);
+                    Some((
+                        key.declaration,
+                        self.session.store.component_environment(
+                            key.environment,
+                            key.declaration,
+                            instance,
+                        ),
+                    ))
+                }
+                Term::Declared {
+                    reference, target, ..
+                } => {
+                    todo.push(target);
+                    todo.push(reference);
+                    continue;
+                }
+                Term::Application { arguments, .. } => {
+                    todo.extend(self.session.store.elements(arguments).rev());
+                    self.session.published_application(t)
+                }
+                Term::PendingApplication { ref segments, .. } => {
+                    for segment in segments.iter().rev() {
+                        if let crate::templates::Segment::Known(pack) = segment {
+                            todo.extend(self.session.store.elements(*pack).rev());
+                        }
+                    }
+                    continue;
+                }
+                Term::Pack(pack) => {
+                    todo.extend(self.session.store.elements(pack).rev());
+                    continue;
+                }
+                _ => None,
+            };
+            let Some((owner, bound)) = applied else {
+                continue;
+            };
+            if t != root || role == "parameter" {
+                let declaration = self.session.core.symbol(owner);
+                if !matches!(declaration.kind(), Kind::Intent | Kind::Type)
+                    || declaration
+                        .origin
+                        .node()
+                        .and_then(|node| after_token(node, "requires"))
+                        .is_none()
+                {
+                    continue;
+                }
+            }
             let (line, column) = position(site);
             let note = self.session.core.note(owner);
             let bindings=self.session.core.symbol(owner).formals.iter().filter_map(|&f|{
@@ -1143,11 +1225,11 @@ impl<'a> Library<'a> {
             self.applications.push(json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role,"bindings":bindings,
                 "selected":{"id":owner.index(),"file":note.file,"line":note.line,"column":note.column,"name":note.declaration}}));
             if self.seen.contains(&(owner, bound)) {
-                return;
+                continue;
             }
             if depth >= self.limit {
                 self.fail(id, site, "E_LIMIT", "library binding depth exceeded");
-                return;
+                continue;
             }
             // Owner contracts (bases, equality requirements, guards) need
             // the same concrete environment as their nested declarations.

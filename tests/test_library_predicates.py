@@ -79,3 +79,45 @@ class LibraryPredicates(unittest.TestCase):
         self.assertTrue(documents(template % 'Text').check()['passed'])
         bad = documents(template % 'Integer').check()
         self.assertEqual([d['code'] for d in bad['diagnostics']], ['E_ARGUMENT_KIND'])
+
+    def test_type_parameters_cannot_supply_boolean_values(self):
+        for tag, argument, valid in [('type', 'Boolean', False), ('value', 'true', True)]:
+            for use in ('', f' export create M[{argument}] as ok'):
+                source = f'module M[{tag} T:Boolean] {{predicate P()=T}}' + use
+                with self.subTest(source=source):
+                    result = documents(source).check(True)
+                    self.assertEqual([d['code'] for d in result['diagnostics']],
+                                     [] if valid else ['E_TYPE'])
+
+    def test_value_formals_have_value_types_and_cannot_be_types(self):
+        for body in ('type R=Text requires N', 'predicate P(x:N)=true'):
+            result = documents('module M[value N:Integer] {' + body + '}').check()
+            self.assertEqual([d['code'] for d in result['diagnostics']], ['E_TYPE'])
+
+    def test_scheduled_requirements_must_be_boolean(self):
+        for expr in ('true', 'false', 'Text', 'Boolean'):
+            source = 'world App {intent L:Text requires ' + expr + '}' + ROOT
+            doc = documents(source)
+            for result in (doc.check(True), doc.analyze('main')):
+                self.assertEqual([(d['code'], d['column']) for d in result['diagnostics']],
+                                 [] if expr in ('true', 'false') else [('E_TYPE', 35)])
+
+    def test_applied_validators_recheck_parameter_and_field_types(self):
+        for header in ('intent R[type T]:T', 'type R[type T]=T'):
+            for template, separator, ty in [('predicate P(%s)=true', ',', 'R[%s]'),
+                                            ('record S {%s}', ';', 'R[%s]'),
+                                            ('record S {%s}', ';', 'list[R[%s]]')]:
+                for inputs in (['Text'], ['Integer'], ['Text', 'Integer'], ['Integer', 'Text']):
+                    members = separator.join(f'{name}:{ty % t}' for name, t in zip('xy', inputs))
+                    source = f'module M {{{header} requires $=="abc" {template % members}}}'
+                    with self.subTest(source=source):
+                        doc = documents(source)
+                        for strict in (False, True):
+                            result = doc.check(strict)
+                            invalid = 'Integer' in inputs
+                            self.assertEqual(result['exit_code'], 1 if invalid else 3 if strict else 0)
+                            self.assertEqual([(d['code'], d['column']) for d in result['diagnostics']],
+                                             [('E_TYPE', source.index('$')+1)] if invalid else [])
+                            self.assertEqual(len(result['dependent_obligations']), 1)
+                            self.assertEqual([a['selected']['name'] for a in result['template_applications']],
+                                             ['R'] * len(inputs))

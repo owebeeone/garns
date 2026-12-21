@@ -1,6 +1,7 @@
 //! Check runtime predicates in library and selected frames. Runtime
 //! validation inputs are values of the underlying type, never constants.
 use super::*;
+use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
 // Concrete bindings with the same declaration can still have distinct
 // arguments. Preserve the term for comparison and the symbol for publication.
@@ -99,6 +100,13 @@ impl<'a> Library<'a> {
         }) {
             return None;
         }
+        if let Term::Variable { domain, .. } = store.term(t)
+            && ![Category::Type, Category::Intent, Category::Record]
+                .into_iter()
+                .any(|kind| domain.accepts(kind))
+        {
+            return None;
+        }
         if !self.selected && store.contains_dependent(t) {
             return Some(Operand::Pending);
         }
@@ -121,7 +129,7 @@ impl<'a> Library<'a> {
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
-        library_fact: Option<&Json>,
+        library: Option<(&Json, usize)>,
     ) -> bool {
         let s = self.session.core.symbol(id);
         let at = s.origin.node().unwrap();
@@ -144,9 +152,12 @@ impl<'a> Library<'a> {
             return false;
         }
         let scope = s.members().unwrap_or(s.scope);
-        if library_fact.is_some()
+        if library.is_some()
             && s.kind() != Kind::Predicate
             && !words.contains(&"$")
+            && !matches!(words.as_slice(), [name] if self.session.core.lookup(name, scope)
+                .is_some_and(|n| matches!(&self.session.core.symbol(n).entity,
+                    Entity::Formal(f) if f.role == FormalRole::Tagged(ParameterKind::Value))))
             && !words.windows(2).any(|pair| {
                 pair[1] == "("
                     && self
@@ -177,6 +188,17 @@ impl<'a> Library<'a> {
             // Parameter resolution already diagnosed the missing type.
             return true;
         }
+        if let Some((fact, depth)) = library
+            && let Some(declared) = g.first(at, "parameters")
+        {
+            // Each parameter has a checked term at this point. Its validation
+            // owner may need a concrete visit even if the body ignores it.
+            for (site, (_, term)) in g.named(declared, "parameter").zip(&params) {
+                if let Some(ty) = after_token(site, ":") {
+                    self.observe_applications(id, ty, "parameter", *term, depth, fact);
+                }
+            }
+        }
         for (name, t) in &params {
             if let Some(target) = self.runtime_operand(*t, env) {
                 locals.insert(name.as_str(), target);
@@ -200,7 +222,7 @@ impl<'a> Library<'a> {
                 if ty == Operand::Pending
                     || ty.symbol() == self.session.core.intrinsic("Boolean") =>
             {
-                if let Some(fact) = library_fact {
+                if let Some((fact, _)) = library {
                     if retained.pending {
                         self.obligation(id, body, "predicate", None, fact);
                     }
@@ -363,6 +385,9 @@ impl<'a> Library<'a> {
                         };
                         self.runtime_operand(ty, env).ok_or((at, "E_TYPE"))?
                     } else if let Entity::Formal(f) = &s.entity {
+                        if f.role != FormalRole::Tagged(ParameterKind::Value) {
+                            return Err((at, "E_TYPE"));
+                        }
                         let ty = f.constraint.ok_or((at, "E_TYPE"))?;
                         let t = self
                             .checked_term(id, ty, f.constraint_scope, env)
