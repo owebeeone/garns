@@ -1,0 +1,36 @@
+"""Switch exit checkpoint under ../../plan.gyld.py, updating ../switch_checkpoint.gyld.py."""
+from gyld import Component, model, use
+
+
+class Gate(Component):
+    ruling = 'Owner directed continuing ambiguity and reviewer fixes through Switch and starting Retirement if ready. Product GARNS 4944b2e, GWZ ca80ae0. Switch exit NOT MET. No retirement, public API narrowing, unrelated project changes, push or merge. No whole-phase approval requested on known failed gates.'
+    evidence = 'Read Switch-Routes.tsv at 1a2744e with derivedverdict.gyld.py for the subsequent route O correction, v6 binding, installed probes and limitations. See lookupverdict, orderverdict, providersverdict, resourcesverdict, forwardingverdict and stringsverdict in this directory for independent focused approvals. Portable order preserves external provider creation rank across JSON. Ambiguity is diagnosed when a lookup has multiple distinct visible candidates. Neither mechanism chooses the first inverse.'
+    inventory = 'All 22 pinned graph rows passed with existing dispositions, no new deltas. 835 reviewed order cases passed. See Switch-Gaps.tsv and forwardingverdict.gyld.py. Of 155 original gaps, 884, 886, 887 and 927 have independent coverage, 27 superseded and 124 matching captures lack independent rule evidence including 28 citing D-23. Preserve these distinctions. Adapted test passes do not establish all indirect, lazy and exception routes.'
+
+
+class Reproductions(Component):
+    method = 'Fresh git archive of GARNS 554569bd5e54c6799c6df59f4c77c3c799c54f3f garns and tests/analysis_fixtures with historical Python engine versus installed wheel in derivedverdict. Each synthetic body below in its own main.garns followed by create App as app build mainBuild {world app}. Run check and analyze with --json and resolve_garns(path).'
+    resource = 'world App {public resource Rows {identity Text} query q(){select {Rows}}} passes both CLI operations on both versions. Historical graph Rows has row_type None, fields () and identity_paths None. Native E_GRAPH_UNSUPPORTED at build/application.rs typed clause. ApiCoverage10 and Resource.identity_paths support absent field paths. Preserve the checked key and its type in the native model and reconcile implicit key access before claiming parity. Merely skipping the clause would discard facts. See also route R for Rows.identity.'
+    alias = 'module D {public record R {id:Text} public resource Rows of R {identity(id) supplied}} create D as d world App {alias Parent=identity[d.Rows] record Child {parent:Parent}} succeeds historically. Native E_SCHEDULER_UNSUPPORTED during both CLI operations and graph resolution. Follow the captured external instance through type application, separately from the accepted direct alias fix. Terminal World.find alias behavior also differs as recorded in resourcesverdict.'
+    predicate = 'world App {predicate IsLong(text:Text)=text=="xyz" intent Label:Text requires IsLong($)} succeeds historically. Native check fails E_NATIVE_REPORT_UNSUPPORTED and E_SCHEDULER_UNSUPPORTED although analyze and graph publication succeed. Reconcile whole-library predicate checking with selected runtime facts.'
+    report = 'Use absolute tests/backend_fixtures/atomic-writes.garns with analyze --json. Both exit zero. Historical two reference edges carry origin, target, bindings, signature and location. Native coverage.rs add emits four edges with consumer, origin and target. Native reference_id includes scheduler EnvironmentId. Historical top-level schema, resolutions, template_applications, representation_checks, candidate_rejections, read_dependencies and selection_trace absent. Native adds exit_code, input_files, relationships and naming_attachments. Successful exit does not ensure downstream compatibility.'
+    decision = 'Recommend retaining per-consumer information internally and restoring the combined public report and stable selection identities with actual binding and source facts. A changed public report would require an explicit ruling. This crosses report production, provenance and consumer contracts beyond the focused reviewer corrections. Verify diagnostics, mutations, deployment overlays, proposal fingerprints, generic and dependent outcomes and the entire route matrix against settled output before an independent phase review. See ../publication/verdict.gyld.py and derivedverdict.gyld.py for limitations.'
+
+
+class Scaling(Component):
+    work = 'Scheduler on 0252e61, engine unchanged through 4944b2e. Same growth plan digest 2377e8f3517c1bfdb2a334881151d945dc4f57ddf389a3f710452926a6d95b63 and exclusions as ../publication/verdict.gyld.py. All 102 pairs and 60 counters within limits. Work digest da2d9e0d2dcbbb04889023afcfdd751f12e151bd11e3d38d4103ff04fe5c1868. Recombined 1224 order checks digest 24bf4e194123a88151d1f73454ce36b24cc3f5f8e218144209cd76058d0779ca. Bounded partitions for supports/positive and supports/work:consumers OneSessionPerQuery, intact Recorded and Reverse. Eight cross-host controls not repeated.'
+    time = 'Switch-Resolver.txt uses the ../publication/verdict.gyld.py comparison recipe pinned to 4944b2e. Phase 3 timing.rs with historical da8c30ea and same linked Core. Round, workload, size, historical Boolean, microseconds. Three-round medians in ms at 64 and 256. Peel 3.781 to 26.292 and 14.682 to 129.746. x14_projected 9.591 to 38.034 and 39.683 to 175.299. Material scheduler slowdowns remain. Profile before deciding on performance acceptance.'
+
+
+class Timing(Component):
+    protocol = 'Switch-Timings.txt on Mac15,7 arm64 macOS 26.6.2 CPython 3.13.12. Use Phase 1 environment and measure.py in fresh 554569bd export and ../measure.py with installed release 4944b2e. WORKLOAD check then analyze of identical tests/analysis_fixtures/main.garns. Three historical then native pairs each. Per batch exclude warmup process, take five cold process wall samples including startup and shutdown and nine repeated commands after warmup. No document cache. Untrimmed ns by side and batch with original columns per ../verdict.gyld.py Performance. Historical load, analysis excluding report, report, remainder, command total, cold wall when applicable. Native snapshot load including parse, remaining command including conversion and output, total and cold wall. Preliminary checkout with two later Python files excluded in full after baseline verification.'
+    gate = 'Exploratory only. The Phase 1 proposal of at least 20 percent faster per matched command and mode, no other matched regression and rerun beyond 10 percent noise has no recorded owner approval. Set measurable limits and decide how to handle scheduler regressions before the final comparison. Repeat after report parity and on the settled candidate.'
+    observed = 'Median of batch medians in ms, historical to candidate. Check cold 1077.552 to 74.925, repeat 226.112 to 1.274. Analyze cold 1076.290 to 74.914, repeat 226.225 to 1.306. No batch total median exceeded 10 percent deviation from its side and mode median. Both preserve the benchmark assertions including two incomplete-world diagnostics on check and selected coverage on analyze. Report payloads differ.'
+
+
+@model
+class RelationshipSwitch(Component):
+    gate = use(Gate)
+    reproductions = use(Reproductions)
+    scaling = use(Scaling)
+    timing = use(Timing)
