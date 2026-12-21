@@ -369,7 +369,7 @@ impl Library<'_> {
             });
         }
         project(report, &ids, &table);
-        if let Some(edges) = report["reference_edges"].as_array_mut() {
+        if let Some(edges) = report.get_mut("reference_edges").and_then(Json::as_array_mut) {
             let mut seen = BTreeSet::new();
             edges.retain(|edge| {
                 seen.insert((

@@ -11,6 +11,7 @@ mod deployment;
 mod naming;
 mod navigation;
 pub(super) mod references;
+pub(super) mod report;
 mod rows;
 mod runtime;
 pub(super) use calls::is_call;
@@ -193,7 +194,7 @@ impl ApplicationDocuments<'_> {
         report["naming_attachments"] = Json::Array(attachments);
         report["relationships"] = Json::Array(relationships);
         if !publish {
-            check.publish_references(&mut report);
+            check.finish_report(&mut report);
         }
         report["declarations"] = Json::Array(check.facts);
         let graph = if publish {
@@ -286,6 +287,7 @@ impl<'a> Library<'a> {
                 for part in nodes(at) {
                     self.configuration(id, env, part, &mut walk);
                 }
+                self.results.external.extend(walk.external);
             }
             Kind::Target | Kind::Record => {
                 let body = if s.kind() == Kind::Target {
@@ -1003,6 +1005,13 @@ impl<'a> Library<'a> {
             }
         }
         let node = self.session.core.symbol(id).origin.node()?;
+        let keys = self.relation_keys(node);
+        Some(
+            json!({"relation":self.selection(id,env),"data_contracts":[{"row_type":self.selection(row,bound),"fields":fields}],"keys":keys}),
+        )
+    }
+
+    fn relation_keys(&self, node: &Value) -> Vec<Vec<String>> {
         let mut keys = vec![];
         let mut stack = vec![node];
         while let Some(n) = stack.pop() {
@@ -1019,8 +1028,6 @@ impl<'a> Library<'a> {
                 stack.extend(nodes(n));
             }
         }
-        Some(
-            json!({"relation":self.selection(id,env),"data_contracts":[{"row_type":self.selection(row,bound),"fields":fields}],"keys":keys}),
-        )
+        keys
     }
 }

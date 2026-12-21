@@ -291,6 +291,7 @@ impl<'a> Library<'a> {
                 }
                 self.schedule_relation(dep, bound, depth);
                 walk.calls.view_sites.insert(key(&origin), id);
+                self.view_input(&origin,dep,bound);
                 let mut projected = BTreeMap::new();
                 if let (Some((row, row_env)), Some((out, out_env)), Some(items)) =
                     (row, output, g.first(clauses, "projections"))
@@ -302,6 +303,7 @@ impl<'a> Library<'a> {
                     for join in g.named(clauses, "join_clause") {
                         if let Some((other, frame)) = self.join_row(id, env, join, &mut rows) {
                             self.schedule_relation(other, frame, depth);
+                            self.view_input(&origin,other,frame);
                             walk.calls
                                 .views
                                 .push((key(&origin), key(&self.selection(other, frame))));

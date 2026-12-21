@@ -355,6 +355,13 @@ async fn segment<'a>(
                     effects: key.effects,
                 };
                 let answer = cx.read(member, at).await;
+                // A successful member can erase its applied receiver from the final term.
+                if answer.is_ok() && matches!(db.node(t), Term::Application { .. })
+                    && !matches!(key.mode, q::ReferenceMode::Pattern | q::ReferenceMode::Probe)
+                    && let Some(Step::Bracket { at, .. }) = pos.checked_sub(1).and_then(|i| path.steps.get(i))
+                {
+                    db.retain_receiver(at, env, t);
+                }
                 db.access(receiver, db.through(receiver, answer), at)
             }
             Step::Bracket { at, .. } if matches!(db.node(t), Term::PackBuiltin(_)) => {

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from garns import parse_document
+from garns._reports import validate_report
 
 
 CORPUS = Path(__file__).resolve().parents[1] / "examples/public-applications"
@@ -67,9 +68,9 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     cwd=CORPUS.parents[1], capture_output=True, text=True,
                     timeout=app["frontend"].get("timeout_seconds", 120),
                 )
-                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual(result.returncode, 0, result.stderr[:2000] + result.stdout[:1000])
                 report = json.loads(result.stdout)
-                self.assertEqual(report["schema"], "garns.frontend.v1")
+                validate_report(report, "library")
                 self.assertEqual(report["diagnostics"], [])
                 self.assertTrue(report["passed"])
                 for read in report["read_dependencies"]:
@@ -83,9 +84,9 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     self.assertEqual(report["dependent_obligations"], [])
                 for family in app["frontend"].get("selected_specializations", []):
                     self.assertTrue(any(
-                        selection["family"].endswith(":module:" + family)
-                        and selection["selected"] != selection["family"]
-                        for selection in report["selection_trace"]
+                        selection["family"]["kind"] == "module" and selection["family"]["name"] == family
+                        and selection["selected"]["id"] != selection["family"]["id"]
+                        for selection in report["template_applications"]
                     ), f"No concrete specialization selected for {family}")
                 canonical = app["frontend"].get("canonical_schema")
                 if canonical:
@@ -96,8 +97,8 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                         cwd=CORPUS.parents[1], capture_output=True, text=True,
                         timeout=app["frontend"].get("timeout_seconds", 120),
                     )
-                    self.assertEqual(strict.returncode, 0, strict.stderr + strict.stdout)
-                    strict_report = json.loads(strict.stdout)
+                    self.assertEqual(strict.returncode, 0, strict.stderr[:2000] + strict.stdout[:1000])
+                    strict_report = validate_report(json.loads(strict.stdout), "library")
                     self.assertTrue(strict_report["complete"])
                     self.assertEqual(strict_report["diagnostics"], [])
                     self.assertEqual(strict_report["dependent_obligations"], [])
@@ -113,14 +114,14 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                      '--cache-dir', str(self.cache)], cwd=CORPUS.parents[1],
                     capture_output=True, text=True,
                     timeout=app['frontend'].get('timeout_seconds', 120))
-                report = json.loads(result.stdout)
+                report = validate_report(json.loads(result.stdout), 'analysis')
                 self.assertTrue(report['complete'])
                 self.assertEqual(report['diagnostics'], [])
                 self.assertEqual(report['coverage_status'], 'checked')
                 errors = [group for group in report['reference_groups']
                           if group['diagnostic']['severity'] == 'error']
                 self.assertEqual(result.returncode, 1 if errors else 0,
-                                 result.stderr + result.stdout)
+                                 result.stderr[:2000] + result.stdout[:1000])
                 self.assertEqual(report['coverage_complete'], not errors)
                 build, deployment = report['analysis_targets']
                 self.assertEqual([build['name'], deployment['name']],

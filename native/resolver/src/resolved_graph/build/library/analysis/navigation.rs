@@ -400,6 +400,7 @@ impl<'a> Library<'a> {
                 }
             }
         };
+        self.dependency(id,env,source,"selection");
         if self.selected {
             let mut at = site;
             while !g.is(at, "path") && nodes(at).count() == 1 {

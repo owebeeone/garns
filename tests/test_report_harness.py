@@ -207,3 +207,19 @@ def write(path, recorder):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NativeFingerprintTests(unittest.TestCase):
+    def test_v2_preserves_order_and_multiplicity_and_rejects_omissions(self):
+        from garns._snapshot import snapshots
+        source = "module A {} create A as a create A as b"
+        report = snapshots({"a": syntax.parse_document(source, "a")}).check()
+        digest = harness.report_hash(report, "library")
+        apps = report["template_applications"]
+        self.assertEqual(len(apps), 2)
+        for changed in (apps[::-1], apps[:1], [], apps + apps):
+            self.assertNotEqual(digest, harness.report_hash(
+                dict(report, template_applications=changed), "library"))
+        del report["read_dependencies"]
+        with self.assertRaises(harness.HarnessError):
+            harness.report_hash(report, "library")

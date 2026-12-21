@@ -70,6 +70,7 @@ type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
     library: bool,
+    receivers: Map<(usize, EnvironmentId), TermId>,
     probes: Map<(usize, EnvironmentId), (SymbolId, EnvironmentId)>,
     concept_uses: Map<(usize, EnvironmentId), (TermId, TermId)>,
     scopes: Interner<(ScopeId, bool)>,
@@ -178,6 +179,9 @@ impl<'a> Frame<'a> {
     pub fn resume(self) -> Db<'a> {
         let State { headers, candidates, ids, runtime } = self.state;
         Db { core: self.core, inner: RefCell::new(self.store), headers, candidates, ids, runtime }
+    }
+    pub fn published_receiver(&self, at: &Value, env: EnvironmentId) -> Option<TermId> {
+        self.state.ids.borrow().receivers.get(&(std::ptr::from_ref(at) as usize, env)).copied()
     }
     pub fn published_probe(&self, at: &Value, env: EnvironmentId) -> Option<(SymbolId, EnvironmentId)> {
         self.state
@@ -295,6 +299,11 @@ impl<'a> Db<'a> {
     }
     pub fn g(&self) -> Grammar<'a> {
         self.core.grammar()
+    }
+    pub(crate) fn retain_receiver(&self, at: &Value, env: EnvironmentId, term: TermId) {
+        if self.checks_library() {
+            self.ids.borrow_mut().receivers.insert((std::ptr::from_ref(at) as usize, env), term);
+        }
     }
     pub(crate) fn retain_probe(&self, at: &Value, caller: EnvironmentId, id: SymbolId, bound: EnvironmentId) {
         if self.checks_library() {

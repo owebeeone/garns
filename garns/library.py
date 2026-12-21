@@ -1,7 +1,7 @@
 """Opt-in whole-library check of trusted source files, separate from selected analysis."""
 import argparse
 import json
-from ._reports import dump_report
+from ._reports import dump_report, validate_report
 from pathlib import Path
 import sys
 
@@ -22,6 +22,7 @@ def main(argv=None):
         from _garns_native import load_library_documents
         snapshot = load_library_documents(paths)
         report = snapshot.check(args.require_complete, args.max_template_depth)
+        validate_report(report, "library")
     except ImportError:
         parser.error("install the matching GARNS native extension with library checking support")
     except (ValueError, RuntimeError, OverflowError) as error:

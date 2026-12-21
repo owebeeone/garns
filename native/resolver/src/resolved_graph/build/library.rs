@@ -201,12 +201,12 @@ impl<'a> ApplicationDocuments<'a> {
         });
         let passed = diagnostics.is_empty();
         let complete = passed && check.pending.is_empty();
-        Ok(
-            json!({"template_applications":check.applications,"selection_trace":check.applications.iter().filter(|a|a["role"]=="create").collect::<Vec<_>>(),"files":self.trees.len(),"passed":passed,"complete":complete,
+        let mut report = json!({"mode":"library","files":self.trees.len(),"passed":passed,"complete":complete,
                 "exit_code":if !passed{1}else if strict&&!complete{3}else{0},
                 "coverage":{"mode":"library","declarations":check.facts.len(),"pending":check.pending.len()},
-                "dependent_obligations":check.pending,"diagnostics":diagnostics,"declarations":check.facts}),
-        )
+                "dependent_obligations":check.pending,"diagnostics":diagnostics,"declarations":check.facts});
+        check.finish_report(&mut report);
+        Ok(report)
     }
 }
 
@@ -226,6 +226,7 @@ struct Library<'a> {
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
     pending: Vec<Json>,
+    results: analysis::report::Results,
     applications: Vec<Json>,
     facts: Vec<Json>,
     queue: VecDeque<(SymbolId, EnvironmentId, usize)>,
@@ -245,6 +246,7 @@ impl<'a> Library<'a> {
             bases: map(),
             errors: Diagnostics::default(),
             pending: vec![],
+            results: Default::default(),
             applications: vec![],
             facts: vec![],
             queue: VecDeque::new(),
@@ -467,6 +469,7 @@ impl<'a> Library<'a> {
             }
         }
         if kind == Kind::Query || kind == Kind::Question {
+            self.start_read(id, env);
             if let Some(body) = g.first(at, "read_body")
                 && let Some(block) = g.first(body, "query_block")
                 && let Some(selection) = g.first(block, "query_selection")
@@ -922,6 +925,11 @@ impl<'a> Library<'a> {
         let t = self.session.store.unalias(t);
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
+        if matches!(role, "selection" | "depends")
+            && let Some(target) = self.row(t, env)
+        {
+            self.dependency(id, env, target, role);
+        }
         if self.selected {
             let at = if role == "selection" {
                 analysis::references::access_position(site)
@@ -1087,6 +1095,9 @@ impl<'a> Library<'a> {
                     },
                 );
             }
+            if self.selected {
+                self.observe_applications(id, site, role, t, depth, fact);
+            }
             return;
         }
         if role == "open creation"
@@ -1139,9 +1150,16 @@ impl<'a> Library<'a> {
                 fact["value"] = constant(value);
             }
         }
-        if self.selected {
-            return;
+        if !self.selected
+            && role == "type"
+            && matches!(
+                self.session.core.symbol(id).kind(),
+                Kind::Target | Kind::Source | Kind::View
+            )
+        {
+            self.checked_relation(id, env, t);
         }
+        self.receivers(id, env, site);
         self.observe_applications(id, site, role, t, depth, fact);
     }
 
@@ -1225,12 +1243,14 @@ impl<'a> Library<'a> {
                 continue;
             }
             let (line, column) = position(site);
-            let note = self.session.core.note(owner);
-            let bindings=self.session.core.symbol(owner).formals.iter().filter_map(|&f|{
-                self.session.store.binding(bound,f).map(|t|json!({"formal":f.index(),"name":self.session.core.symbol(f).name,"value":self.describe(t,0,&mut HashSet::new())}))
-            }).collect::<Vec<_>>();
-            self.applications.push(json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role,"bindings":bindings,
-                "selected":{"id":owner.index(),"file":note.file,"line":note.line,"column":note.column,"name":note.declaration}}));
+            if !matches!(self.session.store.term(t), Term::Component { .. })
+                || matches!(role, "create" | "world" | "shared")
+            {
+                self.application_result(t,owner,bound,json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role}));
+            }
+            if self.selected {
+                continue;
+            }
             if self.seen.contains(&(owner, bound)) {
                 continue;
             }

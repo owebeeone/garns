@@ -1,7 +1,7 @@
 """Opt-in native selected analysis of trusted GARNS sources before the CLI switch."""
 import argparse
 import json
-from ._reports import dump_report
+from ._reports import dump_report, validate_report
 from pathlib import Path
 import sys
 
@@ -19,6 +19,7 @@ def main(argv=None):
         from _garns_native import load_library_documents
         snapshot = load_library_documents([entry])
         report = snapshot.analyze(entry, args.max_template_depth)
+        validate_report(report, "analysis")
     except (ImportError, AttributeError):
         parser.error("install the matching GARNS native extension with selected analysis")
     except (ValueError, RuntimeError, OverflowError) as error:

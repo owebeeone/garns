@@ -58,7 +58,8 @@ class ValidationIntegrationTests(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertTrue(report['passed'])
         self.assertEqual(report['files'], 2)
-        self.assertTrue(report['selection_trace'])
+        self.assertEqual(report['schema'], 'garns.frontend.v2')
+        self.assertIn('Directory', {a['selected']['name'] for a in report['template_applications']})
         # Generic definitions still have independent obligations in this report format.
         # Successful selected roots do not erase those historical per-definition entries.
 

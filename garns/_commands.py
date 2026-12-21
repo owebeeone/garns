@@ -1,5 +1,5 @@
 """Semantic command formatting and file integration over native snapshots."""
-from ._reports import dump_report
+from ._reports import dump_report, validate_report
 from pathlib import Path
 import sys
 
@@ -52,12 +52,14 @@ def main(argv=None):
     try:
         if checking:
             report = _snapshot.load(args.paths, args.cache_dir).check(args.require_complete)
+            validate_report(report, "library")
         else:
             entry = args.entry.resolve()
             if not entry.is_file():
                 emit([record("E_ANALYZE_ENTRY", "analysis requires an entry file", entry)], fmt)
                 return 2
             report = _snapshot.load([entry], args.cache_dir).analyze(str(entry))
+            validate_report(report, "analysis")
             if args.write_renamer_proposals:
                 from .renamers.writer import write_proposals
                 try:

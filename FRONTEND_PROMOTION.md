@@ -6,7 +6,7 @@ Date: 26 October 2026. Scope: promote the connected scope/name/template/inherita
 
 The promoted modules cover scopes/symbols/reference environments, imports/exports, identifiers and visibility, positional/defaulted template arguments, constraints/surfaces, selected-instance identity, full/partial specialization, inherited bases and overrides. Connected expression/type/collection/protocol analysis is retained because the resolver invokes it. Only pure frontend source and synthetic behavioral tests were carried across. No archived application schemas, reports, caches, baseline snapshots, generated files or Git history were imported.
 
-The loader now invokes the clean parser. Reports use `garns.frontend.v1`. The supported command is `python -m garns check`; explicit `parse` and previous bare-path syntax invocations remain available. `check --require-complete` refuses unresolved dependent obligations separately from semantic diagnostics. Empty input directories are input failures rather than vacuous success.
+The loader now invokes the clean parser. Current reports use [`garns.frontend.v2`](FRONTEND_REPORT_V2.md). The supported command is `python -m garns check`; explicit `parse` and previous bare-path syntax invocations remain available. `check --require-complete` refuses unresolved dependent obligations separately from semantic diagnostics. Empty input directories are input failures rather than vacuous success.
 
 ## Verification
 

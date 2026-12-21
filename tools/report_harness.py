@@ -6,22 +6,16 @@ keep tests green. This tool runs the chosen suites with hooks on the frontend's
 entry points and records, per test and per call, a canonical fingerprint of the
 complete result:
 
-- `promoted`: each `Resolver.run` report;
-- `analysis`: each `analyze_resolved` report (the analyzer's own resolver pass);
-- `graph`: each `from_documents` resolved graph, walked through the public API
-  classes after the test finishes;
-- `candidate`: each `ComponentCreationPass.run` result (route being retired).
+- native snapshot check and analyze reports, with v2 validation and ordered fields
+- checked graphs, via their serialized public contract
 
     python tools/report_harness.py record OUT.jsonl [unit corpus ...] [--pattern=test_x.py]
     python tools/report_harness.py record-corpus OUT.jsonl
     python tools/report_harness.py compare BASE.jsonl NEW.jsonl
 
-Canonical form: dataclasses and plain objects become field maps; shared or cyclic
-objects become numbered back-references; random UUIDs and 64-hex hash IDs are
-renumbered by first appearance; sets and dict keys are ordered without depending on UUID values.
-Inside the order-free report logs, each hash ID instead becomes the content identity of
-the relation reference it names (`ContentIdentities`), which is the same in every entry.
-PYTHONHASHSEED is pinned so set iteration inside the frontend is reproducible.
+Native results preserve exact paths, reference identities and sequence order.
+Compare runs on identical source paths. Historical fingerprint helpers remain
+for archived test controls only. PYTHONHASHSEED is pinned so set iteration inside the frontend is reproducible.
 """
 import dataclasses
 import enum
@@ -475,21 +469,48 @@ def _replace_function(module, name, replacement):
             setattr(loaded, name, replacement)
 
 
+def wire_hash(fields):
+    from garns._reports import dump_report
+    def digest(value):
+        return hashlib.sha256(dump_report(value).encode()).hexdigest()
+    hashes = {key: digest(fields[key]) for key in sorted(fields)}
+    return digest(hashes), hashes
+
+
+def report_hash(report, mode):
+    from garns._reports import validate_report
+    try:
+        return wire_hash(validate_report(report, mode))
+    except RuntimeError as error:
+        raise HarnessError(str(error)) from error
+
+
+def install(recorder):
+    from garns import _snapshot
+
+    class Recorded:
+        def __init__(self, snapshot):
+            for name, mode in (("check", "library"), ("analyze", "analysis")):
+                setattr(self, name, recorder.hook_function(
+                    name, getattr(snapshot, name), lambda result: result,
+                    lambda result, mode=mode: report_hash(result, mode)))
+            self.checked_graph = recorder.hook_function(
+                "graph", snapshot.checked_graph, lambda result: result,
+                lambda graph: wire_hash({"graph": graph.to_json()}), deferred=True)
+
+    for name in ("load", "snapshots"):
+        original = getattr(_snapshot, name)
+        def open_snapshot(*args, _original=original, **kwargs):
+            return Recorded(_original(*args, **kwargs))
+        _replace_function(_snapshot, name, open_snapshot)
+
+
 def record(out_path, groups, pattern='test*.py'):
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests'), str(ROOT / 'tools')]
-    from garns.frontend.resolver import Resolver
-    from garns.frontend.module_creation import ComponentCreationPass
-    from garns.frontend import analysis
-    from garns.resolved_graph import adapter
     import run_tests
 
     recorder = Recorder()
-    Resolver.run = recorder.hook('promoted', Resolver.run)
-    ComponentCreationPass.run = recorder.hook('candidate', ComponentCreationPass.run)
-    _replace_function(analysis, 'analyze_resolved', recorder.hook_function(
-        'analysis', analysis.analyze_resolved, lambda out: out[1], fingerprint))
-    _replace_function(adapter, 'from_documents', recorder.hook_function(
-        'graph', adapter.from_documents, lambda graph: graph, graph_fingerprint, deferred=True))
+    install(recorder)
 
     class Result(unittest.TextTestResult):
         def startTest(self, test):
@@ -530,7 +551,7 @@ def record(out_path, groups, pattern='test*.py'):
         print(f'  {test.id()}: {last[:200]}')
     for error in recorder.harness_errors:
         print(f'  harness error: {error}')
-    return 0 if result.wasSuccessful() and not recorder.harness_errors else 1
+    return 0 if recorder.entries and result.wasSuccessful() and not recorder.harness_errors else 1
 
 
 # ---- Comparison --------------------------------------------------------------------
@@ -603,17 +624,11 @@ def record_corpus(out_path):
     report, the analyzer report for its `main.garns`, and its resolved graph.
     """
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests'), str(ROOT / 'tools')]
-    from garns.frontend.resolver import Resolver
-    from garns.frontend.loader import load
-    from garns.frontend import analysis
-    from garns.resolved_graph import adapter
+    from garns import _snapshot
 
     recorder = Recorder()
-    Resolver.run = recorder.hook('promoted', Resolver.run)
-    _replace_function(analysis, 'analyze_resolved', recorder.hook_function(
-        'analysis', analysis.analyze_resolved, lambda out: out[1], fingerprint))
-    _replace_function(adapter, 'from_documents', recorder.hook_function(
-        'graph', adapter.from_documents, lambda graph: graph, graph_fingerprint, deferred=True))
+    install(recorder)
+
     corpus = ROOT / 'examples' / 'public-applications'
     manifest = json.loads((corpus / 'coverage.json').read_text(encoding='utf-8'))
     outcomes = {}
@@ -621,16 +636,13 @@ def record_corpus(out_path):
         name = 'corpus.' + app['id']
         recorder.test, recorder.index = name, 0
         try:
-            documents, errors = load([corpus / app['id']])
-            if errors:
-                raise RuntimeError(f'{len(errors)} load errors')
-            Resolver(documents).run()
+            _snapshot.load([corpus / app['id']]).check()
             entry = corpus / app['id'] / 'main.garns'
             if entry.is_file():
-                documents, errors = load([entry])
-                analysis.analyze_resolved(documents, entry)
+                snapshot = _snapshot.load([entry])
+                snapshot.analyze(str(entry))
                 try:
-                    adapter.from_documents(documents, entry)
+                    snapshot.checked_graph(str(entry))
                 except Exception:
                     pass   # recorded as `raised` on the graph entry
             outcomes[name] = 'ok'
