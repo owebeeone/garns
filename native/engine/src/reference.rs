@@ -573,7 +573,10 @@ pub(crate) async fn complete(
     let kind = db.symbol(id).kind();
     let defined = matches!(kind, Kind::NameAlias | Kind::Type | Kind::ValueType | Kind::Intent)
         && db.symbol(id).origin.node().is_some();
-    if module || defined {
+    // Whole-library validation needs the actual record owner and its
+    // bindings even when no expression explicitly reads a member.
+    let select = module || defined || (kind == Kind::Record && db.checks_library() && !cx.registering());
+    if select {
         if cx.registering() {
             return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
         }
@@ -603,7 +606,7 @@ pub(crate) async fn complete(
         }
     }
     // R19 keeps the payload separate from the reason for member choice.
-    if module || defined {
+    if select {
         let payload = uses.iter().fold(Dep::default(), |d, (_, v)| db.union(d, v.deps[Facet::Value]));
         // Argument children already use caller coordinates.
         let mut result = db.immediate(Ok(f), &db.roots(&uses))?;

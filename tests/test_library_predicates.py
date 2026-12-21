@@ -151,3 +151,23 @@ class LibraryPredicates(unittest.TestCase):
                     report = documents(source).check(True)
                     self.assertEqual([d['code'] for d in report['diagnostics']],
                                      [] if carrier in ('A', 'list[Text]') else ['E_ARGUMENT_KIND'])
+
+    def test_concrete_record_members_recheck_validators(self):
+        prefix = 'module M {intent R[type T]:T requires $=="abc" record Q[type U] {v:R[U]} '
+        for use in ('predicate P(x:Q[%s])=true', 'record S {x:Q[%s]}', 'record S {x:list[Q[%s]]}'):
+            for arg in ('Text', 'Integer'):
+                source = prefix + use % arg + '}'
+                with self.subTest(source=source):
+                    doc = documents(source)
+                    for strict in (False, True):
+                        result = doc.check(strict)
+                        invalid = arg == 'Integer'
+                        self.assertEqual(result['exit_code'], 1 if invalid else 3 if strict else 0)
+                        self.assertEqual([(d['code'], d['column']) for d in result['diagnostics']],
+                                         [('E_TYPE', 39)] if invalid else [])
+                        self.assertEqual([a['selected']['name'] for a in result['template_applications']],
+                                         ['Q', 'R'])
+        special = prefix + 'specialize record Q[Integer] {v:Text} predicate P(x:Q[Integer])=true}'
+        self.assertTrue(documents(special).check()['passed'])
+        recursive = 'module M {record Q[type T]{next:Q[T]} record S {x:Q[Integer]}}'
+        self.assertTrue(documents(recursive).check()['passed'])

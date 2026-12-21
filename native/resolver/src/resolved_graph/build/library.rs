@@ -1208,7 +1208,7 @@ impl<'a> Library<'a> {
             if (t != root || role == "parameter")
                 && !matches!(
                     self.session.core.symbol(owner).kind(),
-                    Kind::Intent | Kind::Type
+                    Kind::Intent | Kind::Type | Kind::Record
                 )
             {
                 continue;
