@@ -6,7 +6,7 @@ Use stable logical paths across graphs and identity within a graph. Queries,
 predicates and concepts expose expression trees with links to their selected
 declarations. Sources and views expose row_type, keys and the optional body.
 An unbound declaration can retain its authored guard. A pending selected
-obligation prevents complete publication. Native graph API version 5 is required.
+obligation prevents complete publication. Native graph API version 6 is required for derived callables.
 
 Rebuild or reinstall the native extension together with the Python package.
 Older JSON without tied external inverses retains its shape. If import reports

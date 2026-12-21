@@ -587,3 +587,54 @@ class Publication(unittest.TestCase):
                 second = graph.world("Second").find(("D", "parent"))
                 self.assertEqual(first.relationship_target.identity, second.relationship_target.identity)
                 self.assertEqual([f.inverse for f in first.relationship_target.inverse_fields()], ["kids", "other"])
+
+
+class DerivedPublication(unittest.TestCase):
+    source = (Path(__file__).parent / "backend_fixtures/derived-scalar.garns").read_text()
+
+    def test_derived_member_belongs_to_its_record_instance(self):
+        src = self.source.replace("Data as data", "Data as data public create Data as other")
+        session = snapshots({"a": parse_document(src, "a")})
+        self.assertTrue(session.check()["passed"])
+        self.assertTrue(session.analyze("a")["passed"])
+        live = session.resolve("a")
+        for graph in (live, from_graph_json(live.to_json())):
+            world = graph.world("Application")
+            for instance in ("data", "other"):
+                row = world.find((instance, "Row"))
+                self.assertEqual([f.name for f in row.fields()], ["id", "value"])
+                derived = world.find((instance, "Row", "doubled"))
+                self.assertIsInstance(derived, Callable)
+                self.assertEqual(derived.body.result_type.name, "Integer")
+                self.assertEqual([n.target.identity for n in walk(derived.body)
+                                  if isinstance(n, NameExpression)], [row.fields()[1].identity] * 2)
+
+        for mutation in ("redirect", "body", "type", "view"):
+            payload = json.loads(live.to_json())
+            nodes = payload["nodes"]
+            value, other = [next(k for k, n in nodes.items()
+                                 if n.get("path") == ["application", instance, "Row", "value"])
+                            for instance in ("data", "other")]
+            read = next(n for n in nodes.values()
+                        if n.get("name_details", {}).get("referenced_declaration") == {"ref": value})
+            derived = next(n for n in nodes.values() if n.get("kind") == "derived")
+            if mutation == "redirect":
+                read["name_details"]["referenced_declaration"]["ref"] = other
+            elif mutation == "body":
+                derived["details"]["body"] = None
+            elif mutation == "type":
+                read["result_type"] = None
+            else:
+                derived["view"] = "plain"
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(payload))
+
+    def test_invalid_derived_members(self):
+        for old, new, code in (("value + value", "value + missing", "E_MEMBER"),
+                               ("value + value", 'value + "x"', "E_TYPE"),
+                               ("doubled: Integer", "doubled: Text", "E_TYPE")):
+            src = self.source.replace(old, new)
+            session = snapshots({"a": parse_document(src, "a")})
+            for report in (session.check(), session.analyze("a")):
+                self.assertFalse(report["passed"])
+                self.assertEqual(report["diagnostics"][0]["code"], code)

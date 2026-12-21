@@ -471,7 +471,8 @@ impl Writer<'_> {
             record["concept"] = json!({"condition":self.tree(index,tree)?});
         } else if matches!(
             node.kind,
-            Kind::Predicate
+            Kind::Derived
+                | Kind::Predicate
                 | Kind::Host
                 | Kind::Query
                 | Kind::Operation

@@ -274,7 +274,7 @@ class NativeGraphViewsTests(unittest.TestCase):
 class NativeGraphAvailabilityTests(unittest.TestCase):
     def test_prior_complete_reader_requires_rebuild_before_import(self):
         module = native._bindings()
-        with patch.object(module, "RESOLVED_GRAPH_API_VERSION", 4), patch.object(
+        with patch.object(module, "RESOLVED_GRAPH_API_VERSION", 5), patch.object(
                 module, "import_graph_json") as reader:
             with self.assertRaisesRegex(native.NativeGraphUnavailable, "rebuild"):
                 from_graph_json(GOLDEN)

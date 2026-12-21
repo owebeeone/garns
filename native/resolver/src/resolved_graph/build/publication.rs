@@ -250,6 +250,7 @@ impl<'a> Builder<'_, 'a> {
                 }
             }
             Kind::Predicate
+            | Kind::Derived
             | Kind::Host
             | Kind::Query
             | Kind::Recipe
@@ -280,6 +281,9 @@ impl<'a> Builder<'_, 'a> {
             }
             Kind::Concept => body = after_token(at, "="),
             _ => {}
+        }
+        if kind == Kind::Derived && !self.retained.runtime.contains_key(&(id, env)) {
+            return Err(self.unsupported(id, "missing derived expression facts"));
         }
         if let Some(expr) = body {
             self.nodes[node].facts.body = Some(self.expression(id, env, owner, node, expr)?);

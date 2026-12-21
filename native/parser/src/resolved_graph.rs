@@ -1150,7 +1150,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(resolve_application_sources, module)?)?;
     module.add_function(wrap_pyfunction!(import_graph_json, module)?)?;
     module.add_function(wrap_pyfunction!(read_graph_json, module)?)?;
-    module.add("RESOLVED_GRAPH_API_VERSION", 5)?;
+    module.add("RESOLVED_GRAPH_API_VERSION", 6)?;
     Ok(())
 }
 

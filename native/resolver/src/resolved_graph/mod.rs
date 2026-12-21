@@ -538,6 +538,7 @@ impl Declaration {
                 | Kind::Query
                 | Kind::Recipe
                 | Kind::Operation
+                | Kind::Derived
                 | Kind::Predicate
                 | Kind::Host
                 | Kind::Function

@@ -3,6 +3,67 @@
 use super::*;
 
 impl<'a> Library<'a> {
+    // A computed record member is a parameterless callable. Its inputs are
+    // sibling fields in the same selected frame, never additional stored data.
+    pub(in crate::resolved_graph::build::library) fn check_derived(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+    ) {
+        let core = &self.session.core;
+        let s = core.symbol(id);
+        let at = s.origin.node().unwrap();
+        let g = core.grammar();
+        let scope = s.scope;
+        let ScopeRole::Owned(owner) = core.scope(scope).role else {
+            self.fail(
+                id,
+                at,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected a computed record member",
+            );
+            return;
+        };
+        if core.symbol(owner).kind() != Kind::Record
+            || !g.first(at, "path").is_some_and(|p| nodes(p).count() == 1)
+        {
+            self.fail(
+                id,
+                at,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected a simple computed record member",
+            );
+            return;
+        }
+        let Some(body) = after_token(at, "=") else {
+            self.fail(id, at, "E_TYPE", "missing derived expression");
+            return;
+        };
+        let mut facts = RuntimeTypes::default();
+        let result = match self.runtime_type(id, env, body, &BTreeMap::new(), &mut facts) {
+            Ok(t) => t,
+            Err((site, code)) => {
+                self.fail(id, site, code, "invalid derived expression");
+                return;
+            }
+        };
+        if let Some(ty) = after_token(at, ":") {
+            let Some(t) = self.checked_term(id, ty, scope, env) else {
+                return;
+            };
+            if self.row(t, env).map(|(sym, _)| sym) != Some(result) {
+                self.fail(
+                    id,
+                    body,
+                    "E_TYPE",
+                    "derived result does not match its declared type",
+                );
+                return;
+            }
+        }
+        self.retained.runtime.insert((id, env), facts);
+    }
+
     pub(super) fn check_runtime(&mut self, id: SymbolId, env: EnvironmentId) -> bool {
         let s = self.session.core.symbol(id);
         let at = s.origin.node().unwrap();
@@ -73,6 +134,26 @@ impl<'a> Library<'a> {
         let integer = core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?;
         let text = core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?;
         let key = std::ptr::from_ref(at) as usize;
+        if sym.kind() == Kind::Derived
+            && !matches!(
+                g.rule(at),
+                "path"
+                    | "string"
+                    | "true"
+                    | "false"
+                    | "number"
+                    | "sum"
+                    | "product"
+                    | "grouped"
+                    | "negate"
+                    | "boolean_sequence"
+            )
+        {
+            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        }
+        if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
+            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        }
         let ty = match g.rule(at) {
             "true" | "false" => boolean,
             "number" if first_text(at).is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) => {
@@ -86,7 +167,26 @@ impl<'a> Library<'a> {
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
-                if let Some(&local) = locals.get(name) {
+                if sym.kind() == Kind::Derived {
+                    let field = core.names(sym.scope).get(name).ok_or((at, "E_MEMBER"))?;
+                    let decl = core.symbol(field);
+                    if decl.kind() != Kind::Field || nodes(at).count() != 1 {
+                        return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+                    }
+                    let ty = decl
+                        .declaration()
+                        .and_then(|d| d.declared_type)
+                        .ok_or((at, "E_TYPE"))?;
+                    let t = self
+                        .checked_term(id, ty, decl.scope, env)
+                        .ok_or((at, "E_TYPE"))?;
+                    let (target, _) = self.row(t, env).ok_or((at, "E_TYPE"))?;
+                    if ![integer, text, boolean].contains(&target) {
+                        return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+                    }
+                    facts.targets.insert(key, field);
+                    target
+                } else if let Some(&local) = locals.get(name) {
                     if nodes(at).count() != 1 {
                         return Err((at, "E_TYPE"));
                     }

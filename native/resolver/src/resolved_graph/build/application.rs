@@ -313,6 +313,30 @@ impl Builder<'_, '_> {
                         if let View::Type { fields } = &self.nodes[record].view {
                             declarations.extend(fields.iter().copied());
                         }
+                        if checked && let Some(scope) = self.session.core.symbol(symbol).members() {
+                            for member in self
+                                .session
+                                .core
+                                .names(scope)
+                                .iter()
+                                .map(|(_, m)| m)
+                                .collect::<Vec<_>>()
+                            {
+                                if self.session.core.symbol(member).kind() != Kind::Derived {
+                                    continue;
+                                }
+                                let node = self.allocate_owned(member, owner);
+                                self.nodes[node].path = self.nodes[record]
+                                    .path
+                                    .iter()
+                                    .cloned()
+                                    .chain(std::iter::once(self.nodes[node].name.clone()))
+                                    .collect();
+                                self.nodes[node].context.identity_owner = Some(record);
+                                declarations.push(node);
+                                delayed.push((member, environment, record, node));
+                            }
+                        }
                     }
                     Kind::Target => {
                         declarations.push(self.owned_resource(
@@ -664,7 +688,8 @@ impl Builder<'_, '_> {
             || body.is_none_or(|body| {
                 nodes(body).any(|part| {
                     !grammar.is(part, "field_decl")
-                        && !(self.checked && grammar.is(part, "relationship_decl"))
+                        && !(self.checked
+                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl"))
                 })
             })
         {
@@ -699,6 +724,9 @@ impl Builder<'_, '_> {
         let mut published = Vec::new();
         for field in fields {
             let view = self.session.core.symbol(field);
+            if self.checked && view.kind() == Kind::Derived {
+                continue;
+            }
             let at = view.origin.node().unwrap();
             let declared = view
                 .declaration()
@@ -817,6 +845,7 @@ impl Builder<'_, '_> {
                 definition: self.header(field),
                 ..Context::default()
             };
+            self.owned.insert((field, record), node);
             published.push(node);
         }
         self.nodes[record].view = View::Type { fields: published };

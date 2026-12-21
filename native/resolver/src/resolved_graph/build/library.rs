@@ -481,7 +481,9 @@ impl<'a> Library<'a> {
         if !self.selected {
             self.validate_library_body(id, env, depth);
         }
-        if !self.selected && matches!(kind, Kind::View | Kind::Store) {
+        if kind == Kind::Derived {
+            self.check_derived(id, env);
+        } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
             // Checked with the same relation and deployment rules above.
         } else if !self.selected
             && kind == Kind::Operation

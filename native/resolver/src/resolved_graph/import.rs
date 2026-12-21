@@ -369,6 +369,7 @@ impl ResolvedGraph {
                     if matches!(
                         kind,
                         Kind::BuiltinFunction
+                            | Kind::Derived
                             | Kind::Predicate
                             | Kind::Host
                             | Kind::Function
@@ -404,8 +405,11 @@ impl ResolvedGraph {
                     };
                     if c.implementation_kind != expected
                         || (matches!(kind, Kind::BuiltinFunction | Kind::Host) && c.body.is_some())
-                        || (matches!(kind, Kind::Query | Kind::Predicate | Kind::Operation)
-                            && c.body.is_none())
+                        || (kind == Kind::Derived && !facts.parameters.is_empty())
+                        || (matches!(
+                            kind,
+                            Kind::Derived | Kind::Query | Kind::Predicate | Kind::Operation
+                        ) && c.body.is_none())
                     {
                         return Err(bad("invalid callable implementation"));
                     }
@@ -633,6 +637,37 @@ impl ResolvedGraph {
                 }
             }
         }
+        // Record-local computed members must be attached to a record in
+        // every inventory carrying them. Paths can coincide across worlds.
+        let mut derived_owners = BTreeMap::new();
+        for node in &nodes {
+            let View::World { declarations } = &node.view else {
+                continue;
+            };
+            let records = declarations
+                .iter()
+                .copied()
+                .filter(|&d| nodes[d].kind == Kind::Record)
+                .map(|d| (nodes[d].path.as_slice(), d))
+                .collect::<BTreeMap<_, _>>();
+            for &d in declarations {
+                if nodes[d].kind == Kind::Derived {
+                    let (_, parent) = nodes[d]
+                        .path
+                        .split_last()
+                        .ok_or_else(|| bad("missing derived path"))?;
+                    let &record = records
+                        .get(parent)
+                        .ok_or_else(|| bad("missing derived owner"))?;
+                    if derived_owners
+                        .insert(d, record)
+                        .is_some_and(|prev| prev != record)
+                    {
+                        return Err(bad("conflicting derived owners"));
+                    }
+                }
+            }
+        }
         // A callable parameter belongs to exactly one declaration. The
         // lexical template formals are separate and may be captured.
         let mut parameter_owner = BTreeMap::new();
@@ -673,6 +708,15 @@ impl ResolvedGraph {
                         .map(|(_, _, tree)| (tree, false)),
                 )
             {
+                if node.kind == Kind::Derived {
+                    let record = *derived_owners
+                        .get(&index)
+                        .ok_or_else(|| bad("missing derived owner"))?;
+                    if !is_body || tree.syntax.kind != "boolean_sequence" {
+                        return Err(bad("invalid derived body"));
+                    }
+                    validate_derived(&nodes, record, tree)?;
+                }
                 let mut todo = vec![(&tree.root, &tree.syntax, false)];
                 while let Some((expr, syntax, projected_part)) = todo.pop() {
                     if syntax.kind != "path"
@@ -909,6 +953,7 @@ impl ResolvedGraph {
                                     | Kind::Type
                                     | Kind::Intent
                                     | Kind::ValueType
+                                    | Kind::Derived
                                     | Kind::Predicate
                                     | Kind::Host
                                     | Kind::Operation
@@ -1733,6 +1778,60 @@ fn validate_projection(
         || argument(ty, "list").and_then(|t| argument(t, "identity")) != Some(source)
     {
         return Err(bad("incorrect inverse projection"));
+    }
+    Ok(())
+}
+
+// Check the links and type annotations of the supported scalar expression
+// forms. Import does not perform name resolution or evaluate the expression.
+fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<(), Error> {
+    let View::Type { fields } = &nodes[record].view else {
+        return Err(bad("invalid derived owner"));
+    };
+    let mut todo = vec![(&tree.root, &tree.syntax)];
+    while let Some((expr, syntax)) = todo.pop() {
+        let ty = expr.ty.ok_or_else(|| bad("missing derived result type"))?;
+        let name = nodes[ty].name.as_str();
+        if nodes[ty].kind != Kind::BuiltinType || !matches!(name, "Integer" | "Boolean" | "Text") {
+            return Err(bad("invalid derived result type"));
+        }
+        match (syntax.kind.as_str(), &expr.link) {
+            ("path", Link::Name(target))
+                if fields.contains(target)
+                    && syntax.children.len() == 1
+                    && syntax.children[0].kind == "name"
+                    && syntax.children[0]
+                        .children
+                        .first()
+                        .and_then(|s| s.text.as_ref())
+                        == Some(&nodes[*target].name)
+                    && matches!(nodes[*target].view,View::Field {declared_type} if ty==declared_type)
+                    && expr
+                        .children
+                        .iter()
+                        .all(|n| matches!(n.link, Link::Structural)) =>
+            {
+                continue;
+            }
+            ("string" | "number" | "true" | "false", Link::Literal(_))
+                if expr.children.is_empty() =>
+            {
+                continue;
+            }
+            ("grouped" | "boolean_sequence", Link::Structural) if expr.children.len() == 1 => {}
+            ("negate", Link::Structural) if expr.children.len() == 1 && name == "Integer" => {}
+            ("sum" | "product", Link::Structural)
+                if expr.children.len() >= 2 && name == "Integer" => {}
+            _ => return Err(bad("invalid derived expression")),
+        }
+        if expr.children.iter().any(|part| part.ty != Some(ty)) {
+            return Err(bad("inconsistent derived result type"));
+        }
+        todo.extend(
+            expr.children
+                .iter()
+                .zip(syntax.children.iter().filter(|s| s.text.is_none())),
+        );
     }
     Ok(())
 }
