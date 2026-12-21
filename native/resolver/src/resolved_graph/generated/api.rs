@@ -824,6 +824,7 @@ pub struct RelationshipDetails {
     pub deletion: Option<String>,
     pub optional: bool,
     pub target_scope: String,
+    pub inverse_order: Option<i64>,
 }
 impl RelationshipDetails {
     pub const MAX_DEPTH: usize = 32;
@@ -836,6 +837,7 @@ impl RelationshipDetails {
             (4, match &self.deletion { Some(v) => Cbor::Text(v.clone()), None => Cbor::Null }),
             (5, Cbor::Bool(self.optional)),
             (6, Cbor::Text(self.target_scope.clone())),
+            (7, match &self.inverse_order { Some(v) => Cbor::Int(*v), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -846,6 +848,7 @@ impl RelationshipDetails {
             deletion: { let v = c.try_get(4)?; if v.is_null() { None } else { Some(v.try_text()?) } },
             optional: c.try_get(5)?.try_bool()?,
             target_scope: c.try_get(6)?.try_text()?,
+            inverse_order: { let v = c.try_get(7)?; if v.is_null() { None } else { Some(v.try_int()?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -2145,7 +2148,7 @@ pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::v
 impl RelationshipDetails {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "e9f316290a59b6060a25f7b169d15b9bc97195a58e2e468907b88f8955341868";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "2819448618393848c4812136165f4034ee7b4abfc977d7ae343a86f18968b9cd";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_RelationshipDetails.descriptor()
 }
@@ -2947,8 +2950,9 @@ FieldDescriptor::new("inverse", Some("inverse"), 3, TypeDescriptor::String, "nul
 FieldDescriptor::new("deletion", Some("deletion"), 4, TypeDescriptor::String, "nullable", false, false, &[]),
 FieldDescriptor::new("optional", Some("optional"), 5, TypeDescriptor::Bool, "required", false, false, &[]),
 FieldDescriptor::new("target_scope", Some("target_scope"), 6, TypeDescriptor::String, "required", false, false, &[]),
+FieldDescriptor::new("inverse_order", Some("inverse_order"), 7, TypeDescriptor::Int, "nullable", false, false, &[]),
 ], &[
-], &[], &[], &[], Some(7), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[], &[], &[], Some(8), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(true, None),
 1 => FieldState::new(true, None),
@@ -2956,6 +2960,7 @@ match index {
 3 => match &value.deletion { Some(v) => FieldState::from_primitive(PrimitiveValue::String(v)), None => FieldState::new(false, None) },
 4 => FieldState::from_primitive(PrimitiveValue::Bool(value.optional)),
 5 => FieldState::from_primitive(PrimitiveValue::String(&value.target_scope)),
+6 => match &value.inverse_order { Some(v) => FieldState::from_primitive(PrimitiveValue::Int(*v)), None => FieldState::new(false, None) },
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {

@@ -251,7 +251,7 @@ impl ResolvedGraph {
                         "declared_type":reference(&declarations[*declared_type]),
                         "target":reference(&declarations[edge.target]),
                         "target_scope":edge_scopes.get(&index).copied().unwrap_or("external"),
-                        "inverse":edge.inverse, "deletion":edge.deletion, "optional":edge.optional,
+                        "inverse_order":edge.inverse_order, "inverse":edge.inverse, "deletion":edge.deletion, "optional":edge.optional,
                     });
                 }
                 View::Field { declared_type } => {

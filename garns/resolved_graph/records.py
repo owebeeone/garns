@@ -104,7 +104,9 @@ def _expand(document):
                     details["identity_paths"] = [{"components": p} for p in details["identity_paths"]]
                 node[view] = details
             elif view == "relationship":
-                _exact(node["details"], ["declared_type", "target", "inverse", "deletion", "optional", "target_scope"])
+                if isinstance(node["details"], dict):
+                    node["details"].setdefault("inverse_order", None)
+                _exact(node["details"], ["declared_type", "target", "inverse", "deletion", "optional", "target_scope", "inverse_order"])
                 node["relationship"] = node.pop("details")
             elif view == "field":
                 _exact(node["details"], ["declared_type"])
@@ -174,6 +176,8 @@ def _flatten(document):
                     raise ValueError("Mismatched declaration details")
             if view == "resource" and details["identity_paths"] is not None:
                 details["identity_paths"] = [p["components"] for p in details["identity_paths"]]
+            if view == "relationship" and details["inverse_order"] is None:
+                del details["inverse_order"]
             payload["details"] = details
             payload["view"] = "type" if view == "type_view" else view
             payload["origin"] = _origin(payload["origin"], True)

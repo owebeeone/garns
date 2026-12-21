@@ -159,6 +159,7 @@ pub struct Expression {
 }
 #[derive(Debug)]
 struct Relationship {
+    inverse_order: Option<i64>,
     target: usize,
     inverse: Option<String>,
     deletion: Option<String>,
@@ -204,7 +205,8 @@ fn relationship_scopes(nodes: &[Node]) -> std::collections::BTreeMap<usize, &'st
 
 // Build the reverse view only from linked edges. Transport never duplicates
 // the index, and portable node ID order need not match live arena order.
-fn index_inverses(nodes: &mut [Node], roots: &[Root]) {
+fn index_inverses(nodes: &mut [Node], roots: &[Root], imported: bool) -> Result<(), Error> {
+    use json_profile::bad;
     let mut fields: Vec<_> = nodes
         .iter()
         .enumerate()
@@ -213,8 +215,15 @@ fn index_inverses(nodes: &mut [Node], roots: &[Root]) {
             edge.inverse.as_ref().map(|_| (field, edge.target))
         })
         .collect();
+    if nodes
+        .iter()
+        .filter_map(|node| node.facts.relationship.as_ref())
+        .any(|edge| edge.inverse.is_none() && edge.inverse_order.is_some())
+    {
+        return Err(bad("unexpected inverse order"));
+    }
     if fields.is_empty() {
-        return;
+        return Ok(());
     }
     // Identical creations can have the same logical path and source origin.
     // Break ties by the first public world and inventory position, both
@@ -232,17 +241,53 @@ fn index_inverses(nodes: &mut [Node], roots: &[Root]) {
             }
         }
     }
-    fields.sort_by_key(|&(field, _)| {
-        let node = &nodes[field];
-        (
-            &node.path,
-            node.origin.as_ref().map(|o| (&o.file, o.line, o.column)),
-            position[field],
-        )
-    });
-    for (field, target) in fields {
+    // Target only partitions the index. Within a target, path and world
+    // inventory suffice except for distinct external creations of one field.
+    let key = |(field, target): &(usize, usize)| (*target, &nodes[*field].path, position[*field]);
+    fields.sort_by_key(key);
+    let mut ordered = Vec::with_capacity(fields.len());
+    for group in fields.chunk_by_mut(|a, b| key(a) == key(b)) {
+        if group.len() > 1 {
+            if imported {
+                group.sort_by_key(|&(field, _)| {
+                    nodes[field]
+                        .facts
+                        .relationship
+                        .as_ref()
+                        .unwrap()
+                        .inverse_order
+                });
+            } else {
+                // The retained definition includes the creation file and
+                // token header at each level. No coordinates or arena IDs.
+                let creation = |&(field, _): &(usize, usize)| {
+                    nodes[field]
+                        .context
+                        .identity_owner
+                        .and_then(|row| nodes[row].context.identity_owner)
+                        .and_then(|provider| nodes[provider].context.definition.as_deref())
+                };
+                group.sort_by_key(creation);
+                if creation(&group[0]).is_none()
+                    || group.windows(2).any(|w| creation(&w[0]) == creation(&w[1]))
+                {
+                    return Err(bad("indistinguishable external inverse providers"));
+                }
+            }
+        }
+        for (ordinal, &(field, target)) in group.iter().enumerate() {
+            ordered.push((field, target, (group.len() > 1).then_some(ordinal as i64)));
+        }
+    }
+    for (field, target, rank) in ordered {
+        let edge = nodes[field].facts.relationship.as_mut().unwrap();
+        if imported && edge.inverse_order != rank {
+            return Err(bad("missing or inconsistent inverse order"));
+        }
+        edge.inverse_order = rank;
         nodes[target].facts.inverse_fields.push(field);
     }
+    Ok(())
 }
 
 #[derive(Debug, Default)]

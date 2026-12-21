@@ -1,5 +1,6 @@
 """Checked graph contract exercised independently of historical language fixtures."""
 import json
+import re
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +28,47 @@ def targets(body):
 
 
 class Publication(unittest.TestCase):
+    def test_external_provider_order(self):
+        sources = {
+         "shared.garns": ("module D {public record R {id:Text} public resource Rows of R {identity(id) supplied}} "
+                          "export create D as d export module P {public record Child {id:Text parent:identity[d.Rows] inverse kids} public resource Children of Child {identity(id) supplied}}"),
+         "left0.garns": 'import "shared.garns" as Common export create Common.P as p',
+         "right.garns": 'import "shared.garns" as Common export create Common.P as p',
+         "main.garns": 'import "left0.garns" as L import "right.garns" as R world App {record A {a:identity[L.p.Children] b:identity[R.p.Children]}}'+ROOT,
+        }
+
+        for inputs in (sources, dict(reversed(sources.items()))):
+            live = resolve_application_sources(inputs, "main.garns")
+            wire = live.to_json()
+            document = json.loads(wire)
+            self.assertEqual(json.loads(dumps_records(loads_records(wire))), document)
+            ids = sorted(document["nodes"])
+            names = dict(zip(ids, reversed(ids)))
+            renamed = re.sub(r'"(n-[0-9a-f-]+)"', lambda m: json.dumps(names[m[1]]), wire)
+            for graph in (live, from_graph_json(wire), from_graph_json(renamed)):
+                parents = [f.relationship_target.fields()[1]
+                           for f in graph.world("App").find(("A",)).fields()]
+                rows = parents[0].relationship_target
+                self.assertEqual(rows.identity, parents[1].relationship_target.identity)
+                self.assertNotEqual(parents[0].identity, parents[1].identity)
+                self.assertEqual([f.identity for f in rows.inverse_fields()],
+                                 [f.identity for f in parents])
+
+        for invalid in (None, -1, 1, 2, 0.5, True):
+            nodes = json.loads(wire)
+            details = next(n["details"] for n in nodes["nodes"].values()
+                           if n.get("details", {}).get("inverse_order") == 0)
+            if invalid is None:
+                del details["inverse_order"]
+            else:
+                details["inverse_order"] = invalid
+            with self.assertRaises(ValueError):
+                from_graph_json(json.dumps(nodes))
+        next(n["details"] for n in document["nodes"].values()
+             if n.get("view") == "relationship" and n["details"]["inverse"] is None)["inverse_order"] = 0
+        with self.assertRaises(ValueError):
+            from_graph_json(json.dumps(document))
+
     def views(self, source):
         live = from_documents({"a": parse_document(source, "a")}, "a")
         encoded = live.to_json()

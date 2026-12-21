@@ -131,6 +131,7 @@ impl Builder<'_, '_> {
             }
             self.nodes[field].view = View::Field { declared_type };
             self.nodes[field].facts.relationship = Some(Relationship {
+                inverse_order: None,
                 target,
                 inverse: edge.inverse,
                 deletion: edge.deletion,

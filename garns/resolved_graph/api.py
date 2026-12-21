@@ -170,7 +170,11 @@ class Callable(Declaration):
 
 class Resource(Declaration):
     def inverse_fields(self):
-        """Incoming fields with an authored inverse, in logical path order."""
+        """Incoming fields with an authored inverse, in logical path order.
+
+        Ties use world and inventory position, then external creation provenance.
+        Enumeration order never selects a winner for an ambiguous name.
+        """
         return ()
 
     @property

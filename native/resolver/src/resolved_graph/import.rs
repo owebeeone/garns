@@ -451,6 +451,7 @@ impl ResolvedGraph {
                     }
                     scopes.insert(nodes.len(), edge.target_scope.as_str());
                     facts.relationship = Some(Relationship {
+                        inverse_order: edge.inverse_order,
                         target: lookup(&identities, &edge.target)?,
                         inverse: edge.inverse.clone(),
                         deletion: edge.deletion.clone(),
@@ -1211,7 +1212,7 @@ impl ResolvedGraph {
             retained_transport_bytes: canonical.len() as u64,
             ..Work::default()
         };
-        index_inverses(&mut nodes, &roots);
+        index_inverses(&mut nodes, &roots, true)?;
         Ok(Self {
             data: Arc::new(Data {
                 identity: Arc::new(()),

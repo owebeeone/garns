@@ -118,13 +118,16 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     _ => return Err(bad("declaration view not yet supported by this JSON slice")),
                 };
                 let map = payload.as_object_mut().unwrap();
-                let details = if arm.is_empty() {
+                let mut details = if arm.is_empty() {
                     json!({})
                 } else {
                     map.remove(arm)
                         .filter(|value| !value.is_null())
                         .ok_or_else(|| bad("missing declaration details"))?
                 };
+                if arm == "relationship" && details["inverse_order"].is_null() {
+                    details.as_object_mut().unwrap().remove("inverse_order");
+                }
                 for other in [
                     "world",
                     "resource",
@@ -388,12 +391,19 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                             "deletion",
                             "optional",
                             "target_scope",
+                            "inverse_order",
                         ],
                     ),
                     "field" => ("field", "field", &["declared_type"]),
                     "declaration" => ("declaration", "", &[]),
                     _ => return Err(bad("declaration view not yet supported")),
                 };
+                if arm == "relationship" && payload["details"].get("inverse_order").is_none() {
+                    payload["details"]
+                        .as_object_mut()
+                        .ok_or_else(|| bad("missing relationship details"))?
+                        .insert("inverse_order".into(), Value::Null);
+                }
                 exact(&payload["details"], keys)?;
                 let map = payload.as_object_mut().unwrap();
                 let mut details = map.remove("details").unwrap();
