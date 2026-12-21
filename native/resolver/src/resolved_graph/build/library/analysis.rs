@@ -620,7 +620,7 @@ impl<'a> Library<'a> {
                     }
                 }
             }
-            if !self.check_runtime(id, env) {
+            if !self.check_runtime(id, env, None) {
                 self.call_sites(id, env, depth, &mut walk);
             }
             self.observations.clear();

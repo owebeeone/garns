@@ -439,8 +439,15 @@ impl<'a> Library<'a> {
                 }
             }
         }
+        // Validation input and predicate parameters are runtime values. A
+        // handled body (including a diagnosed failure) must not be scheduled
+        // again as a constant. Other clauses still have their own jobs.
+        let runtime = !self.selected && self.check_runtime(id, env, Some(&fact));
         if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
             for token in ["requires", "default"] {
+                if token == "requires" && runtime {
+                    continue;
+                }
                 if let Some(expr) = after_token(at, token) {
                     jobs.push((expr, scope, "expression"));
                 }
@@ -483,6 +490,8 @@ impl<'a> Library<'a> {
         }
         if kind == Kind::Derived {
             self.check_derived(id, env);
+        } else if runtime && kind == Kind::Predicate {
+            // Checked above, including unused predicates.
         } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
             // Checked with the same relation and deployment rules above.
         } else if !self.selected
@@ -570,6 +579,16 @@ impl<'a> Library<'a> {
             match result {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
+                    if !self.selected
+                        && role == "expression"
+                        && matches!(kind, Kind::Type | Kind::Intent)
+                        && let Term::Constant { ty, .. } =
+                            *self.session.store.term(self.session.store.unalias(t))
+                        && self.row(ty, env).map(|(symbol, _)| symbol)
+                            != self.session.core.intrinsic("Boolean")
+                    {
+                        self.fail(id, site, "E_TYPE", "expected Boolean predicate");
+                    }
                     if role == "type" && kind == Kind::Field {
                         field_type = Some(t);
                     }

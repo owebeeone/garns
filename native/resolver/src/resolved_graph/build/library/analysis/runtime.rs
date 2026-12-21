@@ -1,6 +1,30 @@
-//! Retain typed runtime predicates in the same selected frame. Runtime
+//! Check runtime predicates in library and selected frames. Runtime
 //! validation inputs are values of the underlying type, never constants.
 use super::*;
+
+// Concrete bindings with the same declaration can still have distinct
+// arguments. Preserve the term for comparison and the symbol for publication.
+#[derive(Clone, Copy, PartialEq)]
+enum Operand {
+    Known(SymbolId),
+    Applied(SymbolId, TermId),
+    Pending,
+}
+
+impl Operand {
+    fn symbol(self) -> Option<SymbolId> {
+        match self {
+            Self::Known(s) | Self::Applied(s, _) => Some(s),
+            Self::Pending => None,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Expression {
+    annotations: RuntimeTypes,
+    pending: bool,
+}
 
 impl<'a> Library<'a> {
     // A computed record member is a parameterless callable. Its inputs are
@@ -39,7 +63,7 @@ impl<'a> Library<'a> {
             self.fail(id, at, "E_TYPE", "missing derived expression");
             return;
         };
-        let mut facts = RuntimeTypes::default();
+        let mut facts = Expression::default();
         let result = match self.runtime_type(id, env, body, &BTreeMap::new(), &mut facts) {
             Ok(t) => t,
             Err((site, code)) => {
@@ -51,7 +75,7 @@ impl<'a> Library<'a> {
             let Some(t) = self.checked_term(id, ty, scope, env) else {
                 return;
             };
-            if self.row(t, env).map(|(sym, _)| sym) != Some(result) {
+            if self.row(t, env).map(|(sym, _)| sym) != result.symbol() {
                 self.fail(
                     id,
                     body,
@@ -61,10 +85,44 @@ impl<'a> Library<'a> {
                 return;
             }
         }
-        self.retained.runtime.insert((id, env), facts);
+        self.retained.runtime.insert((id, env), facts.annotations);
     }
 
-    pub(super) fn check_runtime(&mut self, id: SymbolId, env: EnvironmentId) -> bool {
+    fn runtime_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+        let store = &self.session.store;
+        let t = store.unalias(t);
+        if store.category(t).is_some_and(|category| {
+            !matches!(
+                category,
+                Category::Record | Category::Type | Category::Intent
+            )
+        }) {
+            return None;
+        }
+        if !self.selected && store.contains_dependent(t) {
+            return Some(Operand::Pending);
+        }
+        let (symbol, _) = self.row(t, env)?;
+        Some(match store.term(t) {
+            Term::Application { .. } | Term::Bound { .. } => Operand::Applied(symbol, t),
+            _ => Operand::Known(symbol),
+        })
+    }
+
+    fn compatible(&self, left: Operand, right: Operand) -> bool {
+        match (left, right) {
+            (Operand::Pending, _) | (_, Operand::Pending) => true,
+            (Operand::Applied(_, a), Operand::Applied(_, b)) => self.session.store.equivalent(a, b),
+            _ => left == right,
+        }
+    }
+
+    pub(in crate::resolved_graph::build::library) fn check_runtime(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        library_fact: Option<&Json>,
+    ) -> bool {
         let s = self.session.core.symbol(id);
         let at = s.origin.node().unwrap();
         let Some(body) = (match s.kind() {
@@ -86,6 +144,21 @@ impl<'a> Library<'a> {
             return false;
         }
         let scope = s.members().unwrap_or(s.scope);
+        if library_fact.is_some()
+            && s.kind() != Kind::Predicate
+            && !words.contains(&"$")
+            && !words.windows(2).any(|pair| {
+                pair[1] == "("
+                    && self
+                        .session
+                        .core
+                        .lookup(pair[0], scope)
+                        .is_some_and(|n| self.session.core.symbol(n).kind() == Kind::Predicate)
+            })
+        {
+            // Bare validators and constant expressions use ordinary resolution.
+            return false;
+        }
         if words.windows(2).any(|pair| {
             pair[1] == "("
                 && self.session.core.lookup(pair[0], scope).is_some_and(|n| {
@@ -96,22 +169,46 @@ impl<'a> Library<'a> {
         }
         let base = s.declaration().and_then(|d| d.declared_type);
         let mut locals = BTreeMap::new();
+        let mut retained = Expression::default();
         let params = self.parameters(id, env);
+        if let Some(declared) = g.first(at, "parameters")
+            && g.named(declared, "parameter").count() != params.len()
+        {
+            // Parameter resolution already diagnosed the missing type.
+            return true;
+        }
         for (name, t) in &params {
-            if let Some((target, _)) = self.row(*t, env) {
+            if let Some(target) = self.runtime_operand(*t, env) {
                 locals.insert(name.as_str(), target);
+            } else {
+                self.fail(id, at, "E_TYPE", "expected predicate parameter type");
+                return true;
             }
         }
-        if let Some(ty) = base
-            && let Some(t) = self.checked_term(id, ty, scope, env)
-            && let Some((target, _)) = self.row(t, env)
-        {
+        if let Some(ty) = base {
+            let Some(t) = self.checked_term(id, ty, scope, env) else {
+                return true;
+            };
+            let Some(target) = self.runtime_operand(t, env) else {
+                self.fail(id, ty, "E_TYPE", "expected validation input type");
+                return true;
+            };
             locals.insert("$", target);
         }
-        let mut retained = RuntimeTypes::default();
         match self.runtime_type(id, env, body, &locals, &mut retained) {
-            Ok(ty) if Some(ty) == self.session.core.intrinsic("Boolean") => {
-                self.retained.runtime.insert((id, env), retained);
+            Ok(ty)
+                if ty == Operand::Pending
+                    || ty.symbol() == self.session.core.intrinsic("Boolean") =>
+            {
+                if let Some(fact) = library_fact {
+                    if retained.pending {
+                        self.obligation(id, body, "predicate", None, fact);
+                    }
+                } else {
+                    self.retained
+                        .runtime
+                        .insert((id, env), retained.annotations);
+                }
             }
             Ok(_) => self.fail(id, body, "E_TYPE", "expected Boolean predicate"),
             Err((at, code)) => self.fail(id, at, code, "invalid runtime predicate expression"),
@@ -123,16 +220,16 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         at: &'a Value,
-        locals: &BTreeMap<&str, SymbolId>,
-        facts: &mut RuntimeTypes,
-    ) -> Result<SymbolId, (&'a Value, &'static str)> {
+        locals: &BTreeMap<&str, Operand>,
+        facts: &mut Expression,
+    ) -> Result<Operand, (&'a Value, &'static str)> {
         let core = &self.session.core;
         let g = core.grammar();
         let sym = core.symbol(id);
         let scope = sym.members().unwrap_or(sym.scope);
-        let boolean = core.intrinsic("Boolean").ok_or((at, "E_INTERNAL"))?;
-        let integer = core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?;
-        let text = core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?;
+        let boolean = Operand::Known(core.intrinsic("Boolean").ok_or((at, "E_INTERNAL"))?);
+        let integer = Operand::Known(core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?);
+        let text = Operand::Known(core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?);
         let key = std::ptr::from_ref(at) as usize;
         if sym.kind() == Kind::Derived
             && !matches!(
@@ -161,7 +258,7 @@ impl<'a> Library<'a> {
             }
             "string" => {
                 let value = string_constant(at).ok_or((at, "E_CONSTANT_INVALID_VALUE"))?;
-                facts.strings.insert(key, value);
+                facts.annotations.strings.insert(key, value);
                 text
             }
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
@@ -180,11 +277,11 @@ impl<'a> Library<'a> {
                     let t = self
                         .checked_term(id, ty, decl.scope, env)
                         .ok_or((at, "E_TYPE"))?;
-                    let (target, _) = self.row(t, env).ok_or((at, "E_TYPE"))?;
+                    let target = Operand::Known(self.row(t, env).ok_or((at, "E_TYPE"))?.0);
                     if ![integer, text, boolean].contains(&target) {
                         return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
                     }
-                    facts.targets.insert(key, field);
+                    facts.annotations.targets.insert(key, field);
                     target
                 } else if let Some(&local) = locals.get(name) {
                     if nodes(at).count() != 1 {
@@ -193,7 +290,7 @@ impl<'a> Library<'a> {
                     local
                 } else {
                     let target = core.lookup(name, scope).ok_or((at, "E_NAME"))?;
-                    facts.targets.insert(key, target);
+                    facts.annotations.targets.insert(key, target);
                     let s = core.symbol(target);
                     if let Some(step) = g.first(at, "postfix_part") {
                         if first_text(step) != Some("(") || nodes(at).count() != 2 {
@@ -217,7 +314,7 @@ impl<'a> Library<'a> {
                                     .ok_or((at, "E_TYPE"))?;
                                 types.push((
                                     first_text(param),
-                                    self.row(t, env).ok_or((at, "E_TYPE"))?.0,
+                                    self.runtime_operand(t, env).ok_or((at, "E_TYPE"))?,
                                 ));
                             }
                             (types, boolean)
@@ -243,10 +340,18 @@ impl<'a> Library<'a> {
                                 return Err((arg, "E_DUPLICATE"));
                             }
                             let actual = self.runtime_type(id, env, body, locals, facts)?;
-                            if actual != params[index].1 {
+                            if params[index].1 == Operand::Pending {
+                                facts.pending = true;
+                            }
+                            if !self.compatible(actual, params[index].1) {
                                 return Err((arg, "E_ARGUMENT_KIND"));
                             }
-                            facts.types.insert(std::ptr::from_ref(arg) as usize, actual);
+                            if let Some(symbol) = actual.symbol() {
+                                facts
+                                    .annotations
+                                    .types
+                                    .insert(std::ptr::from_ref(arg) as usize, symbol);
+                            }
                         }
                         out
                     } else if s.kind() == Kind::NameAlias {
@@ -256,13 +361,13 @@ impl<'a> Library<'a> {
                         let Term::Constant { ty, .. } = *self.session.store.term(t) else {
                             return Err((at, "E_TYPE"));
                         };
-                        self.row(ty, env).ok_or((at, "E_TYPE"))?.0
+                        self.runtime_operand(ty, env).ok_or((at, "E_TYPE"))?
                     } else if let Entity::Formal(f) = &s.entity {
                         let ty = f.constraint.ok_or((at, "E_TYPE"))?;
                         let t = self
                             .checked_term(id, ty, f.constraint_scope, env)
                             .ok_or((at, "E_TYPE"))?;
-                        self.row(t, env).ok_or((at, "E_TYPE"))?.0
+                        self.runtime_operand(t, env).ok_or((at, "E_TYPE"))?
                     } else {
                         return Err((at, "E_TYPE"));
                     }
@@ -274,23 +379,41 @@ impl<'a> Library<'a> {
                 for part in nodes(at).filter(|x| !g.is(x, "boolean_operator")) {
                     types.push(self.runtime_type(id, env, part, locals, facts)?);
                 }
-                let first = *types.first().ok_or((at, "E_TYPE"))?;
-                if types.iter().any(|&t| t != first) {
+                let first = types
+                    .iter()
+                    .copied()
+                    .find(|t| *t != Operand::Pending)
+                    .unwrap_or(Operand::Pending);
+                if types.is_empty() {
+                    return Err((at, "E_TYPE"));
+                }
+                if types.iter().any(|&t| !self.compatible(t, first)) {
                     return Err((at, "E_TYPE"));
                 }
                 match g.rule(at) {
                     "comparison" => boolean,
-                    "not_expr" if first != boolean => return Err((at, "E_TYPE")),
-                    "boolean_sequence" if types.len() > 1 && first != boolean => {
+                    "not_expr" if !self.compatible(first, boolean) => return Err((at, "E_TYPE")),
+                    "boolean_sequence" if types.len() > 1 && !self.compatible(first, boolean) => {
                         return Err((at, "E_TYPE"));
                     }
-                    "product" | "sum" | "negate" if first != integer => return Err((at, "E_TYPE")),
+                    "product" | "sum" | "negate" if !self.compatible(first, integer) => {
+                        return Err((at, "E_TYPE"));
+                    }
+                    "not_expr" => boolean,
+                    "boolean_sequence" if types.len() > 1 => boolean,
+                    "product" | "sum" | "negate" => integer,
                     _ => first,
                 }
             }
             _ => return Err((at, "E_NATIVE_REPORT_UNSUPPORTED")),
         };
-        facts.types.insert(key, ty);
+        if let Some(symbol) = ty.symbol() {
+            facts.annotations.types.insert(key, symbol);
+        } else {
+            // A declared generic input alone does not make a constant body
+            // dependent. Record the obligation when an expression uses it.
+            facts.pending = true;
+        }
         Ok(ty)
     }
 }
