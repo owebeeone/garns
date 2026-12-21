@@ -1,0 +1,3 @@
+# RecordRules remediation 1
+
+Both axes P2-1 require rejecting comparison chains before either direct or scalar comparison. Test all four examples alongside valid binary comparisons. Both axes P2-2 require using the guarded field payload for direct equality while preserving the original term identity. Test grouped, bare, unequal intents and sibling isolation. State P2-3 requires a pending operand in open optional guards and concrete rechecks on Integer and Text. Test ordinary and strict modes and an unrelated missing field. Merge in one Rust checker patch, rerun suites and corpus and request focused re-verdicts.

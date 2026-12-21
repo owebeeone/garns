@@ -25,6 +25,7 @@ impl Operand {
 #[derive(Default)]
 struct Expression {
     read: Option<query::Read>,
+    guarded: Option<(String, TermId)>,
     annotations: RuntimeTypes,
     pending: bool,
 }
@@ -252,7 +253,8 @@ impl<'a> Library<'a> {
     pub(super) fn record_rule(&mut self, id: SymbolId, env: EnvironmentId, expr: &'a Value) {
         let mut facts = Expression::default();
         let mut locals = BTreeMap::new();
-        let body = if let Some((name, ty, rhs)) = self.guarded_field(id, env, expr) {
+        let body = if let Some((name, payload, ty, rhs)) = self.guarded_field(id, env, expr) {
+            facts.guarded = Some((name.to_owned(), payload));
             locals.insert(name, ty);
             rhs
         } else {
@@ -281,7 +283,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         expr: &'a Value,
-    ) -> Option<(&'a str, Operand, &'a Value)> {
+    ) -> Option<(&'a str, TermId, Operand, &'a Value)> {
         let mut parts = nodes(expr);
         let guard = parts.next()?;
         let op = parts.next()?;
@@ -304,11 +306,17 @@ impl<'a> Library<'a> {
         }
         let t = self.field_term(id, (id, env), name)?;
         let store = &self.session.store;
-        let Term::Application {
-            family, arguments, ..
-        } = *store.term(store.unalias(t))
-        else {
-            return None;
+        let (family, arguments) = match store.term(store.unalias(t)) {
+            Term::Application {
+                family, arguments, ..
+            } => (*family, *arguments),
+            Term::PendingApplication { family, segments } if !self.selected => {
+                let [crate::templates::Segment::Known(pack)] = &segments[..] else {
+                    return None;
+                };
+                (*family, *pack)
+            }
+            _ => return None,
         };
         let Term::Family { symbol, .. } = *store.term(family) else {
             return None;
@@ -317,7 +325,7 @@ impl<'a> Library<'a> {
             return None;
         }
         let payload = store.elements(arguments).next()?;
-        Some((name, self.rule_operand(id, payload, env)?, rhs))
+        Some((name, payload, self.rule_operand(id, payload, env)?, rhs))
     }
 
     // Intent fields still have their declared identity for equality. For
@@ -534,6 +542,9 @@ impl<'a> Library<'a> {
                     }
                 }
             }
+            "comparison" if record && nodes(at).count() != 2 => {
+                return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
             "comparison"
                 if record
                     && crate::cst::child_tokens(at)
@@ -541,8 +552,15 @@ impl<'a> Library<'a> {
                     && nodes(at).all(|n| direct_field(n).is_some()) =>
             {
                 // Same typed fields remain comparable even in an open record.
-                let mut fields =
-                    nodes(at).map(|path| self.field_term(id, (id, env), direct_field(path)?));
+                let mut fields = nodes(at).map(|path| {
+                    let name = direct_field(path)?;
+                    if let Some((guarded, payload)) = &facts.guarded
+                        && guarded == name
+                    {
+                        return Some(*payload);
+                    }
+                    self.field_term(id, (id, env), name)
+                });
                 let left = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
                 let right = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
                 if left != right {

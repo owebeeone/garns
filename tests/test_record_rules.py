@@ -59,3 +59,26 @@ class RecordRules(unittest.TestCase):
                 self.assertEqual(strict["dependent_obligations"][0]["role"], "record rule")
         bad = definition.replace("x>=1", "x>=1 and missing")
         self.assertEqual(snapshots({"a": parse_document(bad, "a")}).check()["exit_code"], 1)
+
+    def test_comparison_tail_cannot_be_skipped(self):
+        for rule in ("a == a == missing", "a == a == s", 's == "test" < "hi"', "a >= 1 in 2"):
+            self.both("record R {a:Integer s:Text rule:" + rule + "}", False)
+
+    def test_guarded_equality_compares_payload_terms(self):
+        for rule in ("x == a", "(x) != a", "a == (x)"):
+            self.both("record R {x:optional Integer a:Integer rule:absent(x) or " + rule + "}", True)
+            self.both("intent A:Integer intent B:Integer record R {x:optional A a:B "
+                      "rule:absent(x) or " + rule + "}", False)
+        self.both("record R {x:optional Integer a:Integer rule:absent(x) or x==a rule:x==a}", False)
+
+    def test_open_optional_guard(self):
+        definition = "module M[type T] {record R {x:optional[T] rule:absent(x) or x > 1}} "
+        for suffix, status in [("", 0), ("export create M[Integer] as ok", 0),
+                               ("export create M[Text] as bad", 1)]:
+            docs = snapshots({"a": parse_document(definition + suffix, "a")})
+            self.assertEqual(docs.check()["exit_code"], status)
+            strict = docs.check(True)
+            self.assertEqual(strict["exit_code"], status or 3)
+            self.assertIn("record rule", [o["role"] for o in strict["dependent_obligations"]])
+        invalid = definition.replace("x > 1", "missing > 1")
+        self.assertEqual(snapshots({"a": parse_document(invalid, "a")}).check()["exit_code"], 1)
