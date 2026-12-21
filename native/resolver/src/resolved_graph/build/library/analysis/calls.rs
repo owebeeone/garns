@@ -13,6 +13,23 @@ pub(in crate::resolved_graph::build::library) fn is_call(
         .flatten()
         .is_some_and(|s| matches!(s.steps.last(), Some(Step::Runtime { .. })))
 }
+// Field defaults that call a required host slot are runtime expressions.
+// Leave ordinary constant constructors on the scheduled admission path.
+pub(in crate::resolved_graph::build::library) fn host_default(
+    session: &Session<'_>,
+    scope: ScopeId,
+    site: &Value,
+) -> bool {
+    let Ok(Some(path)) = spine(session.core.grammar(), site) else {
+        return false;
+    };
+    matches!(path.steps.last(), Some(Step::Runtime { .. }))
+        && path
+            .name
+            .and_then(|name| session.core.lookup(name, scope))
+            .is_some_and(|id| session.core.symbol(id).kind() == Kind::Host)
+}
+
 #[derive(Default)]
 pub(in crate::resolved_graph::build::library) struct Calls {
     pub slots: BTreeMap<String, Json>,
@@ -124,6 +141,7 @@ impl<'a> Library<'a> {
         host: SymbolId,
         member: SymbolId,
         env: EnvironmentId,
+        signature_env: EnvironmentId,
         walk: &mut Walk,
     ) -> String {
         let mut selection = self.selection(member, env);
@@ -138,22 +156,22 @@ impl<'a> Library<'a> {
         }
         let k = key(&selection);
         if !walk.calls.slots.contains_key(&k) {
-            let terms = self.parameters(member, env);
-            let parameters=terms.iter().map(|(n,t)|json!({"name":n,"label":self.label(*t,env),"selection":self.references.term(*t)})).collect::<Vec<_>>();
+            let terms = self.parameters(member, signature_env);
+            let parameters=terms.iter().map(|(n,t)|json!({"name":n,"label":self.label(*t,signature_env),"selection":self.references.term(*t)})).collect::<Vec<_>>();
             let mut result = Json::Null;
             let params = terms
                 .into_iter()
-                .map(|(n, t)| format!("{n}: {}", self.label(t, env)))
+                .map(|(n, t)| format!("{n}: {}", self.label(t, signature_env)))
                 .collect::<Vec<_>>()
                 .join(", ");
             let symbol = self.session.core.symbol(member);
             let mut label = format!("{}({params})", symbol.name);
             let scope = symbol.scope;
             if let Some(ty) = symbol.declaration().and_then(|d| d.declared_type)
-                && let Some(t) = self.checked_term(member, ty, scope, env)
+                && let Some(t) = self.checked_term(member, ty, scope, signature_env)
             {
-                result = json!({"label":self.label(t,env),"selection":self.references.term(t)});
-                label.push_str(&format!(": {}", self.label(t, env)));
+                result = json!({"label":self.label(t,signature_env),"selection":self.references.term(t)});
+                label.push_str(&format!(": {}", self.label(t, signature_env)));
             }
             let mut bindings = vec![];
             let mut frame = Some(env);
@@ -213,7 +231,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         walk: &mut Walk,
-    ) -> Vec<(String, String, SymbolId)> {
+    ) -> Vec<(String, String, SymbolId, EnvironmentId)> {
         let sym = self.session.core.symbol(id);
         let at = sym.origin.node().unwrap();
         let scope = sym.scope;
@@ -225,7 +243,7 @@ impl<'a> Library<'a> {
             else {
                 return vec![];
             };
-            if let Some((owner, _)) = self.row(t, env)
+            if let Some((owner, frame)) = self.row(t, env)
                 && self.session.core.symbol(owner).kind() == Kind::Signature
                 && let Some(members) = self.session.core.symbol(owner).members()
             {
@@ -238,7 +256,9 @@ impl<'a> Library<'a> {
                     .collect();
                 return children
                     .into_iter()
-                    .map(|(name, member)| (name, self.slot(id, member, env, walk), member))
+                    .map(|(name, member)| {
+                        (name, self.slot(id, member, env, frame, walk), member, frame)
+                    })
                     .collect();
             }
             // Data contexts have no callable slots. Their type is checked in visit().
@@ -256,7 +276,47 @@ impl<'a> Library<'a> {
             );
             return vec![];
         }
-        vec![(String::new(), self.slot(id, id, env, walk), id)]
+        vec![(String::new(), self.slot(id, id, env, env, walk), id, env)]
+    }
+    fn host_result(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        actual: TermId,
+        required: TermId,
+    ) -> bool {
+        let store = &self.session.store;
+        let actual = store.unalias(actual);
+        let mut required = store.unalias(required);
+        if store.equivalent(actual, required) {
+            return true;
+        }
+        if let Term::Application {
+            family, arguments, ..
+        } = *store.term(required)
+            && let Term::Family { symbol, .. } = *store.term(family)
+            && Some(symbol) == self.session.core.intrinsic("optional")
+            && let Some(inner) = store.elements(arguments).next()
+        {
+            required = store.unalias(inner);
+            if store.equivalent(actual, required) {
+                return true;
+            }
+        }
+        // A host can supply the carrier to be validated by the field's
+        // intent. Do not equate two distinct intents through a common base.
+        let Some((owner, frame)) = self.row(required, env) else {
+            return false;
+        };
+        let s = self.session.core.symbol(owner);
+        if s.kind() != Kind::Intent {
+            return false;
+        }
+        let scope = s.scope;
+        s.declaration()
+            .and_then(|d| d.declared_type)
+            .and_then(|base| self.checked_term(id, base, scope, frame))
+            .is_some_and(|base| self.session.store.equivalent(actual, base))
     }
     pub(super) fn call_sites(
         &mut self,
@@ -488,7 +548,13 @@ impl<'a> Library<'a> {
             Kind::Field => g
                 .named(at, "field_modifier")
                 .filter_map(|n| after_token(n, "default"))
-                .filter(|n| is_call(&self.session, n))
+                .filter(|n| {
+                    if self.selected {
+                        is_call(&self.session, n)
+                    } else {
+                        host_default(&self.session, scope, n)
+                    }
+                })
                 .collect(),
             Kind::Type | Kind::Intent => after_token(at, "requires")
                 .filter(|n| is_call(&self.session, n))
@@ -649,19 +715,36 @@ impl<'a> Library<'a> {
                 (key(&self.selection(target, bound)), target)
             } else if matches!(target_kind, Kind::Host | Kind::Task) && rest.len() <= 1 {
                 let slots = self.host(target, bound, walk);
-                let Some((_, k, member)) = slots
+                let Some((_, k, member, frame)) = slots
                     .into_iter()
-                    .find(|(method, _, _)| method == rest.first().unwrap_or(&""))
+                    .find(|(method, _, _, _)| method == rest.first().unwrap_or(&""))
                 else {
                     self.fail(id, node, "E_MEMBER", "unknown context method");
                     continue;
                 };
+                bound = frame;
                 (k, member)
             } else {
                 self.fail(id, node, "E_TYPE", "expected callable");
                 continue;
             };
             let expected = self.parameters(callable, bound);
+            if kind == Kind::Field
+                && target_kind == Kind::Host
+                && !self.selected
+                && expected
+                    .iter()
+                    .any(|(_, t)| self.session.store.contains_dependent(*t))
+            {
+                let note = self.session.core.note(id);
+                self.obligation(
+                    id,
+                    node,
+                    "callback arguments",
+                    None,
+                    &json!({"file":note.file}),
+                );
+            }
             let args: Vec<_> = if g.is(node, "enqueue_effect") {
                 g.first(node, "object_literal")
                     .into_iter()
@@ -678,7 +761,40 @@ impl<'a> Library<'a> {
                 self.fail(id, node, "E_TYPE", "task slots require enqueue");
                 continue;
             }
-            if matches!(
+            if kind == Kind::Field && target_kind == Kind::Host {
+                let method = self.session.core.symbol(callable);
+                if !method
+                    .origin
+                    .node()
+                    .is_some_and(|n| crate::cst::has_token(n, "function"))
+                {
+                    self.fail(id, node, "E_TYPE", "expected a host function");
+                    continue;
+                }
+                let result = method.declaration().and_then(|d| d.declared_type);
+                let outer = method.scope;
+                let actual = result.and_then(|ty| self.checked_term(id, ty, outer, bound));
+                let required =
+                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env));
+                match (actual, required) {
+                    (Some(a), Some(b)) if self.host_result(id, env, a, b) => {}
+                    (Some(a), Some(b))
+                        if !self.selected
+                            && (self.session.store.contains_dependent(a)
+                                || self.session.store.contains_dependent(b)) =>
+                    {
+                        let note = self.session.core.note(id);
+                        self.obligation(
+                            id,
+                            node,
+                            "field default",
+                            None,
+                            &json!({"file":note.file}),
+                        );
+                    }
+                    _ => self.fail(id, node, "E_TYPE", "incompatible callback result"),
+                }
+            } else if matches!(
                 kind,
                 Kind::Field | Kind::Type | Kind::Intent | Kind::Predicate
             ) {

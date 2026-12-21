@@ -651,6 +651,13 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
+            if !self.selected
+                && role == "field default"
+                && analysis::calls::host_default(&self.session, scope, site)
+            {
+                // validate_library_body already checked this runtime call.
+                continue;
+            }
             if self.selected
                 && matches!(role, "expression" | "field default")
                 && analysis::is_call(&self.session, site)

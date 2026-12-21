@@ -269,6 +269,13 @@ impl<'a> Library<'a> {
         };
         let g = self.session.core.grammar();
         match s.kind() {
+            Kind::Field
+                if g.named(at, "field_modifier")
+                    .filter_map(|n| after_token(n, "default"))
+                    .any(|site| calls::host_default(&self.session, s.scope, site)) =>
+            {
+                self.call_sites(id, env, depth, &mut Walk::default());
+            }
             Kind::View => {
                 let mut walk = Walk::default();
                 self.call_sites(id, env, depth, &mut walk);
