@@ -78,7 +78,11 @@ impl<'a> Library<'a> {
             },
         ) && !crate::cst::has_token(clause, "timing")
         {
-            self.predicate(id, expr, &rows);
+            if rows.contains_key("") && g.is(clause, "rule_decl") {
+                self.record_rule(id, env, expr);
+            } else {
+                self.predicate(id, expr, &rows);
+            }
         } else {
             self.fail(
                 id,

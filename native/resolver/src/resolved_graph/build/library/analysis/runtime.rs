@@ -247,6 +247,103 @@ impl<'a> Library<'a> {
         }
         true
     }
+    // Record rules use stored fields in the current record frame. Views and
+    // resource conditions have different receiver and publication contracts.
+    pub(super) fn record_rule(&mut self, id: SymbolId, env: EnvironmentId, expr: &'a Value) {
+        let mut facts = Expression::default();
+        let mut locals = BTreeMap::new();
+        let body = if let Some((name, ty, rhs)) = self.guarded_field(id, env, expr) {
+            locals.insert(name, ty);
+            rhs
+        } else {
+            expr
+        };
+        let result = self.runtime_type(id, env, body, &locals, &mut facts);
+        let valid = matches!(result, Ok(Operand::Known(s)) if Some(s) == self.session.core.intrinsic("Boolean"))
+            || matches!(result, Ok(Operand::Pending));
+        if valid && facts.pending && !self.selected {
+            let note = self.session.core.note(id);
+            self.obligation(id, expr, "record rule", None, &json!({"file": note.file}));
+        } else if !valid || facts.pending {
+            self.fail(
+                id,
+                expr,
+                "E_COLLECTION_TYPE",
+                "expected a checked Boolean record rule",
+            );
+        }
+    }
+
+    // Only the right side of absent(field) or <condition> can rely on
+    // presence. Never extend that assumption to a sibling rule or field.
+    fn guarded_field(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+    ) -> Option<(&'a str, Operand, &'a Value)> {
+        let mut parts = nodes(expr);
+        let guard = parts.next()?;
+        let op = parts.next()?;
+        let rhs = parts.next()?;
+        if parts.next().is_some() || first_text(op) != Some("or") {
+            return None;
+        }
+        let mut words = descendant_tokens(guard).map(|t| t.text.as_str());
+        if words.next()? != "absent" || words.next()? != "(" {
+            return None;
+        }
+        let name = words.next()?;
+        if !words.eq([")"]) {
+            return None;
+        }
+        let core = &self.session.core;
+        let function = core.lookup("absent", core.symbol(id).members()?)?;
+        if core.symbol(function).kind() != Kind::BuiltinFunction {
+            return None;
+        }
+        let t = self.field_term(id, (id, env), name)?;
+        let store = &self.session.store;
+        let Term::Application {
+            family, arguments, ..
+        } = *store.term(store.unalias(t))
+        else {
+            return None;
+        };
+        let Term::Family { symbol, .. } = *store.term(family) else {
+            return None;
+        };
+        if Some(symbol) != self.session.core.intrinsic("optional") {
+            return None;
+        }
+        let payload = store.elements(arguments).next()?;
+        Some((name, self.rule_operand(id, payload, env)?, rhs))
+    }
+
+    // Intent fields still have their declared identity for equality. For
+    // scalar operations follow the carrier in its own selected environment.
+    fn rule_operand(
+        &mut self,
+        id: SymbolId,
+        mut t: TermId,
+        mut env: EnvironmentId,
+    ) -> Option<Operand> {
+        let mut seen = HashSet::new();
+        while let Some((owner, bound)) = self.row(t, env) {
+            let symbol = self.session.core.symbol(owner);
+            if symbol.kind() != Kind::Intent {
+                break;
+            }
+            if !seen.insert(owner) {
+                return None;
+            }
+            let base = symbol.declaration()?.declared_type?;
+            t = self.checked_term(id, base, symbol.scope, bound)?;
+            env = bound;
+        }
+        self.runtime_operand(t, env)
+    }
+
     fn runtime_type(
         &mut self,
         id: SymbolId,
@@ -259,6 +356,7 @@ impl<'a> Library<'a> {
         let g = core.grammar();
         let sym = core.symbol(id);
         let scope = sym.members().unwrap_or(sym.scope);
+        let record = sym.kind() == Kind::Record;
         let boolean = Operand::Known(core.intrinsic("Boolean").ok_or((at, "E_INTERNAL"))?);
         let integer = Operand::Known(core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?);
         let text = Operand::Known(core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?);
@@ -283,6 +381,15 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
+        let direct_field = |mut n: &'a Value| {
+            while matches!(g.rule(n), "grouped" | "boolean_sequence") && nodes(n).count() == 1 {
+                n = nodes(n).next()?;
+            }
+            if !g.is(n, "path") || nodes(n).count() != 1 {
+                return None;
+            }
+            first_text(n)
+        };
         let ty = match g.rule(at) {
             "true" | "false" => boolean,
             "number" if first_text(at).is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) => {
@@ -300,6 +407,15 @@ impl<'a> Library<'a> {
                     && (name == "row" || name == read.alias)
                 {
                     self.row_operand(id, env, at, read)?
+                } else if record && nodes(at).count() == 1 {
+                    if let Some(&payload) = locals.get(name) {
+                        facts.pending |= payload == Operand::Pending;
+                        return Ok(payload);
+                    }
+                    let t = self
+                        .field_term(id, (id, env), name)
+                        .ok_or((at, "E_MEMBER"))?;
+                    self.rule_operand(id, t, env).ok_or((at, "E_TYPE"))?
                 } else if sym.kind() == Kind::Derived {
                     let field = core.names(sym.scope).get(name).ok_or((at, "E_MEMBER"))?;
                     let decl = core.symbol(field);
@@ -331,6 +447,9 @@ impl<'a> Library<'a> {
                     let target = core.lookup(name, scope).ok_or((at, "E_NAME"))?;
                     facts.annotations.targets.insert(key, target);
                     let s = core.symbol(target);
+                    if record && (name != "length" || s.kind() != Kind::BuiltinFunction) {
+                        return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+                    }
                     if let Some(step) = g.first(at, "postfix_part") {
                         if first_text(step) != Some("(") || nodes(at).count() != 2 {
                             return Err((at, "E_TYPE"));
@@ -415,6 +534,29 @@ impl<'a> Library<'a> {
                     }
                 }
             }
+            "comparison"
+                if record
+                    && crate::cst::child_tokens(at)
+                        .any(|op| matches!(op.text.as_str(), "==" | "!="))
+                    && nodes(at).all(|n| direct_field(n).is_some()) =>
+            {
+                // Same typed fields remain comparable even in an open record.
+                let mut fields =
+                    nodes(at).map(|path| self.field_term(id, (id, env), direct_field(path)?));
+                let left = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
+                let right = fields.next().flatten().ok_or((at, "E_MEMBER"))?;
+                if left != right {
+                    if !self.selected
+                        && (self.session.store.contains_dependent(left)
+                            || self.session.store.contains_dependent(right))
+                    {
+                        facts.pending = true;
+                    } else {
+                        return Err((at, "E_TYPE"));
+                    }
+                }
+                boolean
+            }
             "argument" | "grouped" | "comparison" | "boolean_sequence" | "sum" | "product"
             | "negate" | "not_expr" => {
                 let mut types = vec![];
@@ -433,6 +575,14 @@ impl<'a> Library<'a> {
                     return Err((at, "E_TYPE"));
                 }
                 match g.rule(at) {
+                    "comparison" if record => {
+                        let op = crate::cst::child_tokens(at).next().ok_or((at, "E_TYPE"))?;
+                        match op.text.as_str() {
+                            "==" | "!=" => boolean,
+                            "<" | "<=" | ">" | ">=" if self.compatible(first, integer) => boolean,
+                            _ => return Err((at, "E_TYPE")),
+                        }
+                    }
                     "comparison" => boolean,
                     "not_expr" if !self.compatible(first, boolean) => return Err((at, "E_TYPE")),
                     "boolean_sequence" if types.len() > 1 && !self.compatible(first, boolean) => {
