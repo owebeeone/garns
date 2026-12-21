@@ -240,7 +240,7 @@ fn p3_001_program_451_direct_missing_member_stays_e_member() {
 }
 
 /// P3-001, review P17: the independent wrong-kind sibling remains a hard error after
-/// an unguarded primary fallback. The application anchor is kept, as at the baseline.
+/// an unguarded primary fallback. D-23 identifies the wrong-kind Box argument.
 #[test]
 fn p3_001_p17_later_independent_kind_error_stays_hard() {
     let guard = [
@@ -252,5 +252,6 @@ fn p3_001_p17_later_independent_kind_error_stays_hard() {
     let source = lines(&[&SEL_TWO_CANDIDATES[..], &guard[..]].concat()) + &choose_test("Integer");
     let [a]: [Outcome; 1] = outcomes(&source, &["A"]).try_into().unwrap();
     let a = a.expect_err("an independent kind mismatch is a hard error");
-    assert_eq!((a.0.as_str(), a.2, a.3), ("E_ARGUMENT_KIND", 7, 59));
+    let column = guard[3].find("Box]").unwrap() + 1;
+    assert_eq!((a.0.as_str(), a.2, a.3), ("E_ARGUMENT_KIND", 7, column));
 }

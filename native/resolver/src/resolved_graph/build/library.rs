@@ -253,7 +253,11 @@ impl<'a> Library<'a> {
     fn record(&mut self, id: SymbolId, mut d: Diagnostic) {
         // D-23 diagnostics arrive in presentation order with the owners
         // of the original argument, independent of the requesting alias.
-        if d.code == "E_ARGUMENT_KIND" && !d.related.is_empty() {
+        if matches!(
+            d.code,
+            "E_ARGUMENT_KIND" | "E_CONSTRAINT" | "E_CONSTANT_OPERAND_TYPE" | "E_ARITY" | "E_PACK_ELEMENT_UNTYPED"
+        ) && !d.related.is_empty()
+        {
             self.errors.record(d);
             return;
         }

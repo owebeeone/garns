@@ -129,7 +129,15 @@ async fn drive(
             let (order, cause) = arity(db, &sig, &inputs, shape);
             // Only this binder's own arity failure sees its signature.
             let cause = receiver.map_or(cause, |id| db.union(cause, db.root(id)[Facet::Type]));
-            errors.push((order, db.fail(failure.kind, site, cause)));
+            let mut error = db.fail(failure.kind, site, cause);
+            if failure.kind == FaultKind::Arity && order == 0
+                && let Some((source, actual)) = forwarded_excess(db, &inputs, sig.fixed_len())
+                && let Stop::Failed(report) = &mut error
+            {
+                let detail = db.admission_detail(failure.kind, symbol, Some(actual), None, Some(source), site);
+                db.reposition(report, site, detail);
+            }
+            errors.push((order, error));
         }
         loop {
             let request = progress.next(&mut db.store());
@@ -251,6 +259,27 @@ fn arity(db: &Db<'_>, signature: &k::Signature, inputs: &[Input], shape: Dep) ->
     }
 }
 
+// Use the first provable excess in a forwarded range. A pending
+// expansion before it leaves the element index unknown.
+fn forwarded_excess(db: &Db<'_>, inputs: &[Input], mut remaining: usize) -> Option<((SymbolId, usize), TermId)> {
+    for input in inputs {
+        match input.kind {
+            BindInput::Pending(_) => return None,
+            BindInput::Written => remaining = remaining.checked_sub(1)?,
+            BindInput::Captured(pack) => {
+                let width = db.store().len(pack);
+                if remaining < width {
+                    let source = db.segment(input.value?.capture, remaining)?.source?;
+                    let actual = db.store().element(pack, remaining)?;
+                    return Some((source, actual));
+                }
+                remaining -= width;
+            }
+        }
+    }
+    None
+}
+
 struct Frame {
     site: q::Site,
     prefix: EnvironmentId,
@@ -288,7 +317,9 @@ impl Frame {
                         let (kind, at) = db.issue(&report.reported);
                         let fault = kind.pack_element_error_kind(k::faults::Detail::UntypedEmptyList);
                         let cause = db.store().db.causes(&report.reasons);
-                        return Err(db.fail(fault, at, cause));
+                        let parameter = signature.formals[formal.expect("pack slot")].symbol;
+                        let detail = db.admission_detail(fault, parameter, None, None, None, at);
+                        return Err(db.fail_with(fault, at, cause, detail));
                     }
                     result?
                 };
@@ -317,33 +348,44 @@ impl Frame {
                     BindOrigin::Default => self.default.take().expect("supplied default"),
                 };
                 value.term = actual;
-                let at = match origin {
-                    BindOrigin::Written(i) if matches!(formal.slot,Slot::Fixed{domain,..} if domain==k::Domain::only(k::Category::Value)) => {
-                        inputs[i].at
-                    }
-                    _ => self.site,
-                };
                 if let Err(mut error) = admit(cx, &formal.slot, value, self.prefix, self.site).await {
-                    if let Stop::Failed(report) = &error
-                        && db.issue(&report.reported) == (FaultKind::ConstantOperandType, self.site)
-                        && at != self.site
+                    if let Stop::Failed(report) = &mut error
+                        && let (kind, at, detail) = db.diagnostic(&report.reported)
+                        && at == self.site
+                        && !matches!(detail, Detail::Captured(_))
+                        && matches!(
+                            kind,
+                            FaultKind::ArgumentKind | FaultKind::Constraint | FaultKind::ConstantOperandType
+                        )
                     {
-                        let dep = db.store().db.causes(&report.reasons);
-                        let error = db.fail(FaultKind::ConstantOperandType, at, dep);
-                        return self.project(db, Err(error)).map(|_| ());
-                    }
-                    if let BindOrigin::Captured { segment, offset } = origin
-                        && let Stop::Failed(report) = &mut error
-                        && db.issue(&report.reported) == (FaultKind::ArgumentKind, self.site)
-                        && matches!(formal.slot, Slot::Fixed { domain, .. } if domain.accepts(k::Category::Module))
-                        && let Term::Family { symbol, signature, .. } = db.node(db.unalias(actual))
-                        && let Some(input) = inputs[segment].value
-                        && let Some((pack, index)) = db.segment(input.capture, offset).and_then(|s| s.source)
-                    {
-                        let detail = db.captured_kind(
-                            symbol, accepts_empty(db, signature), formal.symbol, pack, index, self.site,
-                        );
-                        db.reposition(report, self.site, detail);
+                        let origin = match origin {
+                            BindOrigin::Written(i) => Some((inputs[i].at, None)),
+                            BindOrigin::Captured { segment, offset } => inputs[segment]
+                                .value
+                                .and_then(|input| db.segment(input.capture, offset))
+                                .map(|s| (if s.source.is_some() { self.site } else { s.site }, s.source)),
+                            BindOrigin::Default => None,
+                        };
+                        if let Some((primary, source)) = origin {
+                            let hint = if kind == FaultKind::ArgumentKind
+                                && source.is_some()
+                                && matches!(formal.slot, Slot::Fixed { domain, .. } if domain.accepts(k::Category::Module))
+                                && let Term::Family { signature, .. } = db.node(db.unalias(actual))
+                            {
+                                Some(accepts_empty(db, signature))
+                            } else {
+                                None
+                            };
+                            let detail = db.admission_detail(
+                                kind,
+                                formal.symbol,
+                                Some(actual),
+                                hint,
+                                source,
+                                self.site,
+                            );
+                            db.reposition(report, primary, detail);
+                        }
                     }
                     return self.project(db, Err(error)).map(|_| ());
                 }

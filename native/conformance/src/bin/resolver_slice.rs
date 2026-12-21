@@ -182,11 +182,15 @@ fn main() -> Result<(), String> {
     let failed = match std::env::args().nth(1).as_deref() {
         Some("supplement") => return supplement(&root),
         Some("full") => full(&root)?,
+        Some("directory") => {
+            let path = std::env::args_os().nth(2).ok_or("missing case directory")?;
+            full(Path::new(&path))?
+        }
         Some("corpus") => corpus(&root)?,
         Some("work") => generators(true, false)?,
         Some("orders") => generators(false, true)?,
         None => corpus(&root)? + generators(true, true)?,
-        _ => return Err("expected full, supplement, corpus, work or orders".into()),
+        _ => return Err("expected full, directory, supplement, corpus, work or orders".into()),
     };
     if failed != 0 {
         return Err(format!("{failed} failed checks"));

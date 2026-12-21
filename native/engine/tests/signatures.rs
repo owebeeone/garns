@@ -186,7 +186,8 @@ module Test {
 }"#;
     program(source, |db| {
         assert_eq!(read(db, "Matching"), Err((FaultKind::ConstantUnsupported, 6, 31)));
-        assert_eq!(read(db, "Absent"), Err((FaultKind::Constraint, 7, 29)));
+        let column = source.lines().nth(6).unwrap().find("Missing").unwrap() + 1;
+        assert_eq!(read(db, "Absent"), Err((FaultKind::Constraint, 7, column)));
     });
     let unresolved = source.replace("evaluate(false)", "evaluate(NoSuchValue)");
     program(&unresolved, |db| {

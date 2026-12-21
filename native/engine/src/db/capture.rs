@@ -6,7 +6,7 @@ use garns_decl::{
     cst::position,
     declarations::model::{Note, ScopeRole},
 };
-use garns_kernel::{Facet, Path};
+use garns_kernel::{Facet, FaultKind, Path, Term, TermId};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct Segment {
@@ -18,8 +18,9 @@ pub(crate) struct Segment {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct Trace {
-    family: SymbolId,
-    empty_allowed: bool,
+    kind: FaultKind,
+    actual: Option<SymbolId>,
+    family_hint: Option<bool>,
     parameter: SymbolId,
     // Until the written input is reached, the position is relative to
     // the outermost pack in the chain.
@@ -27,7 +28,7 @@ struct Trace {
     // A reference such as Y.R can consume a pack inside the actual
     // supplied for module Y. Retain its relative binding path.
     path: Option<Path>,
-    via: u32,
+    via: Option<u32>,
 }
 
 // A returned alias may be selected later, after its caller frame has
@@ -105,25 +106,48 @@ impl Db<'_> {
         Some(segment)
     }
 
-    pub(crate) fn captured_kind(
+    // The receiving symbol is the callable itself for excess arguments.
+    // Keep written coordinates on the use, never on a shared term or proof.
+    pub(crate) fn admission_detail(
         &self,
-        family: SymbolId,
-        empty_allowed: bool,
+        kind: FaultKind,
         parameter: SymbolId,
-        formal: SymbolId,
-        offset: usize,
+        actual: Option<TermId>,
+        family_hint: Option<bool>,
+        source: Option<(SymbolId, usize)>,
         site: q::Site,
     ) -> Detail {
-        let via = self.ids.borrow_mut().captures.hops.intern((formal, site, None)).0;
+        let via =
+            source.map(|(formal, _)| self.ids.borrow_mut().captures.hops.intern((formal, site, None)).0);
         let trace = Trace {
-            family,
-            empty_allowed,
+            kind,
+            actual: actual.and_then(|term| self.actual_symbol(term)),
+            family_hint,
             parameter,
-            pending: Some((formal, offset)),
+            pending: source,
             path: None,
             via,
         };
         Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0)
+    }
+
+    fn actual_symbol(&self, mut term: TermId) -> Option<SymbolId> {
+        loop {
+            match self.node(term) {
+                Term::Component { instance, .. } => {
+                    return Some(self.store().instance_key(instance).declaration);
+                }
+                Term::Declared { reference, .. } | Term::Alias { reference, .. } => term = reference,
+                Term::Application { family, .. } | Term::PendingApplication { family, .. } => term = family,
+                Term::Nominal { symbol, .. }
+                | Term::Bound { symbol, .. }
+                | Term::Variable { symbol, .. }
+                | Term::Family { symbol, .. }
+                | Term::FamilyVariable { symbol, .. } => return Some(symbol),
+                Term::FamilyView { formal, .. } => return Some(formal),
+                _ => return None,
+            }
+        }
     }
 
     // Member reads use the semantic base term as a key. Reattach only
@@ -249,13 +273,13 @@ impl Db<'_> {
             let Some((outer, next)) = segment.source else {
                 break segment.site;
             };
-            trace.via = self
+            trace.via = Some(self
                 .ids
                 .borrow_mut()
                 .captures
                 .hops
-                .intern((outer, segment.site, Some(trace.via)))
-                .0;
+                .intern((outer, segment.site, trace.via))
+                .0);
             let symbol = self.sym(outer).0;
             let Some(parent) = std::iter::from_fn(|| frames.pop()).find_map(|frame| {
                 let ids = self.ids.borrow();
@@ -277,31 +301,38 @@ impl Db<'_> {
     }
 
     pub(crate) fn reposition(&self, report: &mut q::FailureReport, at: q::Site, detail: Detail) {
+        let original = report.reported.clone();
         let kind = self.fault(&report.reported);
         let sealed = self.is_sealed(&report.reported);
         if let q::Issue::Fixed(id) | q::Issue::Rejectable(id) = &mut report.reported {
-            *id = q::FaultId(
-                self.ids
-                    .borrow_mut()
-                    .faults
-                    .intern(((kind, at, detail), sealed))
-                    .0,
-            );
+            *id = q::FaultId(self.ids.borrow_mut().faults.intern(((kind, at, detail), sealed)).0);
+        }
+        // Classification can choose the fault again from its causal row.
+        // Preserve its kind and exact dependency, changing presentation only.
+        if let Some(condition) = report.reasons.single_condition()
+            && condition.fault == original
+            && let garns_kernel::dependence::ConditionKind::AnyOf(dep) = condition.kind
+        {
+            report.reasons = q::Failure::one(report.reported.clone(), dep);
         }
     }
 
     pub fn capture_diagnostic(&self, at: q::Site, detail: Detail) -> Option<(String, Vec<Note>)> {
         let Detail::Captured(id) = detail else { return None };
         let trace = *self.ids.borrow().captures.traces.get(id);
-        let name = &self.symbol(trace.family).name;
-        let message = if trace.empty_allowed {
-            format!(
-                "argument has incompatible kind: captured family {name} stays unapplied; use an explicit empty application {name}[] (F[]) before capturing the family"
-            )
+        let message = if let (Some(empty), Some(family)) = (trace.family_hint, trace.actual) {
+            let name = &self.symbol(family).name;
+            if empty {
+                format!(
+                    "argument has incompatible kind: captured family {name} stays unapplied; use an explicit empty application {name}[] (F[]) before capturing the family"
+                )
+            } else {
+                format!(
+                    "argument has incompatible kind: captured family {name} stays unapplied; supply its required arguments before capture"
+                )
+            }
         } else {
-            format!(
-                "argument has incompatible kind: captured family {name} stays unapplied; supply its required arguments before capture"
-            )
+            super::explanation(trace.kind).to_owned()
         };
         let mut notes = Vec::new();
         let mut scope = self.loc(at).scope;
@@ -310,9 +341,24 @@ impl Db<'_> {
             scope = self.symbol(owner).scope;
         }
         notes.reverse();
-        notes.push(self.core.note(trace.parameter));
-        notes.push(self.core.note(trace.family));
-        let mut hop = Some(trace.via);
+        if self.symbol(trace.parameter).origin.node().is_some() {
+            notes.push(self.core.note(trace.parameter));
+        }
+        // A substituted scalar may have lost its lexical declaration (for
+        // example a value formal bound to a constant). Prefer the written
+        // name for a plain reference, and the resolved target for a path.
+        let loc = self.loc(at);
+        let written = garns_decl::declarations::references::spine(self.core.grammar(), loc.at)
+            .ok()
+            .flatten()
+            .filter(|path| path.steps.is_empty())
+            .and_then(|path| self.core.lookup(path.name?, loc.scope));
+        if let Some(symbol) = written.or(trace.actual)
+            && self.symbol(symbol).origin.node().is_some()
+        {
+            notes.push(self.core.note(symbol));
+        }
+        let mut hop = trace.via;
         while let Some(i) = hop {
             let (formal, site, next) = *self.ids.borrow().captures.hops.get(i);
             hop = next;
