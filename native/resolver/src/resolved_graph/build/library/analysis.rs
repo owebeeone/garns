@@ -109,7 +109,14 @@ impl ApplicationDocuments<'_> {
                 let mut target = json!({"name":name,"kind":kind.as_str(),"worlds":[]});
                 match consumer(&mut check.session, id, kind) {
                     Err(d) => check.record(id, d),
-                    Ok((_, owner, env)) => {
+                    Ok((term, owner, env)) => {
+                        if !publish
+                            && (matches!(check.session.store.term(term), Term::Component { .. })
+                                || !check.session.core.symbol(owner).formals.is_empty())
+                        {
+                            let site = check.session.core.note(id);
+                            check.application_result(term,owner,env,json!({"owner":id.index(),"file":site.file,"line":site.line,"column":site.column,"role":"consumer"}));
+                        }
                         target["selection"] = check.selection(owner, env);
                         let walk = check.walk(owner, env);
                         worlds.extend_from_slice(&walk.world_terms);
@@ -150,7 +157,6 @@ impl ApplicationDocuments<'_> {
         }
         check.overrides();
         let valid = check.errors.as_slice().is_empty() && check.pending.is_empty();
-        let mut report = coverage.report(valid);
         let mut proposals = vec![];
         if valid && let Some(walk) = deployment {
             for &id in &walk.renamers {
@@ -172,6 +178,7 @@ impl ApplicationDocuments<'_> {
         });
         let passed = diagnostics.is_empty();
         let complete = passed && check.pending.is_empty();
+        let mut report = coverage.report(complete);
         let exit = if !passed || complete && report["coverage_complete"] != true {
             1
         } else if !complete {

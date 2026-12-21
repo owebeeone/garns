@@ -140,3 +140,58 @@ class FrontendV2(unittest.TestCase):
                 self.assertIn("garns.frontend.v2", err.getvalue())
                 self.assertEqual(out.getvalue(), "")
                 write.assert_not_called()
+
+    def test_receiver_winner(self):
+        for formal in ("type T", "type T=Text"):
+            text = (f"module M[{formal}] {{public type Item=T}}\n"
+                    "specialize module M[Text] {public type Item=Integer}\n"
+                    "module X[module A] {public type Item=A.Item}\n"
+                    "world App {type B=X[M[Text]].Item}\ncreate App as app " + BUILD)
+            for selected in (False, True):
+                r = self.report(text, selected)
+                self.assertEqual(r["exit_code"], 0, r["diagnostics"])
+                choices = [a for a in r["template_applications"] if a["family"]["name"] == "M"]
+                self.assertTrue(choices)
+                for app in choices:
+                    self.assertEqual((app["file"], app["line"], app["selected"]["line"]), ("a", 4, 2))
+                    self.assertNotEqual(app["family"]["id"], app["selected"]["id"])
+                    binding, = app["primary_bindings"]
+                    self.assertEqual((binding["name"], binding["selection"]["name"]), ("T", "Text"))
+
+    def test_created_consumers(self):
+        source = Path(__file__).with_name("analysis_fixtures").joinpath("main.garns").read_text()
+        r = self.report(source, True)
+        self.assertEqual(r["exit_code"], 0)
+        for target in r["analysis_targets"]:
+            app, = [a for a in r["template_applications"]
+                    if a["result"]["reference_id"] == target["selection"]["reference_id"]]
+            self.assertEqual(app["selected"]["name"], target["selection"]["name"])
+            self.assertEqual(app["primary_bindings"][0]["selection"]["name"], "Text")
+
+    def test_malformed_analysis_before_writing(self):
+        good = self.report(APP + BUILD, True)
+        invalid = []
+        for value in (None, False, [{}], [{"role": "placement", "owner": {}, "selection": {}}]):
+            bad = deepcopy(good)
+            target = bad["analysis_targets"][0]
+            if value is None:
+                del target["configuration"]
+            else:
+                target["configuration"] = value
+            invalid.append(bad)
+        bad = deepcopy(good)
+        bad["reference_inventory"][0]["selection"] = {}
+        invalid.append(bad)
+        bad = self.report(APP.replace("select {V}", "select {Missing}") + BUILD, True)
+        bad.update(coverage_status="checked", coverage_complete=True)
+        invalid.append(bad)
+        with patch("garns._commands._snapshot.load") as load, \
+                patch("garns.renamers.writer.write_proposals") as write:
+            for bad in invalid:
+                load.return_value.analyze.return_value = bad
+                with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                    status = _commands.main(["analyze", __file__, "--write-renamer-proposals", "--json"])
+                self.assertEqual(status, 2)
+                self.assertIn("garns.frontend.v2", err.getvalue())
+                self.assertEqual(out.getvalue(), "")
+                write.assert_not_called()

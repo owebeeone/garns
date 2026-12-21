@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from garns.analyzer import main
+from garns._reports import validate_report
 
 
 class RenamerCLITests(unittest.TestCase):
@@ -28,7 +29,7 @@ class RenamerCLITests(unittest.TestCase):
                     code = main([str(entry), '--json', *(
                         ['--write-renamer-proposals'] if write else [])])
                 self.assertNotIn('E_INTERNAL', err.getvalue())
-                return code, json.loads(out.getvalue())
+                return code, validate_report(json.loads(out.getvalue()), "analysis")
 
             code, report = run()
             self.assertEqual(code, 1)  # Unmapped entries remain diagnostics.

@@ -112,28 +112,43 @@ def validate_report(report, mode):
                 selection(target.get("selection"))
                 rows(target, "components", reference_id=str)
                 rows(target, "worlds", reference_id=str)
+                for config in rows(target, "configuration", role=str):
+                    selection(config.get("owner"))
+                    selection(config.get("selection"))
         if complete:
             require(bool(report["analysis_targets"]), "analysis_targets")
-        rows(report, "relationships", field=dict, target=dict, properties=dict)
+        for relationship in rows(report, "relationships", field=dict, target=dict, properties=dict):
+            selection(relationship["field"])
+            selection(relationship["target"])
         rows(report, "naming_attachments", role=str, module=str, owner_path=list, arguments=list, origin=dict)
         rows(report, "renamer_proposals", destination=str, text=str, writable=bool)
-        rows(report, "reference_inventory", selection=dict, targets=list, accessed=bool, accessed_targets=list)
+        for entry in rows(report, "reference_inventory", targets=list, accessed=bool, accessed_targets=list):
+            selection(entry.get("selection"))
         for edge in rows(report, "reference_edges", origin=dict, target=dict, location=dict):
             site(edge["location"])
             selection(edge["origin"])
             selection(edge["target"])
         blocked = report["coverage_status"] == "blocked_by_incomplete_analysis"
         require(blocked or report["coverage_status"] == "checked", "coverage_status")
+        # A post-analysis file error preserves an already checked coverage result.
+        checked = complete or (not report["dependent_obligations"] and
+                               [d["code"] for d in report["diagnostics"]] == ["E_RENAMER_OUTPUT"])
+        require(blocked == (not checked), "coverage_status")
         if blocked:
             require(not complete and not report["coverage_complete"] and not report.get("reference_groups"),
                     "blocked coverage")
         for group in rows(report, "reference_groups", diagnostic=dict, occurrences=list):
+            for occurrence in rows(group, "occurrences", targets=list):
+                selection(occurrence.get("selection"))
             d = group["diagnostic"]
             fields(d, code=str, message=str, severity=str, related=list, location=dict)
             site(d["location"])
             for note in rows(d, "related", location=dict, message=str):
                 site(note["location"])
             require(d["severity"] in ("error", "warning"), "severity")
+        require(report["coverage_complete"] == (checked and all(
+            group["diagnostic"]["severity"] != "error" for group in report["reference_groups"])),
+            "coverage_complete")
         exits = {1} if not report["passed"] else {3} if not complete else (
             {0} if report["coverage_complete"] else {1})
     require(report["exit_code"] in exits, "exit_code")

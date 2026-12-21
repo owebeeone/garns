@@ -174,9 +174,9 @@ impl Library<'_> {
         else {
             return;
         };
-        // A component carries its definition separately from the result.
-        // Project nested applications without enqueueing new declaration checks.
-        if t != app
+        // Receivers and components can both hide a selected argument.
+        // The iterative walk owns all descendants, including nested packs.
+        if row["role"] != "argument"
             && let Term::Application { arguments, .. } = *self.session.store.term(app)
         {
             let mut todo: Vec<_> = self.session.store.elements(arguments).rev().collect();
