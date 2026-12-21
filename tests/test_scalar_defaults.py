@@ -54,3 +54,16 @@ class ScalarDefaults(unittest.TestCase):
                       "record R {name:Text default input} create Box[input] as item}").check()
         self.assertEqual([(d["code"], d["column"]) for d in report["diagnostics"]],
                          [("E_CONSTANT_OPERAND_TYPE", 111)])
+
+    def test_nested_optional_defaults(self):
+        base = "intent I:Text requires value s:Text "
+        for value in ('"ok"', "s", "null"):
+            self.both(base + "record R {x:optional[optional[I]] default " + value + "}")
+        self.both("intent I:Text requires value v:optional[I] "
+                  "record R {x:optional[optional[I]] default v}")
+        self.both("intent I:Text intent J:Text requires value v:J "
+                  "record R {x:optional[optional[I]] default v}", "E_TYPE")
+        self.both("intent I:Text record R {x:optional[optional[I]] default 5}",
+                  "E_CONSTANT_OPERAND_TYPE")
+        self.both("intent I:Text requires value n:Integer "
+                  "record R {x:optional[optional[I]] default n}", "E_TYPE")

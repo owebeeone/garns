@@ -2,6 +2,23 @@
 use super::*;
 
 impl<'a> Library<'a> {
+    pub(super) fn optional_payload(&self, ty: TermId) -> Option<TermId> {
+        let store = &self.session.store;
+        let Term::Application {
+            family, arguments, ..
+        } = *store.term(store.unalias(ty))
+        else {
+            return None;
+        };
+        let Term::Family { symbol, .. } = *store.term(family) else {
+            return None;
+        };
+        if Some(symbol) != self.session.core.intrinsic("optional") {
+            return None;
+        }
+        store.elements(arguments).next()
+    }
+
     fn default_atom(&self, mut site: &'a Value) -> &'a Value {
         let g = self.session.core.grammar();
         while matches!(g.rule(site), "boolean_sequence" | "grouped") && nodes(site).count() == 1 {
@@ -81,14 +98,7 @@ impl<'a> Library<'a> {
             return ty;
         }
         let mut inner = ty;
-        let store = &self.session.store;
-        if let Term::Application {
-            family, arguments, ..
-        } = *store.term(store.unalias(ty))
-            && let Term::Family { symbol, .. } = *store.term(family)
-            && Some(symbol) == self.session.core.intrinsic("optional")
-            && let Some(payload) = store.elements(arguments).next()
-        {
+        while let Some(payload) = self.optional_payload(inner) {
             inner = payload;
         }
         let Some((owner, frame)) = self.row(inner, env) else {

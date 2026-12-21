@@ -291,13 +291,7 @@ impl<'a> Library<'a> {
         if store.equivalent(actual, required) {
             return required;
         }
-        if let Term::Application {
-            family, arguments, ..
-        } = *store.term(required)
-            && let Term::Family { symbol, .. } = *store.term(family)
-            && Some(symbol) == self.session.core.intrinsic("optional")
-            && let Some(inner) = store.elements(arguments).next()
-        {
+        while let Some(inner) = self.optional_payload(required) {
             required = store.unalias(inner);
             if store.equivalent(actual, required) {
                 return required;
