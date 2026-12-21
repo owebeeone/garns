@@ -102,7 +102,7 @@ def projected():
     return cases
 
 
-def replay(binary, cases):
+def replay(binary, cases, label="835 reviewed plus 31 diagnostic regression scripts"):
     with tempfile.TemporaryDirectory() as root:
         for name, data in cases.items():
             path = Path(root) / name
@@ -117,7 +117,7 @@ def replay(binary, cases):
             require(rest.startswith(f"{len(cases[name]['script'])} orders="), line)
             seen.add(name)
         require(seen == cases.keys(), "incomplete replay")
-    print("835 reviewed plus 31 diagnostic regression scripts passed")
+    print(f"{label} passed")
 
 
 if __name__ == "__main__":
