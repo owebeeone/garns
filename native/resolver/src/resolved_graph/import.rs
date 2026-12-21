@@ -651,6 +651,14 @@ impl ResolvedGraph {
                 .map(|d| (nodes[d].path.as_slice(), d))
                 .collect::<BTreeMap<_, _>>();
             for &d in declarations {
+                if !matches!(nodes[d].kind, Kind::Field | Kind::Derived)
+                    && nodes[d]
+                        .path
+                        .split_last()
+                        .is_some_and(|(_, parent)| records.contains_key(parent))
+                {
+                    return Err(bad("invalid record member category"));
+                }
                 if nodes[d].kind == Kind::Derived {
                     let (_, parent) = nodes[d]
                         .path
@@ -1795,6 +1803,10 @@ fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<
         if nodes[ty].kind != Kind::BuiltinType || !matches!(name, "Integer" | "Boolean" | "Text") {
             return Err(bad("invalid derived result type"));
         }
+        let parts = syntax.children.as_slice();
+        let token = |s: &Syntax, kind: &str, text: &str| {
+            s.kind == kind && s.text.as_deref() == Some(text) && s.children.is_empty()
+        };
         match (syntax.kind.as_str(), &expr.link) {
             ("path", Link::Name(target))
                 if fields.contains(target)
@@ -1818,10 +1830,35 @@ fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<
             {
                 continue;
             }
-            ("grouped" | "boolean_sequence", Link::Structural) if expr.children.len() == 1 => {}
-            ("negate", Link::Structural) if expr.children.len() == 1 && name == "Integer" => {}
-            ("sum" | "product", Link::Structural)
-                if expr.children.len() >= 2 && name == "Integer" => {}
+            ("boolean_sequence", Link::Structural)
+                if expr.children.len() == 1 && parts.len() == 1 => {}
+            ("grouped", Link::Structural)
+                if expr.children.len() == 1
+                    && matches!(parts, [open, _, close] if token(open,"LPAR","(") && token(close,"RPAR",")")) =>
+                {}
+            ("negate", Link::Structural)
+                if expr.children.len() == 1
+                    && name == "Integer"
+                    && matches!(parts, [minus, _] if token(minus,"MINUS","-")) => {}
+            (op @ ("sum" | "product"), Link::Structural)
+                if expr.children.len() >= 2 && name == "Integer" =>
+            {
+                if parts.len() != expr.children.len() * 2 - 1
+                    || !parts.iter().enumerate().all(|(i, s)| {
+                        if i % 2 == 0 {
+                            s.text.is_none()
+                        } else if op == "sum" {
+                            token(s, "PLUS", "+") || token(s, "MINUS", "-")
+                        } else {
+                            token(s, "STAR", "*")
+                                || token(s, "DIV", "/")
+                                || token(s, "PERCENT", "%")
+                        }
+                    })
+                {
+                    return Err(bad("invalid derived operator sequence"));
+                }
+            }
             _ => return Err(bad("invalid derived expression")),
         }
         if expr.children.iter().any(|part| part.ty != Some(ty)) {

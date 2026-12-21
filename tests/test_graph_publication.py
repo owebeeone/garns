@@ -609,7 +609,7 @@ class DerivedPublication(unittest.TestCase):
                 self.assertEqual([n.target.identity for n in walk(derived.body)
                                   if isinstance(n, NameExpression)], [row.fields()[1].identity] * 2)
 
-        for mutation in ("redirect", "body", "type", "view"):
+        for mutation in ("redirect", "body", "type", "view", "category", "bypass"):
             payload = json.loads(live.to_json())
             nodes = payload["nodes"]
             value, other = [next(k for k, n in nodes.items()
@@ -618,7 +618,14 @@ class DerivedPublication(unittest.TestCase):
             read = next(n for n in nodes.values()
                         if n.get("name_details", {}).get("referenced_declaration") == {"ref": value})
             derived = next(n for n in nodes.values() if n.get("kind") == "derived")
-            if mutation == "redirect":
+            if mutation in ("category", "bypass"):
+                next(n for n in nodes.values()
+                     if n.get("path") == ["application", "data", "Row", "doubled"])["kind"] = "function"
+                if mutation == "bypass":
+                    for n in nodes.values():
+                        if n.get("name_details", {}).get("referenced_declaration") == {"ref": value}:
+                            n["name_details"]["referenced_declaration"]["ref"] = other
+            elif mutation == "redirect":
                 read["name_details"]["referenced_declaration"]["ref"] = other
             elif mutation == "body":
                 derived["details"]["body"] = None
@@ -638,3 +645,28 @@ class DerivedPublication(unittest.TestCase):
             for report in (session.check(), session.analyze("a")):
                 self.assertFalse(report["passed"])
                 self.assertEqual(report["diagnostics"][0]["code"], code)
+
+    def test_derived_arithmetic_structure(self):
+        for expr, kind in (("value + value", "sum"), ("value * value", "product"),
+                           ("-(value - value) + value * value / value % value", None)):
+            src = self.source.replace("value + value", expr)
+            raw = resolve_application_sources({"a": src}, "a").to_json()
+            from_graph_json(raw)
+            if kind is None:
+                continue
+            for mutation in ("missing", "text", "token"):
+                payload = json.loads(raw)
+                nodes = payload["nodes"]
+                syntax = next(n for n in nodes.values() if n.get("kind") == kind)
+                seq = nodes[syntax["children"]["ref"]]
+                items = seq["representation"]["items"]
+                op = items[1]["ref"]
+                if mutation == "missing":
+                    del nodes[op], items[1]
+                    seq["length"] = "2"
+                elif mutation == "text":
+                    nodes[op]["text"] = "and"
+                else:
+                    nodes[op]["kind"] = "DIV"
+                with self.subTest(kind=kind, mutation=mutation), self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(payload))
