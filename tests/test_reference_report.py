@@ -114,3 +114,38 @@ class ReferenceReport(unittest.TestCase):
                 binding, = edge["bindings"]
                 self.assertEqual(binding["label"], label)
                 self.assertEqual(binding["selection"]["declaration"], expected)
+
+    def test_identity_argument_and_remove_have_separate_sites(self):
+        source = (DATA[:-2] + ' operation deleteRow(r:identity[\nRows]) {effects {\nremove r}}} '
+                  'world App {create Data[Text] as d}' + ROOT + ' deployment mainDeployment {world app}')
+        report = analyze(source)
+        self.validate(report)
+        edge, = report["reference_edges"]
+        self.assertEqual(edge["target"]["provenance"],
+                         [dict(file="a", line=2, argument="argument identity.T0")])
+        self.assertEqual(edge["location"], dict(file="a", line=3, column=8,
+                                                end_line=None, end_column=None))
+
+    def test_projection_blames_relation_prefix(self):
+        for qualified in (False, True):
+            if qualified:
+                source = DATA + 'world App {create Data[Text] as d query read() {select {d.Rows\n.id}}}' + ROOT
+                column = source.index(".Rows") + 1
+            else:
+                source = DATA[:-2] + ' query read() {select {Rows\n.id}}} world App {create Data[Text] as d}' + ROOT
+                column = 121
+            with self.subTest(qualified=qualified):
+                report = analyze(source)
+                self.validate(report)
+                edge, = report["reference_edges"]
+                self.assertEqual(edge["location"], dict(file="a", line=1, column=column,
+                                                        end_line=None, end_column=None))
+
+    def test_first_handler_use_across_consumers(self):
+        text = ("module Data {requires pure function notify(value:Text):Boolean public record R {id:Text\n"
+                " on change {notify(row.id)}\n on create {notify(row.id)}}} world App {create Data as data}")
+        report = analyze(text + ROOT + " deployment mainDeployment {world app}")
+        self.validate(report)
+        edge, = report["reference_edges"]
+        self.assertEqual(edge["location"], dict(file="a", line=2, column=13,
+                                                end_line=None, end_column=None))

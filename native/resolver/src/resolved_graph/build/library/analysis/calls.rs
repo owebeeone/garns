@@ -494,9 +494,28 @@ impl<'a> Library<'a> {
                         && self.session.core.symbol(relation).kind() == Kind::Target
                     {
                         self.schedule_relation(relation, bound, depth);
+                        let target = key(&self.selection(relation, bound));
+                        // A remove reads the identity parameter. Its relation was
+                        // supplied at the parameter type, not at the effect.
+                        if let Some(param) = g.first(at, "parameters").and_then(|params| {
+                            g.named(params, "parameter")
+                                .find(|p| first_text(p) == Some(name.text.as_str()))
+                        }) && let Some(ty) = after_token(param, ":")
+                            && let Ok(Some(path)) = spine(g, ty)
+                            && path.name == Some("identity")
+                            && let [Step::Bracket { arguments, .. }] = path.steps.as_slice()
+                            && let [argument] = arguments.as_slice()
+                        {
+                            self.references.actuals.insert((
+                                target.clone(),
+                                self.session.core.note(id).file,
+                                position(argument).0,
+                                "argument identity.T0".into(),
+                            ));
+                        }
                         walk.reads.push(Access {
                             origin: origin.clone(),
-                            target: key(&self.selection(relation, bound)),
+                            target,
                             position: descendant_tokens(node)
                                 .nth(1)
                                 .map(|t| (t.span.start.line, t.span.start.column))

@@ -6,7 +6,7 @@ pub(super) struct Coverage {
     targets: BTreeMap<String, BTreeSet<String>>,
     access: BTreeMap<String, BTreeSet<String>>,
     edges: Vec<Json>,
-    emitted: BTreeSet<(String, String)>,
+    emitted: BTreeMap<(String, String), (usize, (usize, usize))>,
     functions: BTreeMap<String, (Json, BTreeSet<String>)>,
     owners: BTreeMap<String, Json>,
     unused: BTreeMap<String, (Json, BTreeSet<String>)>,
@@ -14,13 +14,19 @@ pub(super) struct Coverage {
 impl Coverage {
     fn edge(&mut self, access: &Access, selection: &Json, signature: &Json) {
         let source = access.origin["reference_id"].as_str().unwrap();
-        if self
-            .emitted
-            .insert((source.to_owned(), access.target.clone()))
-        {
-            let (line, column) = access.position;
-            self.edges.push(json!({"origin":access.origin,"target":selection,"signature":signature,
-                "location":{"file":access.origin["file"],"line":line,"column":column,"end_line":null,"end_column":null}}));
+        let pair = (source.to_owned(), access.target.clone());
+        let (line, column) = access.position;
+        let location = json!({"file":access.origin["file"],"line":line,"column":column,"end_line":null,"end_column":null});
+        // Handler and default-expression work stacks may encounter later uses first.
+        if let Some((index, earliest)) = self.emitted.get_mut(&pair) {
+            if access.position < *earliest {
+                self.edges[*index]["location"] = location;
+                *earliest = access.position;
+            }
+        } else {
+            self.emitted
+                .insert(pair, (self.edges.len(), access.position));
+            self.edges.push(json!({"origin":access.origin,"target":selection,"signature":signature,"location":location}));
         }
     }
     pub(super) fn add(&mut self, target: &str, walk: &Walk) {

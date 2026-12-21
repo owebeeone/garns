@@ -413,11 +413,16 @@ impl<'a> Library<'a> {
                 environment: source.1,
                 category: Category::Target,
             });
-            self.observations.push((
-                "selection".to_owned(),
-                term,
-                super::references::access_position(at),
-            ));
+            // Direct fields read the receiver. An inverse reads its named suffix.
+            let use_site = if inverse {
+                super::references::access_position(at)
+            } else if let Some(Step::Member { at, .. }) = prefix.last() {
+                position(at)
+            } else {
+                position(path.root)
+            };
+            self.observations
+                .push(("selection".to_owned(), term, use_site));
         }
         true
     }

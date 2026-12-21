@@ -27,6 +27,7 @@ pub(in crate::resolved_graph::build::library) struct Sources {
     pub(super) selections: RefCell<BTreeMap<String, (SymbolId, EnvironmentId)>>,
     pub(super) methods: BTreeMap<String, (String, SymbolId, EnvironmentId)>,
     pub(super) composites: BTreeMap<String, (String, String)>,
+    pub(super) actuals: BTreeSet<(String, String, usize, String)>,
     terms: BTreeMap<String, TermId>,
 }
 
@@ -346,6 +347,15 @@ impl Library<'_> {
             .as_object_mut()
             .unwrap()
             .remove("relation_references");
+        for (handle, file, line, argument) in &self.references.actuals {
+            let origins = table.rows.get_mut(&ids[handle]).unwrap()["provenance"]
+                .as_array_mut()
+                .unwrap();
+            let site = json!({"file":file,"line":line,"argument":argument});
+            if !origins.contains(&site) {
+                origins.push(site);
+            }
+        }
         for row in table.rows.values_mut() {
             row["provenance"].as_array_mut().unwrap().sort_by(|a, b| {
                 let key = |r: &Json| {
