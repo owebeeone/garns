@@ -5,6 +5,7 @@ import unittest
 from garns import parse_document
 from garns._snapshot import snapshots
 from garns.resolved_graph import NameExpression, from_graph_json
+from garns.resolved_graph.records import dumps_records, loads_records
 from test_graph_publication import ROOT, walk
 
 ROWS = "public record R {id:Text} public resource Rows of R {identity(id) supplied} "
@@ -35,6 +36,7 @@ class InverseLookup(unittest.TestCase):
         self.assertEqual([(e["origin"]["name"], e["target"]["name"]) for e in edges],
                          [("q", dependency)])
         live = docs.resolve("main.garns")
+        self.assertEqual(dumps_records(loads_records(live.to_json())), live.to_json())
         for graph in live, from_graph_json(live.to_json()):
             query = graph.world("App").find(("q",))
             selection, = [e for e in walk(query.body)
@@ -102,16 +104,22 @@ class InverseLookup(unittest.TestCase):
     def test_damaged_query_links(self):
         text = "world App {" + ROWS + CHILD + "query q(p:identity[Rows]){select {p.kids}}}" + ROOT
         encoded = self.check(text).resolve("main.garns").to_json()
-        for part in ("path", "postfix_part", "name", "type"):
+        for part in ("resource", "receiver", "postfix_part", "name", "type", "direction", "missing"):
             data = json.loads(encoded)
             nodes = data["nodes"]
-            expr = next(n for n in nodes.values() if n.get("view") == "name" and
-                        n["syntax_kind"] == ("path" if part == "type" else part))
+            expr = next(n for n in nodes.values() if n.get("view") == "projection")
             if part == "type":
                 expr["result_type"] = None
+            elif part == "missing":
+                del expr["projection"]
+            elif part == "direction":
+                expr["projection"]["inverse"] = False
+            elif part in ("receiver", "resource"):
+                expr["projection"][part] = expr["projection"]["receiver" if part == "resource" else "resource"]
             else:
+                child = next(n for n in nodes.values() if n.get("view") == "name" and n["syntax_kind"] == part)
                 wrong = next(k for k, n in nodes.items() if n.get("name") == "Rows")
-                expr["name_details"]["referenced_declaration"] = {"ref": wrong}
+                child["name_details"]["referenced_declaration"] = {"ref": wrong}
             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(data))
 
@@ -126,19 +134,28 @@ class InverseLookup(unittest.TestCase):
                     self.assertEqual([e["target"]["name"] for e in edges], ["Children"])
 
     def test_stripped_projection_and_qualified_reads(self):
-        for member in ("id", "kids"):
-            text = "world App {" + ROWS + CHILD + READ.replace("kids", member) + "}" + ROOT
+        base = "world App {" + ROWS + CHILD + READ + "}" + ROOT
+        for text in (base, base.replace("Rows.kids", "Rows.id"), base.replace("kids", "Children"),
+                     base.replace(READ, "alias Children as kids " + READ),
+                     D + P + "create P as p alias d.Rows as xyz " + EXTERNAL.replace("d.Rows", "xyz")):
             data = json.loads(self.check(text).resolve("main.garns").to_json())
             for expr in data["nodes"].values():
-                if expr.get("view") == "name":
-                    if expr["syntax_kind"] == "path":
-                        expr["result_type"] = None
-                    else:
-                        expr["view"] = "structural"
-                        del expr["name_details"]
+                if expr.get("view") == "projection":
+                    expr["result_type"] = None
+                elif expr.get("view") == "name" and expr["syntax_kind"] == "postfix_part":
+                    expr["view"] = "structural"
+                    del expr["name_details"]
             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(data))
-        for provider,member in (("d","Rows"),("d","id"),("Rows","id")):
+        for provider, member in (("d", "Rows"), ("d", "id"), ("Rows", "id")):
             text = ("module D {" + ROWS + "public alias Rows as id} create D as " + provider + " "
                     "world App {query q(){select {" + provider + "." + member + "}}}" + ROOT)
             list(self.views(self.check(text), "Rows"))
+
+    def test_imported_alias_is_a_read_even_when_it_looks_like_a_field(self):
+        files = {"f.garns": "module D {" + ROWS + "} export create D as d",
+                 "bridge.garns": 'import "f.garns" as F export alias F.d.Rows as id'}
+        for qualifier in ("Rows", "F"):
+            text = 'import "bridge.garns" as ' + qualifier + " " + EXTERNAL.replace("d.Rows.kids", qualifier + ".id")
+            for _, path in self.views(self.check(text, **files), "Rows"):
+                self.assertIsNone(path.result_type)

@@ -741,15 +741,12 @@ impl ResolvedGraph {
                             .first()
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
-                        projection = is_body
-                            && node.kind == Kind::Query
-                            && (expr.ty.is_some()
-                                || expr
-                                    .children
-                                    .iter()
-                                    .any(|child| matches!(child.link, Link::Name(_))));
-                        if projection {
-                            validate_projection(&nodes, node, expr, syntax)?;
+                        if let Some((receiver, inverse)) = expr.projection {
+                            if !is_body || node.kind != Kind::Query {
+                                return Err(bad("projection outside query body"));
+                            }
+                            projection = true;
+                            validate_projection(&nodes, node, expr, syntax, receiver, inverse)?;
                         }
                         if !projection
                             && is_body
@@ -814,8 +811,8 @@ impl ResolvedGraph {
                         if !matches!(nodes[target].kind, Kind::Source | Kind::Target | Kind::View) {
                             return Err(bad("wrong query relation category"));
                         }
-                        if expr.ty.is_none() && stripped_projection(&nodes, target, syntax) {
-                            return Err(bad("missing query projection links"));
+                        if expr.projection.is_none() && expr.ty.is_some() {
+                            return Err(bad("unexpected result type on resource read"));
                         }
                         selections += 1;
                         continue;
@@ -1645,6 +1642,8 @@ fn validate_projection(
     query: &Node,
     expr: &Expr,
     syntax: &Syntax,
+    receiver: usize,
+    inverse: bool,
 ) -> Result<(), Error> {
     let Link::Name(source) = expr.link else {
         return Err(bad("missing projection resource"));
@@ -1704,13 +1703,17 @@ fn validate_projection(
         _ => None,
     };
     let ty = expr.ty.ok_or_else(|| bad("missing projection result"))?;
-    if field.name == name && declared_type == ty {
+    if !inverse {
+        if source != receiver || field.name != name || declared_type != ty {
+            return Err(bad("incorrect direct projection"));
+        }
         return Ok(());
     }
     if field
         .facts
         .relationship
         .as_ref()
+        .filter(|r| r.target == receiver)
         .and_then(|r| r.inverse.as_deref())
         != Some(name)
         || argument(ty, "list").and_then(|t| argument(t, "identity")) != Some(source)
@@ -1718,52 +1721,4 @@ fn validate_projection(
         return Err(bad("incorrect inverse projection"));
     }
     Ok(())
-}
-
-// A qualified resource read ends at that resource (possibly through
-// an alias). A further field or inverse suffix requires projection facts
-// even if both the optional result type and the field link were erased.
-fn stripped_projection(nodes: &[Node], source: usize, syntax: &Syntax) -> bool {
-    fn segment(s: &Syntax) -> Option<&str> {
-        let name = if s.kind == "postfix_part" {
-            s.children.last()?
-        } else {
-            s
-        };
-        name.children.first()?.text.as_deref()
-    }
-    let [.., receiver, last] = syntax.children.as_slice() else {
-        return false;
-    };
-    let (Some(receiver), Some(last)) = (segment(receiver), segment(last)) else {
-        return false;
-    };
-    let View::Resource {
-        row_type: Some(row),
-        ..
-    } = nodes[source].view
-    else {
-        return false;
-    };
-    let View::Type { ref fields } = nodes[row].view else {
-        return false;
-    };
-    // A component and its resource may share a name, and a public
-    // alias for that resource may itself be named like a row field.
-    let names = |target: usize, name: &str| {
-        nodes[target].name == name
-            || nodes
-                .iter()
-                .any(|n| n.name == name && matches!(n.view, View::Alias{target:t} if t==target))
-    };
-    if names(source, last) {
-        return false;
-    }
-    fields.iter().any(|&f| {
-        let field = &nodes[f];
-        (last == field.name && names(source, receiver))
-            || field.facts.relationship.as_ref().is_some_and(|edge| {
-                edge.inverse.as_deref() == Some(last) && names(edge.target, receiver)
-            })
-    })
 }

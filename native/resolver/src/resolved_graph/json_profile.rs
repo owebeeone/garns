@@ -445,6 +445,10 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                 ];
                 match payload["view"].as_str() {
                     Some("structural") => {}
+                    Some("projection") => {
+                        keys.push("projection");
+                        exact(&payload["projection"], &["resource", "receiver", "inverse"])?;
+                    }
                     Some("name") => {
                         keys.push("name_details");
                         exact(&payload["name_details"], &["referenced_declaration"])?;

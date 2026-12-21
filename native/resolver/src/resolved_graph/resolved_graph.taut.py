@@ -24,7 +24,7 @@ SequenceKind = Enum("SequenceKind",items=0, slice=1, concat=2)
 
 ExpressionView = Enum("ExpressionView",
         structural=0, name=1, call=2, concept_application=3,
-        literal=4, validation_input=5,
+        literal=4, validation_input=5, projection=6,
     )
 
 ValueKind = Enum("ValueKind",integer=0, boolean=1, text=2, list_value=3)
@@ -217,6 +217,12 @@ SCHEMA = schema(
         referenced_declaration=F(1, Ref.NodeRef),
         next_id=2,
     ),
+    ProjectionDetails=Msg(
+        resource=F(1, Ref.NodeRef),
+        receiver=F(2, Ref.NodeRef),
+        inverse=F(3, BOOL),
+        next_id=4,
+    ),
     CallExpressionDetails=Msg(
         callee=F(1, Ref.NodeRef),
         arguments=F(2, Ref.NodeRef),
@@ -246,7 +252,8 @@ SCHEMA = schema(
         concept_application=F(8, Ref.ConceptExpressionDetails, Case(view=ExpressionView.case.concept_application)),
         literal=F(9, Ref.LiteralExpressionDetails, Case(view=ExpressionView.case.literal)),
         validation_input=F(10, Ref.ValidationExpressionDetails, Case(view=ExpressionView.case.validation_input)),
-        next_id=11,
+        projection=F(11, Ref.ProjectionDetails, Case(view=ExpressionView.case.projection)),
+        next_id=12,
     ),
     CallArgumentRecord=Msg(
         label=F(1, STR, optional=True),

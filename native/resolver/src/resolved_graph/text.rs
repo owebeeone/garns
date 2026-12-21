@@ -365,6 +365,11 @@ impl Writer<'_> {
         let mut payload = json!({"view":"structural","syntax_kind":at.kind,"syntax":link,"children":self.sequence(links.clone())?,"result_type":part.ty.map(|id|self.declaration(id))});
         match &part.link {
             Link::Structural => {}
+            Link::Name(resource) if part.projection.is_some() => {
+                let (receiver, inverse) = part.projection.unwrap();
+                payload["view"] = json!("projection");
+                payload["projection"] = json!({"resource":self.declaration(*resource),"receiver":self.declaration(receiver),"inverse":inverse});
+            }
             Link::Name(_) | Link::Value(_) => {
                 payload["view"] = json!("name");
                 let to = match part.link {

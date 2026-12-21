@@ -422,6 +422,17 @@ impl<'a> Builder<'_, 'a> {
                             .last_mut()
                             .ok_or_else(|| self.unsupported(field, "missing projection suffix"))?;
                         suffix.link = Link::Name(member);
+                        let receiver = if inverse {
+                            self.nodes[member]
+                                .facts
+                                .relationship
+                                .as_ref()
+                                .ok_or_else(|| self.unsupported(field, "missing inverse endpoint"))?
+                                .target
+                        } else {
+                            dest
+                        };
+                        expr.projection = Some((receiver, inverse));
                         expr.ty = Some(if inverse {
                             let identity = self.applied_builtin("identity", dest)?;
                             self.applied_builtin("list", identity)?

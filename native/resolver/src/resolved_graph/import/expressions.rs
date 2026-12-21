@@ -114,7 +114,16 @@ impl<'a> Reader<'a> {
                 .ok_or_else(|| bad("expected literal value"))
         };
         use r::ExpressionView as E;
+        let mut projection = None;
         let link = match part.view {
+            E::Projection if syntax.kind == "path" => {
+                let p = part
+                    .projection
+                    .as_ref()
+                    .ok_or_else(|| bad("missing projection"))?;
+                projection = Some((self.decl(&p.receiver, &[Kind::Target])?, p.inverse));
+                Link::Name(self.decl(&p.resource, &[Kind::Target])?)
+            }
             E::Structural if syntax.kind != "validation_input" => Link::Structural,
             E::Name if matches!(syntax.kind.as_str(), "path" | "name" | "postfix_part") => {
                 let target = &part
@@ -236,6 +245,11 @@ impl<'a> Reader<'a> {
             }
             _ => return Err(bad("inconsistent expression view")),
         };
-        Ok(Expr { children, ty, link })
+        Ok(Expr {
+            children,
+            ty,
+            link,
+            projection,
+        })
     }
 }

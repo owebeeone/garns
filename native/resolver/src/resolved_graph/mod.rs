@@ -137,6 +137,9 @@ pub struct Expr {
     pub children: Vec<Expr>,
     pub ty: Option<usize>,
     pub link: Link,
+    // The dependency is the path's name link. Separately retain the
+    // checked resource receiving this member lookup and its direction.
+    projection: Option<(usize, bool)>,
 }
 #[derive(Debug, Default)]
 pub enum Link {
