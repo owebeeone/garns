@@ -386,9 +386,10 @@ impl<'a> Builder<'_, 'a> {
         let kind = g.rule(at);
         let raw = raw || kind == "binding_head";
         let mut expr = Expr::default();
-        for child in nodes(at) {
+        for (i, child) in nodes(at).enumerate() {
+            let label = kind == "projection_item" && i == 0 && after_token(at, "=").is_some();
             expr.children
-                .push(self.expr(id, env, owner, node, child, raw)?);
+                .push(self.expr(id, env, owner, node, child, raw || label)?);
         }
         if raw {
             return Ok(expr);

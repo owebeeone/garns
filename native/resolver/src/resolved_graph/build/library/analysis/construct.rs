@@ -115,7 +115,7 @@ impl<'a> Library<'a> {
             }
             assigned.insert(names);
             if let Some(expr) = nodes(binding).nth(1) {
-                if let Err(d) = self.session.field_default(expr, scope, env, target) {
+                if let Some(Err(d)) = self.default_value(expr, scope, env, target) {
                     self.record(id, d);
                 }
             } else {

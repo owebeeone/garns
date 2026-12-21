@@ -186,6 +186,7 @@ impl ApplicationDocuments<'_> {
         } else {
             0
         };
+        external.append(&mut check.results.external);
         report["external_bindings"] = json!(external);
         report["mode"] = json!("analysis");
         report["entry_file"] = json!(entry);
@@ -421,6 +422,7 @@ impl<'a> Library<'a> {
                     | Kind::Deployment
                     | Kind::World
                     | Kind::Module
+                    | Kind::Signature
                     | Kind::Record
                     | Kind::Target
             ) {
@@ -613,17 +615,6 @@ impl<'a> Library<'a> {
                 }
                 for part in nodes(at) {
                     self.configuration(id, env, part, &mut walk);
-                }
-            }
-            if let Some(params) = g.first(at, "parameters")
-                && matches!(kind, Kind::Query | Kind::Question)
-            {
-                for p in g.named(params, "parameter") {
-                    if let Some(ty) = after_token(p, ":")
-                        && let Err(d) = self.session.resolve_scheduled(ty, scope, env)
-                    {
-                        self.record(id, d);
-                    }
                 }
             }
             if kind == Kind::Record

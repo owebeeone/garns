@@ -298,6 +298,40 @@ impl<'a> Library<'a> {
         );
     }
 
+    // Null is syntax for an absent optional value, not a scalar constant.
+    // Check present values through the existing typed admission path.
+    fn default_value(
+        &mut self,
+        site: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+        env: EnvironmentId,
+        mut ty: TermId,
+    ) -> Option<Result<TermId, Diagnostic>> {
+        let store = &self.session.store;
+        while let Term::Application {
+            family, arguments, ..
+        } = *store.term(store.unalias(ty))
+        {
+            let Term::Family { symbol, .. } = *store.term(family) else {
+                break;
+            };
+            if Some(symbol) != self.session.core.intrinsic("optional") {
+                break;
+            }
+            if descendant_tokens(site)
+                .map(|token| token.text.as_str())
+                .eq(["null"])
+            {
+                return None;
+            }
+            let Some(inner) = store.elements(arguments).next() else {
+                break;
+            };
+            ty = inner;
+        }
+        Some(self.session.field_default(site, scope, env, ty))
+    }
+
     fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else { return };
@@ -347,6 +381,13 @@ impl<'a> Library<'a> {
         }
         for node in nodes(at) {
             match g.rule(node) {
+                "primitive_property" | "format_property"
+                    if matches!(crate::cst::first_text(node), Some("base" | "canonical")) =>
+                {
+                    if let Some(path) = g.first(node, "path") {
+                        jobs.push((path, scope, "property"));
+                    }
+                }
                 "build_property" | "deployment_property"
                     if crate::cst::first_text(node) == Some("world") =>
                 {
@@ -470,6 +511,7 @@ impl<'a> Library<'a> {
         }
         if kind == Kind::Query || kind == Kind::Question {
             self.start_read(id, env);
+            let params = self.parameters(id, env);
             if let Some(body) = g.first(at, "read_body")
                 && let Some(block) = g.first(body, "query_block")
                 && let Some(selection) = g.first(block, "query_selection")
@@ -485,6 +527,14 @@ impl<'a> Library<'a> {
                         jobs.push((path, scope, "depends"));
                     }
                 }
+            } else if let Some(body) = g.first(at, "read_body")
+                && nodes(body).count() == 1
+                && let Some(clause) = g.first(
+                    g.first(body, "query_block").unwrap_or(body),
+                    "query_clauses",
+                )
+            {
+                self.clauses(id, env, depth, &mut fact, clause, &params);
             } else {
                 self.fail(
                     id,
@@ -497,7 +547,43 @@ impl<'a> Library<'a> {
         if !self.selected {
             self.validate_library_body(id, env, depth);
         }
-        if kind == Kind::Derived {
+        if matches!(kind, Kind::Host | Kind::Method | Kind::Task | Kind::Value)
+            && (g.is(at, "host_requirement") || g.is(at, "signature_member"))
+        {
+            if matches!(kind, Kind::Method | Kind::Host | Kind::Task) {
+                let params = self.parameters(id, env);
+                if let Some(list) = g.first(at, "path_list") {
+                    for path in g.named(list, "path") {
+                        if let Some((_, ty)) = params
+                            .iter()
+                            .find(|(name, _)| crate::cst::first_text(path) == Some(name.as_str()))
+                        {
+                            self.task_key(id, path, *ty, env, &mut fact);
+                            continue;
+                        }
+                        jobs.push((path, scope, "task key"));
+                    }
+                }
+            }
+            if let Some(throws) = after_token(at, "throws") {
+                jobs.push((throws, scope, "throws"));
+            }
+            if g.is(at, "host_requirement") {
+                if crate::cst::has_token(at, "grammar") {
+                    self.fail(
+                        id,
+                        at,
+                        "E_NATIVE_REPORT_UNSUPPORTED",
+                        "unchecked host grammar",
+                    );
+                } else {
+                    let binding = json!({"kind":"typed host requirement","contract_kind":kind.as_str(),"name":note.declaration,"file":note.file,"line":note.line,"column":note.column});
+                    if !self.results.external.contains(&binding) {
+                        self.results.external.push(binding);
+                    }
+                }
+            }
+        } else if kind == Kind::Derived {
             self.check_derived(id, env);
         } else if runtime && kind == Kind::Predicate {
             // Checked above, including unused predicates.
@@ -512,18 +598,10 @@ impl<'a> Library<'a> {
             self.parameters(id, env);
             self.construction_body(id, env, body);
         } else if !(self.selected
-            && (kind == Kind::Primitive && g.first(at, "primitive_property").is_none()
-                || matches!(
-                    kind,
-                    Kind::View
-                        | Kind::Signature
-                        | Kind::Host
-                        | Kind::Task
-                        | Kind::Operation
-                        | Kind::Predicate
-                        | Kind::Recipe
-                        | Kind::Function
-                )))
+            && matches!(
+                kind,
+                Kind::View | Kind::Operation | Kind::Predicate | Kind::Recipe | Kind::Function
+            ))
             && !matches!(
                 kind,
                 Kind::Module
@@ -544,6 +622,9 @@ impl<'a> Library<'a> {
                     | Kind::Question
                     | Kind::Shared
                     | Kind::Enum
+                    | Kind::Primitive
+                    | Kind::Format
+                    | Kind::Signature
             )
         {
             self.fail(
@@ -579,7 +660,10 @@ impl<'a> Library<'a> {
             let result = if role == "field default"
                 && let Some(ty) = field_type
             {
-                self.session.field_default(site, scope, env, ty)
+                let Some(result) = self.default_value(site, scope, env, ty) else {
+                    continue;
+                };
+                result
             } else if role == "guard" {
                 self.session.condition(site, scope, env)
             } else {
@@ -964,6 +1048,7 @@ impl<'a> Library<'a> {
             && relationship
             && category.is_some()
             && category != Some(Category::Target)
+            && self.endpoint(t, env, true).is_none()
         {
             self.fail(id, site, "E_TYPE", "expected a resource relationship");
         }

@@ -1,6 +1,7 @@
 //! Check runtime predicates in library and selected frames. Runtime
 //! validation inputs are values of the underlying type, never constants.
 use super::*;
+mod query;
 use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
 // Concrete bindings with the same declaration can still have distinct
@@ -23,6 +24,7 @@ impl Operand {
 
 #[derive(Default)]
 struct Expression {
+    read: Option<query::Read>,
     annotations: RuntimeTypes,
     pending: bool,
 }
@@ -294,7 +296,11 @@ impl<'a> Library<'a> {
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
-                if sym.kind() == Kind::Derived {
+                if let Some(read) = &facts.read
+                    && (name == "row" || name == read.alias)
+                {
+                    self.row_operand(id, env, at, read)?
+                } else if sym.kind() == Kind::Derived {
                     let field = core.names(sym.scope).get(name).ok_or((at, "E_MEMBER"))?;
                     let decl = core.symbol(field);
                     if decl.kind() != Kind::Field || nodes(at).count() != 1 {
@@ -441,7 +447,12 @@ impl<'a> Library<'a> {
             _ => return Err((at, "E_NATIVE_REPORT_UNSUPPORTED")),
         };
         if let Some(symbol) = ty.symbol() {
-            facts.annotations.types.insert(key, symbol);
+            // The checked projection carries its declared type. A whole row
+            // names the resource and must not synthesize a builtin record.
+            if facts.read.is_none() || self.session.core.symbol(symbol).kind() == Kind::BuiltinType
+            {
+                facts.annotations.types.insert(key, symbol);
+            }
         } else {
             // A declared generic input alone does not make a constant body
             // dependent. Record the obligation when an expression uses it.

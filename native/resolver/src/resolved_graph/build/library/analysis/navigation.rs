@@ -19,7 +19,7 @@ impl<'a> Library<'a> {
         self.row(term, env)
     }
 
-    fn endpoint(
+    pub(in crate::resolved_graph::build::library) fn endpoint(
         &self,
         mut term: TermId,
         env: EnvironmentId,
@@ -34,10 +34,10 @@ impl<'a> Library<'a> {
                 break;
             };
             let (family, _) = self.row(family, env)?;
-            match self.session.core.symbol(family).name.as_str() {
-                "optional" => {}
-                "identity" => identity = true,
-                _ => break,
+            if Some(family) == self.session.core.intrinsic("identity") {
+                identity = true;
+            } else if Some(family) != self.session.core.intrinsic("optional") {
+                break;
             }
             term = self.session.store.elements(arguments).next()?;
         }

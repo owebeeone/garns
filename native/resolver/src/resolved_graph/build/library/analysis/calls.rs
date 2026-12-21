@@ -109,7 +109,7 @@ impl<'a> Library<'a> {
                         }
                     }
                     for value in defaults {
-                        if let Err(d) = self.session.field_default(value, scope, env, t) {
+                        if let Some(Err(d)) = self.default_value(value, scope, env, t) {
                             self.record(id, d);
                         }
                     }
@@ -174,6 +174,40 @@ impl<'a> Library<'a> {
         }
         k
     }
+    pub(in crate::resolved_graph::build::library) fn task_key(
+        &mut self,
+        id: SymbolId,
+        path: &'a Value,
+        mut ty: TermId,
+        mut env: EnvironmentId,
+        fact: &mut Json,
+    ) {
+        for step in nodes(path).skip(1) {
+            if self.session.store.contains_dependent(ty) {
+                self.obligation(id, step, "task key", None, fact);
+                return;
+            }
+            let mut tokens = descendant_tokens(step).map(|t| t.text.as_str());
+            if tokens.next() != Some(".") {
+                self.fail(
+                    id,
+                    step,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "expected a task key field",
+                );
+                return;
+            }
+            let Some((row, field)) = self.row(ty, env).and_then(|row| {
+                self.field_term(id, row, tokens.next()?)
+                    .map(|field| (row, field))
+            }) else {
+                self.fail(id, step, "E_MEMBER", "unknown task key field");
+                return;
+            };
+            ty = field;
+            env = row.1;
+        }
+    }
     fn host(
         &mut self,
         id: SymbolId,
@@ -187,9 +221,11 @@ impl<'a> Library<'a> {
             .nth(1)
             .is_some_and(|t| t.text == "context")
         {
-            if let Some(ty) = after_token(at, ":")
-                && let Some(t) = self.checked_term(id, ty, scope, env)
-                && let Some((owner, _)) = self.row(t, env)
+            let Some(t) = after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env))
+            else {
+                return vec![];
+            };
+            if let Some((owner, _)) = self.row(t, env)
                 && self.session.core.symbol(owner).kind() == Kind::Signature
                 && let Some(members) = self.session.core.symbol(owner).members()
             {
@@ -205,7 +241,19 @@ impl<'a> Library<'a> {
                     .map(|(name, member)| (name, self.slot(id, member, env, walk), member))
                     .collect();
             }
-            self.fail(id, at, "E_TYPE", "expected a context signature");
+            // Data contexts have no callable slots. Their type is checked in visit().
+            if matches!(
+                self.session.store.category(t),
+                Some(Category::Record | Category::Type | Category::Intent)
+            ) {
+                return vec![];
+            }
+            self.fail(
+                id,
+                at,
+                "E_TYPE",
+                "expected a context signature or data type",
+            );
             return vec![];
         }
         vec![(String::new(), self.slot(id, id, env, walk), id)]
@@ -712,7 +760,7 @@ impl<'a> Library<'a> {
                     if actual != *ty {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
                     }
-                } else if let Err(d) = self.session.field_default(value, scope, env, *ty) {
+                } else if let Some(Err(d)) = self.default_value(value, scope, env, *ty) {
                     self.record(id, d);
                 }
             }

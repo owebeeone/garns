@@ -6,7 +6,7 @@ pub(in crate::resolved_graph::build::library) struct Results {
     reads: Vec<Json>,
     index: BTreeMap<String, usize>,
     views: BTreeMap<String, Vec<String>>,
-    pub(super) external: Vec<Json>,
+    pub(in crate::resolved_graph::build::library) external: Vec<Json>,
     relations: Vec<Json>,
     applications: BTreeSet<String>,
 }

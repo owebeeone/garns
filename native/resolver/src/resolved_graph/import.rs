@@ -725,8 +725,8 @@ impl ResolvedGraph {
                     }
                     validate_derived(&nodes, record, tree)?;
                 }
-                let mut todo = vec![(&tree.root, &tree.syntax, false)];
-                while let Some((expr, syntax, projected_part)) = todo.pop() {
+                let mut todo = vec![(&tree.root, &tree.syntax, false, false)];
+                while let Some((expr, syntax, projected_part, label)) = todo.pop() {
                     if syntax.kind != "path"
                         && matches!(expr.link, Link::Name(_) | Link::Value(_))
                         && !projected_part
@@ -815,6 +815,7 @@ impl ResolvedGraph {
                             validate_projection(&nodes, node, expr, syntax, receiver, inverse)?;
                         }
                         if !projection
+                            && !label
                             && is_body
                             && let Some(&param) = node
                                 .facts
@@ -854,7 +855,15 @@ impl ResolvedGraph {
                         expr.children
                             .iter()
                             .zip(syntax.children.iter().filter(|s| s.text.is_none()))
-                            .map(|(child, part)| (child, part, projection)),
+                            .enumerate()
+                            .map(|(i, (child, part))| {
+                                (
+                                    child,
+                                    part,
+                                    projection,
+                                    node.kind == Kind::Query && projection_label(syntax, i),
+                                )
+                            }),
                     );
                 }
             }
@@ -867,26 +876,47 @@ impl ResolvedGraph {
                 if body.syntax.kind != "read_body" {
                     return Err(bad("invalid query body"));
                 }
-                let mut todo = vec![(&body.root, &body.syntax)];
+                let mut todo = vec![(&body.root, &body.syntax, false, false)];
                 let mut selections = 0;
-                while let Some((expr, syntax)) = todo.pop() {
+                while let Some((expr, syntax, label, operand)) = todo.pop() {
                     if syntax.kind == "path" {
+                        if label {
+                            if !matches!(expr.link, Link::Structural) || expr.ty.is_some() {
+                                return Err(bad("invalid projection label"));
+                            }
+                            continue;
+                        }
                         let Link::Name(target) = expr.link else {
                             return Err(bad("missing query relation edge"));
                         };
+                        if operand && node.facts.parameters.contains(&target) {
+                            // Parameter owner and spelling were checked above.
+                            if syntax.children.len() != 1 {
+                                return Err(bad("invalid query parameter path"));
+                            }
+                            continue;
+                        }
                         if !matches!(nodes[target].kind, Kind::Source | Kind::Target | Kind::View) {
                             return Err(bad("wrong query relation category"));
                         }
                         if expr.projection.is_none() && expr.ty.is_some() {
                             return Err(bad("unexpected result type on resource read"));
                         }
-                        selections += 1;
+                        if !operand {
+                            selections += 1;
+                        }
                         continue;
                     }
                     todo.extend(
                         expr.children
                             .iter()
-                            .zip(syntax.children.iter().filter(|c| c.text.is_none())),
+                            .zip(syntax.children.iter().filter(|c| c.text.is_none()))
+                            .enumerate()
+                            .map(|(i, (child, part))| {
+                                let label = projection_label(syntax, i);
+                                let operand = operand || (syntax.kind == "query_clauses" && i != 0);
+                                (child, part, label, operand)
+                            }),
                     );
                 }
                 if selections == 0 {
@@ -1871,4 +1901,10 @@ fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<
         );
     }
     Ok(())
+}
+
+fn projection_label(syntax: &Syntax, index: usize) -> bool {
+    syntax.kind == "projection_item"
+        && index == 0
+        && matches!(&syntax.children[..], [path, equal, _] if path.kind == "path" && equal.text.as_deref() == Some("="))
 }

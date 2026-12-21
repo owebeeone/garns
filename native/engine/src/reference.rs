@@ -222,6 +222,14 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return pattern;
     }
     let loc = db.loc(site);
+    // Type positions use the same optional constructor as template arguments.
+    if key.mode == q::ReferenceMode::Ordinary
+        && db.checks_library()
+        && matches!(db.g().rule(loc.at), "prefix_optional" | "optional_generic")
+        && let Some(value) = crate::expansion::argument(cx, site, env, false).await
+    {
+        return value;
+    }
     let Some(mut path) = spine(db.g(), loc.at).map_err(|_| db.fail(FaultKind::Name, site, Dep::default()))?
     else {
         return crate::scalar::expression(cx, key).await;
