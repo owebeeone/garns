@@ -5,6 +5,7 @@ pub(super) struct Carrier {
     pub(super) scalar: SymbolId,
     term: TermId,
     layers: Vec<SymbolId>,
+    constrained: bool,
 }
 
 impl<'a> Library<'a> {
@@ -46,39 +47,65 @@ impl<'a> Library<'a> {
         };
         self.intrinsic_scalar(target)
             && self
-                .transparent_row(actual.0, actual.1)
-                .and_then(|source| self.intent_carrier(id, source))
-                .is_some_and(|c| c.scalar == target)
+                .intent_carrier(id, actual.0, actual.1, false)
+                .is_some_and(|base| base.scalar == target)
     }
 
-    pub(super) fn intent_carrier(
+    fn intent_carrier(
         &mut self,
         id: SymbolId,
-        (mut owner, mut frame): rows::Row,
+        mut term: TermId,
+        mut frame: EnvironmentId,
+        stored: bool,
     ) -> Option<Carrier> {
         let mut seen = HashSet::new();
         let mut layers = Vec::new();
-        while seen.insert(owner) {
-            let decl = self.session.core.symbol(owner);
-            if decl.kind() != Kind::Intent {
-                return None;
+        let mut constrained = false;
+        loop {
+            term = self.session.store.unalias(term);
+            if let Term::Declared {
+                reference,
+                target,
+                transparent,
+            } = *self.session.store.term(term)
+            {
+                if !transparent {
+                    if !stored {
+                        return None;
+                    }
+                    // Inspect both the wrapper and the wrapped intent for
+                    // violations. A wrapper never grants new admission.
+                    constrained = true;
+                    layers.push(self.row(reference, frame)?.0);
+                }
+                term = target;
+                continue;
             }
-            layers.push(owner);
-            let base = decl.declaration()?.declared_type?;
-            let term = self.checked_term(id, base, decl.members().unwrap_or(decl.scope), frame)?;
-            if self.session.store.contains_dependent(term) {
-                return None;
+            if stored && let Some(payload) = self.optional_payload(term) {
+                term = payload;
+                continue;
             }
-            (owner, frame) = self.transparent_row(term, frame)?;
-            if self.intrinsic_scalar(owner) {
+            let (owner, bound) = self.row(term, frame)?;
+            if self.intrinsic_scalar(owner) && !seen.is_empty() {
                 return Some(Carrier {
                     scalar: owner,
                     term,
                     layers,
+                    constrained,
                 });
             }
+            let decl = self.session.core.symbol(owner);
+            if decl.kind() != Kind::Intent || !seen.insert((owner, bound)) {
+                return None;
+            }
+            layers.push(owner);
+            let base = decl.declaration()?.declared_type?;
+            frame = bound;
+            term = self.checked_term(id, base, decl.members().unwrap_or(decl.scope), frame)?;
+            if self.session.store.contains_dependent(term) {
+                return None;
+            }
         }
-        None
     }
 
     pub(super) fn signed_integer(&self, site: &'a Value) -> Option<Constant> {
@@ -162,24 +189,18 @@ impl<'a> Library<'a> {
         id: SymbolId,
         site: &'a Value,
         env: EnvironmentId,
-        mut ty: TermId,
+        ty: TermId,
     ) -> Result<Option<TermId>, ()> {
         let Some(actual) = self.signed_integer(site) else {
             return Ok(None);
         };
-        while let Some(inner) = self.optional_payload(ty) {
-            ty = inner;
-        }
-        let Some(start) = self.transparent_row(ty, env) else {
-            return Ok(None);
-        };
-        let Some(chain) = self.intent_carrier(id, start) else {
+        let Some(chain) = self.intent_carrier(id, ty, env, true) else {
             return Ok(None);
         };
         if Some(chain.scalar) != self.session.core.intrinsic("Integer") {
             return Ok(None);
         }
-        let mut proven = true;
+        let mut proven = !chain.constrained;
         for owner in chain.layers {
             let Some(node) = self.session.core.symbol(owner).origin.node() else {
                 return Ok(None);

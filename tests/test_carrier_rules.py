@@ -81,3 +81,27 @@ class CarrierRules(unittest.TestCase):
             self.assertEqual([e["code"] for e in selected["diagnostics"]],
                              [] if ty == "Integer" else ["E_CONSTRAINT"])
             self.assertFalse(selected["dependent_obligations"])
+
+    def test_constrained_wrapper(self):
+        for ty in ("C", "optional[C]", "Alias"):
+            prefix = "intent I:Integer requires $>0 type C=I requires $<5 type Alias=C "
+            for value in (-1, 5):
+                self.both(prefix + f"record R {{x:{ty} default {value}}}", "E_CONSTRAINT")
+            self.both(prefix + f"record R {{x:{ty} default 2}}")
+
+    def test_alias_optional(self):
+        prefix = "intent I:Integer requires $>0 type O=optional[I] type Nested=optional[O] "
+        for ty in ("O", "Nested"):
+            for value in ("2", "-2", "null"):
+                self.both(prefix + f"record R {{x:{ty} default {value}}}",
+                          "E_CONSTRAINT" if value == "-2" else None)
+
+    def test_repeated_generic(self):
+        prefix = "intent I[type T]:T "
+        uses = (("record R {x:%s default 1}", "E_CONSTRAINT"),
+                ("requires pure function f(x:Integer):Boolean intent X:%s requires f($)", "E_ARGUMENT_KIND"),
+                ("record R {id:Integer x:%s} resource Rows of R {identity(id) supplied} "
+                 "query q(p:Integer){from Rows as r where r.x==p show r}", "E_TYPE"))
+        for body, code in uses:
+            self.both(prefix + body % "I[I[Integer]]")
+            self.both(prefix + body % "I[I[Text]]", code)
