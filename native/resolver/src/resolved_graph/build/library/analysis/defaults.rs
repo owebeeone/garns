@@ -223,19 +223,21 @@ impl<'a> Library<'a> {
         (self.session.core.symbol(symbol).kind() == Kind::BuiltinType).then_some((symbol, args))
     }
 
-    // Empty object literals have no entries to evaluate. Follow format
+    // Empty collection literals have no entries to evaluate. Follow format
     // carriers in their own frames, retaining the field's declared type.
-    fn empty_object(
+    fn empty_collection(
         &mut self,
         id: SymbolId,
         site: &'a Value,
+        scope: crate::declarations::model::ScopeId,
         env: EnvironmentId,
         ty: TermId,
         fact: &Json,
-    ) {
+        list: bool,
+    ) -> Option<Option<TermId>> {
         let Some(symbol) = self.session.core.intrinsic("Text") else {
             self.fail(id, site, "E_INTERNAL", "missing Text type");
-            return;
+            return Some(None);
         };
         let text = self.session.store.intern(Term::Nominal {
             symbol,
@@ -244,11 +246,11 @@ impl<'a> Library<'a> {
         let mut todo = vec![(ty, env)];
         let mut seen = HashSet::new();
         let mut pending = false;
-        while let Some((ty, env)) = todo.pop() {
-            if !seen.insert((ty, env)) {
+        while let Some((current, frame_env)) = todo.pop() {
+            if !seen.insert((current, frame_env)) {
                 continue;
             }
-            let Some(options) = self.alternatives(ty, true) else {
+            let Some(options) = self.alternatives(current, true) else {
                 continue;
             };
             for arm in options.arms {
@@ -257,13 +259,29 @@ impl<'a> Library<'a> {
                     if Some(symbol) == self.session.core.intrinsic("optional")
                         && let Some(inner) = store.element(args, 0)
                     {
-                        todo.push((inner, env));
+                        todo.push((inner, frame_env));
+                    } else if list {
+                        if Some(symbol) == self.session.core.intrinsic("list") {
+                            if store.contains_dependent(arm) {
+                                pending = true;
+                            } else {
+                                // Evaluate in the literal's frame with the resolved
+                                // list arm supplying the missing element type.
+                                match self.session.field_default(site, scope, env, arm) {
+                                    Ok(value) => return Some(Some(value)),
+                                    Err(d) => {
+                                        self.record(id, d);
+                                        return Some(None);
+                                    }
+                                }
+                            }
+                        }
                     } else if Some(symbol) == self.session.core.intrinsic("object")
                         && store.len(args) == 2
                         && let Some(key) = store.element(args, 0)
                     {
                         if store.equivalent(key, text) && !store.contains_dependent(arm) {
-                            return;
+                            return Some(None);
                         }
                         // A list of an unknown element type is still not a Text key.
                         pending |= store.equivalent(key, text)
@@ -272,14 +290,14 @@ impl<'a> Library<'a> {
                     }
                     continue;
                 }
-                if let Some((owner, frame)) = self.row(arm, env)
+                if let Some((owner, frame)) = self.row(arm, frame_env)
                     && let decl = self.session.core.symbol(owner)
                     && decl.kind() == Kind::Format
                     && let Some(base) = decl.declaration().and_then(|d| d.declared_type)
                 {
                     let scope = decl.members().unwrap_or(decl.scope);
                     let Some(carrier) = self.checked_term(id, base, scope, frame) else {
-                        return;
+                        return Some(None);
                     };
                     todo.push((carrier, frame));
                 } else {
@@ -289,6 +307,15 @@ impl<'a> Library<'a> {
         }
         if pending && !self.selected {
             self.obligation(id, site, "field default", None, fact);
+        } else if list {
+            // Preserve ordinary constant diagnostics outside unions.
+            self.alternatives(ty, false)?;
+            self.fail(
+                id,
+                site,
+                "E_CONSTRAINT",
+                "field default does not match any union alternative",
+            );
         } else {
             self.fail(
                 id,
@@ -297,6 +324,7 @@ impl<'a> Library<'a> {
                 "empty object default requires a text-keyed object type",
             );
         }
+        Some(None)
     }
 
     // A variant is a value in the frame owned by its enum. The parent
@@ -333,9 +361,9 @@ impl<'a> Library<'a> {
     ) -> Option<Option<TermId>> {
         let atom = self.default_atom(site);
         let g = self.session.core.grammar();
-        if g.is(atom, "object_literal") && nodes(atom).next().is_none() {
-            self.empty_object(id, site, env, ty, fact);
-            return Some(None);
+        let list = g.is(atom, "list_literal");
+        if (list || g.is(atom, "object_literal")) && nodes(atom).next().is_none() {
+            return self.empty_collection(id, site, scope, env, ty, fact, list);
         }
         let Alternatives { arms, nullable, .. } = self.alternatives(ty, false)?;
         // An unknown element type cannot turn a collection into a scalar.
@@ -386,17 +414,9 @@ impl<'a> Library<'a> {
             {
                 return None;
             }
-            "list_literal" if nodes(atom).next().is_some() => return None,
-            "true" | "false" | "string" | "number" | "negate" | "list_literal" => {
+            "true" | "false" | "string" | "number" | "negate" => {
                 for arm in arms {
                     if self.session.store.contains_dependent(arm) {
-                        continue;
-                    }
-                    if g.is(atom, "list_literal")
-                        && !self.row(arm, env).is_some_and(|(sym, _)| {
-                            Some(sym) == self.session.core.intrinsic("list")
-                        })
-                    {
                         continue;
                     }
                     let expected = self.literal_constraint(id, site, env, arm, fact);
