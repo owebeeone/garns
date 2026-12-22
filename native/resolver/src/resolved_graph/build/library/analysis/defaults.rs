@@ -1,4 +1,5 @@
 //! Stored field defaults in their owning declaration frame.
+mod numeric;
 use super::*;
 
 struct Alternatives {
@@ -531,6 +532,9 @@ impl<'a> Library<'a> {
         let list = g.is(atom, "list_literal");
         if (list || g.is(atom, "object_literal")) && nodes(atom).next().is_none() {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
+        }
+        if self.numeric_default(id, site, env, ty, fact) {
+            return Some(None);
         }
         if g.is(atom, "null") {
             self.null_default(id, site, ty, env, fact);
