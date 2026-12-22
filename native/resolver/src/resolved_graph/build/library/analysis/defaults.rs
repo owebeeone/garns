@@ -72,7 +72,7 @@ impl<'a> Library<'a> {
         };
         let expected = self.host_result_constraint(id, env, actual, required);
         let store = &self.session.store;
-        if let Some(options) = self.alternatives(required)
+        if let Some(options) = self.alternatives(required, false)
             && !store.contains_dependent(actual)
             && options
                 .declared
@@ -139,7 +139,7 @@ impl<'a> Library<'a> {
 
     // Expand transparent alternatives only. A collection remains one arm,
     // even when its element points back to the enclosing declaration.
-    fn alternatives(&self, ty: TermId) -> Option<Alternatives> {
+    fn alternatives(&self, ty: TermId, include_single: bool) -> Option<Alternatives> {
         let store = &self.session.store;
         let mut seen = HashSet::new();
         let mut todo = vec![ty];
@@ -186,11 +186,106 @@ impl<'a> Library<'a> {
                 _ => arms.push(t),
             }
         }
-        union.then_some(Alternatives {
+        (union || include_single).then_some(Alternatives {
             declared: seen,
             arms,
             nullable,
         })
+    }
+
+    // A fixed builtin constructor is known even if one argument is open.
+    fn builtin_application(&self, term: TermId) -> Option<(SymbolId, crate::templates::PackId)> {
+        let store = &self.session.store;
+        let (family, args) = match store.term(store.unalias(term)) {
+            Term::Application {
+                family, arguments, ..
+            } => (*family, *arguments),
+            Term::PendingApplication { family, segments } => match segments.as_slice() {
+                [crate::templates::Segment::Known(pack)] => (*family, *pack),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        let Term::Family { symbol, .. } = *store.term(family) else {
+            return None;
+        };
+        (self.session.core.symbol(symbol).kind() == Kind::BuiltinType).then_some((symbol, args))
+    }
+
+    // Empty object literals have no entries to evaluate. Follow format
+    // carriers in their own frames, retaining the field's declared type.
+    fn empty_object(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        env: EnvironmentId,
+        ty: TermId,
+        fact: &Json,
+    ) {
+        let Some(symbol) = self.session.core.intrinsic("Text") else {
+            self.fail(id, site, "E_INTERNAL", "missing Text type");
+            return;
+        };
+        let text = self.session.store.intern(Term::Nominal {
+            symbol,
+            category: Category::Type,
+        });
+        let mut todo = vec![(ty, env)];
+        let mut seen = HashSet::new();
+        let mut pending = false;
+        while let Some((ty, env)) = todo.pop() {
+            if !seen.insert((ty, env)) {
+                continue;
+            }
+            let Some(options) = self.alternatives(ty, true) else {
+                continue;
+            };
+            for arm in options.arms {
+                let store = &self.session.store;
+                if let Some((symbol, args)) = self.builtin_application(arm) {
+                    if Some(symbol) == self.session.core.intrinsic("optional")
+                        && let Some(inner) = store.element(args, 0)
+                    {
+                        todo.push((inner, env));
+                    } else if Some(symbol) == self.session.core.intrinsic("object")
+                        && store.len(args) == 2
+                        && let Some(key) = store.element(args, 0)
+                    {
+                        if store.equivalent(key, text) && !store.contains_dependent(arm) {
+                            return;
+                        }
+                        // A list of an unknown element type is still not a Text key.
+                        pending |= store.equivalent(key, text)
+                            || (store.contains_dependent(key)
+                                && self.builtin_application(key).is_none());
+                    }
+                    continue;
+                }
+                if let Some((owner, frame)) = self.row(arm, env)
+                    && let decl = self.session.core.symbol(owner)
+                    && decl.kind() == Kind::Format
+                    && let Some(base) = decl.declaration().and_then(|d| d.declared_type)
+                {
+                    let scope = decl.members().unwrap_or(decl.scope);
+                    let Some(carrier) = self.checked_term(id, base, scope, frame) else {
+                        return;
+                    };
+                    todo.push((carrier, frame));
+                } else {
+                    pending |= store.contains_dependent(arm);
+                }
+            }
+        }
+        if pending && !self.selected {
+            self.obligation(id, site, "field default", None, fact);
+        } else {
+            self.fail(
+                id,
+                site,
+                "E_CONSTRAINT",
+                "empty object default requires a text-keyed object type",
+            );
+        }
     }
 
     // A variant is a value in the frame owned by its enum. The parent
@@ -216,7 +311,7 @@ impl<'a> Library<'a> {
 
     // None delegates unrelated expressions to normal field admission.
     // Some carries the checked term, or no term for absence and diagnostics.
-    pub(in crate::resolved_graph::build::library) fn union_default(
+    pub(in crate::resolved_graph::build::library) fn contextual_default(
         &mut self,
         id: SymbolId,
         site: &'a Value,
@@ -225,9 +320,13 @@ impl<'a> Library<'a> {
         ty: TermId,
         fact: &Json,
     ) -> Option<Option<TermId>> {
-        let Alternatives { arms, nullable, .. } = self.alternatives(ty)?;
         let atom = self.default_atom(site);
         let g = self.session.core.grammar();
+        if g.is(atom, "object_literal") && nodes(atom).next().is_none() {
+            self.empty_object(id, site, env, ty, fact);
+            return Some(None);
+        }
+        let Alternatives { arms, nullable, .. } = self.alternatives(ty, false)?;
         // An unknown element type cannot turn a collection into a scalar.
         let pending = arms.iter().any(|&arm| {
             let store = &self.session.store;
@@ -242,7 +341,7 @@ impl<'a> Library<'a> {
                     return g.is(atom, "list_literal");
                 }
                 if Some(symbol) == self.session.core.intrinsic("object") {
-                    return g.is(atom, "object_literal");
+                    return false;
                 }
             }
             true
@@ -266,34 +365,6 @@ impl<'a> Library<'a> {
                     ) && self.row(arm, self.session.store.empty_environment()) == Some(identity)
                     {
                         return Some(Some(actual));
-                    }
-                }
-            }
-            "object_literal" if nodes(atom).next().is_none() => {
-                // An empty object has no entries to evaluate. Validate its
-                // shape against an actual object arm, without fabricating a
-                // constant for the scheduler or executing runtime code.
-                let symbol = self.session.core.intrinsic("Text")?;
-                let text = self.session.store.intern(Term::Nominal {
-                    symbol,
-                    category: Category::Type,
-                });
-                for arm in arms {
-                    let store = &self.session.store;
-                    let Term::Application {
-                        family, arguments, ..
-                    } = *store.term(arm)
-                    else {
-                        continue;
-                    };
-                    if let Term::Family { symbol, .. } = *store.term(family)
-                        && Some(symbol) == self.session.core.intrinsic("object")
-                        && store.len(arguments) == 2
-                        && let Some(key) = store.element(arguments, 0)
-                        && store.equivalent(key, text)
-                        && !store.contains_dependent(arm)
-                    {
-                        return Some(None);
                     }
                 }
             }

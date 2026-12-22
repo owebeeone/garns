@@ -670,7 +670,7 @@ impl<'a> Library<'a> {
                 if self.required_default(id, site, scope, env, ty, &fact) {
                     continue;
                 }
-                if let Some(admitted) = self.union_default(id, site, scope, env, ty, &fact) {
+                if let Some(admitted) = self.contextual_default(id, site, scope, env, ty, &fact) {
                     if let Some(value) = admitted {
                         self.observe(id, site, role, value, env, depth, &mut fact);
                     }
