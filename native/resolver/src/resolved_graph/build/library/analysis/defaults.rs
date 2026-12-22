@@ -71,7 +71,7 @@ impl<'a> Library<'a> {
         store.elements(arguments).next()
     }
 
-    fn default_atom(&self, mut site: &'a Value) -> &'a Value {
+    pub(in crate::resolved_graph::build::library) fn default_atom(&self, mut site: &'a Value) -> &'a Value {
         let g = self.session.core.grammar();
         while matches!(g.rule(site), "boolean_sequence" | "grouped") && nodes(site).count() == 1 {
             site = nodes(site).next().unwrap();
@@ -396,6 +396,112 @@ impl<'a> Library<'a> {
         ))
     }
 
+    // A null default has no value payload. Its admission depends on the
+    // outer constructor even when an inner type is not yet bound.
+    fn null_default(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        ty: TermId,
+        env: EnvironmentId,
+        fact: &Json,
+    ) {
+        let mut todo = vec![(ty, env)];
+        let mut seen = HashSet::new();
+        let mut pending = false;
+        while let Some((current, outer)) = todo.pop() {
+            if !seen.insert((current, outer)) {
+                continue;
+            }
+            let Some(options) = self.alternatives(current, true) else {
+                continue;
+            };
+            if options.nullable {
+                return;
+            }
+            for arm in options.arms {
+                if let Some((family, _)) = self.builtin_application(arm) {
+                    if Some(family) == self.session.core.intrinsic("optional") {
+                        return;
+                    }
+                    continue;
+                }
+                if let Some((owner, frame)) = self.row(arm, outer)
+                    && let decl = self.session.core.symbol(owner)
+                    && decl.kind() == Kind::Format
+                    && let Some(base) = decl.declaration().and_then(|d| d.declared_type)
+                {
+                    let scope = decl.members().unwrap_or(decl.scope);
+                    let Some(t) = self.checked_term(id, base, scope, frame) else {
+                        return;
+                    };
+                    todo.push((t, frame));
+                } else {
+                    pending |= self.open_constructor(arm);
+                }
+            }
+        }
+        if pending && !self.selected {
+            self.obligation(id, site, "field default", None, fact);
+        } else {
+            self.fail(
+                id,
+                site,
+                "E_CONSTRAINT",
+                "null default requires a nullable field",
+            );
+        }
+    }
+
+    // Supply a carrier to the homogeneous constant checker only for present
+    // literals. Keep the original field and its optional item declaration.
+    fn list_carrier(&mut self, id: SymbolId, env: EnvironmentId, ty: TermId) -> Option<TermId> {
+        let store = &self.session.store;
+        let mut t = ty;
+        let mut families = Vec::new();
+        let mut changed = false;
+        loop {
+            while let Some(inner) = self.optional_payload(t) {
+                changed |= !families.is_empty();
+                t = inner;
+            }
+            let Term::Application {
+                family, arguments, ..
+            } = *store.term(store.unalias(t))
+            else {
+                break;
+            };
+            let Term::Family { symbol, .. } = *store.term(family) else {
+                break;
+            };
+            if Some(symbol) != self.session.core.intrinsic("list") {
+                break;
+            }
+            families.push(family);
+            t = store.element(arguments, 0)?;
+        }
+        if !changed || store.contains_dependent(ty) {
+            return None;
+        }
+        if let Some((owner, frame)) = self.row(t, env)
+            && let decl = self.session.core.symbol(owner)
+            && decl.kind() == Kind::Intent
+        {
+            let base = decl.declaration()?.declared_type?;
+            let scope = decl.members().unwrap_or(decl.scope);
+            t = self.checked_term(id, base, scope, frame)?;
+        }
+        for family in families.into_iter().rev() {
+            let arguments = self.session.store.pack([t]);
+            t = self.session.store.intern(Term::Application {
+                family,
+                arguments,
+                category: Category::Type,
+            });
+        }
+        Some(t)
+    }
+
     // None delegates unrelated expressions to normal field admission.
     // Some carries the checked term, or no term for absence and diagnostics.
     pub(in crate::resolved_graph::build::library) fn contextual_default(
@@ -413,7 +519,45 @@ impl<'a> Library<'a> {
         if (list || g.is(atom, "object_literal")) && nodes(atom).next().is_none() {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
         }
-        let Alternatives { arms, nullable, .. } = self.alternatives(ty, false)?;
+        if g.is(atom, "null") {
+            self.null_default(id, site, ty, env, fact);
+            return Some(None);
+        }
+        if list && let Some(carrier) = self.list_carrier(id, env, ty) {
+            return Some(
+                match self.session.field_default(site, scope, env, carrier) {
+                    Ok(value) => Some(value),
+                    Err(mut d) => {
+                        // Recover the first incompatible item on a list-wide
+                        // homogeneity error. Success needs no second traversal.
+                        if d.code == "E_CONSTANT_OPERAND_TYPE" {
+                            let mut todo = vec![(atom, carrier)];
+                            while let Some((value, expected)) = todo.pop() {
+                                if g.is(self.default_atom(value), "list_literal")
+                                    && let Some((family, args)) = self.builtin_application(expected)
+                                    && Some(family) == self.session.core.intrinsic("list")
+                                    && let Some(inner) = self.session.store.element(args, 0)
+                                {
+                                    let start = todo.len();
+                                    todo.extend(
+                                        nodes(self.default_atom(value)).map(|child| (child, inner)),
+                                    );
+                                    todo[start..].reverse();
+                                } else if let Err(item) =
+                                    self.session.field_default(value, scope, env, expected)
+                                {
+                                    d = item;
+                                    break;
+                                }
+                            }
+                        }
+                        self.record(id, d);
+                        None
+                    }
+                },
+            );
+        }
+        let Alternatives { arms, .. } = self.alternatives(ty, false)?;
         // An unknown element type cannot turn a collection into a scalar.
         let pending = arms.iter().any(|&arm| {
             let store = &self.session.store;
@@ -434,8 +578,6 @@ impl<'a> Library<'a> {
             true
         });
         match g.rule(atom) {
-            "null" if nullable => return Some(None),
-            "null" => {}
             "path" => {
                 let actual = match self.session.resolve_scheduled(site, scope, env) {
                     Ok(term) => term,

@@ -677,6 +677,11 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
+            // The declaration already reported its missing type. Absence
+            // has no independent operand to evaluate as a constant.
+            if role == "field default" && field_type.is_none() && g.is(self.default_atom(site), "null") {
+                continue;
+            }
             let result = if role == "field default"
                 && let Some(ty) = field_type
             {
