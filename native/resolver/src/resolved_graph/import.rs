@@ -562,7 +562,8 @@ impl ResolvedGraph {
         // An explicit shared edge authorizes only its provider subtree.
         // Retain world identity independently of logical paths or bindings:
         // different source files may use identical creation names and actuals.
-        validate_type_cycles(&nodes, &packs)?;
+        let text_keys = transparent_text_keys(&nodes);
+        validate_type_cycles(&nodes, &packs, &text_keys)?;
         let actual_scopes = relationship_scopes(&nodes);
         for (field, scope) in scopes {
             if scope != actual_scopes.get(&field).copied().unwrap_or("external") {
@@ -652,6 +653,7 @@ impl ResolvedGraph {
                 }
             }
         }
+        let query_sources = std::cell::OnceCell::new();
         // Record-local computed members must be attached to a record in
         // every inventory carrying them. Paths can coincide across worlds.
         let mut derived_owners = BTreeMap::new();
@@ -736,7 +738,7 @@ impl ResolvedGraph {
                     if !is_body || tree.syntax.kind != "boolean_sequence" {
                         return Err(bad("invalid derived body"));
                     }
-                    validate_derived(&nodes, record, tree)?;
+                    validate_derived(&nodes, record, tree, &text_keys)?;
                 }
                 let mut todo = vec![(&tree.root, &tree.syntax, false, false)];
                 while let Some((expr, syntax, projected_part, label)) = todo.pop() {
@@ -1005,15 +1007,10 @@ impl ResolvedGraph {
                             {
                                 return Err(bad("invalid existential source"));
                             }
-                            if path.children.len() == 1
-                                && !(nodes[source].name == first
-                                    && same_owned_component(&nodes, &world_owners, index, source))
-                                && !nodes.iter().enumerate().any(|(i, n)| {
-                                    n.kind == Kind::NameAlias
-                                        && n.name == first
-                                        && same_owned_component(&nodes, &world_owners, index, i)
-                                        && matches!(n.view,View::Alias{target} if target==source)
-                                })
+                            let inventory = query_sources
+                                .get_or_init(|| SourceIndex::new(&nodes, &world_owners));
+                            if inventory.resolve(&nodes, world_owners[index], index, path)
+                                != Some(source)
                             {
                                 return Err(bad("redirected existential source"));
                             }
@@ -1836,6 +1833,151 @@ fn validate_sequence_graph(records: &r::GraphDocument) -> Result<(), Error> {
     Ok(())
 }
 
+// Only selected declarations are in scope. A creation or sharing marker
+// points to the actual component, whose path ends in its definition name.
+// Resources published outside an inventory (e.g. a file-level creation)
+// remain distinct from same-named members inside a world.
+type Owner<'a> = (Option<usize>, &'a [String]);
+#[derive(Default)]
+struct SourceIndex<'a> {
+    names: BTreeMap<Owner<'a>, BTreeMap<&'a str, Option<usize>>>,
+    shared: BTreeMap<Owner<'a>, Vec<&'a [String]>>,
+}
+
+impl<'a> SourceIndex<'a> {
+    fn new(nodes: &'a [Node], owners: &[Option<usize>]) -> Self {
+        let mut index = Self::default();
+        for (world, node) in nodes.iter().enumerate() {
+            if let View::World { declarations } = &node.view {
+                for &member in declarations {
+                    index.insert(nodes, Some(world), member);
+                }
+            }
+            if owners[world].is_none()
+                && matches!(
+                    node.kind,
+                    Kind::Instance | Kind::NameAlias | Kind::Target | Kind::Shared
+                )
+            {
+                index.insert(nodes, None, world);
+            }
+        }
+        index
+    }
+
+    fn insert(&mut self, nodes: &'a [Node], world: Option<usize>, member: usize) {
+        let node = &nodes[member];
+        let Some((_, prefix)) = node.path.split_last() else {
+            return;
+        };
+        let key = (world, prefix);
+        // A duplicate detached path is ambiguous. Never let iteration
+        // order select one of two different provider identities.
+        self.names
+            .entry(key)
+            .or_default()
+            .entry(&node.name)
+            .and_modify(|entry| *entry = None)
+            .or_insert(Some(member));
+        if node.kind == Kind::Shared
+            && let View::Alias { target } = node.view
+            && let Some((_, provider)) = nodes[target].path.split_last()
+        {
+            self.shared.entry(key).or_default().push(provider);
+        }
+    }
+
+    fn member(&self, world: Option<usize>, prefix: &[String], name: &str) -> Option<usize> {
+        self.names
+            .get(&(world, prefix))?
+            .get(name)
+            .copied()
+            .flatten()
+    }
+
+    fn resolve(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        query: usize,
+        path: &Syntax,
+    ) -> Option<usize> {
+        let (head, suffix) = path.children.split_first()?;
+        if head.kind != "name" || head.children.len() != 1 {
+            return None;
+        }
+        let first = head.children.first()?.text.as_deref()?;
+        let (_, mut scope) = nodes[query].path.split_last()?;
+        // Only the initial name may refer to a containing declaration.
+        let mut selected = loop {
+            if let Some(local) = self.member(world, scope, first) {
+                break Some(local);
+            }
+            if let Some(providers) = self.shared.get(&(world, scope)) {
+                let mut hits = providers
+                    .iter()
+                    .filter_map(|p| self.member(world, p, first));
+                if let Some(target) = hits.next() {
+                    if hits.any(|other| other != target) {
+                        return None;
+                    }
+                    break Some(target);
+                }
+            }
+            // Only creation prefixes actually present in the inventory
+            // can supply a lexical ancestor.
+            let Some((_, outer)) = scope.split_last() else {
+                break None;
+            };
+            if !self.names.contains_key(&(world, outer)) {
+                break None;
+            }
+            scope = outer;
+        };
+        // A file-level component used by a qualified read has a published
+        // provider path but no creation marker in this world.
+        let external = [first.to_owned()];
+        for (i, step) in suffix.iter().enumerate() {
+            let [dot, name] = step.children.as_slice() else {
+                return None;
+            };
+            if step.kind != "postfix_part"
+                || dot.text.as_deref() != Some(".")
+                || name.kind != "name"
+                || name.children.len() != 1
+            {
+                return None;
+            }
+            let part = name.children.first()?.text.as_deref()?;
+            let prefix = if let Some(member) = selected {
+                let View::Alias { target } = nodes[member].view else {
+                    return None;
+                };
+                if nodes[target].kind != Kind::Module {
+                    return None;
+                }
+                nodes[target].path.split_last()?.1
+            } else if i == 0 {
+                &external[..]
+            } else {
+                return None;
+            };
+            let provider = if self.names.contains_key(&(world, prefix)) {
+                world
+            } else {
+                None
+            };
+            selected = Some(self.member(provider, prefix, part)?);
+        }
+        let member = selected?;
+        match nodes[member].view {
+            View::Resource { .. } => Some(member),
+            View::Alias { target } if nodes[member].kind == Kind::NameAlias => Some(target),
+            _ => None,
+        }
+    }
+}
+
 // Owned record/resource paths end with their declaration name; the prefix
 // identifies their created component only within the same world inventory.
 fn same_owned_component(
@@ -1969,21 +2111,53 @@ fn valid_host_arguments(
         .all(|((label, _), &p)| available.remove(label.as_deref().unwrap_or(&nodes[p].name)))
 }
 
+fn transparent_base(n: &Node) -> Option<usize> {
+    if n.kind == Kind::Type && n.facts.requires.is_empty() && n.facts.requirements.is_empty() {
+        n.facts.base
+    } else {
+        None
+    }
+}
+
+// Resolve all transparent Text aliases once, independently of the payload
+// traversal. Only nodes reachable from a real Text leaf can qualify, so
+// cycles cannot prove their own eligibility or cause unbounded traversal.
+fn transparent_text_keys(nodes: &[Node]) -> Vec<bool> {
+    let mut aliases = vec![Vec::new(); nodes.len()];
+    let mut text = vec![false; nodes.len()];
+    let mut pending = Vec::new();
+    for (index, node) in nodes.iter().enumerate() {
+        if let Some(base) = transparent_base(node) {
+            aliases[base].push(index);
+        } else if node.kind == Kind::BuiltinType
+            && node.name == "Text"
+            && node.context.arguments.is_empty()
+        {
+            pending.push(index);
+        }
+    }
+    while let Some(index) = pending.pop() {
+        if !text[index] {
+            text[index] = true;
+            pending.extend(aliases[index].iter().copied());
+        }
+    }
+    text
+}
+
 // Compare only transparent type wrappers and structural builtin applications.
 // Nominal leaves (including resources and intents) require the same node.
 // All supported structural applications have one variable payload. For
 // object the other argument must be the same fixed key. Advancing each
 // side at most once per declaration bounds even cyclic list/object inputs.
-fn same_carrier(nodes: &[Node], left: Option<usize>, right: Option<usize>) -> bool {
+fn same_carrier(
+    nodes: &[Node],
+    text_keys: &[bool],
+    left: Option<usize>,
+    right: Option<usize>,
+) -> bool {
     let (Some(mut a), Some(mut b)) = (left, right) else {
         return false;
-    };
-    let transparent = |n: &Node| {
-        if n.kind == Kind::Type && n.facts.requires.is_empty() && n.facts.requirements.is_empty() {
-            n.facts.base
-        } else {
-            None
-        }
     };
     for _ in 0..nodes.len().saturating_mul(2) {
         if a == b {
@@ -1991,11 +2165,11 @@ fn same_carrier(nodes: &[Node], left: Option<usize>, right: Option<usize>) -> bo
         }
         let left = &nodes[a];
         let right = &nodes[b];
-        if let Some(base) = transparent(left) {
+        if let Some(base) = transparent_base(left) {
             a = base;
             continue;
         }
-        if let Some(base) = transparent(right) {
+        if let Some(base) = transparent_base(right) {
             b = base;
             continue;
         }
@@ -2017,9 +2191,7 @@ fn same_carrier(nodes: &[Node], left: Option<usize>, right: Option<usize>) -> bo
                 "object",
                 [Target::Declaration(k), Target::Declaration(x)],
                 [Target::Declaration(l), Target::Declaration(y)],
-            ) if k == l && nodes[*k].kind == Kind::BuiltinType && nodes[*k].name == "Text" => {
-                (*x, *y)
-            }
+            ) if text_keys[*k] && text_keys[*l] => (*x, *y),
             _ => return false,
         };
     }
@@ -2028,7 +2200,12 @@ fn same_carrier(nodes: &[Node], left: Option<usize>, right: Option<usize>) -> bo
 
 // Check the links and type annotations of the supported scalar expression
 // forms. Import does not perform name resolution or evaluate the expression.
-fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) -> Result<(), Error> {
+fn validate_derived(
+    nodes: &[Node],
+    record: Option<usize>,
+    tree: &Expression,
+    text_keys: &[bool],
+) -> Result<(), Error> {
     let fields = match record.map(|r| &nodes[r].view) {
         Some(View::Type { fields }) => fields.as_slice(),
         None => &[],
@@ -2114,7 +2291,7 @@ fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) ->
                     && name == "Boolean"
                     && matches!(parts,[_,op,_] if token(op,"__ANON_0","==") || token(op,"__ANON_1","!="))
                     && expr.children.len() == 2
-                    && same_carrier(nodes, expr.children[0].ty, expr.children[1].ty) =>
+                    && same_carrier(nodes, text_keys, expr.children[0].ty, expr.children[1].ty) =>
             {
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
@@ -2182,7 +2359,8 @@ fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) ->
         }
         let arithmetic = matches!(syntax.kind.as_str(), "sum" | "product" | "negate");
         if expr.children.iter().any(|part| {
-            part.ty != Some(ty) && !(arithmetic && same_carrier(nodes, part.ty, Some(ty)))
+            part.ty != Some(ty)
+                && !(arithmetic && same_carrier(nodes, text_keys, part.ty, Some(ty)))
         }) {
             return Err(bad("inconsistent derived result type"));
         }
@@ -2205,7 +2383,11 @@ fn projection_label(syntax: &Syntax, index: usize) -> bool {
 // The producer can link recursive declarations through list elements and
 // object values. Remove only those edges, then require the residual graph
 // to be acyclic, including components below a removed edge.
-fn validate_type_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Error> {
+fn validate_type_cycles(
+    nodes: &[Node],
+    packs: &[Vec<Target>],
+    text_keys: &[bool],
+) -> Result<(), Error> {
     let mut edges = vec![Vec::new(); nodes.len()];
     let mut incoming = vec![0usize; nodes.len()];
     for (index, node) in nodes.iter().enumerate() {
@@ -2228,9 +2410,7 @@ fn validate_type_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Err
             // may carry a pack, and it must be the sole argument.
             (_, []) => {}
             ("list", [Target::Declaration(_)]) => {}
-            ("object", [Target::Declaration(key), Target::Declaration(_)])
-                if nodes[*key].kind == Kind::BuiltinType && nodes[*key].name == "Text" =>
-            {
+            ("object", [Target::Declaration(key), Target::Declaration(_)]) if text_keys[*key] => {
                 link(*key);
             }
             ("<type_union>", [Target::Pack(pack)]) => {

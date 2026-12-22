@@ -469,3 +469,184 @@ fn reordered_host_arguments_bind_each_parameter_once_on_import() {
         }
     }
 }
+
+#[test]
+fn object_keys_and_payloads_compare_independent_alias_chains() {
+    let declarations = "type T=Text type U=Integer type K=T type V=U";
+    for (a, b) in [
+        ("object[T,Integer]", "object[Text,Integer]"),
+        ("object[T,Integer]", "object[T,U]"),
+        (
+            "list[object[K,optional[V]]]",
+            "list[object[Text,optional[Integer]]]",
+        ),
+        ("object[K,object[T,V]]", "object[T,object[Text,U]]"),
+    ] {
+        let body = format!("{declarations} record Pair {{a:{a} b:{b} derived same=a==b}}");
+        verify(&body, None, true);
+    }
+    let body = format!(
+        "{declarations} record Pair {{a:object[K,V] b:object[Text,Integer] derived same=a==b}}"
+    );
+    verify(
+        &body.replace("U=Integer", "U=Boolean"),
+        Some("E_TYPE"),
+        false,
+    );
+    for (alias, base) in [("T", "K"), ("T", "Integer"), ("U", "V"), ("U", "Boolean")] {
+        let mut graph = checked_json(&body);
+        let nodes = graph["nodes"].as_object_mut().unwrap();
+        let target = nodes
+            .iter()
+            .find(|(_, n)| n["name"] == base)
+            .unwrap()
+            .0
+            .clone();
+        nodes.values_mut().find(|n| n["name"] == alias).unwrap()["details"]["base_type"]["ref"] =
+            target.into();
+        assert!(
+            ResolvedGraph::from_json(&graph.to_string()).is_err(),
+            "{alias} -> {base}"
+        );
+    }
+}
+
+fn reject_source_redirects(body: &str, original: &str, others: &[&str]) {
+    verify(body, None, true);
+    let intact = checked_json(body);
+    for other in others {
+        let mut graph = intact.clone();
+        let nodes = graph["nodes"].as_object_mut().unwrap();
+        let key = |path: &str| {
+            let path = serde_json::json!(path.split('.').collect::<Vec<_>>());
+            nodes
+                .iter()
+                .find(|(_, n)| n["kind"] == "target" && n["path"] == path)
+                .unwrap()
+                .0
+                .clone()
+        };
+        let (source, destination) = (key(original), key(other));
+        let path = nodes
+            .values_mut()
+            .find(|n| {
+                n["syntax_kind"] == "path"
+                    && n["name_details"]["referenced_declaration"]["ref"] == source
+            })
+            .unwrap();
+        path["name_details"]["referenced_declaration"]["ref"] = destination.into();
+        assert!(
+            ResolvedGraph::from_json(&graph.to_string()).is_err(),
+            "{original} -> {other}"
+        );
+    }
+}
+
+#[test]
+fn unused_exists_respects_component_ownership_and_resource_aliases() {
+    let query = "public query find(k:Text){select {Items as i where exists Links e where true}}";
+    let outer = format!("{ROWS} module A {{{query}}} create A as a");
+    reject_source_redirects(&outer, "demo.Links", &["demo.Items"]);
+    let module = format!("module M {{{ROWS} public alias Links as Ref public alias Ref as Next}}");
+    let world = format!("{ROWS} {module} create M as m create M as sibling alias m as other");
+    for source in ["m.Links", "m.Next", "other.Ref"] {
+        let body = format!(
+            "{world} {}",
+            query.replace("exists Links", &format!("exists {source}"))
+        );
+        reject_source_redirects(
+            &body,
+            "demo.m.Links",
+            &[
+                "demo.Items",
+                "demo.Links",
+                "demo.m.Items",
+                "demo.sibling.Links",
+            ],
+        );
+    }
+    let nested = format!(
+        "{world} module N {{ public create M as inner }} create N as n module A {{{}}} create A as a",
+        query.replace("exists Links", "exists n.inner.Links")
+    );
+    reject_source_redirects(
+        &nested,
+        "demo.n.inner.Links",
+        &["demo.Links", "demo.m.Links"],
+    );
+    let resource_alias = format!(
+        "{world} alias m.Links as R alias R as S {}",
+        query.replace("exists Links", "exists S")
+    );
+    reject_source_redirects(
+        &resource_alias,
+        "demo.m.Links",
+        &["demo.Links", "demo.sibling.Links"],
+    );
+    let split = "record Item {id:Text} resource Items of Item {identity(id) supplied} module A {public record Link {id:Text item:identity[Items]} public resource Links of Link {identity(id) supplied}} create A as a";
+    reject_source_redirects(
+        &format!(
+            "{split} {}",
+            query.replace("exists Links", "exists a.Links")
+        ),
+        "demo.a.Links",
+        &["demo.Items"],
+    );
+}
+
+#[test]
+fn shared_and_external_existential_providers_round_trip() {
+    let parser = Parser::embedded().unwrap();
+    for (members, source) in [
+        ("shared inherit m", "Links"),
+        (ROWS, "m.Links"),
+        (&format!("{ROWS} alias m as provider"), "provider.Links"),
+    ] {
+        let body = format!(
+            "module M {{public record Item {{id:Text}} public resource Items of Item {{identity(id) supplied}} public record Link {{id:Text}} public resource Links of Link {{identity(id) supplied}}}} create M as m world Demo {{{members} query find(){{select {{Items as i where exists {source} e where true}}}}}} create Demo as demo build mainBuild {{world demo}}"
+        );
+        let docs =
+            ApplicationDocuments::parse(&parser, &[("main.garns".to_owned(), body)]).unwrap();
+        for report in [
+            docs.check(false, 128).unwrap(),
+            docs.analyze("main.garns", 128).unwrap(),
+        ] {
+            assert_eq!(report["passed"], true, "{}", report["diagnostics"]);
+        }
+        let raw = docs
+            .checked_graph("main.garns", 128)
+            .unwrap()
+            .to_json()
+            .unwrap();
+        assert_eq!(
+            ResolvedGraph::from_json(&raw).unwrap().to_json().unwrap(),
+            raw
+        );
+    }
+}
+
+#[test]
+fn duplicate_detached_provider_paths_do_not_choose_by_record_order() {
+    let parser = Parser::embedded().unwrap();
+    let source = format!(
+        "module M {{public record Entry {{id:Text}} public resource Entries of Entry {{identity(id) supplied}}}} create M as m create M as other world Demo {{{ROWS} alias other.Entries as Backup query find(){{select {{ Items as i where exists m.Entries e where true }}}}}} create Demo as demo build mainBuild {{world demo}}"
+    );
+    let docs = ApplicationDocuments::parse(&parser, &[("main.garns".to_owned(), source)]).unwrap();
+    let raw = docs
+        .checked_graph("main.garns", 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&raw).unwrap().to_json().unwrap(),
+        raw
+    );
+    let mut graph: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    for node in graph["nodes"].as_object_mut().unwrap().values_mut() {
+        if node["path"][0] == "other" {
+            node["path"][0] = "m".into();
+        }
+    }
+    let error = ResolvedGraph::from_json(&graph.to_string()).err().unwrap();
+    assert!(error.to_string().contains("redirected existential source"));
+}
