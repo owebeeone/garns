@@ -3,14 +3,15 @@
 use super::*;
 mod composed;
 mod expressions;
+mod query;
+use crate::declarations::{kinds::ParameterKind, model::FormalRole};
+
 type Usage<'a> = (SymbolId, &'a Value, &'a Value);
 #[derive(Default)]
 pub(in crate::resolved_graph::build::library) struct Derived<'a> {
     results: Map<(SymbolId, EnvironmentId), Option<Operand>>,
     pub(super) uses: Map<(SymbolId, EnvironmentId), Vec<Usage<'a>>>,
 }
-mod query;
-use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
 // Concrete bindings with the same declaration can still have distinct
 // arguments. Preserve the term for comparison and the symbol for publication.
@@ -19,6 +20,8 @@ pub(super) enum Operand {
     Known(SymbolId),
     Applied(SymbolId, TermId),
     Row(SymbolId, EnvironmentId),
+    // An open arm may force an exact integer literal to Float64.
+    NumericChoice,
     Pending,
 }
 
@@ -26,7 +29,7 @@ impl Operand {
     pub(super) fn symbol(self) -> Option<SymbolId> {
         match self {
             Self::Known(s) | Self::Applied(s, _) => Some(s),
-            Self::Row(..) | Self::Pending => None,
+            Self::Row(..) | Self::Pending | Self::NumericChoice => None,
         }
     }
 }
@@ -141,7 +144,7 @@ impl<'a> Library<'a> {
         };
         if let Some(t) = declared {
             if !self
-                .derived_operand(t, env)
+                .composed_operand(t, env)
                 .is_some_and(|expected| self.assignable(result, expected, env))
             {
                 self.fail(
@@ -154,11 +157,11 @@ impl<'a> Library<'a> {
             }
         }
         let output = declared
-            .and_then(|t| self.derived_operand(t, env))
+            .and_then(|t| self.composed_operand(t, env))
             .unwrap_or(result);
         self.derived.results.insert((id, env), Some(output));
         self.derived.uses.insert((id, env), facts.rule_calls);
-        if (facts.pending || output == Operand::Pending) && !self.selected {
+        if (facts.pending || self.open_operand(output)) && !self.selected {
             let note = self.session.core.note(id);
             self.obligation(id, body, "derived", None, &json!({"file":note.file}));
         }
@@ -259,6 +262,13 @@ impl<'a> Library<'a> {
         let Operand::Applied(_, t) = expected else {
             return None;
         };
+        if !self.selected && self.session.store.contains_dependent(t) {
+            let (family, args) = self.builtin_application(t)?;
+            if Some(family) == self.session.core.intrinsic("optional") {
+                return self.composed_operand(self.session.store.element(args, 0)?, env);
+            }
+            return None;
+        }
         self.derived_operand(self.optional_payload(t)?, env)
     }
 
@@ -296,7 +306,11 @@ impl<'a> Library<'a> {
                 self.endpoint(t, frame, false) == Some((target, frame))
             }
             (Operand::Pending, _) | (_, Operand::Pending) => true,
-            (Operand::Applied(_, a), Operand::Applied(_, b)) => self.session.store.equivalent(a, b),
+            (Operand::NumericChoice, Operand::Known(s))
+            | (Operand::Known(s), Operand::NumericChoice) => ["Integer", "Float64"]
+                .iter()
+                .any(|n| self.session.core.intrinsic(n) == Some(s)),
+            (Operand::Applied(_, a), Operand::Applied(_, b)) => self.compatible_applications(a, b),
             _ => left == right,
         }
     }
@@ -1004,7 +1018,7 @@ impl<'a> Library<'a> {
                         if decl.kind() == Kind::Derived {
                             facts.annotations.unsupported = Some("derived sibling dependency");
                             let value = self.sibling_result(field, env).ok_or((at, "E_MEMBER"))?;
-                            facts.pending |= value == Operand::Pending;
+                            facts.pending |= self.open_operand(value);
                             return Ok(value);
                         }
                     }
@@ -1018,7 +1032,8 @@ impl<'a> Library<'a> {
                     let t = self
                         .checked_term(id, ty, decl.scope, env)
                         .ok_or((at, "E_TYPE"))?;
-                    let target = self.derived_operand(t, env).ok_or((at, "E_TYPE"))?;
+                    let target = self.composed_operand(t, env).ok_or((at, "E_TYPE"))?;
+                    facts.pending |= self.open_operand(target);
                     facts.annotations.targets.insert(key, field);
                     target
                 } else if let Some(&local) = locals.get(name) {

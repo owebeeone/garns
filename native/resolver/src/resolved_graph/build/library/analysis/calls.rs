@@ -77,21 +77,28 @@ pub(in crate::resolved_graph::build::library) fn host_body<'a>(
         && path.steps.len() == 1
         && let Some(Step::Runtime { at }) = path.steps.last()
     {
-        let mut todo = vec![*at];
         let g = session.core.grammar();
-        while let Some(node) = todo.pop() {
-            if matches!(
-                g.rule(node),
-                "conditional" | "sum" | "product" | "comparison"
-            ) || g.is(node, "path")
-                && (is_call(session, node)
-                    || first_text(node)
-                        .and_then(|n| session.core.names(symbol.scope).get(n))
-                        .is_some_and(|s| session.core.symbol(s).kind() == Kind::Derived))
-            {
-                return None;
+        for argument in g.named(at, "argument") {
+            let Some(body) = nodes(argument).last() else {
+                continue;
+            };
+            let composite = descendant_tokens(body).nth(1).is_some();
+            let mut todo = vec![body];
+            while let Some(node) = todo.pop() {
+                if g.is(node, "path")
+                    && (is_call(session, node)
+                        || first_text(node)
+                            .and_then(|n| session.core.names(symbol.scope).get(n))
+                            .is_some_and(|s| match session.core.symbol(s).kind() {
+                                Kind::Derived => true,
+                                Kind::Field => composite,
+                                _ => false,
+                            }))
+                {
+                    return None;
+                }
+                todo.extend(nodes(node));
             }
-            todo.extend(nodes(node));
         }
     }
     (matches!(path.steps.last(), Some(Step::Runtime { .. }))

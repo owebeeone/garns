@@ -117,3 +117,44 @@ class Composed(unittest.TestCase):
         body = "requires pure function f(x:Integer):Integer record R {x:Integer derived d=f(x) derived b=d}"
         self.exercise(body, graph=False)
         self.exercise(body.replace("f(x) derived b=d", "f(x+1)"), graph=True)
+
+    def pending_check(self, body, good=True):
+        doc = snapshots({"a": parse_document("world W {" + body + "}", "a")})
+        for report in doc.check(), doc.check():
+            self.assertEqual(report["passed"], good, (body, report["diagnostics"]))
+            if good:
+                self.assertFalse(report["complete"])
+                self.assertTrue(report["dependent_obligations"])
+
+    def test_pending_shape(self):
+        for ty in ("list[T]", "optional[list[T]]"):
+            prefix = f"record R[type T] {{x:{ty} derived d=present(x)?"
+            self.pending_check(prefix + "x:1}", False)
+            self.pending_check(prefix + "1:x}", False)
+            self.pending_check(prefix + "x:[]}")
+            self.pending_check(prefix.replace(" d=", " d:list[Integer]=") + "x:[]}")
+        self.pending_check("record R[type T] {x:optional[T] derived d=present(x)?x:1}")
+        self.pending_check("record R[type T] {x:Text derived d:optional[T]=x}")
+        self.pending_check("record R[type T] {x:Text derived d:optional[list[T]]=x}", False)
+        self.pending_check("record R[type T] {x:optional[set[T]] derived d=present(x)?x:[]}", False)
+
+    def test_pending_number(self):
+        for arms in ("x:1", "1:x"):
+            for decl in ("d:Float64=present(x)?" + arms,
+                         "d=present(x)?" + arms + " derived c:Float64=d"):
+                body = "record R[type T] {x:T derived " + decl + "}"
+                self.pending_check(body)
+                for ty in ("Text", "Integer", "Float64"):
+                    source = "world W {" + body + " record C {v:R[" + ty + "]}} create W as w build mainBuild {world w}"
+                    docs = snapshots({"a": parse_document(source, "a")})
+                    for result in docs.check(), docs.analyze("a"), docs.analyze("a"), docs.check():
+                        self.assertEqual(result["passed"], ty == "Float64", (source, result["diagnostics"]))
+                self.pending_check(body.replace("Float64", "Text"), False)
+                self.pending_check(body.replace("1", "9007199254740993"), False)
+                self.pending_check(body.replace("1", "missing"), False)
+
+    def test_call_admission(self):
+        body = "requires pure function f(x:Integer):Integer record R {x:Integer derived d=f(%s)}"
+        self.exercise(body % "1/0", False)
+        self.exercise(body % "1+1", graph=True)
+        self.exercise(body % "x+1", graph=True)

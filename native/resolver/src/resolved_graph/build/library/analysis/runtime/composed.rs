@@ -53,6 +53,56 @@ impl<'a> Library<'a> {
         }
     }
 
+    pub(super) fn open_operand(&self, op: Operand) -> bool {
+        matches!(op, Operand::Pending | Operand::NumericChoice)
+            || matches!(op,Operand::Applied(_,t) if self.session.store.contains_dependent(t))
+    }
+
+    // Keep fixed outer constructors even when their payloads are unknown.
+    pub(super) fn composed_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+        let value = self.derived_operand(t, env)?;
+        if value == Operand::Pending
+            && let Some((symbol, _)) = self.builtin_application(t)
+            && ["optional", "list", "set", "object"]
+                .iter()
+                .any(|n| self.session.core.intrinsic(n) == Some(symbol))
+        {
+            return Some(Operand::Applied(symbol, t));
+        }
+        Some(value)
+    }
+
+    pub(super) fn compatible_applications(&self, a: TermId, b: TermId) -> bool {
+        let store = &self.session.store;
+        if self.selected || !(store.contains_dependent(a) || store.contains_dependent(b)) {
+            return store.equivalent(a, b);
+        }
+        let mut todo = vec![(a, b)];
+        let mut seen = HashSet::new();
+        while let Some((left, right)) = todo.pop() {
+            if !seen.insert((left, right)) || store.equivalent(left, right) {
+                continue;
+            }
+            if !(store.contains_dependent(left) || store.contains_dependent(right)) {
+                return false;
+            }
+            if self.open_constructor(left) || self.open_constructor(right) {
+                continue;
+            }
+            let (Some((l, la)), Some((r, ra))) = (
+                self.builtin_application(left),
+                self.builtin_application(right),
+            ) else {
+                return false;
+            };
+            if l != r || store.len(la) != store.len(ra) {
+                return false;
+            }
+            todo.extend(store.elements(la).zip(store.elements(ra)));
+        }
+        true
+    }
+
     pub(super) fn conditional(
         &mut self,
         id: SymbolId,
@@ -89,10 +139,8 @@ impl<'a> Library<'a> {
             && let Some(name) = first_text(value)
             && let Some(&original) = facts.presence.get(&(std::ptr::from_ref(test) as usize))
         {
-            inner.insert(
-                name,
-                self.optional_operand(original, env).unwrap_or(original),
-            );
+            let narrowed = self.optional_operand(original, env).unwrap_or(original);
+            inner.insert(name, narrowed);
         }
         let is_empty = |value| {
             let literal = self.default_atom(value);
@@ -114,6 +162,15 @@ impl<'a> Library<'a> {
         let y = self.runtime_type(id, env, yes, &inner, facts)?;
         let n = self.runtime_type(id, env, no, locals, facts)?;
         if self.compatible(y, n) {
+            for (unknown, known, arm) in [(y, n, no), (n, y, yes)] {
+                if unknown == Operand::Pending
+                    && known.symbol() == self.session.core.intrinsic("Integer")
+                    && let Some((token, negative)) = self.number_token(arm)
+                    && Self::fits_float(token, negative)
+                {
+                    return Ok(Operand::NumericChoice);
+                }
+            }
             return Ok(if y == Operand::Pending { n } else { y });
         }
         for (source, other, literal) in [(y, n, no), (n, y, yes)] {
@@ -258,10 +315,10 @@ impl<'a> Library<'a> {
                 continue;
             }
             let ty = expected
-                .and_then(|t| self.derived_operand(t, env))
+                .and_then(|t| self.composed_operand(t, env))
                 .ok_or((*arg, "E_ARGUMENT_KIND"))?;
             let actual = self.runtime_type(id, env, body, locals, facts)?;
-            facts.pending |= ty == Operand::Pending;
+            facts.pending |= self.open_operand(ty);
             let carrier = self.carrier_for_call(id, actual, env);
             if !self.assignable(actual, ty, env) && !self.compatible(carrier, ty) {
                 return Err((*arg, "E_ARGUMENT_KIND"));
@@ -272,7 +329,7 @@ impl<'a> Library<'a> {
             .ok_or((at, "E_TYPE"))?;
         facts.rule_calls.push((target, at, step));
         facts.annotations.call_results.insert(key, term);
-        self.derived_operand(term, env).ok_or((at, "E_TYPE"))
+        self.composed_operand(term, env).ok_or((at, "E_TYPE"))
     }
 
     // Ordinary direct calls still use call_sites for admission and usage.
@@ -290,7 +347,7 @@ impl<'a> Library<'a> {
         }
         let host = core.symbol(core.lookup(call.name?, sym.scope)?);
         let term = self.checked_term(id, host.declaration()?.declared_type?, host.scope, env)?;
-        self.derived_operand(term, env)
+        self.composed_operand(term, env)
     }
 
     fn carrier_for_call(&mut self, id: SymbolId, value: Operand, env: EnvironmentId) -> Operand {
@@ -360,7 +417,7 @@ impl<'a> Library<'a> {
                 return Some(Err((site, "E_TYPE")));
             };
             if g.first(field, "field_modifier").is_some()
-                || self.derived_operand(t, env).is_none()
+                || self.composed_operand(t, env).is_none()
                 || fields.insert(name.to_owned(), t).is_some()
             {
                 self.fail(id, field, "E_TYPE", "invalid structural field");
@@ -394,8 +451,8 @@ impl<'a> Library<'a> {
         for (arg, (name, term)) in args.iter().zip(params) {
             let site = nodes(arg).last().ok_or((*arg, "E_TYPE"))?;
             let actual = self.runtime_type(id, env, site, locals, facts)?;
-            let required = self.derived_operand(term, env).ok_or((*arg, "E_TYPE"))?;
-            facts.pending |= required == Operand::Pending;
+            let required = self.composed_operand(term, env).ok_or((*arg, "E_TYPE"))?;
+            facts.pending |= self.open_operand(required);
             if (after_token(arg, "=").is_some() && first_text(arg) != Some(name.as_str()))
                 || !self.assignable(actual, required, env)
             {
@@ -462,11 +519,11 @@ impl<'a> Library<'a> {
                     return Err(fail);
                 }
                 let term = self.field_term(query, read.row, field).ok_or(fail)?;
-                let actual = self.derived_operand(term, read.row.1).ok_or(fail)?;
+                let actual = self.composed_operand(term, read.row.1).ok_or(fail)?;
                 let required = self
-                    .derived_operand(*fields.get(name).ok_or(fail)?, env)
+                    .composed_operand(*fields.get(name).ok_or(fail)?, env)
                     .ok_or(fail)?;
-                facts.pending |= required == Operand::Pending || actual == Operand::Pending;
+                facts.pending |= self.open_operand(required) || self.open_operand(actual);
                 let carrier = self.carrier_for_call(id, actual, read.row.1);
                 if !self.assignable(actual, required, env) && !self.compatible(carrier, required) {
                     return Err(fail);
