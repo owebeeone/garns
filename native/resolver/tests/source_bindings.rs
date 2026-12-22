@@ -422,3 +422,149 @@ fn inherited_head_retains_the_selected_creation() {
         }
     }
 }
+
+#[test]
+fn file_alias_precedes_inherited_heads_but_not_a_direct_declaration() {
+    let module = MODULE.replace(
+        "}} create M",
+        "} public resource Others of Link {identity(id) supplied}} create M",
+    );
+    let prefix = "module B {public alias m.Links as L} create B as b module C {public alias m.Others as L} create C as c";
+    for bases in [
+        "public shared inherit b shared inherit c",
+        "shared inherit b public shared inherit c",
+        "public shared inherit c shared inherit b",
+    ] {
+        let library = format!(
+            "{prefix} module N {{{bases}}} module A {{public create N as x}} create A as a"
+        );
+        for (alias, path) in [("b", "x.L"), ("m.Links", "x")] {
+            let g = graph_using(
+                &module,
+                &format!("{library} alias {alias} as x"),
+                "shared inherit a",
+                path,
+            );
+            let nodes = &g["nodes"];
+            let site = source(nodes);
+            let links = parts(nodes, &site);
+            assert_eq!(
+                nodes[&links[0]]["name_details"]["referenced_declaration"]["ref"],
+                declaration(nodes, "x")
+            );
+            assert_eq!(
+                nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+                declaration(nodes, "m.Links")
+            );
+            reject_redirect(&g, &site, "m.Others");
+            reject_redirect(&g, &links[0], "a.x.N");
+            if path == "x.L" {
+                reject_redirect(&g, &links[1], "c.L");
+            }
+        }
+        let g = graph_using(
+            &module,
+            &format!("{library} alias b as x"),
+            "create C as x shared inherit a",
+            "x.L",
+        );
+        let nodes = &g["nodes"];
+        let site = source(nodes);
+        assert_eq!(
+            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+            declaration(nodes, "m.Others")
+        );
+        reject_redirect(&g, &site, "m.Links");
+    }
+}
+
+#[test]
+fn local_creation_and_share_have_distinct_markers_for_one_component() {
+    for members in [
+        "create A as a shared inherit a",
+        "shared inherit a create A as a",
+        "create A as a alias a as b shared inherit b",
+        "create A as a shared inherit a shared inherit a",
+        "create A as a alias a as b shared inherit a shared inherit b",
+    ] {
+        let files = [(
+            "main.garns".to_owned(),
+            format!(
+                "module A {{}} world Demo {{{members}}} create Demo as demo build mainBuild {{world demo}}"
+            ),
+        )];
+        let parser = Parser::embedded().unwrap();
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for report in [
+            docs.check(false, 128).unwrap(),
+            docs.analyze("main.garns", 128).unwrap(),
+            docs.check(true, 128).unwrap(),
+        ] {
+            assert_eq!(report["exit_code"], 0, "{members}: {report}");
+        }
+        let raw = docs
+            .checked_graph("main.garns", 128)
+            .unwrap()
+            .to_json()
+            .unwrap();
+        assert_eq!(
+            ResolvedGraph::from_json(&raw).unwrap().to_json().unwrap(),
+            raw
+        );
+        let g: Value = serde_json::from_str(&raw).unwrap();
+        let nodes = &g["nodes"];
+        let world = declaration(nodes, "demo.Demo");
+        let inventory = nodes[&world]["details"]["declarations"]["ref"]
+            .as_str()
+            .unwrap();
+        let entries = nodes[inventory]["representation"]["items"]
+            .as_array()
+            .unwrap();
+        let marker = |kind: &str| {
+            let mut ids = entries
+                .iter()
+                .map(|r| r["ref"].as_str().unwrap())
+                .filter(|&id| nodes[id]["kind"] == kind);
+            let id = ids.next().unwrap();
+            assert!(ids.next().is_none());
+            assert_eq!(nodes[id]["path"], serde_json::json!(["demo", "a"]));
+            assert_eq!(
+                nodes[id]["alias_target"]["ref"],
+                declaration(nodes, "demo.a.A")
+            );
+            id
+        };
+        let share = marker("shared");
+        let instance = marker("instance");
+        for (id, other) in [(share, instance), (instance, share)] {
+            let mut bad = g.clone();
+            bad["nodes"][id]["kind"] = nodes[other]["kind"].clone();
+            assert!(ResolvedGraph::from_json(&bad.to_string()).is_err());
+            let mut bad = g.clone();
+            let items = bad["nodes"][inventory]["representation"]["items"]
+                .as_array_mut()
+                .unwrap();
+            items.iter_mut().find(|item| item["ref"] == id).unwrap()["ref"] = other.into();
+            assert!(ResolvedGraph::from_json(&bad.to_string()).is_err());
+        }
+    }
+    for path in ["a.Links", "Links"] {
+        let g = graph(
+            "module B {public create M as a}",
+            "create M as a shared inherit a create B as b",
+            path,
+        );
+        let nodes = &g["nodes"];
+        reject_redirect(&g, &source(nodes), "demo.b.a.Links");
+        let mut altered = g.clone();
+        let share = nodes
+            .as_object()
+            .unwrap()
+            .iter()
+            .find(|(_, n)| n["kind"] == "shared")
+            .unwrap()
+            .0;
+        altered["nodes"][share]["alias_target"]["ref"] = declaration(nodes, "demo.b.a.M").into();
+        assert!(ResolvedGraph::from_json(&altered.to_string()).is_err());
+    }
+}

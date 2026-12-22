@@ -238,6 +238,9 @@ impl Builder<'_, '_> {
                 .get(&(key.declaration, environment))
                 .cloned()
                 .unwrap_or_default();
+            // Several inheritance clauses can select the same provider.
+            // Its marker identifies the owner/provider edge, not a clause.
+            let mut providers = std::collections::BTreeSet::new();
             for (role, term) in shared {
                 if role == "shared" {
                     if let Term::Component {
@@ -245,6 +248,9 @@ impl Builder<'_, '_> {
                     } = *self.session.store.term(term)
                     {
                         let target = self.component_node(provider)?;
+                        if !providers.insert(target) {
+                            continue;
+                        }
                         let marker = self.append(key.declaration, View::Alias { target });
                         let name =
                             self.nodes[target].path[self.nodes[target].path.len() - 2].clone();

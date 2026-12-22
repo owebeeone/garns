@@ -1103,12 +1103,18 @@ impl ResolvedGraph {
                 }
                 View::World { declarations } => {
                     let mut members = BTreeSet::new();
-                    let mut paths = BTreeSet::new();
+                    let mut direct = BTreeMap::new();
+                    let mut shares = BTreeMap::new();
                     let mut fields = BTreeSet::new();
                     for &member in declarations {
                         let declaration = &nodes[member];
+                        let paths = if declaration.kind == Kind::Shared {
+                            &mut shares
+                        } else {
+                            &mut direct
+                        };
                         if !members.insert(member)
-                            || !paths.insert(&declaration.path)
+                            || paths.insert(&declaration.path, member).is_some()
                             || !matches!(
                                 declaration.kind,
                                 Kind::Record
@@ -1138,6 +1144,27 @@ impl ResolvedGraph {
                         }
                         if let View::Type { fields: owned } = &declaration.view {
                             fields.extend(owned.iter().copied());
+                        }
+                    }
+                    // A share identifies its provider, not another direct name.
+                    // A local provider must have its own creation marker, and
+                    // both markers must reference exactly the same instance.
+                    for (path, share) in shares {
+                        let View::Alias { target } = nodes[share].view else {
+                            return Err(bad("invalid shared provider"));
+                        };
+                        let local = nodes[target]
+                            .path
+                            .split_last()
+                            .is_some_and(|(_, p)| p == path);
+                        if let Some(&creation) = direct.get(path) {
+                            if nodes[creation].kind != Kind::Instance
+                                || !matches!(nodes[creation].view, View::Alias { target: other } if other == target)
+                            {
+                                return Err(bad("conflicting world declaration inventory"));
+                            }
+                        } else if local {
+                            return Err(bad("missing local shared creation"));
                         }
                     }
                     if !fields.is_subset(&members)
@@ -2039,8 +2066,25 @@ impl<'a> SourceIndex<'a> {
             _ => return None,
         };
         let (_, mut scope) = nodes[query].path.split_last()?;
+        // A checked file alias is lexical. Only a direct declaration in
+        // the enclosing scopes can shadow it, never a shared provider.
+        // Also reject replacing that head with an inherited component.
+        let lexical = self.member(None, &[], first).filter(|&id| {
+            nodes[id].kind == Kind::NameAlias
+                && nodes[id]
+                    .origin
+                    .as_ref()
+                    .is_some_and(|origin| origin.file == path.origin.file)
+        });
         let mut selected = loop {
-            if let Some(local) = self.candidate(
+            if detached.is_some() || lexical.is_some() {
+                if let Some(local) = self.member(world, scope, first) {
+                    if detached.is_some() {
+                        return None;
+                    }
+                    break Some(local);
+                }
+            } else if let Some(local) = self.candidate(
                 nodes,
                 world,
                 scope,
@@ -2048,18 +2092,18 @@ impl<'a> SourceIndex<'a> {
                 owner.filter(|_| suffix.is_empty()),
                 inherited_head,
             ) {
-                if detached.is_some() {
-                    return None;
-                }
                 break Some(local);
             }
-            let Some((_, outer)) = scope.split_last() else {
-                break detached;
-            };
-            if !self.names.contains_key(&(world, outer)) {
-                break detached;
+            if let Some((_, outer)) = scope.split_last()
+                && self.names.contains_key(&(world, outer))
+            {
+                scope = outer;
+                continue;
             }
-            scope = outer;
+            if lexical.is_some() && detached.is_none() {
+                return None;
+            }
+            break detached;
         };
         if let Some(component) = inherited_head
             && !matches!(nodes[selected?].view, View::Alias {target} if target == component)
