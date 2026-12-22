@@ -196,7 +196,18 @@ impl<'a> Library<'a> {
     // A fixed builtin constructor is known even if one argument is open.
     fn builtin_application(&self, term: TermId) -> Option<(SymbolId, crate::templates::PackId)> {
         let store = &self.session.store;
-        let (family, args) = match store.term(store.unalias(term)) {
+        // Each interned target precedes its declaration. Recursive references
+        // are leaves, so following only transparent targets terminates.
+        let mut root = store.unalias(term);
+        while let Term::Declared {
+            transparent: true,
+            target,
+            ..
+        } = store.term(root)
+        {
+            root = store.unalias(*target);
+        }
+        let (family, args) = match store.term(root) {
             Term::Application {
                 family, arguments, ..
             } => (*family, *arguments),

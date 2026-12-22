@@ -63,3 +63,18 @@ class EmptyObjects(unittest.TestCase):
         self.assertEqual(docs(source).check(True)["exit_code"], 3)
         for key, status in (("Text", 0), ("Integer", 1)):
             self.assertEqual(docs(source + f"export create M[{key}] as m").check()["exit_code"], status)
+
+    def test_transparent_key_shapes(self):
+        for shape in ("list[T]", "optional[T]", "object[Text,T]"):
+            for key in (shape, "K", "A"):
+                source = ("module M[type T] {type K=" + shape + " type A=K "
+                          "record R {x:object[" + key + ",Text] default {}}}")
+                session = docs(source)
+                for report in session.check(), session.check(True), session.check():
+                    with self.subTest(shape=shape, key=key):
+                        self.assertEqual(report["exit_code"], 1)
+                        self.assertIn("E_CONSTRAINT", [d["code"] for d in report["diagnostics"]])
+        source = "module M[type T] {type K=T type A=K record R {x:object[A,Text] default {}}} "
+        self.assertEqual(docs(source).check(True)["exit_code"], 3)
+        self.assertEqual(docs(source + "export create M[Text] as m").check()["exit_code"], 0)
+        self.both("type K=Text type A=K record R {x:object[A,Text] default {}}")
