@@ -1,0 +1,16 @@
+"""Phase 5 | Operation effects verdict"""
+from gyld import Component, model, use
+
+
+class Ledger(Component):
+    authority = """Focused GO. Accepted at GARNS 1f67c174ca9f47d10d47e23dd2d500922b4132b5 / GWZ 496d9bbdee417a30af866c60e31f5e3559d8c166 after Operations-ReviewCode-2.md and Operations-ReviewState-2.md both reported GO and closed their counterexamples. This accepts only the scope defined by operations.gyld.py."""
+    review = """Both Operations-ReviewCode.md and Operations-ReviewState.md independently rejected GARNS c5a2bbd9c5481825a06c949ab2913acd3623f686 / GWZ cea5b4d3a2ccc0ce6887e670e05c0a7beb5ee4ba. One local root caused both P2-1 findings. Redirecting a projected assignment to another resource over the same row shape passed import, including contradictory uses of one parameter. Operations-RemPlan.md maps both reproductions to test_operation_receiver. The correction retains the identity type on the parameter expression and requires each projected use to agree with its receiver and the other uses of that parameter. Existing wire fields suffice."""
+    delta = """After composedverdict.gyld.py at 266e84c, two installed scans across 13 applications agreed. Ordered diagnostic TSV SHA256 d5e347935a422013d4f843d9acbb72303a3a9294098dc807b562b24aec89042e became f0c35ec40abe30152e7c9cbaec9724ba935390f70545908c21c431e139c78481. Remove only one-based rows 9–15, 20–26, 34–35, 84–94 and 97–106. CAPE loses 14 diagnostics, Open edX two and T2 21. The total drops from 106 at 63 sites to 69 at 42 sites, 37 check and 32 analyze. All 26 saved reports match the initial candidate after remediation."""
+    reports = """Against 266e84c, 21 of 26 reports are unchanged. Five reports include expected diagnostic and resolution changes. CAPE gains three library checks of the inherited Error resource in distinct frames after successful construction. Library references include new parameter and provider facts. The three applications still have independent errors so their analysis reports expose no selected edges. Synthetic cases cover exact call and relation edges, first-use grouping and isolation across two instances."""
+    checks = """626 release native, 1352 unit and 372 installed tests passed. The isolated installed suite blocks imports of Lark, Python frontend, values and graph adapter. All 15 focused cases passed, including repeated and reversed mode order and both review reproductions. All 22 JSON fixtures preserved content and stable reimport. Public syntax admission passed. Public acceptance remains at 19 failures across 11 check and eight analysis subtests. The isolated unit run reports 164 absent primary source entries. No upstream applications were run or verified."""
+    boundary = """Phase 5 remains open. Standalone task, signature, enum and primitive declarations independently block graph publication with E_GRAPH_UNSUPPORTED. They need a separate publication design before these entire applications can round-trip. Operation coverage here is limited to the effects in operations.gyld.py. Filtered and multiple set targets, arbitrary host expressions, chained operation projections and broader operation sections are outside this correction. No host execution, schema change, application edit, or Phase 6."""
+
+
+@model
+class OperationsVerdict(Component):
+    ledger = use(Ledger)
