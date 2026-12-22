@@ -183,25 +183,25 @@ impl<'a> Library<'a> {
                     .symbol(self.session.store.instance_key(root).declaration)
                     .kind()
                     != Kind::World;
-                let last = parts.peek().is_none();
-                let (raw, alias) = if !last || detached {
-                    self.session
-                        .source_member(current, part, scope, env, name)
-                        .ok()?
-                } else {
-                    (resource, None)
-                };
+                let (raw, alias) = self
+                    .session
+                    .source_member(current, part, scope, env, name)
+                    .ok()?;
                 let target = self.session.store.unalias(raw);
                 let child = match *self.session.store.term(target) {
                     Term::Component { instance, .. } => Some(instance),
                     _ => None,
                 };
-                if !detached {
+                // Owner alone cannot distinguish aliases to two resources
+                // on one module. Keep the selected declaration at this use.
+                if let Some(alias) = alias
+                    && (detached || child.is_none())
+                {
+                    bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
+                } else if !detached {
                     if let Some(selected) = child {
                         bindings.push(SourceBinding::Component(index, selected));
                     }
-                } else if let Some(alias) = alias {
-                    bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
                 } else if let Some(selected) = child {
                     if let Some(parent) = self.session.store.instance_key(selected).role_owner
                         && parent != instance

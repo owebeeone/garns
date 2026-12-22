@@ -1917,10 +1917,8 @@ impl<'a> SourceIndex<'a> {
         prefix: &[String],
         name: &str,
         owner: Option<&[String]>,
+        exact: Option<usize>,
     ) -> Option<usize> {
-        if let Some(local) = self.names.get(&(world, prefix)).and_then(|m| m.get(name)) {
-            return *local;
-        }
         let mut selected = None;
         let mut effective = None;
         let mut todo = vec![prefix];
@@ -1929,25 +1927,37 @@ impl<'a> SourceIndex<'a> {
             if !seen.insert(scope) {
                 continue;
             }
-            if let Some(member) = self.names.get(&(world, scope)).and_then(|m| m.get(name)) {
+            // A detached share can point into the current world inventory.
+            // Re-evaluate ownership at each hop, never across other worlds.
+            let inventory = world.filter(|_| self.names.contains_key(&(world, scope)));
+            if let Some(member) = self
+                .names
+                .get(&(inventory, scope))
+                .and_then(|m| m.get(name))
+            {
                 let member = (*member)?;
                 let target = match nodes[member].view {
                     View::Alias { target } => target,
                     _ => member,
                 };
-                if owner.is_none_or(|p| {
-                    nodes[target]
-                        .path
-                        .split_last()
-                        .is_some_and(|(_, path)| path == p)
-                }) {
+                if scope == prefix {
+                    return Some(member);
+                }
+                if exact.is_none_or(|id| id == target)
+                    && owner.is_none_or(|p| {
+                        nodes[target]
+                            .path
+                            .split_last()
+                            .is_some_and(|(_, path)| path == p)
+                    })
+                {
                     // Different paths may forward the very same declaration.
                     if effective.replace(target).is_some_and(|old| old != target) {
                         return None;
                     }
                     selected = Some(member);
                 }
-            } else if let Some(providers) = self.shared.get(&(world, scope)) {
+            } else if let Some(providers) = self.shared.get(&(inventory, scope)) {
                 todo.extend(providers.iter().copied());
             }
         }
@@ -2029,6 +2039,7 @@ impl<'a> SourceIndex<'a> {
                 scope,
                 first,
                 owner.filter(|_| suffix.is_empty()),
+                None,
             ) {
                 if detached.is_some() {
                     return None;
@@ -2075,6 +2086,7 @@ impl<'a> SourceIndex<'a> {
             let last = i + 1 == suffix.len();
             let mut creation_prefix = prefix;
             let inherited;
+            let mut exact = None;
             let expected = match expr.children[i + 1].link {
                 Link::Name(link) if !last && nodes[link].kind == Kind::Module => {
                     Some(nodes[link].path.split_last()?.1)
@@ -2091,11 +2103,12 @@ impl<'a> SourceIndex<'a> {
                     let View::Alias { target } = nodes[link].view else {
                         return None;
                     };
+                    exact = Some(target);
                     Some(nodes[target].path.split_last()?.1)
                 }
                 _ => owner.filter(|_| last),
             };
-            selected = self.candidate(nodes, provider, prefix, part, expected);
+            selected = self.candidate(nodes, world, prefix, part, expected, exact);
             if let Link::Name(link) = expr.children[i + 1].link {
                 match nodes[link].kind {
                     Kind::NameAlias if selected == Some(link) => {}

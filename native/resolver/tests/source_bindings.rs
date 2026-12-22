@@ -6,8 +6,12 @@ use serde_json::Value;
 const MODULE: &str = "module M {public record Link {id:Text} public resource Links of Link {identity(id) supplied}} create M as m";
 
 fn graph(prefix: &str, members: &str, path: &str) -> Value {
+    graph_using(MODULE, prefix, members, path)
+}
+
+fn graph_using(module: &str, prefix: &str, members: &str, path: &str) -> Value {
     let source = format!(
-        "{MODULE} {prefix} world Demo {{
+        "{module} {prefix} world Demo {{
         record Item {{id:Text}} resource Items of Item {{identity(id) supplied}}
         {members} query find(){{select {{Items as i where exists {path} e where true}}}}
         }} create Demo as demo build mainBuild {{world demo}}"
@@ -307,5 +311,69 @@ fn inherited_aliases_agree_by_effective_target() {
             let g = graph(&prefix, &members, path);
             reject_redirect(&g, &source(&g["nodes"]), "other.Links");
         }
+    }
+}
+
+#[test]
+fn a_detached_share_can_reach_an_inventoried_resource() {
+    for prefix in [
+        "module N {public shared inherit m} create N as x",
+        "module B {public shared inherit m} create B as b module N {public shared inherit b} create N as x",
+    ] {
+        for members in [
+            "shared inherit m",
+            "module D {public shared inherit m} create D as d",
+        ] {
+            let g = graph(prefix, members, "x.Links");
+            reject_redirect(&g, &source(&g["nodes"]), "demo.Items");
+            let g = graph(
+                &format!("create M as other {prefix}"),
+                &format!(
+                    "{members} query second(){{select {{Items as i where exists other.Links e where true}}}}"
+                ),
+                "x.Links",
+            );
+            reject_redirect(&g, &source(&g["nodes"]), "other.Links");
+        }
+    }
+}
+
+#[test]
+fn terminal_alias_selects_between_resources_on_one_component() {
+    let module = MODULE.replace(
+        "}} create M",
+        "} public resource Others of Link {identity(id) supplied}} create M",
+    );
+    let prefix = "module B {public alias m.Links as L} create B as b module C {public alias m.Others as L} create C as c";
+    for (bases, correct, wrong) in [
+        (
+            "public shared inherit b shared inherit c",
+            "m.Links",
+            "m.Others",
+        ),
+        (
+            "shared inherit b public shared inherit c",
+            "m.Others",
+            "m.Links",
+        ),
+    ] {
+        let g = graph_using(
+            &module,
+            prefix,
+            &format!("module N {{{bases}}} create N as x"),
+            "x.L",
+        );
+        let nodes = &g["nodes"];
+        let site = source(nodes);
+        assert_eq!(
+            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+            declaration(nodes, correct)
+        );
+        reject_redirect(&g, &site, wrong);
+        reject_redirect(
+            &g,
+            &parts(nodes, &site)[1],
+            if wrong == "m.Others" { "c.L" } else { "b.L" },
+        );
     }
 }
