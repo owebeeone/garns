@@ -8,6 +8,37 @@ pub(super) struct Writes {
     fields: BTreeSet<*const Expr>,
 }
 
+// Mirror the resolver's single-operand unwrapping, checking the actual
+// parentheses and structural links before descending through each group.
+fn filtered_target<'a>(
+    mut expr: &'a Expr,
+    mut syntax: &'a Syntax,
+) -> Result<(&'a Expr, &'a Syntax), Error> {
+    while syntax.kind != "path" {
+        if !matches!(expr.link, Link::Structural) || expr.ty.is_some() {
+            return Err(bad("unexpected keyless target wrapper"));
+        }
+        let [child] = expr.children.as_slice() else {
+            return Err(bad("expected a single keyless target"));
+        };
+        syntax = match (syntax.kind.as_str(), syntax.children.as_slice()) {
+            ("boolean_sequence", [inner]) => inner,
+            ("grouped", [open, inner, close])
+                if open.kind == "LPAR"
+                    && open.text.as_deref() == Some("(")
+                    && close.kind == "RPAR"
+                    && close.text.as_deref() == Some(")")
+                    && inner.kind == "boolean_sequence" =>
+            {
+                inner
+            }
+            _ => return Err(bad("invalid keyless target group")),
+        };
+        expr = child;
+    }
+    Ok((expr, syntax))
+}
+
 impl Writes {
     pub(super) fn target(&self, expr: &Expr) -> bool {
         self.targets.contains(&std::ptr::from_ref(expr))
@@ -56,16 +87,10 @@ impl Writes {
                         && list.kind == "expr_list"
                         && list.children.len() == 1
                         && list.children[0].kind == "boolean_sequence"
-                        && list.children[0].children.len() == 1
-                        && head.children.len() == 1
-                        && head.children[0].children.len() == 1 =>
+                        && head.children.len() == 1 =>
                 {
-                    (
-                        &head.children[0].children[0],
-                        &list.children[0].children[0],
-                        rest.first(),
-                        Some((test, condition)),
-                    )
+                    let (target, path) = filtered_target(&head.children[0], &list.children[0])?;
+                    (target, path, rest.first(), Some((test, condition)))
                 }
                 _ => continue,
             };
@@ -77,7 +102,16 @@ impl Writes {
                 .children
                 .iter()
                 .any(|child| matches!(child.link, Link::Name(_)));
-            if !marked && !selected.is_some_and(|i| nodes[i].view.is_keyless()) {
+            // A structural child is normal on a keyed constructor. A stripped
+            // owner and redirected parent must not turn a keyless append into one.
+            if !marked && filter.is_none() && !selected.is_some_and(|i| nodes[i].view.is_keyless())
+            {
+                if index
+                    .resolve_path(nodes, world, operation, path, None)
+                    .is_some_and(|i| nodes[i].view.is_keyless())
+                {
+                    return Err(bad("missing keyless append owner"));
+                }
                 continue;
             }
             let resource = selected

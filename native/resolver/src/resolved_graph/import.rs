@@ -2224,71 +2224,89 @@ impl<'a> SourceIndex<'a> {
         path: &Syntax,
         expr: &Expr,
     ) -> Option<usize> {
+        self.resolve_path(nodes, world, query, path, Some(expr))
+    }
+
+    // Without bindings, classify an authored path from the declaration inventory
+    // alone. This lookup must never substitute for checking the owner edge.
+    fn resolve_path(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        query: usize,
+        path: &Syntax,
+        bindings: Option<&Expr>,
+    ) -> Option<usize> {
         let (head, suffix) = path.children.split_first()?;
         if head.kind != "name"
             || head.children.len() != 1
-            || expr.children.len() != path.children.len()
+            || bindings.is_some_and(|expr| expr.children.len() != path.children.len())
         {
             return None;
         }
         let first = head.children.first()?.text.as_deref()?;
-        let Link::Name(marker) = expr.children.last()?.link else {
-            return None;
-        };
-        let mut inherited_head = None;
-        let detached = match expr.children.first()?.link {
-            Link::Name(component)
-                if !suffix.is_empty() && nodes[component].kind == Kind::Module =>
-            {
-                inherited_head = Some(component);
-                None
-            }
-            Link::Name(alias) if nodes[alias].kind == Kind::NameAlias => {
-                if nodes[alias].path.len() != 1
-                    || nodes[alias].name != first
-                    || self.member(None, &[], first) != Some(alias)
+        let (owner, inherited_head, detached) = if let Some(expr) = bindings {
+            let Link::Name(marker) = expr.children.last()?.link else {
+                return None;
+            };
+            let mut inherited_head = None;
+            let detached = match expr.children.first()?.link {
+                Link::Name(component)
+                    if !suffix.is_empty() && nodes[component].kind == Kind::Module =>
+                {
+                    inherited_head = Some(component);
+                    None
+                }
+                Link::Name(alias) if nodes[alias].kind == Kind::NameAlias => {
+                    if nodes[alias].path.len() != 1
+                        || nodes[alias].name != first
+                        || self.member(None, &[], first) != Some(alias)
+                    {
+                        return None;
+                    }
+                    Some(alias)
+                }
+                Link::Structural if !suffix.is_empty() => None,
+                Link::Name(_) if suffix.is_empty() => None,
+                _ => return None,
+            };
+            for (i, part) in expr.children.iter().enumerate() {
+                if part.ty.is_some()
+                    || part.projection.is_some()
+                    || (i > 0
+                        && i + 1 < expr.children.len()
+                        && !matches!(part.link, Link::Structural | Link::Name(_)))
                 {
                     return None;
                 }
-                Some(alias)
             }
-            Link::Structural if !suffix.is_empty() => None,
-            Link::Name(_) if suffix.is_empty() => None,
-            _ => return None,
-        };
-        for (i, part) in expr.children.iter().enumerate() {
-            if part.ty.is_some()
-                || part.projection.is_some()
-                || (i > 0
-                    && i + 1 < expr.children.len()
-                    && !matches!(part.link, Link::Structural | Link::Name(_)))
-            {
-                return None;
-            }
-        }
-        let owner = match nodes[marker].view {
-            View::Alias { target }
-                if nodes[marker].kind == Kind::Shared && nodes[target].kind == Kind::Module =>
-            {
-                Some(nodes[target].path.split_last()?.1)
-            }
-            View::Alias { target }
-                if nodes[marker].kind == Kind::NameAlias && nodes[target].kind == Kind::Target =>
-            {
-                None
-            }
-            _ if nodes[marker].kind == Kind::World && Some(marker) == world => {
-                Some(nodes[marker].path.split_last()?.1)
-            }
-            _ if nodes[marker].kind == Kind::Module => {
-                let prefix = nodes[marker].path.split_last()?.1;
-                // Inventory declarations include uninstantiated module definitions.
-                if self.member(world, prefix, &nodes[marker].name) == Some(marker) {
-                    return None;
+            let owner = match nodes[marker].view {
+                View::Alias { target }
+                    if nodes[marker].kind == Kind::Shared && nodes[target].kind == Kind::Module =>
+                {
+                    Some(nodes[target].path.split_last()?.1)
                 }
-                Some(nodes[marker].path.split_last()?.1)
-            }
-            _ => return None,
+                View::Alias { target }
+                    if nodes[marker].kind == Kind::NameAlias && nodes[target].kind == Kind::Target =>
+                {
+                    None
+                }
+                _ if nodes[marker].kind == Kind::World && Some(marker) == world => {
+                    Some(nodes[marker].path.split_last()?.1)
+                }
+                _ if nodes[marker].kind == Kind::Module => {
+                    let prefix = nodes[marker].path.split_last()?.1;
+                    // Inventory declarations include uninstantiated module definitions.
+                    if self.member(world, prefix, &nodes[marker].name) == Some(marker) {
+                        return None;
+                    }
+                    Some(nodes[marker].path.split_last()?.1)
+                }
+                _ => return None,
+            };
+            (owner, inherited_head, detached)
+        } else {
+            (None, None, None)
         };
         let (_, mut scope) = nodes[query].path.split_last()?;
         // A checked file alias is lexical. Only a direct declaration in
@@ -2326,6 +2344,9 @@ impl<'a> SourceIndex<'a> {
                 continue;
             }
             if lexical.is_some() && detached.is_none() {
+                if bindings.is_none() {
+                    break lexical;
+                }
                 return None;
             }
             break detached;
@@ -2368,7 +2389,8 @@ impl<'a> SourceIndex<'a> {
             let mut creation_prefix = prefix;
             let inherited;
             let mut exact = None;
-            let expected = match expr.children[i + 1].link {
+            let step_link = bindings.map_or(&Link::Structural, |expr| &expr.children[i + 1].link);
+            let expected = match *step_link {
                 Link::Name(link) if !last && nodes[link].kind == Kind::Module => {
                     Some(nodes[link].path.split_last()?.1)
                 }
@@ -2390,7 +2412,7 @@ impl<'a> SourceIndex<'a> {
                 _ => owner.filter(|_| last),
             };
             selected = self.candidate(nodes, world, prefix, part, expected, exact);
-            if let Link::Name(link) = expr.children[i + 1].link {
+            if let Link::Name(link) = *step_link {
                 match nodes[link].kind {
                     Kind::NameAlias if selected == Some(link) => {}
                     // A detached receiver may also be inventoried through

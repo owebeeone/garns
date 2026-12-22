@@ -1276,16 +1276,26 @@ impl<'a> Library<'a> {
             .origin
             .node()
             .is_some_and(|node| self.session.core.grammar().is(node, "relationship_decl"));
-        if role == "type"
-            && relationship
-            && category.is_some()
-            && self.endpoint(t, env, true).is_none()
-            && (category != Some(Category::Target)
-                || self
+        if role == "type" && relationship {
+            // An open target has no selected row yet. Its explicit constraint
+            // can still rule out an identity before any application is visited.
+            let keyless = match &term {
+                Term::Variable { symbol, .. } => {
+                    let core = &self.session.core;
+                    matches!(&core.symbol(*symbol).entity, Entity::Formal(f)
+                        if f.constraint.is_some_and(|c| core.grammar().is(c, "keyless_resource_type")))
+                }
+                _ => self
                     .row(t, env)
-                    .is_some_and(|(s, _)| self.session.core.symbol(s).is_keyless_resource()))
-        {
-            self.fail(id, site, "E_TYPE", "expected a resource relationship");
+                    .is_some_and(|(s, _)| self.session.core.symbol(s).is_keyless_resource()),
+            };
+            if keyless
+                || category.is_some()
+                    && category != Some(Category::Target)
+                    && self.endpoint(t, env, true).is_none()
+            {
+                self.fail(id, site, "E_TYPE", "expected a resource relationship");
+            }
         }
         if role == "type"
             && !relationship

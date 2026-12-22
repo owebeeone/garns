@@ -165,3 +165,53 @@ fn only_explicit_boolean_filters_may_update_or_remove_keyless_rows() {
         );
     }
 }
+
+#[test]
+fn relationship_shorthand_checks_the_target_formal_before_selection() {
+    let parser = Parser::embedded().unwrap();
+    for (constraint, resource, valid) in [
+        ("keyless resource", LINKS, false),
+        (
+            "resource",
+            "resource Links of Link {identity(id) supplied}",
+            true,
+        ),
+    ] {
+        let text = format!(
+            "module F[target X:{constraint}] {{public record Other {{identity edge:X}}}}
+             world Demo {{
+                 record Link {{id:Integer}}
+                 {resource}
+                 record Holder {{id:Integer value:F[Links].Other}}
+                 resource Holders of Holder {{identity(id) supplied}}
+                 query links() {{select {{Links}}}}
+                 query holders() {{select {{Holders}}}}
+             }} create Demo as demo build mainBuild {{world demo}}"
+        );
+        let files = [("main.garns".to_owned(), text)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for report in [
+            docs.check(true, 128).unwrap(),
+            docs.analyze("main.garns", 128).unwrap(),
+        ] {
+            let diagnostics = &report["diagnostics"];
+            assert_eq!(
+                report["passed"], valid,
+                "{constraint} {} {diagnostics}",
+                report["mode"]
+            );
+            if valid {
+                assert_eq!(report["exit_code"], 0, "{report}");
+            } else {
+                assert!(
+                    diagnostics
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|d| d["code"] == "E_TYPE"),
+                    "{diagnostics}"
+                );
+            }
+        }
+    }
+}

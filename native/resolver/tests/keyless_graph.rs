@@ -220,3 +220,60 @@ fn duplicate_appends_and_filtered_updates_keep_their_own_targets() {
         }
     }
 }
+
+#[test]
+fn stripped_owner_cannot_redirect_an_append_update_or_removal_to_a_keyed_resource() {
+    let source = WRITES
+        .replace(
+            "keyless resource Others of Entry {}",
+            "resource Others of Entry {identity(label) supplied}",
+        )
+        // A genuine keyed constructor uses a structural name child.
+        .replace(
+            "operation add() { effects {",
+            r#"operation add() { effects { new Others {label="b"}"#,
+        )
+        .replace("row.label==previous", "true");
+    let text = resolve(&source).to_json().unwrap();
+    ResolvedGraph::from_json(&text).unwrap();
+    let graph: Value = serde_json::from_str(&text).unwrap();
+    let nodes = graph["nodes"].as_object().unwrap();
+    let key = |name: &str| nodes.iter().find(|(_, n)| n["name"] == name).unwrap().0;
+    let (entries, others) = (key("Entries"), key("Others"));
+    let mut changes = 0;
+    for (id, node) in nodes {
+        if node["name_details"]["referenced_declaration"]["ref"] != *entries {
+            continue;
+        }
+        let parts = &nodes[node["children"]["ref"].as_str().unwrap()]["representation"]["items"];
+        let child = parts[0]["ref"].as_str().unwrap();
+        assert_eq!(nodes[child]["syntax_kind"], "name");
+        let mut altered = graph.clone();
+        altered["nodes"][id]["name_details"]["referenced_declaration"]["ref"] =
+            others.clone().into();
+        let owner = &mut altered["nodes"][child];
+        owner["view"] = "structural".into();
+        assert!(
+            owner
+                .as_object_mut()
+                .unwrap()
+                .remove("name_details")
+                .is_some()
+        );
+        reject(altered);
+        changes += 1;
+    }
+    assert_eq!(changes, 4);
+}
+
+#[test]
+fn grouped_filtered_targets_preserve_the_checked_resource() {
+    for spelling in ["(Entries)", "(((Entries)))"] {
+        let source = WRITES.replace("Entries where", &format!("{spelling} where"));
+        let text = resolve(&source).to_json().unwrap();
+        assert_eq!(
+            ResolvedGraph::from_json(&text).unwrap().to_json().unwrap(),
+            text
+        );
+    }
+}

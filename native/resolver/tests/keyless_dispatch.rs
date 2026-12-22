@@ -132,19 +132,17 @@ fn invalid_specialization_constraints_remain_hard() {
 
 #[test]
 fn constraints_are_not_target_values() {
-    let source = format!(
-        "{TYPES}
-        module Any[target R] {{}}
-        module Test {{
-            public alias A=Any[keyless resource]
-            public alias B=identity[keyless resource]
-        }}"
-    );
-    program(&source, |s, scope| {
-        for name in ["A", "B"] {
-            assert!(resolve(s, scope, name).is_err(), "{name}");
-        }
-    });
+    // The contextual prefix is legal in a constraint, never as an argument.
+    let parser = garns_syntax::Parser::embedded().unwrap();
+    for family in ["Any", "identity"] {
+        let source = |arg: &str| {
+            format!(
+                "{TYPES} module Any[target R] {{}} module Test {{ public alias A={family}[{arg}] }}"
+            )
+        };
+        assert!(parser.parse(&source("Items")).is_ok());
+        assert!(parser.parse(&source("keyless resource")).is_err());
+    }
 }
 
 #[test]
