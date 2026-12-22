@@ -525,7 +525,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public intent Valid_EnterpriseCustomerCatalog_title_Length: Text requires length($) <= 255
     signature SourceDefaults_EnterpriseCustomerCatalog {
 
-        function default_EnterpriseCustomerCatalog_enabled_course_modes() : JsonValue
+        function default_EnterpriseCustomerCatalog_enabled_course_modes() : list[Text]
     }
     requires context sourceDefaults_EnterpriseCustomerCatalog:
         SourceDefaults_EnterpriseCustomerCatalog
@@ -1180,9 +1180,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomer {
 
-        function default_HistoricalEnterpriseCustomer_site() : optional[Integer]
+        function default_HistoricalEnterpriseCustomer_site() : optional[StoredMySQLAutoField]
 
-        function default_HistoricalEnterpriseCustomer_customer_type() : optional[Integer]
+        function default_HistoricalEnterpriseCustomer_customer_type() :
+            optional[StoredMySQLAutoField]
     }
     requires context sourceDefaults_HistoricalEnterpriseCustomer:
         SourceDefaults_HistoricalEnterpriseCustomer
@@ -1429,7 +1430,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         in {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomerCatalog {
 
-        function default_HistoricalEnterpriseCustomerCatalog_enabled_course_modes() : JsonValue
+        function default_HistoricalEnterpriseCustomerCatalog_enabled_course_modes() : list[Text]
     }
     requires context sourceDefaults_HistoricalEnterpriseCustomerCatalog:
         SourceDefaults_HistoricalEnterpriseCustomerCatalog

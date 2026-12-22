@@ -94,3 +94,28 @@ Following the source-backed clock and UUID default consolidation, the strict fro
 and strengthened selected inventory checks both passed again with the same counts and no
 diagnostics. Default calls retain invocation-time evaluation; lifecycle assignments and
 all documented provider and physical-schema gaps remain explicit.
+
+## Stored default callback results
+
+The seven declarations below describe values supplied to the stored fields.
+Field optionality, invocation sites and provider ownership stay unchanged.
+The source pins are in `inventory.json`.
+
+- In edx-enterprise 8.17.0, `enterprise/models.py` lines 3010–3014 use
+  `json_serialized_course_modes`. In `enterprise/constants.py` lines 59–81 and
+  217–221 this returns an ordered list of string constants. Both the current and
+  historical catalogue defaults therefore return `list[Text]`.
+- The historical customer defaults for site and customer type retain
+  `optional[StoredMySQLAutoField]`. The factories in `enterprise/models.py`
+  lines 173–191 return the IDs of Site and EnterpriseCustomerType, both modeled
+  with that AutoField range in this MySQL profile. The historical fields
+  allow absence. The live foreign keys retain their resource identities.
+- In edx-platform, `lms/djangoapps/certificates/models.py` lines 212–214 and
+  1173–1177 select the five-character honor mode within the 125-character
+  limit. The mode default returns `optional[Valid_CertificateTemplate_mode_Length]`.
+- In `openedx/core/djangoapps/content/block_structure/config/models.py`
+  lines 16–24, the version count and timeout default to 5 and 86,400 seconds
+  respectively. Both fit `optional[StoredMySQLIntegerField]`.
+
+These source checks establish the declared result domains for this profile.
+They do not execute providers or establish current whole-application acceptance.

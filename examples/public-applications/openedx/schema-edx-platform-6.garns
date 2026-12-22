@@ -254,7 +254,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public intent Valid_CertificateTemplate_language_Length: Text requires length($) <= 2
     signature SourceDefaults_CertificateTemplate {
 
-        function default_CertificateTemplate_mode() : optional[Text]
+        function default_CertificateTemplate_mode() :
+            optional[Valid_CertificateTemplate_mode_Length]
     }
     requires context sourceDefaults_CertificateTemplate: SourceDefaults_CertificateTemplate
 

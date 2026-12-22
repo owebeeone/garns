@@ -911,9 +911,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig {
         identity(id) generated
     }
     signature SourceDefaults_BlockStructureConfiguration {
-        function default_BlockStructureConfiguration_num_versions_to_keep() : optional[Integer]
-        function default_BlockStructureConfiguration_cache_timeout_in_seconds() : optional[
-            Integer]
+        function default_BlockStructureConfiguration_num_versions_to_keep() :
+            optional[StoredMySQLIntegerField]
+        function default_BlockStructureConfiguration_cache_timeout_in_seconds() :
+            optional[StoredMySQLIntegerField]
     }
     requires context sourceDefaults_BlockStructureConfiguration:
         SourceDefaults_BlockStructureConfiguration
