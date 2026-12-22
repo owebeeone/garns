@@ -1263,6 +1263,7 @@ impl<'a> Library<'a> {
             // completion at actual uses. Library checking keeps the open facts.
             let declaration = self.session.core.symbol(id);
             let open_definition = self.selected
+                && matches!(term, Term::PendingApplication { .. })
                 && role == "type"
                 && declaration.kind() == Kind::Type
                 && !declaration.formals.is_empty()

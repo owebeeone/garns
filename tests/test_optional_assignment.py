@@ -95,3 +95,31 @@ class OptionalAssignment(unittest.TestCase):
         prefix = "type I=Integer requires $>0 predicate p(x:optional[I])=true "
         self.verify(prefix + "predicate q(y:Integer)=p(y)", "E_ARGUMENT_KIND")
         self.verify(prefix + "predicate q(y:I)=p(y)", publish=False)
+
+    def test_guarded_nominal(self):
+        for target in ("I", "optional[I]", "Integer", "optional[Integer]"):
+            prefix = ("type I=Integer requires $>0 predicate p(x:" + target +
+                      ")=true predicate q(y:optional[I])=")
+            for guard in ("y!=null and ", "y==null or "):
+                error = "E_ARGUMENT_KIND" if "Integer" in target else None
+                self.verify(prefix + guard + "p((y))", error, publish=False)
+            if target != "optional[I]":
+                self.verify(prefix + "p(y)", "E_ARGUMENT_KIND")
+
+    def test_comparison_carrier(self):
+        for body in ("y>0", "y==0", "y+1>0"):
+            self.verify("type I=Integer requires $>0 predicate q(y:I)=" + body)
+
+    def test_requirement_shorthand(self):
+        for call in ("p", "p($)"):
+            prefix = "predicate p(x:optional[Integer])=true type I="
+            self.verify(prefix + "Integer requires " + call, publish=False)
+            self.verify(prefix + "Text requires " + call, "E_ARGUMENT_KIND")
+
+    def test_nested_guard_scope(self):
+        prefix = ("type I=Integer requires $>0 predicate p(x:I)=true "
+                  "predicate q(y:optional[optional[I]])=")
+        guarded = "y!=null and (y!=null and p(y))"
+        self.verify(prefix + guarded, publish=False)
+        self.verify(prefix + "y!=null and p(y)", "E_ARGUMENT_KIND")
+        self.verify(prefix + "(" + guarded + ") and p(y)", "E_ARGUMENT_KIND")

@@ -25,6 +25,7 @@ impl Operand {
 
 #[derive(Default)]
 struct Expression<'a> {
+    parameters: BTreeMap<String, Operand>,
     sources: Vec<(&'a Value, TermId)>,
     read: Option<query::Read>,
     nested: Vec<query::Read>,
@@ -362,7 +363,10 @@ impl<'a> Library<'a> {
             }
         }
         for (name, t) in &params {
-            if let Some(target) = self.derived_operand(*t, env) {
+            if let Some(target) = self.runtime_operand(*t, env) {
+                if let Some(declared) = self.derived_operand(*t, env) {
+                    retained.parameters.insert(name.clone(), declared);
+                }
                 locals.insert(name.as_str(), target);
             } else {
                 self.fail(id, at, "E_TYPE", "expected predicate parameter type");
@@ -954,7 +958,14 @@ impl<'a> Library<'a> {
                                                 .any(|n| Some(ty) == self.session.core.intrinsic(n))
                                         }))
                             } else {
-                                self.assignable(actual, expected, env)
+                                // Expressions use the carrier for operations. At an
+                                // assignment, a parameter retains its declared identity,
+                                // including after a scoped presence guard.
+                                let source = direct_field(body)
+                                    .and_then(|n| facts.parameters.get(n))
+                                    .copied()
+                                    .unwrap_or(actual);
+                                self.assignable(source, expected, env)
                             };
                             if !valid {
                                 return Err((arg, "E_ARGUMENT_KIND"));
@@ -992,8 +1003,8 @@ impl<'a> Library<'a> {
                         let params = self.parameters(target, env);
                         if params.len() != 1
                             || !self
-                                .runtime_operand(params[0].1, env)
-                                .is_some_and(|v| self.compatible(v, locals["$"]))
+                                .derived_operand(params[0].1, env)
+                                .is_some_and(|v| self.assignable(locals["$"], v, env))
                         {
                             return Err((at, "E_ARGUMENT_KIND"));
                         }
@@ -1100,7 +1111,17 @@ impl<'a> Library<'a> {
                         // reads the payload, even inside a larger condition.
                         let mut narrowed = locals.clone();
                         narrowed.insert(name, payload);
-                        types.push(self.runtime_type(id, env, part, &narrowed, facts)?);
+                        // Narrow the assignment type in the same lexical scope
+                        // as its carrier. Restore it even when the arm fails.
+                        let previous = facts.parameters.get(name).copied();
+                        if let Some(inner) = previous.and_then(|t| self.optional_operand(t, env)) {
+                            facts.parameters.insert(name.to_owned(), inner);
+                        }
+                        let result = self.runtime_type(id, env, part, &narrowed, facts);
+                        if let Some(declared) = previous {
+                            facts.parameters.insert(name.to_owned(), declared);
+                        }
+                        types.push(result?);
                     } else {
                         types.push(self.runtime_type(id, env, part, locals, facts)?);
                     }

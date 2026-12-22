@@ -218,7 +218,7 @@ impl<'a> Builder<'_, 'a> {
                     let open = kind == Kind::Type
                         && !s.formals.is_empty()
                         && s.formals.iter().all(|&p| self.session.store.binding(env, p).is_none())
-                        && self.session.store.contains_dependent(t);
+                        && matches!(self.session.store.term(t), Term::PendingApplication { .. });
                     if !open && let Target::Declaration(base) = self.selected_target(t, id, owner)? {
                         self.nodes[node].facts.base = Some(base);
                     }
