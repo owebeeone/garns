@@ -65,6 +65,12 @@ impl<'a> Library<'a> {
         };
         let expected = self.host_result_constraint(id, env, actual, required);
         let store = &self.session.store;
+        if let Some((arms, _)) = self.alternatives(required)
+            && !store.contains_dependent(actual)
+            && arms.into_iter().any(|arm| store.equivalent(actual, arm))
+        {
+            return true;
+        }
         if !self.selected
             && (store.contains_dependent(actual) || store.contains_dependent(expected))
         {
@@ -119,5 +125,203 @@ impl<'a> Library<'a> {
             self.obligation(id, site, "field default", None, fact);
         }
         carrier
+    }
+
+    // Expand transparent alternatives only. A collection remains one arm,
+    // even when its element points back to the enclosing declaration.
+    fn alternatives(&self, ty: TermId) -> Option<(Vec<TermId>, bool)> {
+        let store = &self.session.store;
+        let mut seen = HashSet::new();
+        let mut todo = vec![ty];
+        let mut arms = Vec::new();
+        let mut nullable = false;
+        let mut union = false;
+        while let Some(t) = todo.pop() {
+            let t = store.unalias(t);
+            if !seen.insert(t) {
+                continue;
+            }
+            match *store.term(t) {
+                Term::Declared {
+                    target,
+                    transparent: true,
+                    ..
+                } => todo.push(target),
+                Term::Application {
+                    family, arguments, ..
+                } => {
+                    let Term::Family { symbol, .. } = *store.term(family) else {
+                        arms.push(t);
+                        continue;
+                    };
+                    if symbol == self.session.core.type_union() {
+                        let Term::Pack(pack) = *store.term(store.element(arguments, 0)?) else {
+                            return None;
+                        };
+                        union = true;
+                        let items: Vec<_> = store.elements(pack).collect();
+                        todo.extend(items.into_iter().rev());
+                    } else if let Some(payload) = self.optional_payload(t) {
+                        nullable = true;
+                        todo.push(payload);
+                    } else {
+                        arms.push(t);
+                    }
+                }
+                Term::Nominal { symbol, .. }
+                    if Some(symbol) == self.session.core.intrinsic("null") =>
+                {
+                    nullable = true;
+                }
+                _ => arms.push(t),
+            }
+        }
+        union.then_some((arms, nullable))
+    }
+
+    // A variant is a value in the frame owned by its enum. The parent
+    // identifies the exact selected provider of that enum.
+    fn enum_identity(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+        let store = &self.session.store;
+        let Term::Bound {
+            symbol,
+            environment,
+            ..
+        } = *store.term(store.unalias(term))
+        else {
+            return None;
+        };
+        if self.session.core.symbol(symbol).kind() != Kind::EnumVariant {
+            return None;
+        }
+        Some((
+            store.environment_owner(environment)?,
+            store.parent_environment(environment)?,
+        ))
+    }
+
+    // None delegates unrelated expressions to normal field admission.
+    // Some carries the checked term, or no term for absence and diagnostics.
+    pub(in crate::resolved_graph::build::library) fn union_default(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+        env: EnvironmentId,
+        ty: TermId,
+        fact: &Json,
+    ) -> Option<Option<TermId>> {
+        let (arms, nullable) = self.alternatives(ty)?;
+        let atom = self.default_atom(site);
+        let g = self.session.core.grammar();
+        // An unknown element type cannot turn a collection into a scalar.
+        let pending = arms.iter().any(|&arm| {
+            let store = &self.session.store;
+            if !store.contains_dependent(arm) {
+                return false;
+            }
+            if let Term::Application { family, .. } | Term::PendingApplication { family, .. } =
+                *store.term(arm)
+                && let Term::Family { symbol, .. } = *store.term(family)
+            {
+                if Some(symbol) == self.session.core.intrinsic("list") {
+                    return g.is(atom, "list_literal");
+                }
+                if Some(symbol) == self.session.core.intrinsic("object") {
+                    return g.is(atom, "object_literal");
+                }
+            }
+            true
+        });
+        match g.rule(atom) {
+            "null" if nullable => return Some(None),
+            "null" => {}
+            "path" => {
+                let actual = match self.session.resolve_scheduled(site, scope, env) {
+                    Ok(term) => term,
+                    Err(d) => {
+                        self.record(id, d);
+                        return Some(None);
+                    }
+                };
+                let identity = self.enum_identity(actual)?;
+                for arm in arms {
+                    if matches!(
+                        self.session.store.term(arm),
+                        Term::Nominal { .. } | Term::Bound { .. }
+                    ) && self.row(arm, self.session.store.empty_environment()) == Some(identity)
+                    {
+                        return Some(Some(actual));
+                    }
+                }
+            }
+            "object_literal" if nodes(atom).next().is_none() => {
+                // An empty object has no entries to evaluate. Validate its
+                // shape against an actual object arm, without fabricating a
+                // constant for the scheduler or executing runtime code.
+                for arm in arms {
+                    let store = &self.session.store;
+                    let Term::Application {
+                        family, arguments, ..
+                    } = *store.term(arm)
+                    else {
+                        continue;
+                    };
+                    if let Term::Family { symbol, .. } = *store.term(family)
+                        && Some(symbol) == self.session.core.intrinsic("object")
+                        && store.len(arguments) == 2
+                        && let Some(key) = store.element(arguments, 0)
+                        && let Term::Nominal { symbol, .. } = *store.term(store.unalias(key))
+                        && Some(symbol) == self.session.core.intrinsic("Text")
+                        && !store.contains_dependent(arm)
+                    {
+                        return Some(None);
+                    }
+                }
+            }
+            "negate"
+                if !nodes(atom)
+                    .next()
+                    .is_some_and(|n| g.is(self.default_atom(n), "number")) =>
+            {
+                return None;
+            }
+            "list_literal" if nodes(atom).next().is_some() => return None,
+            "true" | "false" | "string" | "number" | "negate" | "list_literal" => {
+                for arm in arms {
+                    if self.session.store.contains_dependent(arm) {
+                        continue;
+                    }
+                    if g.is(atom, "list_literal")
+                        && !self.row(arm, env).is_some_and(|(sym, _)| {
+                            Some(sym) == self.session.core.intrinsic("list")
+                        })
+                    {
+                        continue;
+                    }
+                    let expected = self.literal_constraint(id, site, env, arm, fact);
+                    match self.session.field_default(site, scope, env, expected) {
+                        Ok(value) => return Some(Some(value)),
+                        Err(d) if matches!(d.code, "E_CONSTRAINT" | "E_CONSTANT_OPERAND_TYPE") => {}
+                        Err(d) => {
+                            self.record(id, d);
+                            return Some(None);
+                        }
+                    }
+                }
+            }
+            _ => return None,
+        }
+        if pending && !self.selected {
+            self.obligation(id, site, "field default", None, fact);
+        } else {
+            self.fail(
+                id,
+                site,
+                "E_CONSTRAINT",
+                "field default does not match any union alternative",
+            );
+        }
+        Some(None)
     }
 }

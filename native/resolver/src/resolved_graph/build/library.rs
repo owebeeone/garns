@@ -670,6 +670,12 @@ impl<'a> Library<'a> {
                 if self.required_default(id, site, scope, env, ty, &fact) {
                     continue;
                 }
+                if let Some(admitted) = self.union_default(id, site, scope, env, ty, &fact) {
+                    if let Some(value) = admitted {
+                        self.observe(id, site, role, value, env, depth, &mut fact);
+                    }
+                    continue;
+                }
                 let constraint = self.literal_constraint(id, site, env, ty, &fact);
                 let Some(result) = self.default_value(site, scope, env, constraint) else {
                     continue;
