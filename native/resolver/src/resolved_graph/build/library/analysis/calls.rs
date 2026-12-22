@@ -550,12 +550,26 @@ impl<'a> Library<'a> {
         call: &'a Value,
         walk: &mut Walk,
     ) {
+        self.bound_rule_call(id, env, (host, env), site, call, walk);
+    }
+
+    pub(super) fn bound_rule_call(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        (host, bound): (SymbolId, EnvironmentId),
+        site: &'a Value,
+        call: &'a Value,
+        walk: &mut Walk,
+    ) {
         let origin = self.selection(id, env);
-        walk.calls.roots.insert(key(&origin));
-        let target = self.slot(host, host, env, env, walk);
+        if self.session.core.symbol(id).kind() != Kind::Predicate {
+            walk.calls.roots.insert(key(&origin));
+        }
+        let target = self.slot(host, host, bound, bound, walk);
         self.retained
             .calls
-            .insert((id, env, std::ptr::from_ref(call) as usize), (host, env));
+            .insert((id, env, std::ptr::from_ref(call) as usize), (host, bound));
         walk.calls.edges.push(Access {
             origin,
             target,

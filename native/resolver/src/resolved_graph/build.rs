@@ -15,6 +15,7 @@ mod publication;
 #[derive(Default)]
 struct RuntimeTypes {
     unsupported: Option<&'static str>,
+    predicate_fields: Map<usize, (SymbolId, EnvironmentId, SymbolId)>,
     call_results: Map<usize, TermId>,
     derived_result: Option<TermId>,
     strings: Map<usize, Constant>,

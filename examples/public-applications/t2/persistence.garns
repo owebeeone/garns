@@ -31,7 +31,7 @@ export module T2Persistence {
     }
     public resource Reservations of Reservation { identity(id) generated }
     public predicate HasReservations(item: identity[
-        InventoryItems]) = present(item.reservations.id)
+        InventoryItems]) = exists Reservations r where r.item == item
 
     // The map stays embedded; it does not create a line-item collection.
     public record CartItem {

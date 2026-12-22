@@ -740,7 +740,7 @@ impl ResolvedGraph {
                     }
                     validate_derived(&nodes, record, tree, &text_keys)?;
                 }
-                let mut operation_receivers = BTreeMap::new();
+                let mut parameter_receivers = BTreeMap::new();
                 let mut todo = vec![(&tree.root, &tree.syntax, false, false, false)];
                 while let Some((expr, syntax, projected_part, label, source_path)) = todo.pop() {
                     if syntax.kind != "path"
@@ -850,12 +850,56 @@ impl ResolvedGraph {
                                 if nodes[identity].kind != Kind::BuiltinType
                                     || nodes[identity].name != "identity"
                                     || nodes[identity].context.arguments != [Target::Declaration(receiver)]
-                                    || operation_receivers.insert(parameter, receiver)
+                                    || parameter_receivers.insert(parameter, receiver)
                                         .is_some_and(|previous| previous != receiver)
                                 {
                                     return Err(bad("inconsistent operation parameter identity"));
                                 }
                             }
+                        }
+                        if is_body
+                            && node.kind == Kind::Predicate
+                            && syntax
+                                .children
+                                .get(1)
+                                .and_then(|p| p.children.first())
+                                .and_then(|s| s.text.as_deref())
+                                == Some(".")
+                            && let Some(&param) = node
+                                .facts
+                                .parameters
+                                .iter()
+                                .find(|&&p| Some(nodes[p].name.as_str()) == first)
+                        {
+                            let [root, suffix] = expr.children.as_slice() else {
+                                return Err(bad("invalid predicate projection"));
+                            };
+                            let Some(row) = root.ty else {
+                                return Err(bad("missing predicate receiver"));
+                            };
+                            let Link::Name(member) = suffix.link else {
+                                return Err(bad("missing predicate field"));
+                            };
+                            let part = &syntax.children[1];
+                            if nodes[row].kind != Kind::Record
+                                || !matches!(expr.link, Link::Name(p) if p == param)
+                                || !matches!(root.link, Link::Name(p) if p == param)
+                                || part.kind != "postfix_part"
+                                || !matches!(&part.children[..], [dot, field] if dot.kind == "DOT" && field.kind == "name"
+                                    && matches!(&field.children[..], [leaf] if leaf.text.as_ref() == Some(&nodes[member].name)))
+                                || !matches!(nodes[member].view, View::Field {declared_type} if expr.ty == Some(declared_type))
+                                || field_path(
+                                    &nodes,
+                                    row,
+                                    std::slice::from_ref(&nodes[member].name),
+                                ) != Some(member)
+                                || parameter_receivers
+                                    .insert(param, row)
+                                    .is_some_and(|previous| previous != row)
+                            {
+                                return Err(bad("inconsistent predicate field"));
+                            }
+                            projection = true;
                         }
                         if !projection
                             && !label
@@ -887,9 +931,14 @@ impl ResolvedGraph {
                                 .and_then(|s| s.text.as_deref())
                                 == Some("(")
                         {
-                            let Link::Call(callee, _) = expr.link else {
+                            let Link::Call(callee, ref arguments) = expr.link else {
                                 return Err(bad("missing callable edge"));
                             };
+                            if node.kind == Kind::Predicate && nodes[callee].kind == Kind::Host
+                                && !valid_host_arguments(&nodes, callee, arguments)
+                            {
+                                return Err(bad("invalid predicate host arguments"));
+                            }
                             if first != Some(nodes[callee].name.as_str()) {
                                 return Err(bad("mismatched callable name"));
                             }
@@ -1563,7 +1612,7 @@ fn sequence_record(node: &r::NodeRecord) -> Result<&[r::NodeRef], Error> {
 
 // Only the shapes published by checked row guards are part of this view.
 // Validate structure without running the parser or evaluating expressions.
-fn constraint_shape(clause: &Syntax) -> bool {
+pub(super) fn constraint_shape(clause: &Syntax) -> bool {
     fn token(n: &Syntax, kind: &str, text: &str) -> bool {
         n.kind == kind && n.text.as_deref() == Some(text)
     }
@@ -1595,25 +1644,87 @@ fn constraint_shape(clause: &Syntax) -> bool {
             _ => false,
         }
     }
-    fn predicate(n: &Syntax) -> bool {
+    fn operand(n: &Syntax) -> bool {
+        if path(n) || literal(n) {
+            return true;
+        }
+        match (n.kind.as_str(), &n.children[..]) {
+            ("grouped", [a, inner, b]) => {
+                token(a, "LPAR", "(") && predicate(inner) && token(b, "RPAR", ")")
+            }
+            ("path", [head, part]) if name(head) && part.kind == "postfix_part" => {
+                let [open, args @ .., close] = part.children.as_slice() else {
+                    return false;
+                };
+                token(open, "LPAR", "(")
+                    && token(close, "RPAR", ")")
+                    && (args.is_empty() || args.len() % 2 == 1)
+                    && args.iter().enumerate().all(|(i, arg)| {
+                        if i % 2 == 1 {
+                            return token(arg, "COMMA", ",");
+                        }
+                        arg.kind == "argument"
+                            && match arg.children.as_slice() {
+                                [expr] => sequence(expr, true),
+                                [label, eq, expr] => {
+                                    name(label) && token(eq, "EQUAL", "=") && sequence(expr, true)
+                                }
+                                _ => false,
+                            }
+                    })
+            }
+            _ => false,
+        }
+    }
+    fn condition(n: &Syntax) -> bool {
+        match (n.kind.as_str(), &n.children[..]) {
+            ("not_expr", [op, nested]) => token(op, "KW_NOT", "not") && condition(nested),
+            ("comparison", [a, op, b]) => {
+                operand(a)
+                    && operand(b)
+                    && !(literal(a) && literal(b))
+                    && (token(op, "__ANON_0", "==")
+                        || token(op, "__ANON_1", "!=")
+                        || token(op, "__ANON_2", "<=")
+                        || token(op, "__ANON_3", ">=")
+                        || token(op, "LESSTHAN", "<")
+                        || token(op, "MORETHAN", ">"))
+            }
+            _ => operand(n) && (!literal(n) || matches!(n.kind.as_str(), "true" | "false")),
+        }
+    }
+    fn sequence(n: &Syntax, argument: bool) -> bool {
         n.kind == "boolean_sequence" && n.children.len() % 2 == 1
             && n.children.iter().enumerate().all(|(i, part)| {
                 if i % 2 == 1 {
                     return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and") || token(op, "KW_OR", "or"));
                 }
-                match (part.kind.as_str(), &part.children[..]) {
-                    ("true", [v]) => token(v, "KW_TRUE", "true"),
-                    ("false", [v]) => token(v, "KW_FALSE", "false"),
-                    ("comparison", [a, op, b]) => (path(a) && (path(b) || literal(b)) || literal(a) && path(b))
-                        && (token(op, "__ANON_0", "==") || token(op, "__ANON_1", "!=")),
-                    _ => path(part),
-                }
+                condition(part) || (argument && n.children.len() == 1 && literal(part))
             })
+    }
+    fn predicate(n: &Syntax) -> bool {
+        sequence(n, false)
     }
     let mut parts = clause.children.as_slice();
     if clause.kind == "rule_decl" {
         if parts.first().is_some_and(|p| token(p, "KW_FINAL", "final")) {
             parts = &parts[1..];
+        }
+        if let [rule, block] = parts
+            && token(rule, "KW_RULE", "rule")
+            && block.kind == "condition_block"
+            && let [open, body @ .., close] = block.children.as_slice()
+        {
+            return token(open, "LBRACE", "{")
+                && token(close, "RBRACE", "}")
+                && !body.is_empty()
+                && body.iter().enumerate().all(|(i, item)| {
+                    if i % 2 == 0 {
+                        predicate(item)
+                    } else {
+                        token(item, "SEMICOLON", ";")
+                    }
+                });
         }
         return matches!(parts, [rule, colon, expr] if token(rule, "KW_RULE", "rule")
             && token(colon, "COLON", ":") && predicate(expr));

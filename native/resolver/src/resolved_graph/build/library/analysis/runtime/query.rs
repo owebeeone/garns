@@ -23,7 +23,7 @@ impl<'a> Library<'a> {
         if nodes(clause).any(|part| {
             !matches!(
                 g.rule(part),
-                "path" | "name" | "boolean_sequence" | "projections" | "ordering"
+                "path" | "name" | "boolean_sequence" | "projections" | "ordering" | "join_clause"
             )
         }) || crate::cst::child_tokens(clause).any(|t| {
             !matches!(
@@ -63,14 +63,19 @@ impl<'a> Library<'a> {
             .first(clause, "name")
             .and_then(first_text)
             .unwrap_or("row");
-        let (term, read) = match self.read_source(id, env, path, alias) {
+        let (term, read) = match self.clause_source(id, env, path, alias, true) {
             Ok(source) => source,
             Err((_, "pending")) => {
                 self.obligation(id, path, "selection", None, fact);
                 return;
             }
             Err((site, code)) => {
-                self.fail(id, site, code, "expected a resource with a declared row");
+                self.fail(
+                    id,
+                    site,
+                    code,
+                    "expected a resource or source with a declared row",
+                );
                 return;
             }
         };
@@ -94,13 +99,74 @@ impl<'a> Library<'a> {
         }
         let mut retained = Expression::default();
         retained.query_parameters.extend(params.iter().cloned());
+        // Authority precedes FROM. Only parameters and outer declarations
+        // are visible here, never the selected row or any join alias.
+        let at = self.session.core.symbol(id).origin.node().unwrap();
+        if let Some(body) = g.first(at, "read_body") {
+            for authority in g.named(body, "authority_section") {
+                let block = g.first(authority, "condition_block").unwrap();
+                for expr in nodes(block) {
+                    self.query_expression(id, env, expr, true, &locals, &mut retained);
+                }
+            }
+        }
+        let mut rows = rows::Rows::new();
+        rows.insert(alias, read.row);
         retained.read = Some(read);
+        for join in g.named(clause, "join_clause") {
+            let path = g.first(join, "path").unwrap();
+            let name = g.first(join, "name").and_then(first_text).unwrap();
+            let head = first_text(path).unwrap();
+            if locals.contains_key(head)
+                || rows.contains_key(head)
+                || name == "row"
+                || locals.contains_key(name)
+            {
+                self.fail(id, join, "E_COLLECTION_ALIAS", "conflicting join binding");
+                return;
+            }
+            if self.join_row(id, env, join, &mut rows).is_none() {
+                self.fail(
+                    id,
+                    join,
+                    "E_COLLECTION_JOIN",
+                    "expected a typed equality join covering a unique right key",
+                );
+                return;
+            }
+            let Ok((term, joined)) = self.clause_source(id, env, path, name, true) else {
+                self.fail(
+                    id,
+                    path,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "unsupported joined relation",
+                );
+                return;
+            };
+            self.observe(id, path, "selection", term, env, depth, fact);
+            retained.nested.push(joined);
+        }
         let mut expressions = vec![];
         if let Some(condition) = after_token(clause, "where") {
             expressions.push((condition, true));
         }
         if let Some(show) = g.first(clause, "projections") {
+            let mut labels = HashSet::new();
             for item in g.named(show, "projection_item") {
+                if rows.len() > 1
+                    && !g.first(item, "path").is_some_and(|label| {
+                        nodes(label).count() == 1
+                            && first_text(label).is_some_and(|name| labels.insert(name))
+                    })
+                {
+                    self.fail(
+                        id,
+                        item,
+                        "E_COLLECTION_PROJECTION",
+                        "expected distinct output fields",
+                    );
+                    return;
+                }
                 if let Some(expr) = nodes(item).last() {
                     expressions.push((expr, false));
                 }
@@ -114,18 +180,7 @@ impl<'a> Library<'a> {
             }
         }
         for (expr, condition) in expressions {
-            match self.runtime_type(id, env, expr, &locals, &mut retained) {
-                Ok(t)
-                    if condition
-                        && t != Operand::Pending
-                        && t.symbol() != self.session.core.intrinsic("Boolean") =>
-                {
-                    self.fail(id, expr, "E_TYPE", "expected a Boolean query condition");
-                }
-                Ok(_) => {}
-                Err((_, "pending")) => retained.pending = true,
-                Err((site, code)) => self.fail(id, site, code, "invalid query expression"),
-            }
+            self.query_expression(id, env, expr, condition, &locals, &mut retained);
         }
         for (site, term) in retained.sources {
             self.observe(id, site, "selection", term, env, depth, fact);
@@ -135,9 +190,124 @@ impl<'a> Library<'a> {
         }
         if self.selected {
             let annotations = self.retained.runtime.entry((id, env)).or_default();
+            if rows.len() > 1 {
+                // The graph importer only knows the FROM alias. Publishing
+                // unbound ON operands would lose the checked join identity.
+                annotations.unsupported = Some("query join alias publication");
+            }
             annotations.targets.extend(retained.annotations.targets);
             annotations.strings.extend(retained.annotations.strings);
             annotations.types.extend(retained.annotations.types);
+            annotations
+                .call_results
+                .extend(retained.annotations.call_results);
+        }
+    }
+
+    pub(super) fn query_call(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        locals: &BTreeMap<&str, Operand>,
+        facts: &mut Expression<'a>,
+    ) -> Result<Operand, (&'a Value, &'static str)> {
+        let scope = self.session.core.symbol(id).scope;
+        let mut parts = nodes(at);
+        let head = parts.next().ok_or((at, "E_NAME"))?;
+        let call = nodes(at).last().ok_or((at, "E_TYPE"))?;
+        let mut term = self
+            .checked_term(id, head, scope, env)
+            .ok_or((head, "E_NAME"))?;
+        for step in parts.take_while(|p| !std::ptr::eq(*p, call)) {
+            if first_text(step) != Some(".") {
+                return Err((step, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+            let name = nodes(step)
+                .next()
+                .and_then(first_text)
+                .ok_or((step, "E_MEMBER"))?;
+            term = self
+                .session
+                .executable_member(term, step, scope, env, name)
+                .map_err(|_| (step, "E_MEMBER"))?;
+        }
+        let (target, bound) = self.row(term, env).ok_or((at, "E_TYPE"))?;
+        let host = self.session.core.symbol(target);
+        if host.kind() != Kind::Host
+            || !host.origin.node().is_some_and(|n| {
+                descendant_tokens(n)
+                    .take(3)
+                    .map(|t| t.text.as_str())
+                    .eq(["requires", "pure", "function"])
+            })
+        {
+            return Err((at, "E_TYPE"));
+        }
+        let outer = host.scope;
+        let result = host
+            .declaration()
+            .and_then(|d| d.declared_type)
+            .ok_or((at, "E_TYPE"))?;
+        if self.structural_input(target, bound).is_some() {
+            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        }
+        let params = self.parameters(target, bound);
+        let args = self
+            .session
+            .core
+            .grammar()
+            .named(call, "argument")
+            .collect::<Vec<_>>();
+        if args.len() != params.len() {
+            return Err((at, "E_ARGUMENT_KIND"));
+        }
+        for (arg, (_, expected)) in args.into_iter().zip(params) {
+            if after_token(arg, "=").is_some() {
+                return Err((arg, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+            let site = self.default_atom(nodes(arg).last().ok_or((arg, "E_ARGUMENT_KIND"))?);
+            self.runtime_type(id, env, site, locals, facts)?;
+            let (actual, _) = facts
+                .query_paths
+                .get(&(std::ptr::from_ref(site) as usize))
+                .ok_or((site, "E_NATIVE_REPORT_UNSUPPORTED"))?;
+            if !self.session.store.equivalent(*actual, expected) {
+                return Err((site, "E_ARGUMENT_KIND"));
+            }
+        }
+        let result = self
+            .checked_term(id, result, outer, bound)
+            .ok_or((at, "E_TYPE"))?;
+        let key = std::ptr::from_ref(at) as usize;
+        facts.annotations.targets.insert(key, target);
+        facts.annotations.call_results.insert(key, result);
+        if self.selected {
+            self.query_calls.push((target, bound, at, call));
+        }
+        self.runtime_operand(result, bound).ok_or((at, "E_TYPE"))
+    }
+
+    fn query_expression(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+        condition: bool,
+        locals: &BTreeMap<&str, Operand>,
+        retained: &mut Expression<'a>,
+    ) {
+        match self.runtime_type(id, env, expr, locals, retained) {
+            Ok(t)
+                if condition
+                    && t != Operand::Pending
+                    && t.symbol() != self.session.core.intrinsic("Boolean") =>
+            {
+                self.fail(id, expr, "E_TYPE", "expected a Boolean query condition");
+            }
+            Ok(_) => {}
+            Err((_, "pending")) => retained.pending = true,
+            Err((site, code)) => self.fail(id, site, code, "invalid query expression"),
         }
     }
 
@@ -237,6 +407,19 @@ impl<'a> Library<'a> {
         path: &'a Value,
         alias: &str,
     ) -> Result<(TermId, Read), (&'a Value, &'static str)> {
+        self.clause_source(id, env, path, alias, false)
+    }
+
+    // Existential reads and structural query arguments retain their
+    // resource-only contract. FROM and JOIN may also read declared sources.
+    fn clause_source(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        alias: &str,
+        allow_source: bool,
+    ) -> Result<(TermId, Read), (&'a Value, &'static str)> {
         let scope = self.session.core.symbol(id).scope;
         let term = self
             .checked_term(id, path, scope, env)
@@ -249,7 +432,7 @@ impl<'a> Library<'a> {
         let ty = sym
             .declaration()
             .and_then(|d| d.declared_type)
-            .filter(|_| sym.kind() == Kind::Target)
+            .filter(|_| sym.kind() == Kind::Target || allow_source && sym.kind() == Kind::Source)
             .ok_or((path, "E_NATIVE_REPORT_UNSUPPORTED"))?;
         let record = self
             .checked_term(id, ty, sym.scope, bound)

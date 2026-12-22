@@ -473,6 +473,9 @@ impl<'a> Builder<'_, 'a> {
         let scope = sym.members().unwrap_or(sym.scope);
         let key = std::ptr::from_ref(at) as usize;
         let kind = g.rule(at);
+        if kind == "exists_expr" && sym.kind() == Kind::Predicate {
+            return Err(self.unsupported(id, "predicate relation aliases require graph binding support"));
+        }
         let raw = raw || kind == "binding_head";
         let mut expr = Expr::default();
         for (i, child) in nodes(at).enumerate() {
@@ -671,6 +674,34 @@ impl<'a> Builder<'_, 'a> {
                     .find(|&&n| self.nodes[n].name == name)
                 {
                     expr.link = Link::Name(param);
+                    if let Some(&(row, frame, field)) = self
+                        .retained
+                        .runtime
+                        .get(&(id, env))
+                        .and_then(|facts| facts.predicate_fields.get(&key))
+                    {
+                        let provider = match self.session.store.environment_instance(frame) {
+                            Some(instance) => self.component_node(instance)?,
+                            None => owner,
+                        };
+                        let record = *self
+                            .owned
+                            .get(&(row, provider))
+                            .ok_or_else(|| self.unsupported(id, "missing predicate record"))?;
+                        let member = field_path(
+                            &self.nodes,
+                            record,
+                            std::slice::from_ref(&self.session.core.symbol(field).name),
+                        )
+                        .ok_or_else(|| self.unsupported(id, "missing predicate field"))?;
+                        let View::Field { declared_type } = self.nodes[member].view else {
+                            return Err(self.unsupported(field, "expected predicate field"));
+                        };
+                        expr.children[0].link = Link::Name(param);
+                        expr.children[0].ty = Some(record);
+                        expr.children[1].link = Link::Name(member);
+                        expr.ty = Some(declared_type);
+                    }
                 } else if let Some(target) = self
                     .retained
                     .runtime

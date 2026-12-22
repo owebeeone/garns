@@ -1631,7 +1631,7 @@
       ],
       "artifacts": {
         "t2/main.garns": "8c9389f08dd7285a544fe88740372e887217fbe52bb9c2198a4ad43ab8f54de5",
-        "t2/persistence.garns": "9ffd6a648b846f4af34294ed3809014918c5c147a6a054f2807d63240da2ba78"
+        "t2/persistence.garns": "db51551259ab920c85e93f087f29b16f2e7534d19a5c2e289079ffe335300f21"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -1661,7 +1661,7 @@
       },
       "evidence_artifacts": {
         "t2/AUDIT.md": "d7c17b2705dfec6b3379f05dc7187064be12af9d04bd0b4bc7c186a1a2d0cc4e",
-        "t2/README.md": "8f7ddce90cf60379e35e2906b4770486ef194ed2a6bb6ce208ee78064068c7f2",
+        "t2/README.md": "5f8092f5e2983a27a17015e70f5e193f4d520ddca32ff2f842aa01b18f54a0b9",
         "t2/inventory.json": "b8ee991afa3fc5b2d5f1f8bf377f3419c2bb0383f0bedae1032fd1ac3ce18c77",
         "t2/mapping.json": "eecca4027e66ba5d4a7483736829814f76892d8cff0a0994ff14e9ba2c414536"
       },

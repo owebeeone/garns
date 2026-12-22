@@ -37,6 +37,7 @@ impl Operand {
 
 #[derive(Default)]
 struct Expression<'a> {
+    resource_row: Option<rows::Row>,
     // Preserve pre-erasure terms for direct query paths only.
     query_parameters: BTreeMap<String, TermId>,
     query_paths: BTreeMap<usize, (TermId, EnvironmentId)>,
@@ -338,6 +339,7 @@ impl<'a> Library<'a> {
                 Kind::Predicate => after_token(at, "="),
                 _ => None,
             })
+            && !(symbol.kind() == Kind::Predicate && descendant_tokens(body).any(|t| t.text == "."))
             && calls::runtime_default(&self.session, symbol.scope, body)
             && first_text(body)
                 .and_then(|name| self.session.core.lookup(name, symbol.scope))
@@ -378,7 +380,20 @@ impl<'a> Library<'a> {
         let words = descendant_tokens(body)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
-        if words.contains(&".") && (!words.contains(&"$") || is_call(&self.session, body)) {
+        let projected = s.kind() == Kind::Predicate
+            && words.contains(&".")
+            && words.windows(2).filter(|w| w[1] == ".").all(|w| {
+                g.first(at, "parameters").is_some_and(|ps| {
+                    g.named(ps, "parameter")
+                        .any(|p| first_text(p) == Some(w[0]))
+                })
+            });
+        let existential = s.kind() == Kind::Predicate && g.first(body, "exists_expr").is_some();
+        if !projected
+            && !existential
+            && words.contains(&".")
+            && (!words.contains(&"$") || is_call(&self.session, body))
+        {
             return false;
         }
         let scope = s.members().unwrap_or(s.scope);
@@ -414,8 +429,8 @@ impl<'a> Library<'a> {
                 && self.session.core.lookup(pair[0], scope).is_some_and(|n| {
                     let target = self.session.core.symbol(n);
                     matches!(target.kind(), Kind::Host | Kind::Task)
-                        && (!words.contains(&"$")
-                            || is_call(&self.session, body)
+                        && ((s.kind() != Kind::Predicate && !words.contains(&"$"))
+                            || (is_call(&self.session, body) && !projected)
                             || !target
                                 .origin
                                 .node()
@@ -495,6 +510,9 @@ impl<'a> Library<'a> {
                 if ty == Operand::Pending
                     || ty.symbol() == self.session.core.intrinsic("Boolean") =>
             {
+                if self.session.core.symbol(id).kind() == Kind::Predicate {
+                    self.predicate_reads.extend(retained.sources);
+                }
                 if let Some((fact, _)) = library {
                     if retained.pending {
                         self.obligation(id, body, "predicate", None, fact);
@@ -513,18 +531,23 @@ impl<'a> Library<'a> {
         }
         true
     }
-    // Record rules use stored fields in the current record frame. Views and
-    // resource conditions have different receiver and publication contracts.
-    pub(super) fn record_rule(
+    // Resource rules read the declared row but own their calls and diagnostics.
+    pub(super) fn stored_rule(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
+        resource_row: Option<rows::Row>,
         expr: &'a Value,
         walk: Option<&mut Walk>,
     ) {
-        let mut facts = Expression::default();
+        let mut facts = Expression {
+            resource_row,
+            ..Expression::default()
+        };
         let mut locals = BTreeMap::new();
-        let bodies = if let Some((name, payload, ty, rhs)) = self.guarded_field(id, env, expr) {
+        let bodies = if resource_row.is_none()
+            && let Some((name, payload, ty, rhs)) = self.guarded_field(id, env, expr)
+        {
             facts.guarded = Some((name.to_owned(), payload));
             locals.insert(name, ty);
             rhs
@@ -704,7 +727,7 @@ impl<'a> Library<'a> {
             {
                 *payload
             } else {
-                self.field_term(id, (id, env), name)
+                self.field_term(id, facts.resource_row.unwrap_or((id, env)), name)
                     .ok_or((at, "E_MEMBER"))?
             };
             let left = *expected.get_or_insert(term);
@@ -737,7 +760,7 @@ impl<'a> Library<'a> {
         let g = core.grammar();
         let sym = core.symbol(id);
         let scope = sym.members().unwrap_or(sym.scope);
-        let record = sym.kind() == Kind::Record;
+        let record = sym.kind() == Kind::Record || facts.resource_row.is_some();
         let boolean = Operand::Known(core.intrinsic("Boolean").ok_or((at, "E_INTERNAL"))?);
         let integer = Operand::Known(core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?);
         let text = Operand::Known(core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?);
@@ -766,7 +789,8 @@ impl<'a> Library<'a> {
         }
         let condition = matches!(
             sym.kind(),
-            Kind::Record
+            Kind::Target
+                | Kind::Record
                 | Kind::Predicate
                 | Kind::Type
                 | Kind::Intent
@@ -842,7 +866,7 @@ impl<'a> Library<'a> {
                 facts.annotations.strings.insert(key, value);
                 text
             }
-            "exists_expr" if facts.read.is_some() => {
+            "exists_expr" if facts.read.is_some() || sym.kind() == Kind::Predicate => {
                 let source = g.first(at, "path").ok_or((at, "E_TYPE"))?;
                 let alias = g
                     .first(at, "name")
@@ -999,9 +1023,9 @@ impl<'a> Library<'a> {
                         return Ok(payload);
                     }
                     let t = self
-                        .field_term(id, (id, env), name)
+                        .field_term(id, facts.resource_row.unwrap_or((id, env)), name)
                         .ok_or((at, "E_MEMBER"))?;
-                    self.rule_operand(id, t, env).ok_or((at, "E_TYPE"))?
+                    self.rule_operand(id, t, facts.resource_row.map_or(env, |row| row.1)).ok_or((at, "E_TYPE"))?
                 } else if (sym.kind() == Kind::Derived
                     || (name == "present"
                         && !locals.contains_key(name)
@@ -1051,19 +1075,47 @@ impl<'a> Library<'a> {
                             facts.query_paths.insert(key, (*t, env));
                         }
                         local
-                    } else if facts.read.is_some() {
+                    } else if sym.kind() == Kind::Predicate
+                        && nodes(at).count() == 2
+                        && nodes(at).nth(1).and_then(first_text) == Some(".")
+                    {
+                        let row = match local {
+                            Operand::Known(s) => (s, env),
+                            Operand::Applied(_, t) => self.row(t, env).ok_or((at, "E_TYPE"))?,
+                            _ => return Err((at, "E_NATIVE_REPORT_UNSUPPORTED")),
+                        };
+                        let field = descendant_tokens(at).nth(2).ok_or((at, "E_MEMBER"))?;
+                        let decl = core.symbol(row.0);
+                        if decl.kind() != Kind::Record {
+                            return Err((at, "E_TYPE"));
+                        }
+                        let member = decl
+                            .members()
+                            .and_then(|m| core.names(m).get(&field.text))
+                            .ok_or((at, "E_MEMBER"))?;
+                        let term = self
+                            .field_term(id, row, &field.text)
+                            .ok_or((at, "E_MEMBER"))?;
+                        facts
+                            .annotations
+                            .predicate_fields
+                            .insert(key, (row.0, row.1, member));
+                        self.derived_operand(term, row.1).ok_or((at, "E_TYPE"))?
+                    } else if matches!(sym.kind(), Kind::Query | Kind::Question) {
                         self.parameter_field(id, env, at, local, facts)?
                     } else {
                         return Err((at, "E_TYPE"));
                     }
-                } else if record
+                } else if sym.kind() == Kind::Record
                     && nodes(at).count() == 2
                     && nodes(at).nth(1).and_then(first_text) == Some(".")
                 {
                     let (term, frame) =
                         self.relationship_key(id, env, at).ok_or((at, "E_MEMBER"))?;
                     self.rule_operand(id, term, frame).ok_or((at, "E_TYPE"))?
-                } else if facts.read.is_some() {
+                } else if facts.read.is_some() && is_call(&self.session, at) {
+                    self.query_call(id, env, at, locals, facts)?
+                } else if matches!(sym.kind(), Kind::Query | Kind::Question) {
                     let target = core
                         .lookup(name, scope)
                         .ok_or((at, "E_NATIVE_REPORT_UNSUPPORTED"))?;
@@ -1121,10 +1173,11 @@ impl<'a> Library<'a> {
                     let target = core.lookup(name, scope).ok_or((at, "E_NAME"))?;
                     facts.annotations.targets.insert(key, target);
                     let s = core.symbol(target);
-                    let pure = (record || facts.input.is_some())
+                    let pure = (record || facts.input.is_some() || sym.kind() == Kind::Predicate)
                         && s.kind() == Kind::Host
                         && s.origin.node().is_some_and(|n| {
                             g.is(n, "host_requirement")
+                                && !crate::cst::has_token(n, "throws")
                                 && descendant_tokens(n)
                                     .take(3)
                                     .map(|x| x.text.as_str())
@@ -1236,7 +1289,8 @@ impl<'a> Library<'a> {
                                 } else if locals.contains_key(field) {
                                     None
                                 } else {
-                                    self.field_term(id, (id, env), field).map(|t| (t, env))
+                                    let row = facts.resource_row.unwrap_or((id, env));
+                                    self.field_term(id, row, field).map(|t| (t, row.1))
                                 };
                                 self.assignable(actual, expected, env)
                                     || declared

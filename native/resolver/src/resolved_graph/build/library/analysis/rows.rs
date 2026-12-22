@@ -28,7 +28,13 @@ impl<'a> Library<'a> {
             _ => None,
         }
     }
-    fn row_literal(&self, term: TermId, words: &[&str]) -> bool {
+    fn row_literal(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        term: TermId,
+        words: &[&str],
+    ) -> bool {
         let [word] = words else { return false };
         let payload = self.optional_payload(term);
         if *word == "null" {
@@ -44,8 +50,14 @@ impl<'a> Library<'a> {
             s if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) => "Integer",
             _ => return false,
         };
-        let value = self.session.store.unalias(payload.unwrap_or(term));
-        matches!(self.session.store.term(value),
+        let value = payload.unwrap_or(term);
+        if self.session.core.symbol(id).kind() == Kind::Target {
+            return self
+                .rule_operand(id, value, env)
+                .and_then(runtime::Operand::symbol)
+                == self.session.core.intrinsic(name);
+        }
+        matches!(self.session.store.term(self.session.store.unalias(value)),
             Term::Nominal {symbol, ..} if Some(*symbol) == self.session.core.intrinsic(name))
     }
 
@@ -53,6 +65,10 @@ impl<'a> Library<'a> {
         let words = descendant_tokens(expr)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
+        let env = rows
+            .get("row")
+            .map(|r| r.1)
+            .unwrap_or(self.session.store.empty_environment());
         let valid = words.split(|v| matches!(*v, "and" | "or")).all(|parts| {
             if matches!(parts, ["true"] | ["false"]) {
                 return true;
@@ -62,8 +78,8 @@ impl<'a> Library<'a> {
                 let rhs = &parts[i + 1..];
                 return match (self.operand(id, rows, lhs), self.operand(id, rows, rhs)) {
                     (Some(a), Some(b)) => a == b,
-                    (Some(a), None) => self.row_literal(a, rhs),
-                    (None, Some(b)) => self.row_literal(b, lhs),
+                    (Some(a), None) => self.row_literal(id, env, a, rhs),
+                    (None, Some(b)) => self.row_literal(id, env, b, lhs),
                     _ => false,
                 };
             }
@@ -102,13 +118,43 @@ impl<'a> Library<'a> {
         {
             rows.insert("row", row);
         }
-        if rows.contains_key("")
+        // Keep resource validation inside the portable constraint grammar.
+        // A record rule has a separate publication contract.
+        let expanded = rows.contains_key("row")
+            && (g.first(clause, "condition_block").is_some()
+                || ["when", ":"]
+                    .iter()
+                    .filter_map(|token| after_token(clause, token))
+                    .any(|expr| descendant_tokens(expr).any(|t| t.text == "(")));
+        if expanded
+            && !crate::resolved_graph::build::application::syntax(
+                g,
+                clause,
+                self.session.core.scope_file(self.session.core.symbol(id).scope),
+            )
+            .is_ok_and(|syntax| crate::resolved_graph::import::constraint_shape(&syntax))
+        {
+            self.fail(
+                id,
+                clause,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unsupported resource constraint syntax",
+            );
+            return;
+        }
+        if !rows.is_empty()
             && g.is(clause, "rule_decl")
             && !crate::cst::has_token(clause, "timing")
             && let Some(block) = g.first(clause, "condition_block")
         {
             for condition in nodes(block) {
-                self.record_rule(id, env, condition, walk.as_deref_mut());
+                self.stored_rule(
+                    id,
+                    env,
+                    rows.get("row").copied(),
+                    condition,
+                    walk.as_deref_mut(),
+                );
             }
             return;
         }
@@ -121,8 +167,8 @@ impl<'a> Library<'a> {
             },
         ) && !crate::cst::has_token(clause, "timing")
         {
-            if rows.contains_key("") && g.is(clause, "rule_decl") {
-                self.record_rule(id, env, expr, walk);
+            if expanded || (rows.contains_key("") && g.is(clause, "rule_decl")) {
+                self.stored_rule(id, env, rows.get("row").copied(), expr, walk);
             } else {
                 self.predicate(id, expr, &rows);
             }

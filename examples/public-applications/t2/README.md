@@ -9,6 +9,8 @@ frontend and runtime are reference-only.
 `persistence.garns` describes the two JPA entities and two Mongo documents, their source value
 and operational JSON classes, and OrderStatus. The cart keeps its embedded product-to-quantity
 map. Reservations own the nullable inventory relationship; its inverse is not a join table.
+The reservation predicate tests for at least one matching owner. An unassigned reservation
+does not match, and extra matches leave the result true.
 Session keys and product-map keys do not create cross-store foreign keys. PostgreSQL owns
 inventory and reservations; MongoDB owns carts and orders. `T2SourceWorld` composes the schema,
 and the selected `NativeStoreModels` world supplies the four distinct resource identities.

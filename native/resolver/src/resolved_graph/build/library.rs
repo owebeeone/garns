@@ -210,6 +210,13 @@ impl<'a> ApplicationDocuments<'a> {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeyRole {
+    Identity,
+    Unique,
+    Collection,
+}
+
 enum KeyState {
     Valid,
     Invalid,
@@ -223,6 +230,8 @@ struct Library<'a> {
     selected: bool,
     library_views: analysis::calls::Calls,
     references: analysis::references::Sources,
+    predicate_reads: Vec<(&'a Value, TermId)>,
+    query_calls: Vec<(SymbolId, EnvironmentId, &'a Value, &'a Value)>,
     observations: Vec<(String, TermId, (usize, usize))>,
     bases: Map<SymbolId, Vec<SymbolId>>,
     errors: Diagnostics,
@@ -244,6 +253,8 @@ impl<'a> Library<'a> {
             retained: Retained::default(),
             library_views: Default::default(),
             references: Default::default(),
+            predicate_reads: vec![],
+            query_calls: vec![],
             observations: vec![],
             bases: map(),
             errors: Diagnostics::default(),
@@ -512,6 +523,11 @@ impl<'a> Library<'a> {
         // handled body (including a diagnosed failure) must not be scheduled
         // again as a constant. Other clauses still have their own jobs.
         let runtime = !self.selected && self.check_runtime(id, env, Some((&fact, depth)));
+        if kind == Kind::Predicate {
+            for (site, term) in std::mem::take(&mut self.predicate_reads) {
+                self.observe(id, site, "selection", term, env, depth, &mut fact);
+            }
+        }
         if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
             for token in ["requires", "default"] {
                 if token == "requires" && (runtime || handled) {
@@ -549,7 +565,9 @@ impl<'a> Library<'a> {
                     }
                 }
             } else if let Some(body) = g.first(at, "read_body")
-                && nodes(body).count() == 1
+                && nodes(body).all(|n| {
+                    matches!(g.rule(n), "authority_section" | "query_clauses" | "query_block")
+                })
                 && let Some(clause) = g.first(
                     g.first(body, "query_block").unwrap_or(body),
                     "query_clauses",
@@ -622,6 +640,15 @@ impl<'a> Library<'a> {
             if analysis::calls::host_body(&self.session, id).is_none() {
                 self.check_derived(id, env);
             }
+        } else if kind == Kind::RepresentationCatalogue
+            && nodes(at).all(|node| match g.rule(node) {
+                "name" => true,
+                "backend_decl" => nodes(node).map(|child| g.rule(child)).eq(["path"]),
+                _ => false,
+            })
+        {
+            // Declaration collection checks static backend labels. Any mapping
+            // or layout still requires validation and falls through to rejection.
         } else if kind == Kind::Trait
             && g.first(at, "record_body").is_some_and(|body| nodes(body).next().is_none())
             && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"))
@@ -826,7 +853,14 @@ impl<'a> Library<'a> {
             match g.rule(at) {
                 "identity_clause" | "unique_clause" | "collection_key" => {
                     if let Some(paths) = g.first(at, "path_list") {
-                        clauses.push(paths);
+                        let role = if source {
+                            KeyRole::Collection
+                        } else if g.is(at, "unique_clause") {
+                            KeyRole::Unique
+                        } else {
+                            KeyRole::Identity
+                        };
+                        clauses.push((paths, role));
                     }
                 }
                 "resource_decl" | "source_decl" | "resource_extent" | "resource_body"
@@ -843,7 +877,7 @@ impl<'a> Library<'a> {
             self.fail(id, site, "E_TYPE", "expected a row type");
             return;
         }
-        for paths in clauses {
+        for (paths, role) in clauses {
             let mut unique = HashSet::new();
             for path in nodes(paths) {
                 let parts: Vec<_> = descendant_tokens(path)
@@ -851,7 +885,7 @@ impl<'a> Library<'a> {
                     .map(|v| v.text.as_str())
                     .collect();
                 let state = if unique.insert(parts.clone()) {
-                    self.key_path(t, env, &parts, source)
+                    self.key_path(t, env, &parts, role)
                 } else {
                     KeyState::Invalid
                 };
@@ -866,7 +900,11 @@ impl<'a> Library<'a> {
                         } else {
                             "E_MEMBER"
                         },
-                        "expected distinct stored field paths with valid key types",
+                        if role == KeyRole::Unique {
+                            "expected distinct stored paths or named pure same-row calculations with valid key types"
+                        } else {
+                            "expected distinct stored field paths with valid key types"
+                        },
                     );
                 }
             }
@@ -899,13 +937,47 @@ impl<'a> Library<'a> {
         }
     }
 
+    // Host call checking owns argument and result compatibility. Here require
+    // a direct pure slot and at least one stored input from this exact record.
+    // No nested calls, projections, context reads or derived dependency chains.
+    fn unique_calculation(&self, id: SymbolId) -> Option<&'a Value> {
+        use crate::declarations::references::{Step, spine};
+
+        let core = &self.session.core;
+        let derived = core.symbol(id);
+        let body = analysis::calls::host_body(&self.session, id)?;
+        let g = core.grammar();
+        let path = spine(g, body).ok()??;
+        let [Step::Runtime { at }] = path.steps.as_slice() else {
+            return None;
+        };
+        let slot = core.symbol(core.lookup(path.name?, derived.scope)?);
+        let site = slot.origin.node()?;
+        if !g.is(site, "host_requirement")
+            || !crate::cst::has_token(site, "pure")
+            || !crate::cst::has_token(site, "function")
+            || g.first(at, "argument").is_none()
+        {
+            return None;
+        }
+        for arg in g.named(at, "argument") {
+            let mut words = descendant_tokens(arg);
+            let input = core.names(derived.scope).get(&words.next()?.text)?;
+            if words.next().is_some() || core.symbol(input).kind() != Kind::Field {
+                return None;
+            }
+        }
+        after_token(derived.origin.node()?, ":")
+    }
+
     fn key_path(
         &mut self,
         mut ty: TermId,
         mut env: EnvironmentId,
         parts: &[&str],
-        source: bool,
+        role: KeyRole,
     ) -> KeyState {
+        let source = role == KeyRole::Collection;
         for &part in parts {
             let Some((row, bound)) = self.row(ty, env) else {
                 return if self.session.store.contains_dependent(ty) {
@@ -922,6 +994,15 @@ impl<'a> Library<'a> {
                 return KeyState::Invalid;
             };
             let view = core.symbol(field);
+            if role == KeyRole::Unique && parts.len() == 1 && view.kind() == Kind::Derived {
+                let Some(node) = self.unique_calculation(field) else {
+                    return KeyState::Invalid;
+                };
+                let Ok(result) = self.session.resolve_scheduled(node, scope, bound) else {
+                    return KeyState::Invalid;
+                };
+                return self.scalar_key(result, bound);
+            }
             if view.kind() != Kind::Field
                 || (source
                     && view
@@ -943,6 +1024,10 @@ impl<'a> Library<'a> {
         if !source {
             return KeyState::Valid;
         }
+        self.scalar_key(ty, env)
+    }
+
+    fn scalar_key(&mut self, mut ty: TermId, mut env: EnvironmentId) -> KeyState {
         let mut seen = HashSet::new();
         while seen.insert(ty) {
             let Some((symbol, bound)) = self.row(ty, env) else {

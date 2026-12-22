@@ -687,6 +687,9 @@ impl<'a> Library<'a> {
             }
             self.observations.clear();
             self.visit(id, env, depth, handled);
+            for (host, bound, site, call) in std::mem::take(&mut self.query_calls) {
+                self.bound_rule_call(id, env, (host, bound), site, call, &mut walk);
+            }
             if kind == Kind::Derived
                 && let Some(uses) = self.derived.uses.get(&(id, env)).cloned()
             {
