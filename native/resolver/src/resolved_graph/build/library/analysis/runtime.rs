@@ -282,7 +282,8 @@ impl<'a> Library<'a> {
             }
             if let Operand::Applied(_, ty) = expected
                 && !self.selected
-                && !seen.insert(ty)
+                && (!seen.insert(ty)
+                    || (seen.len() > self.limit && self.session.store.contains_dependent(ty)))
             {
                 return false;
             }

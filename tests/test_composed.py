@@ -126,6 +126,18 @@ class Composed(unittest.TestCase):
                 self.assertFalse(report["complete"])
                 self.assertTrue(report["dependent_obligations"])
 
+    def test_pending_alias_guard(self):
+        for ty in ("I[I[list[T]]]", "optional[I[I[list[T]]]]"):
+            prefix = f"type I[type A]=A record R[type T] {{x:{ty} derived d=present(x)?x:"
+            self.pending_check(prefix + "1}", False)
+            self.pending_check(prefix + "[]}")
+        self.pending_check("type I[type A]=A record R[type T] {x:I[I[T]] derived d=present(x)?x:1}")
+        for target in ("I[A]", "I[list[A]]"):
+            body = f"type I[type A]={target} record R[type T] {{x:I[T] derived d=present(x)?x:1}}"
+            doc = snapshots({"a": parse_document("world W {" + body + "}", "a")})
+            for report in doc.check(False, 16), doc.check(False, 16):
+                self.assertFalse(report["complete"])
+
     def test_pending_shape(self):
         aliases = "type L[type A]=list[A] type M[type A]=L[A] type I[type A]=A "
         for ty in ("L[T]", "M[T]", "optional[L[T]]", "optional[I[M[T]]]", "I[list[T]]"):

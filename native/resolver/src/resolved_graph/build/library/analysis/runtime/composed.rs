@@ -106,8 +106,11 @@ impl<'a> Library<'a> {
             };
             let core = &self.session.core;
             let owner = core.symbol(symbol);
+            // I[I[T]] revisits the family, but not the application. Growing
+            // cycles can keep producing new terms, so bound expansion too.
             if !matches!(owner.kind(),Kind::Type|Kind::NameAlias)
-                || !seen.insert(symbol)
+                || seen.len() >= self.limit
+                || !seen.insert(t)
                 || owner.formals.len()!=store.len(*args)
                 || owner.formals.iter().any(|&formal| {
                     !matches!(&core.symbol(formal).entity, Entity::Formal(f)
