@@ -184,7 +184,11 @@ impl<'a> Library<'a> {
             self.fail(
                 id,
                 path,
-                "E_NATIVE_REPORT_UNSUPPORTED",
+                if patch.is_some() {
+                    "E_NATIVE_REPORT_UNSUPPORTED"
+                } else {
+                    "E_TYPE"
+                },
                 "filtered mutation of an operation parameter",
             );
             return;
