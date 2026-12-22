@@ -241,3 +241,71 @@ fn visibility_selects_the_intermediate_instance_before_terminal_lookup() {
         reject_redirect(&g, &parts(nodes, &site)[1], &format!("{second}.inner.M"));
     }
 }
+
+#[test]
+fn shared_provider_labels_are_not_direct_declarations() {
+    for (body, path, target) in [
+        ("public alias other.Links as m", "n.m", "other.Links"),
+        ("public create M as m", "n.m.Links", "n.m.Links"),
+    ] {
+        let prefix = format!(
+            "create M as other alias m as base module N {{public shared inherit base {body}}} create N as n"
+        );
+        for (first, second, wrong) in [("n.Links", path, target), (path, "n.Links", "m.Links")] {
+            let g = graph(
+                &prefix,
+                &format!(
+                    "query second(){{select {{Items as i where exists {second} e where true}}}}"
+                ),
+                first,
+            );
+            reject_redirect(&g, &source(&g["nodes"]), wrong);
+        }
+    }
+}
+
+#[test]
+fn checked_intermediate_share_constrains_an_inventoried_creation() {
+    let members = "module D {public shared inherit x} create D as d";
+    for (bases, other) in [
+        ("public shared inherit b shared inherit c", "c"),
+        ("shared inherit b public shared inherit c", "b"),
+    ] {
+        let prefix = format!(
+            "module B {{public create M as inner}} create B as b create B as c module N {{{bases}}} create N as x"
+        );
+        let g = graph(&prefix, members, "x.inner.Links");
+        reject_redirect(&g, &source(&g["nodes"]), &format!("{other}.inner.Links"));
+    }
+    let g = graph(
+        "module B {public create M as inner} create B as b module C {public create M as second} create C as c module N {public shared inherit b public shared inherit c} create N as x",
+        members,
+        "x.inner.Links",
+    );
+    let nodes = &g["nodes"];
+    reject_redirect(&g, &parts(nodes, &source(nodes))[1], "x.c");
+}
+
+#[test]
+fn inherited_aliases_agree_by_effective_target() {
+    for bases in [
+        "public shared inherit b shared inherit c",
+        "shared inherit b public shared inherit c",
+    ] {
+        let members = format!(
+            "module N {{{bases}}} create N as x query second(){{select {{Items as i where exists other.Links e where true}}}}"
+        );
+        for (alias, path) in [
+            ("m.Links as Ref", "x.Ref"),
+            ("m.Links as L", "x.L"),
+            ("m as via", "x.via.Links"),
+            ("m as w", "x.w.Links"),
+        ] {
+            let prefix = format!(
+                "create M as other module B {{public alias {alias}}} create B as b create B as c"
+            );
+            let g = graph(&prefix, &members, path);
+            reject_redirect(&g, &source(&g["nodes"]), "other.Links");
+        }
+    }
+}

@@ -1881,20 +1881,22 @@ impl<'a> SourceIndex<'a> {
             return;
         };
         let key = (world, prefix);
-        // A duplicate detached path is ambiguous. Never let iteration
-        // order select one of two different provider identities.
-        self.names
-            .entry(key)
-            .or_default()
+        let names = self.names.entry(key).or_default();
+        // A share names its provider for graph identity. It does not
+        // introduce that spelling as a direct member of the receiver.
+        if node.kind == Kind::Shared {
+            if let View::Alias { target } = node.view
+                && let Some((_, provider)) = nodes[target].path.split_last()
+            {
+                self.shared.entry(key).or_default().push(provider);
+            }
+            return;
+        }
+        // Duplicate direct declarations remain ambiguous.
+        names
             .entry(&node.name)
             .and_modify(|entry| *entry = None)
             .or_insert(Some(member));
-        if node.kind == Kind::Shared
-            && let View::Alias { target } = node.view
-            && let Some((_, provider)) = nodes[target].path.split_last()
-        {
-            self.shared.entry(key).or_default().push(provider);
-        }
     }
 
     fn member(&self, world: Option<usize>, prefix: &[String], name: &str) -> Option<usize> {
@@ -1920,6 +1922,7 @@ impl<'a> SourceIndex<'a> {
             return *local;
         }
         let mut selected = None;
+        let mut effective = None;
         let mut todo = vec![prefix];
         let mut seen = BTreeSet::new();
         while let Some(scope) = todo.pop() {
@@ -1938,9 +1941,11 @@ impl<'a> SourceIndex<'a> {
                         .split_last()
                         .is_some_and(|(_, path)| path == p)
                 }) {
-                    if selected.replace(member).is_some_and(|old| old != member) {
+                    // Different paths may forward the very same declaration.
+                    if effective.replace(target).is_some_and(|old| old != target) {
                         return None;
                     }
+                    selected = Some(member);
                 }
             } else if let Some(providers) = self.shared.get(&(world, scope)) {
                 todo.extend(providers.iter().copied());
@@ -2069,6 +2074,7 @@ impl<'a> SourceIndex<'a> {
             };
             let last = i + 1 == suffix.len();
             let mut creation_prefix = prefix;
+            let inherited;
             let expected = match expr.children[i + 1].link {
                 Link::Name(link) if !last && nodes[link].kind == Kind::Module => {
                     Some(nodes[link].path.split_last()?.1)
@@ -2078,7 +2084,14 @@ impl<'a> SourceIndex<'a> {
                         return None;
                     };
                     creation_prefix = nodes[target].path.split_last()?.1;
-                    None
+                    inherited = [creation_prefix, &[part.to_owned()]].concat();
+                    Some(inherited.as_slice())
+                }
+                Link::Name(link) if nodes[link].kind == Kind::NameAlias => {
+                    let View::Alias { target } = nodes[link].view else {
+                        return None;
+                    };
+                    Some(nodes[target].path.split_last()?.1)
                 }
                 _ => owner.filter(|_| last),
             };
@@ -2099,7 +2112,16 @@ impl<'a> SourceIndex<'a> {
                             return None;
                         }
                     }
-                    Kind::Shared if nodes[link].path.split_last()?.1 == prefix => {}
+                    Kind::Shared if nodes[link].path.split_last()?.1 == prefix => {
+                        if !last && let Some(member) = selected {
+                            let View::Alias { target } = nodes[member].view else {
+                                return None;
+                            };
+                            if nodes[target].path.split_last()?.1 != expected? {
+                                return None;
+                            }
+                        }
+                    }
                     Kind::Module if !last => {
                         if let Some(member) = selected {
                             if !matches!(nodes[member].view, View::Alias {target} if target == link)
