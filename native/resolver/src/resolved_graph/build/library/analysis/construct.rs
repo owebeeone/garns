@@ -21,7 +21,11 @@ impl<'a> Library<'a> {
         if nodes(list).count() != 1 {
             return None;
         }
-        let selector = g.first(nodes(list).next()?, "selector_expr")?;
+        let expression = nodes(list).next()?;
+        if !g.is(expression, "boolean_sequence") || nodes(expression).count() != 1 {
+            return None;
+        }
+        let selector = g.first(expression, "selector_expr")?;
         let mut paths = g.named(selector, "path");
         let relation = paths.next()?;
         let key = paths.next()?;

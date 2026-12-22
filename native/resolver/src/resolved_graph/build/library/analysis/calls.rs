@@ -34,6 +34,14 @@ pub(in crate::resolved_graph::build::library) fn runtime_default(
             })
 }
 
+pub(super) fn simple_derived(session: &Session<'_>, at: &Value) -> bool {
+    session
+        .core
+        .grammar()
+        .first(at, "path")
+        .is_some_and(|p| nodes(p).count() == 1)
+}
+
 pub(in crate::resolved_graph::build::library) fn host_body<'a>(
     session: &Session<'a>,
     id: SymbolId,
@@ -48,11 +56,21 @@ pub(in crate::resolved_graph::build::library) fn host_body<'a>(
             }
             after_token(body, "show")?
         }
-        Kind::Derived => after_token(at, "=")?,
+        Kind::Derived if simple_derived(session, at) => after_token(at, "=")?,
         _ => return None,
     };
     let path = spine(session.core.grammar(), site).ok()??;
-    let target = session.core.lookup(path.name?, symbol.scope)?;
+    let name = path.name?;
+    if symbol.kind() == Kind::Query {
+        let g = session.core.grammar();
+        if g.first(at, "parameters").is_some_and(|ps| {
+            g.named(ps, "parameter")
+                .any(|p| first_text(p) == Some(name))
+        }) {
+            return None;
+        }
+    }
+    let target = session.core.lookup(name, symbol.scope)?;
     (matches!(path.steps.last(), Some(Step::Runtime { .. }))
         && session.core.symbol(target).kind() == Kind::Host)
         .then_some(site)

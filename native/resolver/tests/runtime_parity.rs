@@ -78,7 +78,12 @@ fn clock_update_checks_the_event_resource_key_and_field() {
         Some("E_TYPE"),
         false,
     );
-    for change in ["for unknown", "for stamp"] {
+    for change in [
+        "for unknown",
+        "for stamp",
+        "for id and missing",
+        "for id or missing",
+    ] {
         verify(
             &program.replace("for id", change),
             Some("E_NATIVE_REPORT_UNSUPPORTED"),
@@ -287,4 +292,180 @@ fn an_open_timestamp_obligation_does_not_mask_a_fixed_collection() {
         check("T", "export create M[Boolean] as bad")["exit_code"],
         1
     );
+}
+
+#[test]
+fn nested_sources_and_host_heads_cannot_bypass_query_bindings() {
+    let body = format!(
+        "{ROWS} query related(k:Text) {{select {{ Items as i where exists Links e where e.id==k and e.item==i }} }}"
+    );
+    verify(&body, None, true);
+    for shadowed in [
+        body.replace("k:Text", "Links:Text")
+            .replace("==k", "==Links"),
+        body.replace("as i", "as Links").replace("==i", "==Links"),
+        body.replace("e.id==k", "exists Items x where x.id==k")
+            .replace("Links e", "Links Items"),
+    ] {
+        verify(&shadowed, Some("E_MEMBER"), false);
+    }
+    for argument in ["k", r#""a""#] {
+        let source = format!(
+            "requires pure function convert(raw:Text):Integer query measure(k:Text){{show convert({argument})}}"
+        );
+        verify(&source, None, true);
+        verify(
+            &source
+                .replace("k:Text", "convert:Text")
+                .replace("convert(k)", "convert(convert)"),
+            Some("E_NATIVE_REPORT_UNSUPPORTED"),
+            false,
+        );
+    }
+}
+
+#[test]
+fn derived_headers_are_checked_before_body_dispatch() {
+    for body in [r#"echo("hello")"#, r#""hello""#] {
+        let source = format!("requires pure function echo(raw:Text):Text derived z={body}");
+        verify(&source, None, true);
+        for header in ["Missing as z", "z.foo"] {
+            verify(
+                &source.replace("derived z", &format!("derived {header}")),
+                Some("E_NATIVE_REPORT_UNSUPPORTED"),
+                false,
+            );
+        }
+    }
+}
+
+#[test]
+fn row_identity_comparisons_are_symmetric() {
+    for op in ["==", "!=", "<", ">", ">=", "<="] {
+        let equality = matches!(op, "==" | "!=");
+        for condition in [format!("k{op}r"), format!("r{op}k")] {
+            let body = format!(
+                "{ROWS} query find(k:identity[Items]){{select {{Items as r where {condition}}}}}"
+            );
+            verify(&body, (!equality).then_some("E_TYPE"), equality);
+        }
+    }
+}
+
+fn checked_json(body: &str) -> serde_json::Value {
+    let parser = Parser::embedded().unwrap();
+    let files = [(
+        "main.garns".to_owned(),
+        format!("world Demo {{ {body} }} create Demo as demo build mainBuild {{world demo}}"),
+    )];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let raw = docs
+        .checked_graph("main.garns", 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&raw).unwrap().to_json().unwrap(),
+        raw
+    );
+    serde_json::from_str(&raw).unwrap()
+}
+
+#[test]
+fn derived_comparisons_use_only_transparent_carriers() {
+    for (a, b) in [
+        ("T", "Integer"),
+        ("optional[T]", "optional[Integer]"),
+        ("list[optional[T]]", "list[optional[Integer]]"),
+    ] {
+        let body = format!("type T=Integer record Pair {{a:{a} b:{b} derived same=a==b}}");
+        verify(&body, None, true);
+        verify(&body.replace("T=Integer", "T=Text"), Some("E_TYPE"), false);
+    }
+    verify(
+        "type T=Integer record Pair {a:T b:Integer derived total=a+b}",
+        None,
+        true,
+    );
+    verify(
+        "type T=Integer requires $>1 type U=Integer requires $>2 record Pair {a:T b:U derived same=a==b}",
+        Some("E_TYPE"),
+        false,
+    );
+    verify(
+        &format!("{ROWS} record Pair {{a:identity[Items] b:identity[Links] derived same=a==b}}"),
+        Some("E_TYPE"),
+        false,
+    );
+    let source = "type T=Integer record Pair {a:T b:Integer derived same=a==b}";
+    for carrier in ["Boolean", "T"] {
+        let mut graph = checked_json(source);
+        let nodes = graph["nodes"].as_object_mut().unwrap();
+        let target = nodes
+            .iter()
+            .find(|(_, n)| n["name"] == carrier)
+            .unwrap()
+            .0
+            .clone();
+        nodes.values_mut().find(|n| n["name"] == "T").unwrap()["details"]["base_type"]["ref"] =
+            target.into();
+        assert!(ResolvedGraph::from_json(&graph.to_string()).is_err());
+    }
+}
+
+#[test]
+fn unused_existential_sources_still_require_their_own_resource() {
+    let body = format!(
+        "{ROWS} query find(k:Text){{select {{Items as i where exists Links e where true}}}}"
+    );
+    verify(&body, None, true);
+    verify(
+        &body.replace("where true", "where e.item==i and e.id==k"),
+        None,
+        true,
+    );
+    let mut graph = checked_json(&body);
+    let nodes = graph["nodes"].as_object_mut().unwrap();
+    let key = |name: &str| {
+        nodes
+            .iter()
+            .find(|(_, n)| n["kind"] == "target" && n["name"] == name)
+            .unwrap()
+            .0
+            .clone()
+    };
+    let (items, links) = (key("Items"), key("Links"));
+    let path = nodes
+        .values_mut()
+        .find(|n| {
+            n["syntax_kind"] == "path"
+                && n["name_details"]["referenced_declaration"]["ref"] == links
+        })
+        .unwrap();
+    path["name_details"]["referenced_declaration"]["ref"] = items.into();
+    assert!(ResolvedGraph::from_json(&graph.to_string()).is_err());
+}
+
+#[test]
+fn reordered_host_arguments_bind_each_parameter_once_on_import() {
+    for body in [
+        r#"derived a=f(y="hi",x=1)"#,
+        "query q(k:Text){show f(y=k,x=1)}",
+    ] {
+        let source = format!("requires pure function f(x:Integer,y:Text):Text {body}");
+        verify(&source, None, true);
+        for label in ["x", "z"] {
+            let mut graph = checked_json(&source);
+            let nodes = graph["nodes"].as_object_mut().unwrap();
+            nodes
+                .values_mut()
+                .find(|n| n["tag"] == "call_argument" && n["label"] == "y")
+                .unwrap()["label"] = label.into();
+            nodes
+                .values_mut()
+                .find(|n| n["kind"] == "NAME" && n["text"] == "y")
+                .unwrap()["text"] = label.into();
+            assert!(ResolvedGraph::from_json(&graph.to_string()).is_err());
+        }
+    }
 }

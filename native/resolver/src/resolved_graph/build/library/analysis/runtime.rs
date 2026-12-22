@@ -46,7 +46,7 @@ impl<'a> Library<'a> {
         let at = s.origin.node().unwrap();
         let g = core.grammar();
         let scope = s.scope;
-        if !g.first(at, "path").is_some_and(|p| nodes(p).count() == 1) {
+        if !calls::simple_derived(&self.session, at) {
             self.fail(
                 id,
                 at,
@@ -108,7 +108,7 @@ impl<'a> Library<'a> {
         };
         if let Some(t) = declared {
             if !self
-                .runtime_operand(t, env)
+                .derived_operand(t, env)
                 .is_some_and(|expected| self.compatible(result, expected))
             {
                 self.fail(
@@ -125,6 +125,25 @@ impl<'a> Library<'a> {
             self.obligation(id, body, "derived", None, &json!({"file":note.file}));
         }
         self.retained.runtime.insert((id, env), facts.annotations);
+    }
+
+    // A constrained declaration is nominal. Use its own identity for
+    // derived fields, even when its validation input has a scalar type.
+    fn derived_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+        let store = &self.session.store;
+        let mut term = store.unalias(t);
+        while let Term::Declared {
+            transparent,
+            target,
+            reference,
+        } = *store.term(term)
+        {
+            if !transparent {
+                return self.runtime_operand(reference, env);
+            }
+            term = store.unalias(target);
+        }
+        self.runtime_operand(term, env)
     }
 
     fn runtime_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
@@ -598,11 +617,16 @@ impl<'a> Library<'a> {
                     .first(at, "name")
                     .and_then(first_text)
                     .ok_or((at, "E_NAME"))?;
-                if locals.contains_key(alias)
-                    || alias == "row"
-                    || facts.read.as_ref().is_some_and(|r| r.alias == alias)
-                    || facts.nested.iter().any(|r| r.alias == alias)
-                {
+                let bound = |name: &str| {
+                    locals.contains_key(name)
+                        || name == "row"
+                        || facts.read.as_ref().is_some_and(|r| r.alias == name)
+                        || facts.nested.iter().any(|r| r.alias == name)
+                };
+                if first_text(source).is_some_and(bound) {
+                    return Err((source, "E_MEMBER"));
+                }
+                if bound(alias) {
                     return Err((at, "E_DUPLICATE"));
                 }
                 let (term, read) = self.read_source(id, env, source, alias)?;
@@ -702,7 +726,7 @@ impl<'a> Library<'a> {
                     let t = self
                         .checked_term(id, ty, decl.scope, env)
                         .ok_or((at, "E_TYPE"))?;
-                    let target = self.runtime_operand(t, env).ok_or((at, "E_TYPE"))?;
+                    let target = self.derived_operand(t, env).ok_or((at, "E_TYPE"))?;
                     facts.annotations.targets.insert(key, field);
                     target
                 } else if let Some(&local) = locals.get(name) {
@@ -992,7 +1016,7 @@ impl<'a> Library<'a> {
                         }
                     }
                     "comparison"
-                        if matches!(first, Operand::Row(..))
+                        if types.iter().any(|t| matches!(t, Operand::Row(..)))
                             && !(crate::cst::has_token(at, "==")
                                 || crate::cst::has_token(at, "!=")) =>
                     {

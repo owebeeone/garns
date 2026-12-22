@@ -913,8 +913,7 @@ impl ResolvedGraph {
                             .and_then(|n| n.children.first())
                             .and_then(|n| n.text.as_deref());
                         if show && let Link::Call(host, args) = &expr.link {
-                            if nodes[*host].kind != Kind::Host
-                                || nodes[*host].facts.parameters.len() != args.len()
+                            if !valid_host_arguments(&nodes, *host, args)
                                 || first != Some(&nodes[*host].name)
                                 || syntax.children.len() != 2
                             {
@@ -986,6 +985,39 @@ impl ResolvedGraph {
                         let Link::Name(source) = head.link else {
                             return Err(bad("missing clause source"));
                         };
+                        if syntax.kind == "exists_expr" {
+                            // A correlation may never read its alias. Check the
+                            // actual head edge before extending the alias scope.
+                            let path = syntax
+                                .children
+                                .iter()
+                                .find(|n| n.kind == "path")
+                                .ok_or_else(|| bad("missing existential source"))?;
+                            let first = path
+                                .children
+                                .first()
+                                .and_then(|n| n.children.first())
+                                .and_then(|n| n.text.as_deref())
+                                .ok_or_else(|| bad("missing existential name"))?;
+                            if scope.contains_key(first)
+                                || nodes[source].kind != Kind::Target
+                                || head.projection.is_some()
+                            {
+                                return Err(bad("invalid existential source"));
+                            }
+                            if path.children.len() == 1
+                                && !(nodes[source].name == first
+                                    && same_owned_component(&nodes, &world_owners, index, source))
+                                && !nodes.iter().enumerate().any(|(i, n)| {
+                                    n.kind == Kind::NameAlias
+                                        && n.name == first
+                                        && same_owned_component(&nodes, &world_owners, index, i)
+                                        && matches!(n.view,View::Alias{target} if target==source)
+                                })
+                            {
+                                return Err(bad("redirected existential source"));
+                            }
+                        }
                         let alias = syntax
                             .children
                             .iter()
@@ -1917,6 +1949,83 @@ fn validate_projection(
     Ok(())
 }
 
+// Labels name formal parameters. An unlabeled argument takes the formal
+// at its written position, including after an out-of-order named argument.
+fn valid_host_arguments(
+    nodes: &[Node],
+    host: usize,
+    args: &[(Option<String>, Vec<usize>)],
+) -> bool {
+    let params = &nodes[host].facts.parameters;
+    if nodes[host].kind != Kind::Host || params.len() != args.len() {
+        return false;
+    }
+    let mut available = params
+        .iter()
+        .map(|&p| nodes[p].name.as_str())
+        .collect::<BTreeSet<_>>();
+    args.iter()
+        .zip(params)
+        .all(|((label, _), &p)| available.remove(label.as_deref().unwrap_or(&nodes[p].name)))
+}
+
+// Compare only transparent type wrappers and structural builtin applications.
+// Nominal leaves (including resources and intents) require the same node.
+// All supported structural applications have one variable payload. For
+// object the other argument must be the same fixed key. Advancing each
+// side at most once per declaration bounds even cyclic list/object inputs.
+fn same_carrier(nodes: &[Node], left: Option<usize>, right: Option<usize>) -> bool {
+    let (Some(mut a), Some(mut b)) = (left, right) else {
+        return false;
+    };
+    let transparent = |n: &Node| {
+        if n.kind == Kind::Type && n.facts.requires.is_empty() && n.facts.requirements.is_empty() {
+            n.facts.base
+        } else {
+            None
+        }
+    };
+    for _ in 0..nodes.len().saturating_mul(2) {
+        if a == b {
+            return true;
+        }
+        let left = &nodes[a];
+        let right = &nodes[b];
+        if let Some(base) = transparent(left) {
+            a = base;
+            continue;
+        }
+        if let Some(base) = transparent(right) {
+            b = base;
+            continue;
+        }
+        if left.kind != Kind::BuiltinType
+            || right.kind != Kind::BuiltinType
+            || left.name != right.name
+        {
+            return false;
+        }
+        (a, b) = match (
+            left.name.as_str(),
+            left.context.arguments.as_slice(),
+            right.context.arguments.as_slice(),
+        ) {
+            ("list" | "set" | "optional", [Target::Declaration(x)], [Target::Declaration(y)]) => {
+                (*x, *y)
+            }
+            (
+                "object",
+                [Target::Declaration(k), Target::Declaration(x)],
+                [Target::Declaration(l), Target::Declaration(y)],
+            ) if k == l && nodes[*k].kind == Kind::BuiltinType && nodes[*k].name == "Text" => {
+                (*x, *y)
+            }
+            _ => return false,
+        };
+    }
+    false
+}
+
 // Check the links and type annotations of the supported scalar expression
 // forms. Import does not perform name resolution or evaluate the expression.
 fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) -> Result<(), Error> {
@@ -1940,8 +2049,7 @@ fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) ->
         };
         match (syntax.kind.as_str(), &expr.link) {
             ("path", Link::Call(callee, args))
-                if nodes[*callee].kind == Kind::Host
-                    && nodes[*callee].facts.parameters.len() == args.len()
+                if valid_host_arguments(nodes, *callee, args)
                     && syntax
                         .children
                         .first()
@@ -2006,7 +2114,7 @@ fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) ->
                     && name == "Boolean"
                     && matches!(parts,[_,op,_] if token(op,"__ANON_0","==") || token(op,"__ANON_1","!="))
                     && expr.children.len() == 2
-                    && expr.children[0].ty == expr.children[1].ty =>
+                    && same_carrier(nodes, expr.children[0].ty, expr.children[1].ty) =>
             {
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
@@ -2072,7 +2180,10 @@ fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) ->
             }
             _ => return Err(bad("invalid derived expression")),
         }
-        if expr.children.iter().any(|part| part.ty != Some(ty)) {
+        let arithmetic = matches!(syntax.kind.as_str(), "sum" | "product" | "negate");
+        if expr.children.iter().any(|part| {
+            part.ty != Some(ty) && !(arithmetic && same_carrier(nodes, part.ty, Some(ty)))
+        }) {
             return Err(bad("inconsistent derived result type"));
         }
         todo.extend(
