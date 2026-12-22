@@ -84,16 +84,27 @@ class InstalledNativeTests(unittest.TestCase):
 
     def test_flat_lists_parse_in_linear_time(self):
         # Reductions once rescanned a node's whole child vector to find its depth, so a
-        # flat comma list of n elements parsed in O(n^2). Backstop: 4x the length may
-        # take at most 8x the time (quadratic growth would be about 16x).
+        # flat comma list of n elements parsed in O(n^2). For 4x the length, require
+        # less than 8x the process CPU time (quadratic growth would be about 16x).
+        # Keep elapsed time from the same trial to diagnose scheduling delays.
         import time
+
         def best(length):
             source = "module U { alias A = F[" + ", ".join(["Integer"] * length) + "]; }"
             times = []
             for _ in range(3):
-                start = time.perf_counter()
+                wall_start = time.perf_counter_ns()
+                cpu_start = time.process_time_ns()
                 native.parse_document(source, "synthetic")
-                times.append(time.perf_counter() - start)
-            return min(times)
-        small, large = best(4_096), best(16_384)
-        self.assertLess(large / small, 8.0, (small, large))
+                cpu = time.process_time_ns() - cpu_start
+                elapsed = time.perf_counter_ns() - wall_start
+                times.append((cpu, elapsed))
+            return min(times, key=lambda sample: sample[0])
+
+        small_cpu, small_elapsed = best(4_096)
+        large_cpu, large_elapsed = best(16_384)
+        self.assertLess(
+            large_cpu, 8 * small_cpu,
+            f"4,096 items took {small_cpu / 1e6:.2f} ms CPU, {small_elapsed / 1e6:.2f} ms elapsed. "
+            f"16,384 items took {large_cpu / 1e6:.2f} ms CPU, {large_elapsed / 1e6:.2f} ms elapsed.",
+        )
