@@ -163,6 +163,7 @@ fn discover_path<'a>(core: &Core<'a>, path: Spine<'a>, mut symbol: SymbolId) -> 
 /// Owned input tables between product requests. A graph consumer may extend
 /// the store before the next query. All runtime identities stay in this frame.
 pub struct Frame<'a> {
+    pub(crate) recursive: crate::reference::recursive::Types,
     pub core: Core<'a>,
     pub store: k::Store,
     state: State<'a>,
@@ -178,7 +179,7 @@ struct State<'a> {
 impl<'a> Frame<'a> {
     pub fn resume(self) -> Db<'a> {
         let State { headers, candidates, ids, runtime } = self.state;
-        Db { core: self.core, inner: RefCell::new(self.store), headers, candidates, ids, runtime }
+        Db { recursive: self.recursive, core: self.core, inner: RefCell::new(self.store), headers, candidates, ids, runtime }
     }
     pub fn published_receiver(&self, at: &Value, env: EnvironmentId) -> Option<TermId> {
         self.state.ids.borrow().receivers.get(&(std::ptr::from_ref(at) as usize, env)).copied()
@@ -219,9 +220,9 @@ impl<'a> Frame<'a> {
 
 impl<'a> Db<'a> {
     pub fn suspend(self) -> Frame<'a> {
-        let Self { core, inner, headers, candidates, ids, runtime } = self;
+        let Self { recursive, core, inner, headers, candidates, ids, runtime } = self;
         let state = State { headers, candidates, ids, runtime };
-        Frame { core, store: inner.into_inner(), state }
+        Frame { recursive, core, store: inner.into_inner(), state }
     }
     // The facade exposes borrowed typed constants, including values in nested
     // arguments. Record newly formed terms only while that view is requested.
@@ -234,6 +235,7 @@ impl<'a> Db<'a> {
 }
 
 pub struct Db<'a> {
+    pub(crate) recursive: crate::reference::recursive::Types,
     pub core: Core<'a>,
     pub(crate) headers: Vec<Header<'a>>,
     pub(crate) candidates: Map<SymbolId, Vec<SymbolId>>,
@@ -245,6 +247,7 @@ impl<'a> Db<'a> {
     pub fn library(core: Core<'a>, max_depth: usize) -> Result<Self, String> {
         let mut db = Self::new(core, max_depth)?;
         db.ids.get_mut().library = true;
+        db.recursive = crate::reference::recursive::Types::collect(&db);
         Ok(db)
     }
 
@@ -270,6 +273,7 @@ impl<'a> Db<'a> {
             headers.push(header);
         }
         Ok(Self {
+            recursive: Default::default(),
             core,
             candidates,
             headers,

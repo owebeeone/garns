@@ -1,0 +1,138 @@
+//! Finite links for collection recursion in declaration type positions.
+//! A syntax address is local to this immutable Core. It identifies a use
+//! site, never a type instance. The binder still supplies the actual term.
+use super::*;
+use garns_decl::cst::nodes;
+use garns_syntax::Value;
+use std::collections::{HashMap, HashSet};
+
+#[derive(Default)]
+pub(crate) struct Types {
+    nulls: HashSet<usize>,
+    links: HashSet<(usize, SymbolId)>,
+}
+
+fn key(at: &Value) -> usize {
+    std::ptr::from_ref(at) as usize
+}
+
+impl Types {
+    pub(crate) fn null_type(&self, at: &Value) -> bool {
+        self.nulls.contains(&key(at))
+    }
+
+    pub(crate) fn links_empty(&self) -> bool {
+        self.links.is_empty()
+    }
+    pub(crate) fn back_edge(&self, at: &Value, id: SymbolId) -> bool {
+        self.links.contains(&(key(at), id))
+    }
+
+    pub(crate) fn collect(db: &Db<'_>) -> Self {
+        let mut index = Self::default();
+        let mut edges: HashMap<SymbolId, Vec<SymbolId>> = HashMap::new();
+        let mut guarded = Vec::new();
+        let g = db.g();
+        for (owner, symbol) in db.core.symbols() {
+            let Some(body) = symbol.declaration().and_then(|d| d.declared_type) else {
+                continue;
+            };
+            let scope = symbol.members().unwrap_or(symbol.scope);
+            let mut todo = vec![(body, false)];
+            while let Some((at, descent)) = todo.pop() {
+                match g.rule(at) {
+                    "type_expr" | "argument_type_expr" => {
+                        todo.extend(nodes(at).map(|child| (child, descent)));
+                        continue;
+                    }
+                    "prefix_optional" | "argument_optional" | "boolean_sequence" | "grouped"
+                    | "type_ref" | "argument" | "argument_boolean" => {
+                        if let Some(inner) = crate::scalar::singleton(at) {
+                            todo.push((inner, descent));
+                        }
+                        continue;
+                    }
+                    "optional_generic" => {
+                        if let Some(args) = g.first(at, "bracket_arguments") {
+                            todo.extend(nodes(args).map(|child| (child, descent)));
+                        }
+                        continue;
+                    }
+                    "null" => {
+                        index.nulls.insert(key(at));
+                        continue;
+                    }
+                    _ => {}
+                }
+                let Ok(Some(path)) = spine(g, at) else {
+                    continue;
+                };
+                let Some(id) = path.name.and_then(|name| db.core.lookup(name, scope)) else {
+                    continue;
+                };
+                if let [Step::Bracket { arguments, .. }] = path.steps.as_slice() {
+                    if Some(id) == db.core.intrinsic("list") && arguments.len() == 1 {
+                        todo.push((arguments[0], true));
+                    } else if Some(id) == db.core.intrinsic("optional") && arguments.len() == 1 {
+                        todo.push((arguments[0], descent));
+                    } else if Some(id) == db.core.intrinsic("object")
+                        && arguments.len() == 2
+                        && let Ok(Some(k)) = spine(g, arguments[0])
+                        && k.steps.is_empty()
+                        && k.name.and_then(|n| db.core.lookup(n, scope))
+                            == db.core.intrinsic("Text")
+                    {
+                        todo.push((arguments[1], true));
+                    }
+                }
+                let target = db.symbol(id);
+                // Only an unchanged application of this very declaration
+                // repeats its binding. Selection still validates the inputs.
+                if descent && owner == id && matches!(symbol.kind(), Kind::Type | Kind::ValueType)
+                    && !db.candidates.contains_key(&id)
+                    && let [Step::Bracket { at: call, arguments }] = path.steps.as_slice()
+                    && !symbol.formals.is_empty() && symbol.formals.len() == arguments.len()
+                    && arguments.iter().zip(&symbol.formals).all(|(arg, &formal)| {
+                        matches!(&db.symbol(formal).entity, Entity::Formal(f) if matches!(f.role, FormalRole::Tagged(P::Type)))
+                        && spine(g, arg).ok().flatten().is_some_and(|p| p.steps.is_empty()
+                            && p.name.and_then(|n| db.core.lookup(n, scope)) == Some(formal))
+                    })
+                {
+                    index.links.insert((key(call), id));
+                }
+                if !matches!(symbol.kind(), Kind::Type | Kind::ValueType)
+                    || !matches!(target.kind(), Kind::Type | Kind::ValueType)
+                    || target.scope != symbol.scope
+                    || !target.formals.is_empty()
+                    || !symbol.formals.is_empty()
+                    || !path.steps.is_empty()
+                {
+                    continue;
+                }
+                edges.entry(owner).or_default().push(id);
+                if descent {
+                    guarded.push((owner, id, at, path.root));
+                }
+            }
+        }
+        // Leave acyclic uses fully expanded. A hard, unguarded cycle
+        // still reaches AliasBody and its normal diagnostic.
+        for (owner, target, at, root) in guarded {
+            let mut todo = vec![target];
+            let mut visited = HashSet::new();
+            while let Some(next) = todo.pop() {
+                if next == owner {
+                    index.links.insert((key(at), target));
+                    index.links.insert((key(root), target));
+                    break;
+                }
+                if visited.insert(next)
+                    && let Some(children) = edges.get(&next)
+                {
+                    todo.extend(children);
+                }
+            }
+        }
+        index
+    }
+}

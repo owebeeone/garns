@@ -280,7 +280,7 @@ impl Builder<'_, '_> {
             }
             let first = declarations.len();
             if checked {
-                for &(symbol, _) in &members {
+                for &(symbol, bound) in &members {
                     if matches!(
                         self.session.core.symbol(symbol).kind(),
                         Kind::Source
@@ -298,7 +298,18 @@ impl Builder<'_, '_> {
                             | Kind::Recipe
                             | Kind::Function
                     ) {
-                        self.allocate_owned(symbol, owner);
+                        let node = self.allocate_owned(symbol, owner);
+                        // Nested constructor arguments go through publish_term.
+                        // Register the same instance before following any edge.
+                        let decl = self.session.core.symbol(symbol);
+                        if matches!(decl.kind(), Kind::Type | Kind::ValueType)
+                            && decl.formals.is_empty() && bound == environment
+                        {
+                            let term = self.session.store.intern(Term::Bound {
+                                symbol, environment: bound, category: crate::templates::Category::Type,
+                            });
+                            self.terms.insert(term, Target::Declaration(node));
+                        }
                     }
                 }
             }

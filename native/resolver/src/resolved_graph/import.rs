@@ -562,6 +562,7 @@ impl ResolvedGraph {
         // An explicit shared edge authorizes only its provider subtree.
         // Retain world identity independently of logical paths or bindings:
         // different source files may use identical creation names and actuals.
+        validate_type_cycles(&nodes, &packs)?;
         let actual_scopes = relationship_scopes(&nodes);
         for (field, scope) in scopes {
             if scope != actual_scopes.get(&field).copied().unwrap_or("external") {
@@ -1924,4 +1925,65 @@ fn projection_label(syntax: &Syntax, index: usize) -> bool {
     syntax.kind == "projection_item"
         && index == 0
         && matches!(&syntax.children[..], [path, equal, _] if path.kind == "path" && equal.text.as_deref() == Some("="))
+}
+
+
+// The producer can link recursive declarations through list elements and
+// object values. Remove only those edges, then require the residual graph
+// to be acyclic, including components below a removed edge.
+fn validate_type_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Error> {
+    let mut edges = vec![Vec::new(); nodes.len()];
+    let mut incoming = vec![0usize; nodes.len()];
+    for (index, node) in nodes.iter().enumerate() {
+        let mut link = |next: usize| {
+            edges[index].push(next);
+            incoming[next] += 1;
+        };
+        if let Some(base) = node.facts.base {
+            link(base);
+        }
+        if let View::Alias { target } = node.view {
+            link(target);
+        }
+        if node.kind != Kind::BuiltinType {
+            continue;
+        }
+        let args = &node.context.arguments;
+        match (node.name.as_str(), args.as_slice()) {
+            ("list", [Target::Declaration(_)]) => {}
+            ("object", [Target::Declaration(key), Target::Declaration(_)])
+                if nodes[*key].kind == Kind::BuiltinType && nodes[*key].name == "Text" =>
+            {
+                link(*key);
+            }
+            ("<type_union>", [Target::Pack(pack)]) => {
+                for arg in &packs[*pack] {
+                    let Target::Declaration(child) = *arg else {
+                        return Err(bad("union alternative must be a declaration"));
+                    };
+                    link(child);
+                }
+            }
+            _ => {
+                for arg in args {
+                    if let Target::Declaration(child) = *arg {
+                        link(child);
+                    }
+                }
+            }
+        }
+    }
+    let mut roots: Vec<_> = (0..nodes.len()).filter(|&i| incoming[i] == 0).collect();
+    while let Some(index) = roots.pop() {
+        for &child in &edges[index] {
+            incoming[child] -= 1;
+            if incoming[child] == 0 {
+                roots.push(child);
+            }
+        }
+    }
+    if incoming.iter().any(|&n| n != 0) {
+        return Err(bad("unguarded recursive type"));
+    }
+    Ok(())
 }

@@ -179,6 +179,14 @@ async fn definition(
         return Ok(reference);
     };
     let at = db.site(body, s.members().unwrap_or(s.scope));
+    if !db.recursive.links_empty()
+        && (db.recursive.back_edge(db.loc(site).at, id)
+            || spine(db.g(), db.loc(site).at).ok().flatten().is_some_and(|p| {
+                p.steps.is_empty() && db.recursive.back_edge(p.root, id)
+            }))
+    {
+        return Ok(reference);
+    }
     let instance = q::AliasInstance {
         declaration: q::Family { symbol: db.sym(id), environment: db.env(env) },
         body: at,
@@ -222,10 +230,15 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return pattern;
     }
     let loc = db.loc(site);
-    // Type positions use the same optional constructor as template arguments.
+    if key.mode == q::ReferenceMode::Ordinary && db.recursive.null_type(loc.at)
+        && let Some(null) = db.core.intrinsic("null")
+    {
+        return symbol(cx, null, env, site).await;
+    }
+    // Type positions use the same constructors as template arguments.
     if key.mode == q::ReferenceMode::Ordinary
         && db.checks_library()
-        && matches!(db.g().rule(loc.at), "prefix_optional" | "optional_generic")
+        && matches!(db.g().rule(loc.at), "prefix_optional" | "optional_generic" | "type_expr")
         && let Some(value) = crate::expansion::argument(cx, site, env, false).await
     {
         return value;
@@ -459,6 +472,7 @@ async fn segment<'a>(
 }
 mod members;
 pub(crate) mod union;
+pub(crate) mod recursive;
 pub(crate) use members::member;
 impl Db<'_> {
     pub(crate) fn pending_application(&self, family: TermId, arguments: k::PackId) -> TermId {
@@ -562,6 +576,19 @@ pub(crate) async fn complete(
         let [(_, alternatives)] = uses.as_slice() else {
             return Err(db.fail(FaultKind::Internal, site, Dep::default()));
         };
+        if db.checks_library() && db.g().is(db.loc(site).at, "type_expr")
+            && let Term::Pack(pack) = db.node(alternatives.term)
+            && {
+                let store = db.store();
+                store.elements(pack).any(|item| {
+                    store.category(item).is_some_and(|kind| {
+                        !matches!(kind, Category::Type | Category::Record | Category::Intent)
+                    })
+                })
+            }
+        {
+            return Err(db.fail(FaultKind::ArgumentKind, site, alternatives.deps[Facet::Kind]));
+        }
         return Ok(union::formed(db, family, *alternatives));
     }
     let category = category(db.symbol(id).kind());

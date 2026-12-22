@@ -99,7 +99,7 @@ impl<'a> Core<'a> {
     }
 
     fn bootstrap(&mut self) {
-        for name in ["Integer", "Boolean", "Float64", "ExactNumber", "Text", "Bytes", "Unit"] {
+        for name in ["Integer", "Boolean", "Float64", "ExactNumber", "Text", "Bytes", "Unit", "null"] {
             self.builtin(name, Kind::BuiltinType);
         }
         for (name, arity) in [("identity", 1), ("list", 1), ("set", 1), ("object", 2), ("optional", 1), ("Patch", 1)] {
