@@ -275,6 +275,23 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         library: Option<(&Json, usize)>,
     ) -> bool {
+        let symbol = self.session.core.symbol(id);
+        if let Some((_, depth)) = library
+            && matches!(symbol.kind(), Kind::Intent | Kind::Type)
+            && let Some(body) = symbol
+                .origin
+                .node()
+                .and_then(|at| after_token(at, "requires"))
+            && calls::runtime_default(&self.session, symbol.scope, body)
+            && first_text(body)
+                .and_then(|name| self.session.core.lookup(name, symbol.scope))
+                .and_then(|host| self.session.core.symbol(host).origin.node())
+                .is_some_and(|decl| crate::cst::has_token(decl, "function"))
+        {
+            // Validate the direct host call in the same frame as selected analysis.
+            self.call_sites(id, env, depth, &mut Walk::default());
+            return true;
+        }
         self.runtime_body(id, env, library, &mut Walk::default())
     }
 
@@ -432,16 +449,18 @@ impl<'a> Library<'a> {
     pub(super) fn record_rule(&mut self, id: SymbolId, env: EnvironmentId, expr: &'a Value) {
         let mut facts = Expression::default();
         let mut locals = BTreeMap::new();
-        let body = if let Some((name, payload, ty, rhs)) = self.guarded_field(id, env, expr) {
+        let bodies = if let Some((name, payload, ty, rhs)) = self.guarded_field(id, env, expr) {
             facts.guarded = Some((name.to_owned(), payload));
             locals.insert(name, ty);
             rhs
         } else {
-            expr
+            vec![expr]
         };
-        let result = self.runtime_type(id, env, body, &locals, &mut facts);
-        let valid = matches!(result, Ok(Operand::Known(s)) if Some(s) == self.session.core.intrinsic("Boolean"))
-            || matches!(result, Ok(Operand::Pending));
+        let valid = bodies.into_iter().all(|body| {
+            let result = self.runtime_type(id, env, body, &locals, &mut facts);
+            matches!(result, Ok(Operand::Known(s)) if Some(s) == self.session.core.intrinsic("Boolean"))
+                || matches!(result, Ok(Operand::Pending))
+        });
         if valid && facts.pending && !self.selected {
             let note = self.session.core.note(id);
             self.obligation(id, expr, "record rule", None, &json!({"file": note.file}));
@@ -492,7 +511,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         expr: &'a Value,
-    ) -> Option<(&'a str, TermId, Operand, &'a Value)> {
+    ) -> Option<(&'a str, TermId, Operand, Vec<&'a Value>)> {
         let g = self.session.core.grammar();
         let mut expr = expr;
         while matches!(g.rule(expr), "grouped" | "boolean_sequence") && nodes(expr).count() == 1 {
@@ -501,9 +520,17 @@ impl<'a> Library<'a> {
         let mut parts = nodes(expr);
         let guard = parts.next()?;
         let op = parts.next()?;
-        let rhs = parts.next()?;
-        if parts.next().is_some() || first_text(op) != Some("or") {
+        if first_text(op) != Some("or") {
             return None;
+        }
+        // In a flat disjunction every later arm is reached only when
+        // the absence test was false. Do not cross a mixed operator.
+        let mut rhs = vec![parts.next()?];
+        while let Some(next) = parts.next() {
+            if first_text(next) != Some("or") {
+                return None;
+            }
+            rhs.push(parts.next()?);
         }
         let name = if let Some((name, _)) = self.null_guard(expr) {
             name

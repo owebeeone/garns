@@ -46,6 +46,49 @@ pub(crate) async fn check(
     if value && let Term::Constant { ty, .. } = db.node(term) {
         term = ty;
     }
+    // A component is an instance of its applied module. Test nominal
+    // requirements against that definition without changing the bound value.
+    let component = domain == Domain::only(Category::Component);
+    let definition = match db.node(term) {
+        Term::Component { definition, .. } if component => db.unalias(definition),
+        _ => term,
+    };
+    let required = match db.node(constraint) {
+        Term::Surface(inner) => db.unalias(inner),
+        _ => constraint,
+    };
+    if (component || domain == Domain::only(Category::Module))
+        && kind(db, required) == Some(Kind::Module)
+        && let Term::Application { family, .. } = db.node(definition)
+        && let Term::Family {
+            symbol,
+            environment,
+            ..
+        } = db.node(family)
+    {
+        // A zero-parameter module and its implicit empty application
+        // describe the same surface only in the same enclosing frame.
+        if db.symbol(symbol).formals.is_empty() {
+            let identical = match db.node(required) {
+                Term::Nominal { symbol: id, .. } => id == symbol && environment == db.empty(),
+                Term::Bound {
+                    symbol: id,
+                    environment: frame,
+                    ..
+                } => id == symbol && frame == environment,
+                _ => false,
+            };
+            if identical {
+                return Ok(());
+            }
+        }
+        if required == constraint && component {
+            if matches!(db.node(required), Term::Family { .. }) && required != family {
+                return Err(db.fail(FaultKind::Constraint, site, Dep::default()));
+            }
+            term = definition;
+        }
+    }
     let context = context(db, domain, constraint);
     let request =
         q::Compatible::new(db.term(term), db.term(constraint), |item| db.term(db.unalias(db.tid(item))));

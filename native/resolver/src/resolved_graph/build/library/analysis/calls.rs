@@ -769,6 +769,19 @@ impl<'a> Library<'a> {
                     }
                     continue;
                 }
+                "remove_effect" if kind == Kind::Record => {
+                    if let Some(((resource, bound), site)) = self.event_remove(id, env, node) {
+                        self.schedule_relation(resource, bound, depth);
+                        walk.reads.push(Access {
+                            origin: origin.clone(),
+                            target: key(&self.selection(resource, bound)),
+                            position: references::access_position(site),
+                        });
+                    } else {
+                        self.fail(id, node, "E_TYPE", "expected a matching event identity");
+                    }
+                    continue;
+                }
                 "remove_effect" => {
                     let words: Vec<_> = descendant_tokens(node).skip(1).collect();
                     if let [name] = words.as_slice()

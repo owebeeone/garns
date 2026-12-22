@@ -409,6 +409,43 @@ fn accepts_empty(db: &Db<'_>, signature: k::SignatureId) -> bool {
     })
 }
 
+// Only a relationship declaration can abbreviate optional[identity[R]]
+// as optional R. The same resource in an ordinary type argument is invalid.
+fn optional_relationship(db: &Db<'_>, at: q::Site) -> bool {
+    let loc = db.loc(at);
+    let g = db.g();
+    let is_shorthand = |field| {
+        let symbol = db.symbol(field);
+        let Some(node) = symbol.origin.node() else {
+            return false;
+        };
+        if !g.is(node, "relationship_decl") {
+            return false;
+        }
+        let Some(mut ty) = symbol.declaration().and_then(|d| d.declared_type) else {
+            return false;
+        };
+        while g.is(ty, "boolean_sequence") {
+            let Some(child) = crate::scalar::singleton(ty) else {
+                return false;
+            };
+            ty = child;
+        }
+        matches!(g.rule(ty), "prefix_optional" | "optional_generic")
+            && expansion::operands(db, ty)
+                .is_some_and(|args| nodes(args).any(|n| std::ptr::eq(n, loc.at)))
+    };
+    if let k::declarations::model::ScopeRole::Owned(owner) = db.core.scope(loc.scope).role
+        && db.symbol(owner).kind() == k::declarations::kinds::Kind::Field
+    {
+        return is_shorthand(owner);
+    }
+    db.core
+        .names(loc.scope)
+        .iter()
+        .any(|(_, field)| is_shorthand(field))
+}
+
 /// Only a written argument or an omitted default can be formed under an
 /// expected type or implicitly applied. Captured inputs skip both operations.
 pub(crate) async fn form(
@@ -436,6 +473,32 @@ pub(crate) async fn form(
         return cx.read(request, at).await;
     }
     let actual = cx.expr(at, env).await?;
+    if domain.accepts(k::Category::Type)
+        && db.store().category(actual.term) == Some(k::Category::Target)
+        && optional_relationship(db, at)
+    {
+        let id = db
+            .core
+            .intrinsic("identity")
+            .ok_or_else(|| db.fail(FaultKind::Internal, at, Dep::default()))?;
+        let family = reference::symbol(cx, id, env, at).await?;
+        let args = db.store().pack([actual.term]);
+        let request = q::Apply {
+            receiver: db.term(family.term),
+            site: at,
+            environment: db.env(env),
+            formed: Some(db.pack_id(args)),
+            effects: cx.effects(),
+        };
+        return db.through(actual, cx.read(request, at).await);
+    }
+    // Project only at a written module slot. Re-creation uses the
+    // applied definition, while a component slot retains the instance.
+    if *domain == k::Domain::only(k::Category::Module)
+        && let Term::Component { definition, .. } = db.node(db.unalias(actual.term))
+    {
+        return Ok(Fact::new(definition, actual.deps));
+    }
     if domain.accepts(k::Category::Module)
         && let Term::Family { signature, .. } = db.node(db.unalias(actual.term))
         && accepts_empty(db, signature)

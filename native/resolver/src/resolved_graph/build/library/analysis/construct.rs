@@ -3,6 +3,15 @@
 use super::*;
 
 impl<'a> Library<'a> {
+    pub(super) fn event_remove(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+    ) -> Option<(rows::Row, &'a Value)> {
+        self.event_target(id, env, effect, true)
+    }
+
     // The event supplies the record's own key. Only accept a direct
     // assignment to that row, without a filter or additional effects.
     pub(super) fn clock_update(
@@ -11,10 +20,20 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         effect: &'a Value,
     ) -> Option<(rows::Row, &'a Value)> {
+        self.event_target(id, env, effect, false)
+    }
+
+    fn event_target(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+        remove: bool,
+    ) -> Option<(rows::Row, &'a Value)> {
         let core = &self.session.core;
         let scope = core.symbol(id).members()?;
         let g = core.grammar();
-        if nodes(effect).count() != 2 {
+        if nodes(effect).count() != if remove { 1 } else { 2 } {
             return None;
         }
         let list = g.first(effect, "expr_list")?;
@@ -33,23 +52,6 @@ impl<'a> Library<'a> {
             return None;
         }
         let name = first_text(key)?;
-        let body = g.first(effect, "object_literal")?;
-        if nodes(body).count() != 1 {
-            return None;
-        }
-        let binding = g.first(body, "binding")?;
-        let field = g.first(g.first(binding, "binding_head")?, "path")?;
-        if nodes(field).count() != 1 {
-            return None;
-        }
-        let value = nodes(binding).nth(1)?;
-        let mut words = descendant_tokens(value).map(|v| v.text.as_str());
-        if words.next() != Some("transaction_time")
-            || !words.eq(["(", ")"])
-            || core.symbol(core.lookup("transaction_time", scope)?).kind() != Kind::BuiltinFunction
-        {
-            return None;
-        }
         let record = core.symbol(id).origin.node()?;
         let extent = g.first(record, "record_extent")?;
         let handler = g
@@ -88,6 +90,52 @@ impl<'a> Library<'a> {
         )?;
         let selected = self.row(row, target.1)?;
         if selected != (id, env) {
+            return None;
+        }
+        if remove {
+            // The only supported keyed removal uses the enclosing record,
+            // its single identity column and the matching event payload.
+            if nodes(selector).count() != 2 || nodes(events).next().is_none() {
+                return None;
+            }
+            let expected = self.field_term(id, selected, name)?;
+            for event in nodes(events) {
+                let names = g.first(event, "name_list")?;
+                if nodes(names).count() != 1 {
+                    return None;
+                }
+                let core = &self.session.core;
+                let symbol = core.lookup(first_text(event)?, scope)?;
+                let decl = core.symbol(symbol);
+                if decl.kind() != Kind::ValueType
+                    || !decl.formals.is_empty()
+                    || core.names(decl.members()?).iter().count() != 1
+                {
+                    return None;
+                }
+                let actual = self.field_term(id, (symbol, env), name)?;
+                if !self.session.store.equivalent(actual, expected) {
+                    return None;
+                }
+            }
+            return Some((target, relation));
+        }
+        let core = &self.session.core;
+        let body = g.first(effect, "object_literal")?;
+        if nodes(body).count() != 1 {
+            return None;
+        }
+        let binding = g.first(body, "binding")?;
+        let field = g.first(g.first(binding, "binding_head")?, "path")?;
+        if nodes(field).count() != 1 {
+            return None;
+        }
+        let value = nodes(binding).nth(1)?;
+        let mut words = descendant_tokens(value).map(|v| v.text.as_str());
+        if words.next() != Some("transaction_time")
+            || !words.eq(["(", ")"])
+            || core.symbol(core.lookup("transaction_time", scope)?).kind() != Kind::BuiltinFunction
+        {
             return None;
         }
         let expected = self.field_term(id, selected, first_text(field)?)?;

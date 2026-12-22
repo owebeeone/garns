@@ -323,6 +323,16 @@ impl<'a> Library<'a> {
                             while let Some(part) = effects.pop() {
                                 if g.is(part, "effects_block") {
                                     effects.extend(nodes(part));
+                                } else if g.is(part, "remove_effect")
+                                    && descendant_tokens(part).any(|t| t.text == "for")
+                                    && self.event_remove(id, env, part).is_none()
+                                {
+                                    self.fail(
+                                        id,
+                                        part,
+                                        "E_TYPE",
+                                        "expected a matching event identity",
+                                    );
                                 } else if g.is(part, "set_effect")
                                     && descendant_tokens(part).any(|t| t.text == "transaction_time")
                                     && self.clock_update(id, env, part).is_none()

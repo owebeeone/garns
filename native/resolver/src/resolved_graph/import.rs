@@ -1544,6 +1544,21 @@ fn constraint_shape(clause: &Syntax) -> bool {
                 part.kind == "postfix_part" && matches!(&part.children[..], [dot, field] if token(dot, "DOT", ".") && name(field))
             })
     }
+    fn literal(n: &Syntax) -> bool {
+        let [leaf] = &n.children[..] else { return false };
+        match n.kind.as_str() {
+            "true" => token(leaf, "KW_TRUE", "true"),
+            "false" => token(leaf, "KW_FALSE", "false"),
+            "null" => token(leaf, "KW_NULL", "null"),
+            "number" => leaf.kind == "NUMBER" && leaf.text.as_deref().is_some_and(|s| {
+                !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+            }),
+            "string" => leaf.kind == "STRING" && leaf.text.as_deref().is_some_and(|s| {
+                serde_json::from_str::<String>(s).is_ok()
+            }),
+            _ => false,
+        }
+    }
     fn predicate(n: &Syntax) -> bool {
         n.kind == "boolean_sequence" && n.children.len() % 2 == 1
             && n.children.iter().enumerate().all(|(i, part)| {
@@ -1553,7 +1568,7 @@ fn constraint_shape(clause: &Syntax) -> bool {
                 match (part.kind.as_str(), &part.children[..]) {
                     ("true", [v]) => token(v, "KW_TRUE", "true"),
                     ("false", [v]) => token(v, "KW_FALSE", "false"),
-                    ("comparison", [a, op, b]) => path(a) && path(b)
+                    ("comparison", [a, op, b]) => (path(a) && (path(b) || literal(b)) || literal(a) && path(b))
                         && (token(op, "__ANON_0", "==") || token(op, "__ANON_1", "!=")),
                     _ => path(part),
                 }

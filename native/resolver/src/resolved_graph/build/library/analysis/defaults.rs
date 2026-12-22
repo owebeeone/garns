@@ -516,6 +516,17 @@ impl<'a> Library<'a> {
         Some(t)
     }
 
+    // A variant denotes its enum in a specific provider frame. Never
+    // compare the spelling alone or erase the frame of a qualified item.
+    fn enum_destination(&self, ty: TermId) -> Option<(SymbolId, EnvironmentId)> {
+        let alternatives = self.alternatives(ty, true)?;
+        let [arm] = alternatives.arms.as_slice() else {
+            return None;
+        };
+        let owner = self.row(*arm, self.session.store.empty_environment())?;
+        (self.session.core.symbol(owner.0).kind() == Kind::Enum).then_some(owner)
+    }
+
     // None delegates unrelated expressions to normal field admission.
     // Some carries the checked term, or no term for absence and diagnostics.
     pub(in crate::resolved_graph::build::library) fn contextual_default(
@@ -538,6 +549,27 @@ impl<'a> Library<'a> {
         }
         if g.is(atom, "null") {
             self.null_default(id, site, ty, env, fact);
+            return Some(None);
+        }
+        if list
+            && let Some((family, args)) = self.builtin_application(ty)
+            && Some(family) == self.session.core.intrinsic("list")
+            && let Some(item) = self.session.store.element(args, 0)
+            && let Some(owner) = self.enum_destination(item)
+            && nodes(atom).all(|child| g.is(self.default_atom(child), "path"))
+        {
+            for child in nodes(atom) {
+                match self.session.resolve_scheduled(child, scope, env) {
+                    Ok(actual) if self.enum_identity(actual) == Some(owner) => {}
+                    Ok(_) => self.fail(
+                        id,
+                        child,
+                        "E_CONSTRAINT",
+                        "expected a variant of the declared enum",
+                    ),
+                    Err(d) => self.record(id, d),
+                }
+            }
             return Some(None);
         }
         if list && let Some(carrier) = self.list_carrier(id, env, ty) {
@@ -579,7 +611,8 @@ impl<'a> Library<'a> {
                 }
             });
         }
-        let Alternatives { arms, .. } = self.alternatives(ty, false)?;
+        let direct_enum = g.is(atom, "path") && self.enum_destination(ty).is_some();
+        let Alternatives { arms, .. } = self.alternatives(ty, direct_enum)?;
         // An unknown element type cannot turn a collection into a scalar.
         let pending = arms.iter().any(|&arm| {
             let store = &self.session.store;

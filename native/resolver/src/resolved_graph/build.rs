@@ -558,6 +558,9 @@ impl<'a> Builder<'_, 'a> {
             return Ok(target);
         }
         let target = match self.session.store.term(term).clone() {
+            Term::Component { instance, .. } if self.checked => {
+                Target::Declaration(self.component_node(instance)?)
+            }
             Term::Declared { reference, .. } => self.publish_term(reference, site)?,
             Term::Constant { .. } => {
                 let constant = self

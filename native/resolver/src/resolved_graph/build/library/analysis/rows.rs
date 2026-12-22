@@ -28,6 +28,27 @@ impl<'a> Library<'a> {
             _ => None,
         }
     }
+    fn row_literal(&self, term: TermId, words: &[&str]) -> bool {
+        let [word] = words else { return false };
+        let payload = self.optional_payload(term);
+        if *word == "null" {
+            return payload.is_some();
+        }
+        let name = match *word {
+            "true" | "false" => "Boolean",
+            s if s.starts_with('"')
+                && serde_json::from_str::<String>(s).is_ok_and(|v| Constant::text(&v).is_ok()) =>
+            {
+                "Text"
+            }
+            s if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) => "Integer",
+            _ => return false,
+        };
+        let value = self.session.store.unalias(payload.unwrap_or(term));
+        matches!(self.session.store.term(value),
+            Term::Nominal {symbol, ..} if Some(*symbol) == self.session.core.intrinsic(name))
+    }
+
     pub(super) fn predicate(&mut self, id: SymbolId, expr: &Value, rows: &Rows<'_>) {
         let words = descendant_tokens(expr)
             .map(|t| t.text.as_str())
@@ -37,8 +58,14 @@ impl<'a> Library<'a> {
                 return true;
             }
             if let Some(i) = parts.iter().position(|w| matches!(*w, "==" | "!=")) {
-                let left = self.operand(id, rows, &parts[..i]);
-                return left.is_some() && left == self.operand(id, rows, &parts[i + 1..]);
+                let lhs = &parts[..i];
+                let rhs = &parts[i + 1..];
+                return match (self.operand(id, rows, lhs), self.operand(id, rows, rhs)) {
+                    (Some(a), Some(b)) => a == b,
+                    (Some(a), None) => self.row_literal(a, rhs),
+                    (None, Some(b)) => self.row_literal(b, lhs),
+                    _ => false,
+                };
             }
             self.operand(id, rows, parts).is_some_and(|t| {
                 self.row(t, self.session.store.empty_environment())
