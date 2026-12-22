@@ -1551,10 +1551,11 @@ fn constraint_shape(clause: &Syntax) -> bool {
             "false" => token(leaf, "KW_FALSE", "false"),
             "null" => token(leaf, "KW_NULL", "null"),
             "number" => leaf.kind == "NUMBER" && leaf.text.as_deref().is_some_and(|s| {
-                !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+                !s.is_empty() && (s == "0" || !s.starts_with('0'))
+                    && s.bytes().all(|b| b.is_ascii_digit())
             }),
             "string" => leaf.kind == "STRING" && leaf.text.as_deref().is_some_and(|s| {
-                serde_json::from_str::<String>(s).is_ok()
+                s.starts_with('"') && s.ends_with('"') && serde_json::from_str::<String>(s).is_ok()
             }),
             _ => false,
         }

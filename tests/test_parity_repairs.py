@@ -56,12 +56,15 @@ class ApplicationRepairs(unittest.TestCase):
         self.verify(guard + "1}", "E_COLLECTION_TYPE")
 
     def test_key(self):
-        for ty, literal in (("Boolean", "true"), ("Integer", "1"), ("Text", '"a"'), ("optional Text", "null")):
+        for ty, literal, malformed in (
+            ("Boolean", "true", "bad"), ("Integer", "0", "01"), ("Integer", "11", "01"),
+            ("Text", '""', ' "a" '), ("Text", '"ab"', ' "a"'), ("optional Text", "null", "bad"),
+        ):
             body = "record R {x:" + ty + " id:Integer} resource Rows of R {identity(id) supplied " + (
                 "unique(id) when row.x==" + literal + "} query q(){select {Rows}}")
             doc = self.verify(body, publish=True)
             leaf = next(n for n in doc["nodes"].values() if n.get("text") == literal and n.get("tag") == "syntax")
-            leaf["text"] = "bad"
+            leaf["text"] = malformed
             with self.assertRaisesRegex(Exception, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(doc))
         self.verify(body.replace("optional Text", "Boolean").replace("==null", "==1"), "E_COLLECTION_TYPE")
