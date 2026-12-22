@@ -1950,6 +1950,9 @@ fn validate_type_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Err
         }
         let args = &node.context.arguments;
         match (node.name.as_str(), args.as_slice()) {
+            // Bare families have no arguments. Only an applied union
+            // may carry a pack, and it must be the sole argument.
+            (_, []) => {}
             ("list", [Target::Declaration(_)]) => {}
             ("object", [Target::Declaration(key), Target::Declaration(_)])
                 if nodes[*key].kind == Kind::BuiltinType && nodes[*key].name == "Text" =>
@@ -1964,10 +1967,13 @@ fn validate_type_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Err
                     link(child);
                 }
             }
+            ("<type_union>", _) => return Err(bad("expected one union alternatives pack")),
             _ => {
                 for arg in args {
-                    if let Target::Declaration(child) = *arg {
-                        link(child);
+                    match *arg {
+                        Target::Declaration(child) => link(child),
+                        Target::Pack(_) => return Err(bad("unexpected pack in builtin type")),
+                        Target::Value(_) => {}
                     }
                 }
             }

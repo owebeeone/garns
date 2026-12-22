@@ -1,4 +1,5 @@
 """Recursive declarations use real collection children and finite graph links."""
+import copy
 import json
 import unittest
 
@@ -71,3 +72,35 @@ class RecursiveUnion(unittest.TestCase):
                 branches[0] = {"ref": malformed}
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
+
+    def test_packs_cannot_hide_cycles(self):
+        for rhs, null_index in (("list[J] | null", 1), ("null | list[J]", 0)):
+            graph = self.check("type J = " + rhs, publish=True)
+            nodes = graph["nodes"]
+            (identity,) = [i for i, n in nodes.items() if n.get("name") == "J"]
+            union = nodes[nodes[identity]["details"]["base_type"]["ref"]]
+            args = nodes[union["arguments"]["ref"]]
+            items = args["representation"]["items"]
+            (pack,) = items
+            branches = nodes[pack["ref"]]["representation"]["items"]
+            listing = nodes[branches[1 - null_index]["ref"]]
+            branches[null_index] = {"ref": identity}
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT.*unguarded"):
+                from_graph_json(json.dumps(graph))
+            items.append(pack)
+            args["length"] = "2"
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT.*alternatives pack"):
+                from_graph_json(json.dumps(graph))
+            args["length"] = "1"
+            items[:] = [{"ref": identity}]
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+            items[:] = [pack]
+            # The one-element sequence can also be the world's inventory.
+            # Mutate only the list slot, preserving that shared sequence.
+            slot = copy.deepcopy(nodes[listing["arguments"]["ref"]])
+            slot["representation"]["items"][:] = [pack]
+            nodes["n-0123456789abcdef"] = slot
+            listing["arguments"] = {"ref": "n-0123456789abcdef"}
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT.*unexpected pack"):
+                from_graph_json(json.dumps(graph))
