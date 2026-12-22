@@ -85,3 +85,27 @@ class ExpressionRules(unittest.TestCase):
         self.both(body.replace("p.id", "p.other"), False)
         self.both(body.replace("p.id", "p"), False)
         self.both(body.replace("identity[Ps]", "optional[identity[Ps]]"), False)
+
+    def test_key_nominal(self):
+        body = ("intent X:Integer intent Y:Integer record P {id:X} "
+                "resource Ps of P {identity(id) supplied} "
+                "record R {p:identity[Ps] y:X rule:%s} query q(){from Ps as p show p}")
+        for expr in ("p.id==y", "y!=p.id", "p.id in {y}", "y in {p.id}"):
+            self.both(body % expr)
+            self.both((body % expr).replace("y:X", "y:Y"), False)
+
+    def test_host_nominal(self):
+        body = ("intent X:Text requires length($)>0 intent Y:Text "
+                "requires pure function f(x:X):Boolean record R {x:X rule:f(x)}")
+        self.both(body)
+        self.both(body.replace("x:X rule:f", "x:optional[X] rule:x==null or f"))
+        for ty in ("Y", "Text", "optional[X]"):
+            self.both(body.replace("x:X rule", "x:" + ty + " rule"), False)
+        self.both(body.replace("x:X rule:f", "x:optional[Y] rule:x==null or f"), False)
+        self.both(body.replace("x:X rule:f(x)", "x:list[X] rule {every v in x {f(v)}}"))
+
+    def test_step_spellings(self):
+        for lit in ("0", "0.00", "0e0", "-0.1"):
+            self.both("record R {x:ExactNumber rule:x%0.01==" + lit + "}")
+        self.both("record R {x:Integer rule:x%1==0.00}", False)
+        self.both("record R {x:ExactNumber y:Float64 rule:x%0.01==y}", False)

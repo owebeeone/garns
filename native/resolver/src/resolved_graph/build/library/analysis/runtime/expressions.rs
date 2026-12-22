@@ -8,7 +8,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         at: &'a Value,
-    ) -> Option<Operand> {
+    ) -> Option<(TermId, EnvironmentId)> {
         let mut words = descendant_tokens(at).map(|x| x.text.as_str());
         let name = words.next()?;
         if words.next()? != "." {
@@ -39,7 +39,7 @@ impl<'a> Library<'a> {
         }
         let row = self.resource_record(selected)?;
         let ty = self.field_term(id, row, field)?;
-        self.rule_operand(id, ty, row.1)
+        Some((ty, row.1))
     }
 
     // For ($ == E.only) or rhs the right side excludes E precisely when

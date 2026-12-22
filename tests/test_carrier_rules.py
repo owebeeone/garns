@@ -56,9 +56,11 @@ class CarrierRules(unittest.TestCase):
     def test_record(self):
         self.both("record R {x:optional ExactNumber rule {x==null or (x>=8)}}")
         self.both("record R {x:ExactNumber rule {-100000000000000000000<x and x<=20}}")
+        # expressionrulings supersedes the earlier literal rejection.
+        self.both("record R {x:Float64 rule {x>=8}}")
         for body in ("x:optional ExactNumber rule {x>=8}",
                      "x:optional ExactNumber y:optional ExactNumber rule {x==null or y>=8}",
-                     "x:Float64 rule {x>=8}",
+                     "x:Float64 y:Integer rule {x>=y}",
                      "x:ExactNumber y:Integer rule {x>=y}",
                      "x:ExactNumber rule {x+1>=8}"):
             self.both("record R {" + body + "}", "E_COLLECTION_TYPE")

@@ -643,12 +643,16 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         at: &'a Value,
-        names: impl Iterator<Item = &'a str>,
+        paths: impl Iterator<Item = (&'a str, &'a Value)>,
         facts: &mut Expression<'a>,
     ) -> Result<(), (&'a Value, &'static str)> {
         let mut expected = None;
-        for name in names {
-            let term = if let Some((guarded, payload)) = &facts.guarded
+        for (name, path) in paths {
+            let term = if nodes(path).count() == 2 {
+                self.relationship_key(id, env, path)
+                    .ok_or((path, "E_MEMBER"))?
+                    .0
+            } else if let Some((guarded, payload)) = &facts.guarded
                 && guarded == name
             {
                 *payload
@@ -749,6 +753,18 @@ impl<'a> Library<'a> {
                 return None;
             }
             first_text(n)
+        };
+        let record_path = |mut n: &'a Value| {
+            while matches!(g.rule(n), "grouped" | "boolean_sequence") && nodes(n).count() == 1 {
+                n = nodes(n).next()?;
+            }
+            if !g.is(n, "path")
+                || !(nodes(n).count() == 1
+                    || (nodes(n).count() == 2 && nodes(n).nth(1).and_then(first_text) == Some(".")))
+            {
+                return None;
+            }
+            Some((first_text(n)?, n))
         };
         if g.is(at, "boolean_sequence")
             && let Some(input) = facts.input
@@ -1001,7 +1017,9 @@ impl<'a> Library<'a> {
                     && nodes(at).count() == 2
                     && nodes(at).nth(1).and_then(first_text) == Some(".")
                 {
-                    self.relationship_key(id, env, at).ok_or((at, "E_MEMBER"))?
+                    let (term, frame) =
+                        self.relationship_key(id, env, at).ok_or((at, "E_MEMBER"))?;
+                    self.rule_operand(id, term, frame).ok_or((at, "E_TYPE"))?
                 } else if facts.read.is_some() {
                     let target = core
                         .lookup(name, scope)
@@ -1160,6 +1178,24 @@ impl<'a> Library<'a> {
                                                 .iter()
                                                 .any(|n| Some(ty) == self.session.core.intrinsic(n))
                                         }))
+                            } else if pure && let Some((field, path)) = record_path(body) {
+                                // Operators see the scalar carrier. The host may
+                                // additionally require the original nominal type.
+                                let declared = if nodes(path).count() == 2 {
+                                    self.relationship_key(id, env, path)
+                                } else if let Some((name, term)) = &facts.guarded
+                                    && name == field
+                                {
+                                    Some((*term, env))
+                                } else if locals.contains_key(field) {
+                                    None
+                                } else {
+                                    self.field_term(id, (id, env), field).map(|t| (t, env))
+                                };
+                                self.assignable(actual, expected, env)
+                                    || declared
+                                        .and_then(|(term, frame)| self.derived_operand(term, frame))
+                                        .is_some_and(|ty| self.assignable(ty, expected, env))
                             } else {
                                 // Expressions use the carrier for operations. At an
                                 // assignment, a parameter retains its declared identity,
@@ -1258,8 +1294,8 @@ impl<'a> Library<'a> {
                     let guarded = guarded.as_deref();
                     let fields = std::iter::once(lhs)
                         .chain(nodes(set))
-                        .filter_map(direct_field)
-                        .filter(|name| !locals.contains_key(name) || guarded == Some(*name));
+                        .filter_map(record_path)
+                        .filter(|(name, _)| !locals.contains_key(name) || guarded == Some(*name));
                     self.compare_fields(id, env, at, fields, facts)?;
                 }
                 let mut expected = self.runtime_type(id, env, lhs, locals, facts)?;
@@ -1298,7 +1334,7 @@ impl<'a> Library<'a> {
                     && crate::cst::child_tokens(at)
                         .any(|op| matches!(op.text.as_str(), "==" | "!="))
                     && nodes(at).all(|n| {
-                        direct_field(n).is_some_and(|name| {
+                        record_path(n).is_some_and(|(name, _)| {
                             !locals.contains_key(name)
                                 || facts
                                     .guarded
@@ -1307,7 +1343,7 @@ impl<'a> Library<'a> {
                         })
                     }) =>
             {
-                self.compare_fields(id, env, at, nodes(at).filter_map(direct_field), facts)?;
+                self.compare_fields(id, env, at, nodes(at).filter_map(record_path), facts)?;
                 boolean
             }
             "concatenation" if record => {
@@ -1432,7 +1468,7 @@ impl<'a> Library<'a> {
                     && types.contains(&exact)
                     && nodes(at)
                         .zip(&types)
-                        .any(|(part, t)| *t == integer && self.signed_integer(part).is_some());
+                        .any(|(part, t)| *t == integer && self.number_token(part).is_some());
                 if exact_bound {
                     types.fill(exact);
                 }
