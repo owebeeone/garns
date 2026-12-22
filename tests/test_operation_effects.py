@@ -116,6 +116,32 @@ class OperationEffects(unittest.TestCase):
                  "record Link {ref:identity[Peers]}")
         self.verify("effects {new Link {ref=r}}", extra=extra, code="E_TYPE")
 
+    def test_operation_receiver(self):
+        for effects in ("set r.title=title", "set r.title=r.title", "set r.title=r.title; set p.title=r.title"):
+            source = ("world W {" + ROWS + "resource Peers of R {identity(id) supplied} "
+                      "operation write(r:identity[Rows],p:identity[Peers],title:Text) {effects {"
+                      + effects + "}}} create W as w build mainBuild {world w}")
+            d = snapshots({"a": parse_document(source, "a")})
+            wire = d.checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+            graph = json.loads(wire)
+            nodes = graph["nodes"]
+            peer, = [key for key, n in nodes.items() if n.get("name") == "Peers"]
+            paths = [n for n in nodes.values() if n.get("view") == "projection"]
+            path = next(n for n in paths if n["projection"]["receiver"]["ref"] != peer)
+            path["projection"]["receiver"]["ref"] = peer
+            path["projection"]["resource"]["ref"] = peer
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+            if "set p" in effects:
+                def root(projection):
+                    children = nodes[projection["children"]["ref"]]["representation"]["items"]
+                    return nodes[children[0]["ref"]]
+                other = next(n for n in paths if n is not path and n["projection"]["receiver"]["ref"] == peer)
+                root(path)["result_type"] = root(other)["result_type"]
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(graph))
+
     def test_projection_import(self):
         source = ("world W {" + ROWS +
                   "operation write(r:identity[Rows], title:Text) {effects {set r.stamp=title}}}"

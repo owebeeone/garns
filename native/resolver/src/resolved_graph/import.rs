@@ -740,6 +740,7 @@ impl ResolvedGraph {
                     }
                     validate_derived(&nodes, record, tree, &text_keys)?;
                 }
+                let mut operation_receivers = BTreeMap::new();
                 let mut todo = vec![(&tree.root, &tree.syntax, false, false, false)];
                 while let Some((expr, syntax, projected_part, label, source_path)) = todo.pop() {
                     if syntax.kind != "path"
@@ -840,6 +841,21 @@ impl ResolvedGraph {
                             }
                             projection = true;
                             validate_projection(&nodes, node, expr, syntax, receiver, inverse)?;
+                            if operation_field {
+                                let root = &expr.children[0];
+                                let Link::Name(parameter) = root.link else {
+                                    return Err(bad("missing operation parameter"));
+                                };
+                                let identity = root.ty.ok_or_else(|| bad("missing parameter identity"))?;
+                                if nodes[identity].kind != Kind::BuiltinType
+                                    || nodes[identity].name != "identity"
+                                    || nodes[identity].context.arguments != [Target::Declaration(receiver)]
+                                    || operation_receivers.insert(parameter, receiver)
+                                        .is_some_and(|previous| previous != receiver)
+                                {
+                                    return Err(bad("inconsistent operation parameter identity"));
+                                }
+                            }
                         }
                         if !projection
                             && !label
@@ -849,7 +865,8 @@ impl ResolvedGraph {
                                 .parameters
                                 .iter()
                                 .find(|&&p| Some(nodes[p].name.as_str()) == first)
-                            && !matches!(expr.link,Link::Name(target) if param==target)
+                            && (!matches!(expr.link,Link::Name(target) if param==target)
+                                || node.kind == Kind::Operation && syntax.children.len() != 1)
                         {
                             return Err(bad("missing or redirected parameter reference"));
                         }

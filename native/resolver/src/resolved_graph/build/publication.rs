@@ -576,6 +576,11 @@ impl<'a> Builder<'_, 'a> {
                             .find(|&&p| self.nodes[p].name == first_text(at).unwrap_or(""))
                         {
                             expr.children[0].link = Link::Name(parameter);
+                            if self.session.core.symbol(id).kind() == Kind::Operation {
+                                // Preserve the checked identity separately from the
+                                // field result and its enclosing resource reference.
+                                expr.children[0].ty = Some(self.applied_builtin("identity", dest)?);
+                            }
                         }
                         let suffix = expr
                             .children
