@@ -139,6 +139,75 @@ impl<'a> Library<'a> {
         }
     }
 
+    // File creations have no world inventory. Keep the checked alias and
+    // component transitions needed by this use, not the whole file scope.
+    pub(super) fn checked_graph_source(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        resource: TermId,
+    ) -> Option<()> {
+        let scope = self.session.core.symbol(id).scope;
+        let mut bindings = Vec::new();
+        let root = self.session.core.lookup(first_text(path)?, scope);
+        if let Some(symbol) = root
+            && let decl = self.session.core.symbol(symbol)
+            && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
+            && matches!(decl.kind(), Kind::NameAlias | Kind::Instance)
+        {
+            let mut parts = nodes(path).enumerate().peekable();
+            let (_, head) = parts.next()?;
+            let mut current = if parts.peek().is_none() {
+                resource
+            } else {
+                self.checked_term(id, head, scope, env)?
+            };
+            if self.session.core.symbol(symbol).kind() == Kind::NameAlias {
+                bindings.push(SourceBinding::Alias(0, None, symbol, current));
+            }
+            while let Some((index, part)) = parts.next() {
+                let Term::Component { instance, .. } = *self.session.store.term(current) else {
+                    break;
+                };
+                let receiver = self.session.store.instance_key(instance).declaration;
+                let name = first_text(nodes(part).next()?)?;
+                let member = self
+                    .session
+                    .core
+                    .symbol(receiver)
+                    .members()
+                    .and_then(|scope| self.session.core.names(scope).get(name));
+                let target = if parts.peek().is_none() {
+                    resource
+                } else {
+                    let t = self
+                        .session
+                        .executable_member(current, part, scope, env, name)
+                        .ok()?;
+                    self.session.store.unalias(t)
+                };
+                if let Some(alias) = member
+                    && self.session.core.symbol(alias).kind() == Kind::NameAlias
+                {
+                    bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
+                } else if member.is_none()
+                    && parts.peek().is_none()
+                    && let Some((_, bound)) = self.row(target, env)
+                    && let Some(provider) = self.session.store.environment_instance(bound)
+                    && provider != instance
+                {
+                    bindings.push(SourceBinding::Shared(index, instance, provider));
+                }
+                current = target;
+            }
+        }
+        self.retained
+            .sources
+            .insert((id, env, std::ptr::from_ref(path) as usize), bindings);
+        Some(())
+    }
+
     pub(super) fn read_source(
         &mut self,
         id: SymbolId,

@@ -353,6 +353,79 @@ impl<'a> Builder<'_, 'a> {
         self.populate(id, env, owner, node)?;
         Ok(node)
     }
+    fn source_bindings(
+        &mut self,
+        id: SymbolId,
+        owner: usize,
+        provider: usize,
+        expr: &mut Expr,
+        bindings: Vec<SourceBinding>,
+    ) -> Result<(), Error> {
+        // Keep an owner edge separate from the resource. A
+        // detached alias or share carries its own target.
+        expr.children
+            .last_mut()
+            .ok_or_else(|| self.unsupported(id, "missing source name"))?
+            .link = Link::Name(provider);
+        for binding in bindings {
+            let (pos, marker) = match binding {
+                SourceBinding::Alias(pos, instance, symbol, term) => {
+                    let Target::Declaration(target) = self.selected_target(term, id, owner)? else {
+                        return Err(self.unsupported(id, "missing source alias target"));
+                    };
+                    let marker = if let Some(instance) = instance {
+                        let receiver = self.component_node(instance)?;
+                        let marker = self.allocate_owned(symbol, receiver);
+                        self.nodes[marker].view = View::Alias { target };
+                        marker
+                    } else if let Some(&marker) = self.identities.get(&symbol) {
+                        marker
+                    } else {
+                        self.insert(symbol, View::Alias { target })
+                    };
+                    (pos, marker)
+                }
+                SourceBinding::Shared(pos, receiver, selected) => {
+                    let module = self.component_node(receiver)?;
+                    let target = self.component_node(selected)?;
+                    let marker = if let Some(&marker) =
+                        self.retained.shared_markers.get(&(module, target))
+                    {
+                        marker
+                    } else {
+                        let symbol = self.session.store.instance_key(receiver).declaration;
+                        let marker = self.append(symbol, View::Alias { target });
+                        let name = self.nodes[target]
+                            .path
+                            .iter()
+                            .rev()
+                            .nth(1)
+                            .ok_or_else(|| self.unsupported(id, "missing shared provider"))?
+                            .clone();
+                        let mut path = self.nodes[module].path.clone();
+                        path.pop();
+                        path.push(name.clone());
+                        self.nodes[marker].kind = Kind::Shared;
+                        self.nodes[marker].name = name;
+                        self.nodes[marker].path = path;
+                        self.nodes[marker].context = Context {
+                            role: "shared",
+                            identity_owner: Some(module),
+                            ..Context::default()
+                        };
+                        self.retained
+                            .shared_markers
+                            .insert((module, target), marker);
+                        marker
+                    };
+                    (pos, marker)
+                }
+            };
+            expr.children[pos].link = Link::Name(marker);
+        }
+        Ok(())
+    }
+
     fn expression(
         &mut self,
         id: SymbolId,
@@ -438,6 +511,9 @@ impl<'a> Builder<'_, 'a> {
                         .get(&(target, provider))
                         .ok_or_else(|| self.unsupported(target, "missing selected relation"))?;
                     expr.link = Link::Name(dest);
+                    if let Some(bindings) = self.retained.sources.get(&(id, env, key)).cloned() {
+                        self.source_bindings(id, owner, provider, &mut expr, bindings)?;
+                    }
                     if let Some(&(field, inverse)) = self.retained.projections.get(&(id, env, key))
                     {
                         let name = self.session.core.symbol(field).name.clone();

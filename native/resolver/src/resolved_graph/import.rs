@@ -740,8 +740,8 @@ impl ResolvedGraph {
                     }
                     validate_derived(&nodes, record, tree, &text_keys)?;
                 }
-                let mut todo = vec![(&tree.root, &tree.syntax, false, false)];
-                while let Some((expr, syntax, projected_part, label)) = todo.pop() {
+                let mut todo = vec![(&tree.root, &tree.syntax, false, false, false)];
+                while let Some((expr, syntax, projected_part, label, source_path)) = todo.pop() {
                     if syntax.kind != "path"
                         && matches!(expr.link, Link::Name(_) | Link::Value(_))
                         && !projected_part
@@ -875,8 +875,12 @@ impl ResolvedGraph {
                                 (
                                     child,
                                     part,
-                                    projection,
+                                    projection || source_path,
                                     node.kind == Kind::Query && projection_label(syntax, i),
+                                    node.kind == Kind::Query
+                                        && syntax.kind == "exists_expr"
+                                        && i == 0
+                                        && part.kind == "path",
                                 )
                             }),
                     );
@@ -1009,7 +1013,7 @@ impl ResolvedGraph {
                             }
                             let inventory = query_sources
                                 .get_or_init(|| SourceIndex::new(&nodes, &world_owners));
-                            if inventory.resolve(&nodes, world_owners[index], index, path)
+                            if inventory.resolve(&nodes, world_owners[index], index, path, head)
                                 != Some(source)
                             {
                                 return Err(bad("redirected existential source"));
@@ -1840,6 +1844,7 @@ fn validate_sequence_graph(records: &r::GraphDocument) -> Result<(), Error> {
 type Owner<'a> = (Option<usize>, &'a [String]);
 #[derive(Default)]
 struct SourceIndex<'a> {
+    components: BTreeSet<&'a [String]>,
     names: BTreeMap<Owner<'a>, BTreeMap<&'a str, Option<usize>>>,
     shared: BTreeMap<Owner<'a>, Vec<&'a [String]>>,
 }
@@ -1852,6 +1857,11 @@ impl<'a> SourceIndex<'a> {
                 for &member in declarations {
                     index.insert(nodes, Some(world), member);
                 }
+            }
+            if node.kind == Kind::Module
+                && let Some((_, path)) = node.path.split_last()
+            {
+                index.components.insert(path);
             }
             if owners[world].is_none()
                 && matches!(
@@ -1895,48 +1905,140 @@ impl<'a> SourceIndex<'a> {
             .flatten()
     }
 
+    // A source name can be inherited through multiple shared providers.
+    // Follow only published sharing links, using the checked owner to
+    // distinguish visible candidates. A direct declaration takes precedence.
+    fn candidate(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        prefix: &[String],
+        name: &str,
+        owner: Option<&[String]>,
+    ) -> Option<usize> {
+        if let Some(local) = self.names.get(&(world, prefix)).and_then(|m| m.get(name)) {
+            return *local;
+        }
+        let mut selected = None;
+        let mut todo = vec![prefix];
+        let mut seen = BTreeSet::new();
+        while let Some(scope) = todo.pop() {
+            if !seen.insert(scope) {
+                continue;
+            }
+            if let Some(member) = self.names.get(&(world, scope)).and_then(|m| m.get(name)) {
+                let member = (*member)?;
+                let target = match nodes[member].view {
+                    View::Alias { target } => target,
+                    _ => member,
+                };
+                if owner.is_none_or(|p| {
+                    nodes[target]
+                        .path
+                        .split_last()
+                        .is_some_and(|(_, path)| path == p)
+                }) {
+                    if selected.replace(member).is_some_and(|old| old != member) {
+                        return None;
+                    }
+                }
+            } else if let Some(providers) = self.shared.get(&(world, scope)) {
+                todo.extend(providers.iter().copied());
+            }
+        }
+        selected
+    }
+
     fn resolve(
         &self,
         nodes: &[Node],
         world: Option<usize>,
         query: usize,
         path: &Syntax,
+        expr: &Expr,
     ) -> Option<usize> {
         let (head, suffix) = path.children.split_first()?;
-        if head.kind != "name" || head.children.len() != 1 {
+        if head.kind != "name"
+            || head.children.len() != 1
+            || expr.children.len() != path.children.len()
+        {
             return None;
         }
         let first = head.children.first()?.text.as_deref()?;
+        let Link::Name(marker) = expr.children.last()?.link else {
+            return None;
+        };
+        let detached = match expr.children.first()?.link {
+            Link::Name(alias) if nodes[alias].kind == Kind::NameAlias => {
+                if nodes[alias].path.len() != 1
+                    || nodes[alias].name != first
+                    || self.member(None, &[], first) != Some(alias)
+                {
+                    return None;
+                }
+                Some(alias)
+            }
+            Link::Structural if !suffix.is_empty() => None,
+            Link::Name(_) if suffix.is_empty() => None,
+            _ => return None,
+        };
+        for (i, part) in expr.children.iter().enumerate() {
+            if part.ty.is_some()
+                || part.projection.is_some()
+                || (i > 0
+                    && i + 1 < expr.children.len()
+                    && !matches!(part.link, Link::Structural | Link::Name(_)))
+            {
+                return None;
+            }
+        }
+        let owner = match nodes[marker].view {
+            View::Alias { target }
+                if nodes[marker].kind == Kind::Shared && nodes[target].kind == Kind::Module =>
+            {
+                Some(nodes[target].path.split_last()?.1)
+            }
+            View::Alias { target }
+                if nodes[marker].kind == Kind::NameAlias && nodes[target].kind == Kind::Target =>
+            {
+                None
+            }
+            _ if nodes[marker].kind == Kind::World && Some(marker) == world => {
+                Some(nodes[marker].path.split_last()?.1)
+            }
+            _ if nodes[marker].kind == Kind::Module => {
+                let prefix = nodes[marker].path.split_last()?.1;
+                // Inventory declarations include uninstantiated module definitions.
+                if self.member(world, prefix, &nodes[marker].name) == Some(marker) {
+                    return None;
+                }
+                Some(nodes[marker].path.split_last()?.1)
+            }
+            _ => return None,
+        };
         let (_, mut scope) = nodes[query].path.split_last()?;
-        // Only the initial name may refer to a containing declaration.
         let mut selected = loop {
-            if let Some(local) = self.member(world, scope, first) {
+            if let Some(local) = self.candidate(
+                nodes,
+                world,
+                scope,
+                first,
+                owner.filter(|_| suffix.is_empty()),
+            ) {
+                if detached.is_some() {
+                    return None;
+                }
                 break Some(local);
             }
-            if let Some(providers) = self.shared.get(&(world, scope)) {
-                let mut hits = providers
-                    .iter()
-                    .filter_map(|p| self.member(world, p, first));
-                if let Some(target) = hits.next() {
-                    if hits.any(|other| other != target) {
-                        return None;
-                    }
-                    break Some(target);
-                }
-            }
-            // Only creation prefixes actually present in the inventory
-            // can supply a lexical ancestor.
             let Some((_, outer)) = scope.split_last() else {
-                break None;
+                break detached;
             };
             if !self.names.contains_key(&(world, outer)) {
-                break None;
+                break detached;
             }
             scope = outer;
         };
-        // A file-level component used by a qualified read has a published
-        // provider path but no creation marker in this world.
-        let external = [first.to_owned()];
+        let mut external = vec![first.to_owned()];
         for (i, step) in suffix.iter().enumerate() {
             let [dot, name] = step.children.as_slice() else {
                 return None;
@@ -1957,24 +2059,54 @@ impl<'a> SourceIndex<'a> {
                     return None;
                 }
                 nodes[target].path.split_last()?.1
-            } else if i == 0 {
-                &external[..]
             } else {
-                return None;
+                &external[..]
             };
             let provider = if self.names.contains_key(&(world, prefix)) {
                 world
             } else {
                 None
             };
-            selected = Some(self.member(provider, prefix, part)?);
+            selected = self.candidate(
+                nodes,
+                provider,
+                prefix,
+                part,
+                owner.filter(|_| i + 1 == suffix.len()),
+            );
+            if let Link::Name(link) = expr.children[i + 1].link {
+                match nodes[link].kind {
+                    Kind::NameAlias if selected == Some(link) => {}
+                    Kind::Shared
+                        if i + 1 == suffix.len() && nodes[link].path.split_last()?.1 == prefix => {}
+                    _ if i + 1 == suffix.len()
+                        && matches!(nodes[link].kind, Kind::Module | Kind::World) => {}
+                    _ => return None,
+                }
+            }
+            if selected.is_none() {
+                // Detached creations lack an inventory marker. Only a published
+                // component with the exact creation path can bridge that step.
+                if provider.is_some() || i + 1 == suffix.len() {
+                    return None;
+                }
+                external = prefix.to_vec();
+                external.push(part.to_owned());
+                if !self.components.contains(external.as_slice()) {
+                    return None;
+                }
+            }
         }
         let member = selected?;
-        match nodes[member].view {
-            View::Resource { .. } => Some(member),
-            View::Alias { target } if nodes[member].kind == Kind::NameAlias => Some(target),
-            _ => None,
+        let target = match nodes[member].view {
+            View::Resource { .. } => member,
+            View::Alias { target } if nodes[member].kind == Kind::NameAlias => target,
+            _ => return None,
+        };
+        if owner.is_some_and(|p| nodes[target].path.split_last().map(|(_, path)| path) != Some(p)) {
+            return None;
         }
+        Some(target)
     }
 }
 

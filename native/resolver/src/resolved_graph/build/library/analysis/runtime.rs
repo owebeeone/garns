@@ -630,6 +630,9 @@ impl<'a> Library<'a> {
                     return Err((at, "E_DUPLICATE"));
                 }
                 let (term, read) = self.read_source(id, env, source, alias)?;
+                if self.selected && self.checked_graph_source(id, env, source, term).is_none() {
+                    return Err((source, "E_MEMBER"));
+                }
                 let predicate = after_token(at, "where").ok_or((at, "E_TYPE"))?;
                 facts.nested.push(read);
                 facts.sources.push((source, term));

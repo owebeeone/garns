@@ -1,0 +1,172 @@
+//! The checked source binding and the independent resource link must agree.
+use garns_resolver::resolved_graph::{ApplicationDocuments, ResolvedGraph};
+use garns_syntax::Parser;
+use serde_json::Value;
+
+const MODULE: &str = "module M {public record Link {id:Text} public resource Links of Link {identity(id) supplied}} create M as m";
+
+fn graph(prefix: &str, members: &str, path: &str) -> Value {
+    let source = format!(
+        "{MODULE} {prefix} world Demo {{
+        record Item {{id:Text}} resource Items of Item {{identity(id) supplied}}
+        {members} query find(){{select {{Items as i where exists {path} e where true}}}}
+        }} create Demo as demo build mainBuild {{world demo}}"
+    );
+    let files = [("main.garns".to_owned(), source)];
+    let parser = Parser::embedded().unwrap();
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    for report in [
+        docs.check(false, 128).unwrap(),
+        docs.analyze("main.garns", 128).unwrap(),
+        docs.check(true, 128).unwrap(),
+    ] {
+        assert_eq!(report["passed"], true, "{path} {:?}", report["diagnostics"]);
+    }
+    let live = docs.checked_graph("main.garns", 128).unwrap();
+    let raw = live.to_json().unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&raw).unwrap().to_json().unwrap(),
+        raw
+    );
+    serde_json::from_str(&raw).unwrap()
+}
+
+fn declaration(nodes: &Value, path: &str) -> String {
+    nodes
+        .as_object()
+        .unwrap()
+        .iter()
+        .find(|(_, n)| n["path"] == serde_json::json!(path.split('.').collect::<Vec<_>>()))
+        .unwrap()
+        .0
+        .clone()
+}
+
+fn parts(nodes: &Value, id: &str) -> Vec<String> {
+    let children = nodes[id]["children"]["ref"].as_str().unwrap();
+    nodes[children]["representation"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["ref"].as_str().unwrap().into())
+        .collect()
+}
+
+fn source(nodes: &Value) -> String {
+    let query = declaration(nodes, "demo.find");
+    let mut todo = vec![
+        nodes[&query]["details"]["body"]["ref"]
+            .as_str()
+            .unwrap()
+            .to_owned(),
+    ];
+    while let Some(id) = todo.pop() {
+        if nodes[&id]["syntax_kind"] == "exists_expr" {
+            return parts(nodes, &id)[0].clone();
+        }
+        todo.extend(parts(nodes, &id));
+    }
+    panic!("missing existential source");
+}
+
+fn reject_redirect(g: &Value, site: &str, to: &str) {
+    let mut altered = g.clone();
+    let dest = declaration(&g["nodes"], to);
+    let edge = &mut altered["nodes"][site]["name_details"]["referenced_declaration"]["ref"];
+    assert!(edge.is_string());
+    assert_ne!(*edge, dest);
+    *edge = dest.into();
+    assert!(
+        ResolvedGraph::from_json(&altered.to_string()).is_err(),
+        "{site} redirected to {to}"
+    );
+}
+
+#[test]
+fn file_aliases_and_detached_creations_retain_the_checked_target() {
+    for (prefix, path, target) in [
+        ("alias m as alt", "alt.Links", "m.Links"),
+        ("alias m.Links as L", "L", "m.Links"),
+        (
+            "alias m as alt alias alt as chosen",
+            "chosen.Links",
+            "m.Links",
+        ),
+        (
+            "module N {public create M as inner} create N as n",
+            "n.inner.Links",
+            "n.inner.Links",
+        ),
+        (
+            "module N {public create M as inner public alias inner as via} create N as n",
+            "n.via.Links",
+            "n.inner.Links",
+        ),
+        (
+            "module N {public create M as inner public alias inner.Links as T} create N as n",
+            "n.T",
+            "n.inner.Links",
+        ),
+        (
+            "module N {public shared inherit m} create N as n",
+            "n.Links",
+            "m.Links",
+        ),
+    ] {
+        let g = graph(prefix, "", path);
+        let nodes = &g["nodes"];
+        let site = source(nodes);
+        assert_eq!(
+            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+            declaration(nodes, target)
+        );
+        reject_redirect(&g, &site, "demo.Items");
+    }
+}
+
+#[test]
+fn qualified_and_transitive_shared_members_keep_the_selected_provider() {
+    for members in [
+        "module A {public shared inherit m} create A as a",
+        "module B {public shared inherit m} create B as b module A {public shared inherit b} create A as a",
+    ] {
+        let g = graph("", members, "a.Links");
+        let site = source(&g["nodes"]);
+        reject_redirect(&g, &site, "demo.Items");
+        reject_redirect(&g, parts(&g["nodes"], &site).last().unwrap(), "demo.a.A");
+    }
+}
+
+#[test]
+fn opposite_visibility_selects_opposite_providers_and_rejects_each_swap() {
+    for (bases, selected, other) in [
+        ("public shared inherit m shared inherit other", "m", "other"),
+        ("shared inherit m public shared inherit other", "other", "m"),
+    ] {
+        let members = format!(
+            "module A {{{bases}}} create A as a
+          query left(){{select {{Items as i where exists m.Links e where true}}}}
+          query right(){{select {{Items as i where exists other.Links e where true}}}}"
+        );
+        let g = graph("create M as other", &members, "a.Links");
+        let nodes = &g["nodes"];
+        let site = source(nodes);
+        assert_eq!(
+            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+            declaration(nodes, &format!("{selected}.Links"))
+        );
+        reject_redirect(&g, &site, &format!("{other}.Links"));
+        reject_redirect(
+            &g,
+            parts(nodes, &site).last().unwrap(),
+            &format!("{other}.M"),
+        );
+    }
+}
+
+#[test]
+fn a_module_definition_cannot_stand_in_for_the_owning_world() {
+    let g = graph("", "module A {} create A as a", "Items");
+    let site = source(&g["nodes"]);
+    reject_redirect(&g, &parts(&g["nodes"], &site)[0], "demo.A");
+}

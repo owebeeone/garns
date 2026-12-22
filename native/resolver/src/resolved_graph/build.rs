@@ -275,6 +275,12 @@ struct CheckedRelationship {
     optional: bool,
 }
 
+#[derive(Clone, Copy)]
+enum SourceBinding {
+    Alias(usize, Option<InstanceId>, SymbolId, TermId),
+    Shared(usize, InstanceId, InstanceId),
+}
+
 #[derive(Default)]
 struct Retained {
     relationships: Map<(SymbolId, EnvironmentId), CheckedRelationship>,
@@ -284,6 +290,9 @@ struct Retained {
     calls: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
     projections: Map<(SymbolId, EnvironmentId, usize), (SymbolId, bool)>,
     references: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
+    // Existential source sites, including any file alias outside the world inventory.
+    sources: Map<(SymbolId, EnvironmentId, usize), Vec<SourceBinding>>,
+    shared_markers: Map<(usize, usize), usize>,
     types: Map<(SymbolId, EnvironmentId), TermId>,
     runtime: Map<(SymbolId, EnvironmentId), RuntimeTypes>,
     terms: Map<(SymbolId, EnvironmentId), Vec<(String, TermId)>>,
