@@ -1146,6 +1146,13 @@ impl ResolvedGraph {
                             fields.extend(owned.iter().copied());
                         }
                     }
+                    for (id, label) in shared_marker_labels(&nodes, declarations)
+                        .ok_or_else(|| bad("invalid shared marker path"))?
+                    {
+                        if nodes[id].name != label {
+                            return Err(bad("shared marker and provider disagree"));
+                        }
+                    }
                     // A share identifies its provider, not another direct name.
                     // A local provider must have its own creation marker, and
                     // both markers must reference exactly the same instance.
@@ -1181,7 +1188,8 @@ impl ResolvedGraph {
                     let supported = if node.kind == Kind::Shared {
                         nodes[*target].kind == Kind::Module
                             && nodes[*target].path.len() >= 2
-                            && nodes[*target].path[nodes[*target].path.len() - 2] == node.name
+                            && (world_owners[index].is_some()
+                                || nodes[*target].path[nodes[*target].path.len() - 2] == node.name)
                     } else if node.kind == Kind::Instance {
                         nodes[*target].kind == Kind::Module
                             && matches!(nodes[*target].view, View::Base)

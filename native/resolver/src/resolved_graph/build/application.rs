@@ -447,6 +447,19 @@ impl Builder<'_, '_> {
                 self.inventory.insert(instance, batch);
             }
         }
+        for (marker, label) in
+            shared_marker_labels(&self.nodes, &declarations).ok_or_else(|| {
+                self.unsupported(
+                    self.session.store.instance_key(world).declaration,
+                    "missing shared provider path",
+                )
+            })?
+        {
+            let node = &mut self.nodes[marker];
+            node.path.pop();
+            node.path.push(label.clone());
+            node.name = label;
+        }
         Ok(declarations)
     }
 

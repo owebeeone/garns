@@ -568,3 +568,79 @@ fn local_creation_and_share_have_distinct_markers_for_one_component() {
         assert!(ResolvedGraph::from_json(&altered.to_string()).is_err());
     }
 }
+
+#[test]
+fn same_named_providers_keep_distinct_share_edges_in_either_order() {
+    let parser = Parser::embedded().unwrap();
+    let mut previous = None;
+    for clauses in [
+        "shared inherit a shared inherit b.a",
+        "shared inherit b.a shared inherit a",
+        "shared inherit a shared inherit b.a shared inherit b.a shared inherit a",
+        "shared inherit b.a",
+    ] {
+        let files = [(
+            "main.garns".to_owned(),
+            format!(
+                "module A {{}} module B {{public create A as a}} world Demo {{
+                create A as a create B as b {clauses}
+            }} create Demo as demo build mainBuild {{world demo}}"
+            ),
+        )];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for report in [
+            docs.check(false, 128).unwrap(),
+            docs.analyze("main.garns", 128).unwrap(),
+            docs.check(true, 128).unwrap(),
+        ] {
+            assert_eq!(report["exit_code"], 0, "{clauses}: {report}");
+        }
+        let live = docs.checked_graph("main.garns", 128).unwrap();
+        let raw = live.to_json().unwrap();
+        let imported = ResolvedGraph::from_json(&raw).unwrap();
+        assert_eq!(imported.to_json().unwrap(), raw);
+        for graph in [&live, &imported] {
+            let world = graph.worlds().next().unwrap();
+            assert_eq!(
+                world.find(&["a".into()]).unwrap().path(),
+                ["demo", "a", "A"]
+            );
+            assert_eq!(
+                world.find(&["b".into(), "a".into()]).unwrap().path(),
+                ["demo", "b", "a", "A"]
+            );
+        }
+        let g: Value = serde_json::from_str(&raw).unwrap();
+        let nodes = &g["nodes"];
+        let world = declaration(nodes, "demo.Demo");
+        let inventory = nodes[&world]["details"]["declarations"]["ref"]
+            .as_str()
+            .unwrap();
+        let entries = nodes[inventory]["representation"]["items"]
+            .as_array()
+            .unwrap();
+        let local = declaration(nodes, "demo.a.A");
+        let nested = declaration(nodes, "demo.b.a.A");
+        let mut shares = std::collections::BTreeMap::new();
+        for entry in entries {
+            let id = entry["ref"].as_str().unwrap();
+            if nodes[id]["kind"] != "shared" {
+                continue;
+            }
+            let target = nodes[id]["alias_target"]["ref"].as_str().unwrap();
+            assert!(shares.insert(target.to_owned(), id.to_owned()).is_none());
+            let mut altered = g.clone();
+            let other = if target == local { &nested } else { &local };
+            altered["nodes"][id]["alias_target"]["ref"] = other.clone().into();
+            assert!(ResolvedGraph::from_json(&altered.to_string()).is_err());
+        }
+        assert!(shares.contains_key(&nested));
+        if clauses == "shared inherit b.a" {
+            assert_eq!(shares.len(), 1);
+        } else {
+            assert_eq!(shares.len(), 2);
+            assert_ne!(shares[&local], shares[&nested]);
+            assert_eq!(previous.get_or_insert_with(|| shares.clone()), &shares);
+        }
+    }
+}

@@ -318,6 +318,50 @@ struct Node {
     context: Context,
 }
 
+// Shared markers use the receiver's path but name the provider. A nonlocal
+// provider may have the same leaf as a direct declaration or another share.
+// Qualify only these synthetic labels, leaving the local creation addressable
+// and retaining independent evidence of the selected provider on import.
+fn shared_marker_labels(nodes: &[Node], declarations: &[usize]) -> Option<Vec<(usize, String)>> {
+    let mut counts = std::collections::BTreeMap::new();
+    let mut shares = Vec::new();
+    for &id in declarations {
+        let node = &nodes[id];
+        if node.kind != Kind::Shared {
+            continue;
+        }
+        let View::Alias { target } = node.view else {
+            return None;
+        };
+        let (_, receiver) = node.path.split_last()?;
+        let (_, provider) = nodes[target].path.split_last()?;
+        let (leaf, parent) = provider.split_last()?;
+        *counts.entry((receiver, leaf)).or_insert(0usize) += 1;
+        shares.push((id, receiver, provider, leaf, parent));
+    }
+    if !shares.is_empty() {
+        for &id in declarations {
+            let node = &nodes[id];
+            if node.kind != Kind::Shared
+                && let Some((leaf, owner)) = node.path.split_last()
+                && let Some(count) = counts.get_mut(&(owner, leaf))
+            {
+                *count += 1;
+            }
+        }
+    }
+    let mut labels = Vec::new();
+    for (id, receiver, provider, leaf, parent) in shares {
+        let label = if receiver != parent && counts[&(receiver, leaf)] > 1 {
+            format!("@{}", provider.join("."))
+        } else {
+            leaf.clone()
+        };
+        labels.push((id, label));
+    }
+    Some(labels)
+}
+
 #[derive(Debug)]
 struct Root {
     role: &'static str,
