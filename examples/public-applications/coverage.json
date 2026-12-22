@@ -282,7 +282,7 @@
         "kuberiva-oms/documents.garns": "f02e13a444e47973db86a1a9058762502e6b918e0bf208ff2f093ddc1f606da1",
         "kuberiva-oms/main.garns": "bef4fe1bd890a5c00ffcb2c4cc4e58296f0b903875a93ba4ac8728731278410e",
         "kuberiva-oms/providers.garns": "a1268606b43e4c2adc076ce362215ea9e1f57daf1a8a67dad0b5d63d574135de",
-        "kuberiva-oms/relational.garns": "2f8cad1a24904f3c110c7d52d38f2144427a29d1a63c3d3f8a721121045876d7"
+        "kuberiva-oms/relational.garns": "a32948bb04d82a07cb07c5fdec3b72d15694159f8e474a314e698098ff57cefc"
       },
       "frontend": {
         "schema": "garns.frontend.v1",

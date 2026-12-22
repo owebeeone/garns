@@ -194,6 +194,15 @@ impl<'a> Library<'a> {
 
     // Expand transparent alternatives only. A collection remains one arm,
     // even when its element points back to the enclosing declaration.
+    pub(super) fn list_arm(&self, t: TermId) -> bool {
+        self.alternatives(t, true).is_some_and(|arms| {
+            arms.arms.iter().any(|&item| {
+                self.builtin_application(item)
+                    .is_some_and(|(symbol, _)| Some(symbol) == self.session.core.intrinsic("list"))
+            })
+        })
+    }
+
     fn alternatives(&self, ty: TermId, include_single: bool) -> Option<Alternatives> {
         let store = &self.session.store;
         let mut seen = HashSet::new();

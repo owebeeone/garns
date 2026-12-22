@@ -217,6 +217,7 @@ enum KeyState {
 }
 
 struct Library<'a> {
+    derived: analysis::runtime::Derived<'a>,
     retained: Retained,
     session: Session<'a>,
     selected: bool,
@@ -239,6 +240,7 @@ impl<'a> Library<'a> {
         Self {
             session,
             selected,
+            derived: Default::default(),
             retained: Retained::default(),
             library_views: Default::default(),
             references: Default::default(),
@@ -580,7 +582,11 @@ impl<'a> Library<'a> {
             && (g.is(at, "host_requirement") || g.is(at, "signature_member"))
         {
             if matches!(kind, Kind::Method | Kind::Host | Kind::Task) {
-                let params = self.parameters(id, env);
+                let params = if self.structural_input(id, env).is_some() {
+                    vec![]
+                } else {
+                    self.parameters(id, env)
+                };
                 if let Some(list) = g.first(at, "path_list") {
                     for path in g.named(list, "path") {
                         if let Some((_, ty)) = params

@@ -5,7 +5,7 @@ export module OmsRelational {
     requires pure function binary64(value: SqlNumericValue): Float64
     requires pure function coerceDecimal(value: SqlNumericValue, precision: Integer,
         scale: Integer): SqlNumericValue
-    requires pure function firstTrackingItems(events: JsonValue): JsonValue
+    requires pure function firstTrackingItems(events: list[TrackingEntry] | JsonValue): JsonValue
     requires pure function sumPaymentAmounts(values: list[{amount: SqlNumericValue}])
        : Float64
     public signature UuidFactory { function freshUuidV4(): Uuid }
@@ -416,7 +416,8 @@ export module OmsRelational {
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived group = group_id
-        derived effective_platform_role = present(platform_role) ? platform_role :
+        derived effective_platform_role = present(platform_role) ?
+            (platform_role != "" ? platform_role : (is_superadmin ? "SUPERADMIN" : "USER")) :
             (is_superadmin ? "SUPERADMIN" : "USER")
         on User_updated_at_OmittedOnUpdate(id) {
             set UserRows for id { updated_at = transaction_time() }

@@ -15,7 +15,7 @@ mod navigation;
 pub(super) mod references;
 pub(super) mod report;
 mod rows;
-mod runtime;
+pub(super) mod runtime;
 pub(super) use calls::is_call;
 
 struct Access {
@@ -681,6 +681,13 @@ impl<'a> Library<'a> {
             }
             self.observations.clear();
             self.visit(id, env, depth, handled);
+            if kind == Kind::Derived
+                && let Some(uses) = self.derived.uses.get(&(id, env)).cloned()
+            {
+                for (host, site, call) in uses {
+                    self.rule_call(id, env, host, site, call, &mut walk);
+                }
+            }
             self.retained.terms.insert(
                 (id, env),
                 self.observations

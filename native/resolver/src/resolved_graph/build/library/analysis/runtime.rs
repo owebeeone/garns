@@ -1,7 +1,14 @@
 //! Check runtime predicates in library and selected frames. Runtime
 //! validation inputs are values of the underlying type, never constants.
 use super::*;
+mod composed;
 mod expressions;
+type Usage<'a> = (SymbolId, &'a Value, &'a Value);
+#[derive(Default)]
+pub(in crate::resolved_graph::build::library) struct Derived<'a> {
+    results: Map<(SymbolId, EnvironmentId), Option<Operand>>,
+    pub(super) uses: Map<(SymbolId, EnvironmentId), Vec<Usage<'a>>>,
+}
 mod query;
 use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
@@ -33,22 +40,19 @@ struct Expression<'a> {
     sources: Vec<(&'a Value, TermId)>,
     read: Option<query::Read>,
     nested: Vec<query::Read>,
+    presence: BTreeMap<usize, Operand>,
     guarded: Option<(String, TermId)>,
     annotations: RuntimeTypes,
     pending: bool,
     input: Option<TermId>,
-    rule_calls: Vec<(SymbolId, &'a Value, &'a Value)>,
+    rule_calls: Vec<Usage<'a>>,
     lists: BTreeMap<usize, Option<TermId>>,
 }
 
 impl<'a> Library<'a> {
     // A named derived declaration is a parameterless callable. A record
     // member can also read its sibling fields in the selected frame.
-    pub(in crate::resolved_graph::build::library) fn check_derived(
-        &mut self,
-        id: SymbolId,
-        env: EnvironmentId,
-    ) {
+    fn derived_body(&mut self, id: SymbolId, env: EnvironmentId) {
         let core = &self.session.core;
         let s = core.symbol(id);
         let at = s.origin.node().unwrap();
@@ -104,6 +108,10 @@ impl<'a> Library<'a> {
                     return;
                 }
             }
+            self.derived.results.insert(
+                (id, env),
+                declared.and_then(|t| self.derived_operand(t, env)),
+            );
             self.retained.runtime.insert((id, env), facts.annotations);
             return;
         }
@@ -116,6 +124,7 @@ impl<'a> Library<'a> {
                 Some(expected @ Operand::Applied(_, ty))
                     if self.optional_operand(expected, env).is_some() =>
                 {
+                    self.derived.results.insert((id, env), Some(expected));
                     facts.annotations.derived_result = Some(ty);
                     self.retained.runtime.insert((id, env), facts.annotations);
                 }
@@ -144,7 +153,12 @@ impl<'a> Library<'a> {
                 return;
             }
         }
-        if facts.pending && !self.selected {
+        let output = declared
+            .and_then(|t| self.derived_operand(t, env))
+            .unwrap_or(result);
+        self.derived.results.insert((id, env), Some(output));
+        self.derived.uses.insert((id, env), facts.rule_calls);
+        if (facts.pending || output == Operand::Pending) && !self.selected {
             let note = self.session.core.note(id);
             self.obligation(id, body, "derived", None, &json!({"file":note.file}));
         }
@@ -375,7 +389,14 @@ impl<'a> Library<'a> {
         if words.windows(2).any(|pair| {
             pair[1] == "("
                 && self.session.core.lookup(pair[0], scope).is_some_and(|n| {
-                    matches!(self.session.core.symbol(n).kind(), Kind::Host | Kind::Task)
+                    let target = self.session.core.symbol(n);
+                    matches!(target.kind(), Kind::Host | Kind::Task)
+                        && (!words.contains(&"$")
+                            || is_call(&self.session, body)
+                            || !target
+                                .origin
+                                .node()
+                                .is_some_and(|site| crate::cst::has_token(site, "pure")))
                 })
         }) {
             return false;
@@ -456,6 +477,9 @@ impl<'a> Library<'a> {
                         self.obligation(id, body, "predicate", None, fact);
                     }
                 } else {
+                    for (host, site, call) in retained.rule_calls {
+                        self.rule_call(id, env, host, site, call, walk);
+                    }
                     self.retained
                         .runtime
                         .insert((id, env), retained.annotations);
@@ -717,12 +741,6 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
-        if sym.kind() == Kind::Derived
-            && g.is(at, "comparison")
-            && !(crate::cst::has_token(at, "==") || crate::cst::has_token(at, "!="))
-        {
-            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
-        }
         let condition = matches!(
             sym.kind(),
             Kind::Record
@@ -790,28 +808,7 @@ impl<'a> Library<'a> {
         let sym = core.symbol(id);
         let ty = match g.rule(at) {
             "conditional" if sym.kind() == Kind::Derived => {
-                // Composite host calls still require a typed call tree.
-                let mut work = vec![at];
-                while let Some(part) = work.pop() {
-                    if g.is(part, "path") && is_call(&self.session, part) {
-                        return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
-                    }
-                    work.extend(nodes(part));
-                }
-                let mut parts = nodes(at);
-                let guard =
-                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
-                let yes =
-                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
-                let no =
-                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
-                if parts.next().is_some()
-                    || !self.compatible(guard, boolean)
-                    || !self.compatible(yes, no)
-                {
-                    return Err((at, "E_TYPE"));
-                }
-                if yes == Operand::Pending { no } else { yes }
+                self.conditional(id, env, at, locals, facts)?
             }
             "true" | "false" => boolean,
             "number" if first_text(at).is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) => {
@@ -982,6 +979,16 @@ impl<'a> Library<'a> {
                         .field_term(id, (id, env), name)
                         .ok_or((at, "E_MEMBER"))?;
                     self.rule_operand(id, t, env).ok_or((at, "E_TYPE"))?
+                } else if (sym.kind() == Kind::Derived
+                    || (name == "present"
+                        && !locals.contains_key(name)
+                        && facts.read.is_none()
+                        && core
+                            .lookup(name, scope)
+                            .is_some_and(|s| core.symbol(s).kind() == Kind::BuiltinFunction)))
+                    && is_call(&self.session, at)
+                {
+                    self.composed_call(id, env, at, locals, facts)?
                 } else if sym.kind() == Kind::Derived
                     && core
                         .lookup(name, scope)
@@ -989,6 +996,18 @@ impl<'a> Library<'a> {
                 {
                     let field = core.names(sym.scope).get(name).ok_or((at, "E_MEMBER"))?;
                     let decl = core.symbol(field);
+                    if nodes(at).count() == 1 {
+                        facts.annotations.targets.insert(key, field);
+                        if let Some(&value) = locals.get(name) {
+                            return Ok(value);
+                        }
+                        if decl.kind() == Kind::Derived {
+                            facts.annotations.unsupported = Some("derived sibling dependency");
+                            let value = self.sibling_result(field, env).ok_or((at, "E_MEMBER"))?;
+                            facts.pending |= value == Operand::Pending;
+                            return Ok(value);
+                        }
+                    }
                     if decl.kind() != Kind::Field || nodes(at).count() != 1 {
                         return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
                     }
@@ -1078,7 +1097,7 @@ impl<'a> Library<'a> {
                     let target = core.lookup(name, scope).ok_or((at, "E_NAME"))?;
                     facts.annotations.targets.insert(key, target);
                     let s = core.symbol(target);
-                    let pure = record
+                    let pure = (record || facts.input.is_some())
                         && s.kind() == Kind::Host
                         && s.origin.node().is_some_and(|n| {
                             g.is(n, "host_requirement")
@@ -1178,7 +1197,10 @@ impl<'a> Library<'a> {
                                                 .iter()
                                                 .any(|n| Some(ty) == self.session.core.intrinsic(n))
                                         }))
-                            } else if pure && let Some((field, path)) = record_path(body) {
+                            } else if record
+                                && pure
+                                && let Some((field, path)) = record_path(body)
+                            {
                                 // Operators see the scalar carrier. The host may
                                 // additionally require the original nominal type.
                                 let declared = if nodes(path).count() == 2 {
@@ -1269,6 +1291,9 @@ impl<'a> Library<'a> {
                         return Err((at, "E_TYPE"));
                     }
                 }
+            }
+            "comparison" if sym.kind() == Kind::Derived && crate::cst::has_token(at, "in") => {
+                return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
             }
             "comparison" if condition && crate::cst::has_token(at, "in") => {
                 let mut inputs = nodes(at);
@@ -1446,6 +1471,10 @@ impl<'a> Library<'a> {
                 if float_pair {
                     for (part, ty) in nodes(at).zip(&mut types) {
                         if let Some((token, negative)) = self.number_token(part) {
+                            if self.session.core.symbol(id).kind() == Kind::Derived {
+                                facts.annotations.unsupported =
+                                    Some("contextual comparison literal");
+                            }
                             if !Self::fits_float(token, negative) {
                                 return Err((part, "E_TYPE"));
                             }
@@ -1496,7 +1525,15 @@ impl<'a> Library<'a> {
                     return Err((at, "E_TYPE"));
                 }
                 match g.rule(at) {
-                    "comparison" if record => {
+                    "comparison"
+                        if record || self.session.core.symbol(id).kind() == Kind::Derived =>
+                    {
+                        if !record
+                            && !crate::cst::child_tokens(at)
+                                .all(|t| matches!(t.text.as_str(), "==" | "!="))
+                        {
+                            facts.annotations.unsupported = Some("ordered derived comparison");
+                        }
                         let op = crate::cst::child_tokens(at).next().ok_or((at, "E_TYPE"))?;
                         match op.text.as_str() {
                             "==" | "!=" => boolean,
@@ -1528,6 +1565,13 @@ impl<'a> Library<'a> {
                             ) =>
                     {
                         exact
+                    }
+                    "sum"
+                        if self.session.core.symbol(id).kind() == Kind::Derived
+                            && first == float =>
+                    {
+                        facts.annotations.unsupported = Some("derived Float64 arithmetic");
+                        float
                     }
                     "product" if exact_product => exact,
                     "product" | "sum" | "negate" if !self.compatible(first, integer) => {

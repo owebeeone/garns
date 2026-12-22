@@ -5,7 +5,7 @@ use super::*;
 pub(super) struct Read {
     pub(super) alias: String,
     source: (SymbolId, EnvironmentId),
-    row: (SymbolId, EnvironmentId),
+    pub(super) row: (SymbolId, EnvironmentId),
 }
 
 impl<'a> Library<'a> {

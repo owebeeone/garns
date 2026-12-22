@@ -14,6 +14,8 @@ mod application;
 mod publication;
 #[derive(Default)]
 struct RuntimeTypes {
+    unsupported: Option<&'static str>,
+    call_results: Map<usize, TermId>,
     derived_result: Option<TermId>,
     strings: Map<usize, Constant>,
     types: Map<usize, SymbolId>,

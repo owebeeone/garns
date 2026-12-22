@@ -28,6 +28,7 @@ pub(in crate::resolved_graph::build::library) struct Sources {
     pub(super) methods: BTreeMap<String, (String, SymbolId, EnvironmentId)>,
     pub(super) composites: BTreeMap<String, (String, String)>,
     pub(super) actuals: BTreeSet<(String, String, usize, String)>,
+    pub(super) shapes: BTreeMap<String, BTreeMap<String, TermId>>,
     terms: BTreeMap<String, TermId>,
 }
 
@@ -315,6 +316,18 @@ impl Library<'_> {
         }
         for (handle, &term) in &self.references.terms {
             ids.insert(handle.clone(), self.report_term(term, &mut table));
+        }
+        for (handle, fields) in &self.references.shapes {
+            let labels = fields.keys().collect::<Vec<_>>();
+            let args = fields
+                .values()
+                .map(|t| self.report_term(*t, &mut table))
+                .collect::<Vec<_>>();
+            let shape = table.insert(&format!("{{{}}}", labels.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")), "record",
+                json!({"declaration":format!("<structural>:{labels:?}"), "arguments":args, "bindings":{}, "instance":[], "surface":false,"role_owner":null}));
+            let list = self.session.core.intrinsic("list").unwrap();
+            let key = table.insert("list", "builtin_type", json!({"declaration":self.uid(list),"arguments":[shape],"bindings":{},"instance":[],"surface":false,"role_owner":null}));
+            ids.insert(handle.clone(), key);
         }
         for (handle, (owner, id, env)) in &self.references.methods {
             let target = self.report_symbol(*id, *env, Some(&ids[owner]), &mut table);

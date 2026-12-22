@@ -289,6 +289,14 @@ impl<'a> Builder<'_, 'a> {
             Kind::Concept => body = after_token(at, "="),
             _ => {}
         }
+        if let Some(reason) = self
+            .retained
+            .runtime
+            .get(&(id, env))
+            .and_then(|f| f.unsupported)
+        {
+            return Err(self.unsupported(id, reason));
+        }
         if kind == Kind::Derived && !self.retained.runtime.contains_key(&(id, env)) {
             return Err(self.unsupported(id, "missing derived expression facts"));
         }
@@ -766,8 +774,12 @@ impl<'a> Builder<'_, 'a> {
                     if expr.children.len() != 2 {
                         return Err(self.unsupported(id, "unsupported derived call path"));
                     }
-                    let result = self.retained.runtime[&(id, env)]
-                        .derived_result
+                    let facts = &self.retained.runtime[&(id, env)];
+                    let result = facts
+                        .call_results
+                        .get(&key)
+                        .copied()
+                        .or(facts.derived_result)
                         .ok_or_else(|| self.unsupported(id, "missing derived host result"))?;
                     let component = self.nodes[owner]
                         .context

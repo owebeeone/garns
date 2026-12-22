@@ -71,6 +71,29 @@ pub(in crate::resolved_graph::build::library) fn host_body<'a>(
         }
     }
     let target = session.core.lookup(name, symbol.scope)?;
+    // A call whose arguments themselves read runtime results needs the
+    // expression checker. Keep ordinary constant arguments on admission.
+    if symbol.kind() == Kind::Derived
+        && path.steps.len() == 1
+        && let Some(Step::Runtime { at }) = path.steps.last()
+    {
+        let mut todo = vec![*at];
+        let g = session.core.grammar();
+        while let Some(node) = todo.pop() {
+            if matches!(
+                g.rule(node),
+                "conditional" | "sum" | "product" | "comparison"
+            ) || g.is(node, "path")
+                && (is_call(session, node)
+                    || first_text(node)
+                        .and_then(|n| session.core.names(symbol.scope).get(n))
+                        .is_some_and(|s| session.core.symbol(s).kind() == Kind::Derived))
+            {
+                return None;
+            }
+            todo.extend(nodes(node));
+        }
+    }
     (matches!(path.steps.last(), Some(Step::Runtime { .. }))
         && session.core.symbol(target).kind() == Kind::Host)
         .then_some(site)
@@ -202,8 +225,19 @@ impl<'a> Library<'a> {
         }
         let k = key(&selection);
         if !walk.calls.slots.contains_key(&k) {
-            let terms = self.parameters(member, signature_env);
-            let parameters=terms.iter().map(|(n,t)|json!({"name":n,"label":self.label(*t,signature_env),"selection":self.references.term(*t)})).collect::<Vec<_>>();
+            let shape = self.structural_input(member, signature_env);
+            let terms = if shape.is_some() {
+                vec![]
+            } else {
+                self.parameters(member, signature_env)
+            };
+            let mut parameters=terms.iter().map(|(n,t)|json!({"name":n,"label":self.label(*t,signature_env),"selection":self.references.term(*t)})).collect::<Vec<_>>();
+            if let Some(Ok((name, fields))) = shape {
+                let handle = format!("projection:{k}");
+                self.references.shapes.insert(handle.clone(), fields);
+                parameters
+                    .push(json!({"name":name,"label":"list","selection":{"reference_id":handle}}));
+            }
             let mut result = Json::Null;
             let params = terms
                 .into_iter()

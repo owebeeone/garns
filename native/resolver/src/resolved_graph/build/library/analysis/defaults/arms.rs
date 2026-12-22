@@ -132,7 +132,7 @@ impl<'a> Library<'a> {
         Some(valid)
     }
 
-    pub(super) fn proven_default(
+    pub(in crate::resolved_graph::build::library::analysis) fn proven_default(
         &mut self,
         id: SymbolId,
         site: &'a Value,
