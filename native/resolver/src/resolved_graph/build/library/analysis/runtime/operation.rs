@@ -179,8 +179,17 @@ impl<'a> Library<'a> {
         if op
             .params
             .iter()
-            .any(|(name, _)| name == "row" || Some(name.as_str()) == first_text(path))
+            .any(|(name, _)| Some(name.as_str()) == first_text(path))
         {
+            self.fail(
+                id,
+                path,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "filtered mutation of an operation parameter",
+            );
+            return;
+        }
+        if op.params.iter().any(|(name, _)| name == "row") {
             self.fail(
                 id,
                 path,
