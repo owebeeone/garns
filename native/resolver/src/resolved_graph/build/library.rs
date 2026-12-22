@@ -1258,7 +1258,21 @@ impl<'a> Library<'a> {
             } else {
                 None
             };
-            self.obligation(id, site, role, member, fact);
+            // A selected world's inventory also visits generic type definitions
+            // in their parent frame. Diagnose the definition, but only require
+            // completion at actual uses. Library checking keeps the open facts.
+            let declaration = self.session.core.symbol(id);
+            let open_definition = self.selected
+                && role == "type"
+                && declaration.kind() == Kind::Type
+                && !declaration.formals.is_empty()
+                && declaration
+                    .formals
+                    .iter()
+                    .all(|&p| self.session.store.binding(env, p).is_none());
+            if !open_definition {
+                self.obligation(id, site, role, member, fact);
+            }
         }
         if role == "create" {
             fact["identity"] = json!(format!("{t:?}"));

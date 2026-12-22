@@ -101,6 +101,22 @@ impl<'a> Library<'a> {
             self.retained.runtime.insert((id, env), facts.annotations);
             return;
         }
+        if self.null_literal(body) {
+            match declared.and_then(|t| self.derived_operand(t, env)) {
+                Some(Operand::Pending) => {
+                    let note = self.session.core.note(id);
+                    self.obligation(id, body, "derived", None, &json!({"file":note.file}));
+                }
+                Some(expected @ Operand::Applied(_, ty))
+                    if self.optional_operand(expected, env).is_some() =>
+                {
+                    facts.annotations.derived_result = Some(ty);
+                    self.retained.runtime.insert((id, env), facts.annotations);
+                }
+                _ => self.fail(id, body, "E_TYPE", "null needs an optional result type"),
+            }
+            return;
+        }
         let result = match self.runtime_type(id, env, body, &BTreeMap::new(), &mut facts) {
             Ok(t) => t,
             Err((site, code)) => {
@@ -111,7 +127,7 @@ impl<'a> Library<'a> {
         if let Some(t) = declared {
             if !self
                 .derived_operand(t, env)
-                .is_some_and(|expected| self.compatible(result, expected))
+                .is_some_and(|expected| self.assignable(result, expected, env))
             {
                 self.fail(
                     id,
@@ -204,6 +220,39 @@ impl<'a> Library<'a> {
                     .unwrap_or(value)
             }
             _ => value,
+        }
+    }
+
+    fn null_literal(&self, mut value: &'a Value) -> bool {
+        let g = self.session.core.grammar();
+        while matches!(g.rule(value), "grouped" | "boolean_sequence") {
+            let mut children = nodes(value);
+            let (Some(child), None) = (children.next(), children.next()) else {
+                return false;
+            };
+            value = child;
+        }
+        g.is(value, "null")
+    }
+
+    fn optional_operand(&self, expected: Operand, env: EnvironmentId) -> Option<Operand> {
+        let Operand::Applied(_, t) = expected else {
+            return None;
+        };
+        self.derived_operand(self.optional_payload(t)?, env)
+    }
+
+    // Only the receiving side can admit a present value. Comparisons
+    // and the source operand keep their original types.
+    fn assignable(&self, actual: Operand, mut expected: Operand, env: EnvironmentId) -> bool {
+        loop {
+            if self.compatible(actual, expected) {
+                return true;
+            }
+            let Some(inner) = self.optional_operand(expected, env) else {
+                return false;
+            };
+            expected = inner;
         }
     }
 
@@ -313,7 +362,7 @@ impl<'a> Library<'a> {
             }
         }
         for (name, t) in &params {
-            if let Some(target) = self.runtime_operand(*t, env) {
+            if let Some(target) = self.derived_operand(*t, env) {
                 locals.insert(name.as_str(), target);
             } else {
                 self.fail(id, at, "E_TYPE", "expected predicate parameter type");
@@ -854,7 +903,7 @@ impl<'a> Library<'a> {
                                     .ok_or((at, "E_TYPE"))?;
                                 types.push((
                                     first_text(param),
-                                    self.runtime_operand(t, env).ok_or((at, "E_TYPE"))?,
+                                    self.derived_operand(t, env).ok_or((at, "E_TYPE"))?,
                                 ));
                             }
                             (types, boolean)
@@ -879,10 +928,19 @@ impl<'a> Library<'a> {
                             if !assigned.insert(index) {
                                 return Err((arg, "E_DUPLICATE"));
                             }
-                            let actual = self.runtime_type(id, env, body, locals, facts)?;
-                            if params[index].1 == Operand::Pending {
+                            let expected = params[index].1;
+                            if expected == Operand::Pending {
                                 facts.pending = true;
                             }
+                            if self.null_literal(body) {
+                                if expected != Operand::Pending
+                                    && self.optional_operand(expected, env).is_none()
+                                {
+                                    return Err((arg, "E_ARGUMENT_KIND"));
+                                }
+                                continue;
+                            }
+                            let actual = self.runtime_type(id, env, body, locals, facts)?;
                             let valid = if self.session.core.symbol(target).kind()
                                 == Kind::BuiltinFunction
                             {
@@ -896,7 +954,7 @@ impl<'a> Library<'a> {
                                                 .any(|n| Some(ty) == self.session.core.intrinsic(n))
                                         }))
                             } else {
-                                self.compatible(actual, params[index].1)
+                                self.assignable(actual, expected, env)
                             };
                             if !valid {
                                 return Err((arg, "E_ARGUMENT_KIND"));

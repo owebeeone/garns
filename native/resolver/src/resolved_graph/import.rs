@@ -2562,6 +2562,12 @@ fn validate_derived(
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
             }
+            ("null", Link::Structural)
+                if nodes[ty].kind == Kind::BuiltinType
+                    && name == "optional"
+                    && matches!(nodes[ty].context.arguments.as_slice(), [Target::Declaration(_)])
+                    && matches!(parts, [word] if token(word, "KW_NULL", "null"))
+                    && expr.children.is_empty() => {}
             ("set_literal", Link::Structural)
                 if nodes[ty].kind == Kind::BuiltinType && name == "set" =>
             {

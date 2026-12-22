@@ -212,7 +212,14 @@ impl<'a> Builder<'_, 'a> {
                             .resolve_scheduled(ty, scope, env)
                             .map_err(|d| semantic(vec![d]))?,
                     };
-                    if let Target::Declaration(base) = self.selected_target(t, id, owner)? {
+                    // Keep the generic declaration in inventory. Its open
+                    // constructor has no concrete base until application.
+                    let s = self.session.core.symbol(id);
+                    let open = kind == Kind::Type
+                        && !s.formals.is_empty()
+                        && s.formals.iter().all(|&p| self.session.store.binding(env, p).is_none())
+                        && self.session.store.contains_dependent(t);
+                    if !open && let Target::Declaration(base) = self.selected_target(t, id, owner)? {
                         self.nodes[node].facts.base = Some(base);
                     }
                 }
@@ -693,6 +700,21 @@ impl<'a> Builder<'_, 'a> {
                         .intrinsic("Integer")
                         .ok_or_else(|| self.unsupported(id, "missing Integer"))?;
                     expr.ty = Some(self.builtin(scalar));
+                }
+                (Link::Structural, "null") => {
+                    let result = self.retained.runtime[&(id, env)]
+                        .derived_result
+                        .ok_or_else(|| self.unsupported(id, "missing optional result"))?;
+                    let component = self.nodes[owner]
+                        .context
+                        .identity_owner
+                        .filter(|_| self.nodes[owner].kind == Kind::Record)
+                        .unwrap_or(owner);
+                    let Target::Declaration(ty) = self.selected_target(result, id, component)?
+                    else {
+                        return Err(self.unsupported(id, "unpublished optional result"));
+                    };
+                    expr.ty = Some(ty);
                 }
                 (Link::Call(..), "path") => {
                     if expr.children.len() != 2 {
