@@ -357,23 +357,28 @@ fn terminal_alias_selects_between_resources_on_one_component() {
             "m.Links",
         ),
     ] {
-        let g = graph_using(
-            &module,
-            prefix,
-            &format!("module N {{{bases}}} create N as x"),
-            "x.L",
+        let local = format!("module N {{{bases}}} create N as x");
+        let inherited = format!(
+            "{prefix} module N {{{bases}}} module A {{public create N as x}} create A as a"
         );
-        let nodes = &g["nodes"];
-        let site = source(nodes);
-        assert_eq!(
-            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
-            declaration(nodes, correct)
-        );
-        reject_redirect(&g, &site, wrong);
-        reject_redirect(
-            &g,
-            &parts(nodes, &site)[1],
-            if wrong == "m.Others" { "c.L" } else { "b.L" },
-        );
+        for (library, members, path) in [
+            (prefix, local.as_str(), "x.L"),
+            (inherited.as_str(), "shared inherit a", "x.L"),
+            (inherited.as_str(), "shared inherit a", "a.x.L"),
+        ] {
+            let g = graph_using(&module, library, members, path);
+            let nodes = &g["nodes"];
+            let site = source(nodes);
+            assert_eq!(
+                nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+                declaration(nodes, correct)
+            );
+            reject_redirect(&g, &site, wrong);
+            reject_redirect(
+                &g,
+                parts(nodes, &site).last().unwrap(),
+                if wrong == "m.Others" { "c.L" } else { "b.L" },
+            );
+        }
     }
 }

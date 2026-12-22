@@ -151,73 +151,71 @@ impl<'a> Library<'a> {
         let scope = self.session.core.symbol(id).scope;
         let mut bindings = Vec::new();
         let root = self.session.core.lookup(first_text(path)?, scope);
+        let mut parts = nodes(path).enumerate().peekable();
+        let (_, head) = parts.next()?;
+        let mut current = if parts.peek().is_none() {
+            resource
+        } else {
+            self.checked_term(id, head, scope, env)?
+        };
+        // Lexical lookup identifies detached aliases only. An inherited
+        // first component still has a checked receiver for later steps.
         if let Some(symbol) = root
             && let decl = self.session.core.symbol(symbol)
-            && matches!(decl.kind(), Kind::NameAlias | Kind::Instance)
+            && decl.kind() == Kind::NameAlias
+            && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
         {
-            let mut parts = nodes(path).enumerate().peekable();
-            let (_, head) = parts.next()?;
-            let mut current = if parts.peek().is_none() {
-                resource
-            } else {
-                self.checked_term(id, head, scope, env)?
+            bindings.push(SourceBinding::Alias(0, None, symbol, current));
+        }
+        while let Some((index, part)) = parts.next() {
+            let Term::Component { instance, .. } = *self.session.store.term(current) else {
+                break;
             };
-            let decl = self.session.core.symbol(symbol);
-            if decl.kind() == Kind::NameAlias
-                && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
+            let name = first_text(nodes(part).next()?)?;
+            let mut root = instance;
+            while let Some(parent) = self.session.store.instance_key(root).role_owner {
+                root = parent;
+            }
+            let detached = self
+                .session
+                .core
+                .symbol(self.session.store.instance_key(root).declaration)
+                .kind()
+                != Kind::World;
+            let (raw, alias) = self
+                .session
+                .source_member(current, part, scope, env, name)
+                .ok()?;
+            let target = self.session.store.unalias(raw);
+            let child = match *self.session.store.term(target) {
+                Term::Component { instance, .. } => Some(instance),
+                _ => None,
+            };
+            // Owner alone cannot distinguish aliases to two resources
+            // on one module. Keep the selected declaration at this use.
+            if let Some(alias) = alias
+                && (detached || child.is_none())
             {
-                bindings.push(SourceBinding::Alias(0, None, symbol, current));
-            }
-            while let Some((index, part)) = parts.next() {
-                let Term::Component { instance, .. } = *self.session.store.term(current) else {
-                    break;
-                };
-                let name = first_text(nodes(part).next()?)?;
-                let mut root = instance;
-                while let Some(parent) = self.session.store.instance_key(root).role_owner {
-                    root = parent;
+                bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
+            } else if !detached {
+                if let Some(selected) = child {
+                    bindings.push(SourceBinding::Component(index, selected));
                 }
-                let detached = self
-                    .session
-                    .core
-                    .symbol(self.session.store.instance_key(root).declaration)
-                    .kind()
-                    != Kind::World;
-                let (raw, alias) = self
-                    .session
-                    .source_member(current, part, scope, env, name)
-                    .ok()?;
-                let target = self.session.store.unalias(raw);
-                let child = match *self.session.store.term(target) {
-                    Term::Component { instance, .. } => Some(instance),
-                    _ => None,
-                };
-                // Owner alone cannot distinguish aliases to two resources
-                // on one module. Keep the selected declaration at this use.
-                if let Some(alias) = alias
-                    && (detached || child.is_none())
+            } else if let Some(selected) = child {
+                if let Some(parent) = self.session.store.instance_key(selected).role_owner
+                    && parent != instance
                 {
-                    bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
-                } else if !detached {
-                    if let Some(selected) = child {
-                        bindings.push(SourceBinding::Component(index, selected));
-                    }
-                } else if let Some(selected) = child {
-                    if let Some(parent) = self.session.store.instance_key(selected).role_owner
-                        && parent != instance
-                    {
-                        bindings.push(SourceBinding::Shared(index, instance, parent));
-                    } else {
-                        bindings.push(SourceBinding::Component(index, selected));
-                    }
-                } else if let Some((_, bound)) = self.row(target, env)
-                    && let Some(provider) = self.session.store.environment_instance(bound)
-                    && provider != instance
-                {
-                    bindings.push(SourceBinding::Shared(index, instance, provider));
+                    bindings.push(SourceBinding::Shared(index, instance, parent));
+                } else {
+                    bindings.push(SourceBinding::Component(index, selected));
                 }
-                current = target;
+            } else if let Some((_, bound)) = self.row(target, env)
+                && let Some(provider) = self.session.store.environment_instance(bound)
+                && provider != instance
+            {
+                bindings.push(SourceBinding::Shared(index, instance, provider));
             }
+            current = target;
         }
         self.retained
             .sources
