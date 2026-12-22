@@ -4926,11 +4926,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -4942,7 +4942,8 @@
                 "line": 251
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -4955,6 +4956,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -5377,11 +5383,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -5393,7 +5399,8 @@
                 "line": 251
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -5406,6 +5413,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -5803,11 +5815,11 @@
         "source_refresh_token": {
           "status": "modeled",
           "target": "source_refresh_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "source_refresh_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -5819,7 +5831,8 @@
                 "line": 314
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -5832,6 +5845,11 @@
               "field": "source_refresh_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.REFRESH_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows"
           }
         },
         "token": {
@@ -5855,11 +5873,11 @@
         "id_token": {
           "status": "modeled",
           "target": "id_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "id_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -5871,7 +5889,8 @@
                 "line": 326
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -5884,16 +5903,21 @@
               "field": "id_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.ID_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows"
           }
         },
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -5905,7 +5929,8 @@
                 "line": 333
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -5918,6 +5943,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -6262,11 +6292,11 @@
         "source_refresh_token": {
           "status": "modeled",
           "target": "source_refresh_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "source_refresh_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -6278,7 +6308,8 @@
                 "line": 314
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -6291,6 +6322,11 @@
               "field": "source_refresh_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.REFRESH_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.RefreshTokenRows"
           }
         },
         "token": {
@@ -6314,11 +6350,11 @@
         "id_token": {
           "status": "modeled",
           "target": "id_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "id_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -6330,7 +6366,8 @@
                 "line": 326
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -6343,16 +6380,21 @@
               "field": "id_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.ID_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows"
           }
         },
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -6364,7 +6406,8 @@
                 "line": 333
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -6377,6 +6420,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -6701,11 +6749,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -6717,7 +6765,8 @@
                 "line": 424
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -6730,16 +6779,21 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "access_token": {
           "status": "modeled",
           "target": "access_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "access_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -6751,7 +6805,8 @@
                 "line": 425
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -6764,6 +6819,11 @@
               "field": "access_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.ACCESS_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows"
           }
         },
         "created": {
@@ -7077,11 +7137,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -7093,7 +7153,8 @@
                 "line": 424
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -7106,16 +7167,21 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "access_token": {
           "status": "modeled",
           "target": "access_token",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "access_token",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -7127,7 +7193,8 @@
                 "line": 425
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -7140,6 +7207,11 @@
               "field": "access_token"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.ACCESS_TOKEN_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.AccessTokenRows"
           }
         },
         "created": {
@@ -7487,11 +7559,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -7503,7 +7575,8 @@
                 "line": 498
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -7516,6 +7589,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -7827,11 +7905,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -7843,7 +7921,8 @@
                 "line": 498
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -7856,6 +7935,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "expires": {
@@ -56772,11 +56856,11 @@
         "upstream_block": {
           "status": "modeled",
           "target": "upstream_block",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "upstream_block",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -56788,7 +56872,8 @@
                 "line": 150
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -56801,6 +56886,11 @@
               "field": "upstream_block"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "Component",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentRows"
           }
         },
         "upstream_usage_key": {
@@ -57316,11 +57406,11 @@
         "upstream_container": {
           "status": "modeled",
           "target": "upstream_container",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "upstream_container",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -57332,7 +57422,8 @@
                 "line": 323
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -57345,6 +57436,11 @@
               "field": "upstream_container"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "Container",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerRows"
           }
         },
         "upstream_container_key": {
@@ -59694,11 +59790,11 @@
         "target": {
           "status": "modeled",
           "target": "target",
-          "carrier": "Integer",
+          "carrier": "identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "target",
-            "carrier": "Integer",
+            "carrier": "identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -59710,7 +59806,8 @@
                 "line": 116
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -59723,16 +59820,21 @@
               "field": "target"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "LearningPackage",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows"
           }
         },
         "target_collection": {
           "status": "modeled",
           "target": "target_collection",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "target_collection",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -59744,7 +59846,8 @@
                 "line": 121
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -59757,6 +59860,11 @@
               "field": "target_collection"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "Collection",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows"
           }
         },
         "task_status": {
@@ -59796,11 +59904,11 @@
         "change_log": {
           "status": "modeled",
           "target": "change_log",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "change_log",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -59812,7 +59920,8 @@
                 "line": 139
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -59825,6 +59934,11 @@
               "field": "change_log"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "DraftChangeLog",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRows"
           }
         },
         "staged_content": {
@@ -60548,11 +60662,11 @@
         "target": {
           "status": "modeled",
           "target": "target",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.PublishableEntityRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "target",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.PublishableEntityRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -60564,7 +60678,8 @@
                 "line": 237
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -60577,16 +60692,21 @@
               "field": "target"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "PublishableEntity",
+            "kind": "ForeignKey",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.PublishableEntityRows"
           }
         },
         "change_log_record": {
           "status": "modeled",
           "target": "change_log_record",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRecordRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "change_log_record",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRecordRows]]",
             "delete": {
               "expression": "models.SET_NULL"
             },
@@ -60598,7 +60718,8 @@
                 "line": 244
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -60611,6 +60732,11 @@
               "field": "change_log_record"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "DraftChangeLogRecord",
+            "kind": "OneToOneField",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRecordRows"
           }
         },
         "unsupported_reason": {
@@ -62629,11 +62755,11 @@
         "course": {
           "status": "modeled",
           "target": "course",
-          "carrier": "Text",
+          "carrier": "identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "course",
-            "carrier": "Text",
+            "carrier": "identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]",
             "delete": {
               "expression": "models.DO_NOTHING"
             },
@@ -62645,7 +62771,8 @@
                 "line": 50
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Text"
           },
           "field_provider": {
             "status": "modeled",
@@ -62658,6 +62785,11 @@
               "field": "course"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "CourseOverview",
+            "kind": "ForeignKey",
+            "endpoint": "EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows"
           }
         },
         "mode_slug": {
@@ -65065,11 +65197,11 @@
         "unenrolled_run": {
           "status": "modeled",
           "target": "unenrolled_run",
-          "carrier": "optional<Text>",
+          "carrier": "optional[identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "unenrolled_run",
-            "carrier": "optional<Text>",
+            "carrier": "optional[identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]]",
             "delete": {
               "expression": "models.DO_NOTHING"
             },
@@ -65081,7 +65213,8 @@
                 "line": 501
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Text>"
           },
           "field_provider": {
             "status": "modeled",
@@ -65094,6 +65227,11 @@
               "field": "unenrolled_run"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "CourseOverview",
+            "kind": "ForeignKey",
+            "endpoint": "EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows"
           }
         }
       },
@@ -68194,11 +68332,11 @@
         "course": {
           "status": "modeled",
           "target": "course",
-          "carrier": "Text",
+          "carrier": "identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "course",
-            "carrier": "Text",
+            "carrier": "identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]",
             "delete": {
               "expression": "models.DO_NOTHING"
             },
@@ -68210,7 +68348,8 @@
                 "line": 316
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Text"
           },
           "field_provider": {
             "status": "modeled",
@@ -68223,6 +68362,11 @@
               "field": "course"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "CourseOverview",
+            "kind": "ForeignKey",
+            "endpoint": "EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows"
           }
         },
         "created": {
@@ -92896,11 +93040,11 @@
         "student": {
           "status": "modeled",
           "target": "student",
-          "carrier": "StoredMySQLAutoField",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "student",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -92912,7 +93056,8 @@
                 "line": 95
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -92925,6 +93070,11 @@
               "field": "student"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "User",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "course_id": {
@@ -93570,11 +93720,11 @@
         "student_module": {
           "status": "modeled",
           "target": "student_module",
-          "carrier": "StoredMySQLUnsignedBigIntAutoField",
+          "carrier": "identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "student_module",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -93586,7 +93736,8 @@
                 "line": 287
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -93599,6 +93750,11 @@
               "field": "student_module"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "StudentModule",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows"
           }
         }
       },
@@ -96957,11 +97113,11 @@
         "student_module": {
           "status": "modeled",
           "target": "student_module",
-          "carrier": "StoredMySQLUnsignedBigIntAutoField",
+          "carrier": "identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "student_module",
-            "carrier": "Integer",
+            "carrier": "identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows]",
             "delete": {
               "expression": "models.DO_NOTHING"
             },
@@ -96973,7 +97129,8 @@
                 "line": 45
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -96986,6 +97143,11 @@
               "field": "student_module"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "StudentModule",
+            "kind": "ForeignKey",
+            "endpoint": "OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows"
           }
         }
       },
@@ -122864,11 +123026,11 @@
         "learning_package": {
           "status": "modeled",
           "target": "learning_package",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "learning_package",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows]]",
             "delete": {
               "expression": "models.RESTRICT"
             },
@@ -122880,7 +123042,8 @@
                 "line": 75
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -122893,6 +123056,11 @@
               "field": "learning_package"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "LearningPackage",
+            "kind": "OneToOneField",
+            "endpoint": "OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.LearningPackageRows"
           }
         },
         "allow_public_learning": {
@@ -138222,11 +138390,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -138238,7 +138406,8 @@
                 "line": 30
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -138251,6 +138420,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         }
       },
@@ -138338,11 +138512,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -138354,7 +138528,8 @@
                 "line": 74
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -138367,6 +138542,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "OneToOneField",
+            "endpoint": "DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "scopes": {
@@ -138529,11 +138709,11 @@
         "application": {
           "status": "modeled",
           "target": "application",
-          "carrier": "Integer",
+          "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "application",
-            "carrier": "Integer",
+            "carrier": "identity[DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -138545,7 +138725,8 @@
                 "line": 143
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -138558,6 +138739,11 @@
               "field": "application"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "oauth2_settings.APPLICATION_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows"
           }
         },
         "organization": {
@@ -164267,11 +164453,11 @@
         "set_by_user": {
           "status": "modeled",
           "target": "set_by_user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "set_by_user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -164283,7 +164469,8 @@
                 "line": 145
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -164296,6 +164483,11 @@
               "field": "set_by_user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "proctored_exam": {
@@ -164548,11 +164740,11 @@
         "set_by_user": {
           "status": "modeled",
           "target": "set_by_user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "set_by_user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -164564,7 +164756,8 @@
                 "line": 188
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -164577,6 +164770,11 @@
               "field": "set_by_user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "proctored_exam": {
@@ -164832,11 +165030,11 @@
         "user": {
           "status": "modeled",
           "target": "user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -164848,7 +165046,8 @@
                 "line": 375
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -164861,6 +165060,11 @@
               "field": "user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "proctored_exam": {
@@ -165386,11 +165590,11 @@
         "user": {
           "status": "modeled",
           "target": "user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -165402,7 +165606,8 @@
                 "line": 542
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -165415,6 +165620,11 @@
               "field": "user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "proctored_exam": {
@@ -165712,11 +165922,11 @@
         "user": {
           "status": "modeled",
           "target": "user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -165728,7 +165938,8 @@
                 "line": 679
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -165741,6 +165952,11 @@
               "field": "user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "proctored_exam": {
@@ -175553,11 +175769,11 @@
         "casbin_rule": {
           "status": "modeled",
           "target": "casbin_rule",
-          "carrier": "Integer",
+          "carrier": "identity[AdapterCasbinRules]",
           "relationship_policy": {
             "status": "modeled",
             "target": "casbin_rule",
-            "carrier": "Integer",
+            "carrier": "identity[AdapterCasbinRules]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -175569,7 +175785,8 @@
                 "line": 238
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -175582,6 +175799,11 @@
               "field": "casbin_rule"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "'casbin_adapter.CasbinRule'",
+            "kind": "OneToOneField",
+            "endpoint": "AdapterCasbinRules"
           }
         },
         "description": {
@@ -178870,11 +179092,11 @@
         "content_library": {
           "status": "modeled",
           "target": "content_library",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.ContentLibraryRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "content_library",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.ContentLibraryRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -178886,7 +179108,8 @@
                 "line": 73
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -178899,6 +179122,11 @@
               "field": "content_library"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "settings.OPENEDX_AUTHZ_CONTENT_LIBRARY_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.ContentLibraryRows"
           }
         }
       },
@@ -178996,11 +179224,11 @@
         "course_overview": {
           "status": "modeled",
           "target": "course_overview",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "course_overview",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -179012,7 +179240,8 @@
                 "line": 106
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -179025,6 +179254,11 @@
               "field": "course_overview"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "settings.OPENEDX_AUTHZ_COURSE_OVERVIEW_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows"
           }
         }
       },
@@ -194562,11 +194796,11 @@
         "previous_revision": {
           "status": "modeled",
           "target": "previous_revision",
-          "carrier": "optional<Integer>",
+          "carrier": "optional[identity[RevisionSelf]]",
           "relationship_policy": {
             "status": "modeled",
             "target": "previous_revision",
-            "carrier": "optional<Integer>",
+            "carrier": "optional[identity[RevisionSelf]]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -194578,7 +194812,8 @@
                 "line": 252
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "optional<Integer>"
           },
           "field_provider": {
             "status": "modeled",
@@ -194591,6 +194826,11 @@
               "field": "previous_revision"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "'self'",
+            "kind": "ForeignKey",
+            "endpoint": "RevisionSelf"
           }
         },
         "deleted": {
@@ -205400,11 +205640,11 @@
         "user": {
           "status": "modeled",
           "target": "user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -205416,7 +205656,8 @@
                 "line": 39
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -205429,6 +205670,11 @@
               "field": "user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "provider": {
@@ -205688,11 +205934,11 @@
         "user": {
           "status": "modeled",
           "target": "user",
-          "carrier": "Integer",
+          "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
           "relationship_policy": {
             "status": "modeled",
             "target": "user",
-            "carrier": "Integer",
+            "carrier": "identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]",
             "delete": {
               "expression": "models.CASCADE"
             },
@@ -205704,7 +205950,8 @@
                 "line": 39
               }
             ],
-            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action."
+            "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
+            "stored_carrier": "Integer"
           },
           "field_provider": {
             "status": "modeled",
@@ -205717,6 +205964,11 @@
               "field": "user"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "source_relationship": {
+            "target": "USER_MODEL",
+            "kind": "ForeignKey",
+            "endpoint": "Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows"
           }
         },
         "provider": {

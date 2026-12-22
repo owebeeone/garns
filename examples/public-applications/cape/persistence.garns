@@ -83,8 +83,6 @@ export module CapePersistence {
     // django: PermissionsMixin
     public record PermissionsMixinRow {
         is_superuser: Boolean default false
-        identity groups: set[identity[Group]] { inverse user_set }
-        identity user_permissions: set[identity[Permission]] { inverse user_set }
     }
 
     // django: AbstractUser
@@ -92,8 +90,6 @@ export module CapePersistence {
         password: Text
         last_login: optional ZonedTimestamp
         is_superuser: Boolean default false
-        identity groups: set[identity[Group]] { inverse user_set }
-        identity user_permissions: set[identity[Permission]] { inverse user_set }
         username: Text
         first_name: Text
         last_name: Text

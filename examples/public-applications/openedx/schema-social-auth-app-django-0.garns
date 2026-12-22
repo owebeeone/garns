@@ -1,3 +1,4 @@
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxSocialAuthAppDjangoSocialDjango {
     public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
@@ -13,7 +14,8 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         | list[JsonValue] | object[Text, JsonValue]
 
     public record AbstractUserSocialAuth {
-        user: Integer deletion cascade inverse social_auth
+        user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
+            inverse social_auth
         provider: Valid_AbstractUserSocialAuth_provider_Length
         uid: Text
         extra_data: object[Text, JsonValue] default {}
@@ -25,7 +27,8 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
 
     public record UserSocialAuth {
         id: StoredMySQLAutoField key
-        user: Integer deletion cascade inverse social_auth
+        user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
+            inverse social_auth
         provider: Valid_UserSocialAuth_provider_Length
         uid: Text
         extra_data: object[Text, JsonValue] default {}

@@ -62,3 +62,13 @@ The selected owners are named for their source modules; field provider instances
 receivers use model and field names. See `REWRITE_FINDINGS.md` for unresolved provider bindings. The contract retains its Native and Stored arguments and
 receiver-specific obligations. The learning slice describes source-backed reads and host operations;
 its host contracts do not implement execution or add transaction guarantees.
+
+### Relationship translation
+
+Foreign keys bind to the selected provider, including the configured OAuth
+models and the canonical content applets. The abstract wiki revision declares
+an external self role. Each concrete revision binds its own previous revision.
+Casbin's adapter owns the external rule identity. These roles do not introduce
+local tables. Mapping entries distinguish the stored scalar from the selected
+identity. The corrected selection audit checks 707 canonical references across
+614 resources. The earlier audit describes the original translation.

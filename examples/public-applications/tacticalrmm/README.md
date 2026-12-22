@@ -117,3 +117,13 @@ frontend is complete under `--require-complete`. Admission checks
 names, identities, types, query dependencies, declared effects and selected-world reachability;
 it does not execute a database, RPC, Celery, MeshCentral or a connector, or establish source
 closure. No upstream script, installer or application was executed.
+
+### Relationship translation
+
+Django's abstract permission fields and swapped user declaration map to the
+selected user navigation queries. Their membership comes from the association
+rows. Silk, the inactive Django user and the framework site use external
+identity contracts. These contracts add no selected storage tables. The Silk
+response has a unique request link. Profile queries traverse the profile/query
+association in both directions. The concrete reverse name is `profile_set`,
+while the abstract declaration retains its own inventory name.

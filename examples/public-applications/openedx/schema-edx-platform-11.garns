@@ -1,3 +1,4 @@
+import "schema-openedx-core-0.garns" as OpenedxCore0Schema
 import "schema-django-0.garns" as Django0Schema
 import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
 import "schema-edx-platform-10.garns" as EdxPlatform10Schema
@@ -54,7 +55,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
         restrict inverse contentlibrary_set
         slug: Text
         license: Valid_ContentLibrary_license_Length default ""
-        learning_package: optional[Integer] default null inverse contentlibrary deletion restrict
+        learning_package: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+            LearningPackageRows]] default null inverse contentlibrary deletion restrict
         allow_public_learning: Boolean default false
         allow_public_read: Boolean default false
     }

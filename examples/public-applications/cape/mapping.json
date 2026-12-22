@@ -552,7 +552,11 @@
         },
         "groups": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.groups",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Group>>",
           "evidence": [
             {
@@ -560,11 +564,17 @@
               "path": "django/contrib/auth/models.py",
               "line": 257
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "user_permissions": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.user_permissions",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Permission>>",
           "evidence": [
             {
@@ -572,7 +582,9 @@
               "path": "django/contrib/auth/models.py",
               "line": 268
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         }
       },
       "constraints": {
@@ -590,27 +602,37 @@
         },
         "relationship:1": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.groups",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 257
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.user_permissions",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 268
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "nullability:1": {
           "status": "modeled",
@@ -704,7 +726,11 @@
         },
         "groups": {
           "status": "modeled",
-          "target": "AbstractUserRow.groups",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Group>>",
           "evidence": [
             {
@@ -712,11 +738,17 @@
               "path": "django/contrib/auth/models.py",
               "line": 257
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "user_permissions": {
           "status": "modeled",
-          "target": "AbstractUserRow.user_permissions",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Permission>>",
           "evidence": [
             {
@@ -724,7 +756,9 @@
               "path": "django/contrib/auth/models.py",
               "line": 268
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "username": {
           "status": "modeled",
@@ -850,27 +884,37 @@
         },
         "relationship:1": {
           "status": "modeled",
-          "target": "AbstractUserRow.groups",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 257
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "AbstractUserRow.user_permissions",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 268
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "blank_validation:3": {
           "status": "modeled",

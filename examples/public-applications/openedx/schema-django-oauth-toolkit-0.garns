@@ -86,7 +86,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             inverse
         oauth2_provider_abstractgrant
         code: Valid_AbstractGrant_code_Length
-        application: Integer deletion cascade inverse abstractgrant_set
+        application: identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]
+            deletion cascade inverse abstractgrant_set
         expires: Instant
         redirect_uri: Text
         scope: Text
@@ -109,7 +110,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse oauth2_provider_grant
         code: Valid_Grant_code_Length
-        application: Integer deletion cascade inverse grant_set
+        application: identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]
+            deletion cascade inverse grant_set
         expires: Instant
         redirect_uri: Text
         scope: Text
@@ -134,10 +136,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_abstractaccesstoken
-        source_refresh_token: optional[Integer] deletion detach inverse refreshed_access_token
+        source_refresh_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            RefreshTokenRows]] deletion detach inverse refreshed_access_token
         token: Valid_AbstractAccessToken_token_Length
-        id_token: optional[Integer] deletion cascade inverse access_token
-        application: optional[Integer] deletion cascade inverse abstractaccesstoken_set
+        id_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]
+            deletion cascade inverse access_token
+        application: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            ApplicationRows]] deletion cascade inverse abstractaccesstoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AbstractAccessToken.next_created() on create
@@ -150,10 +155,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_accesstoken
-        source_refresh_token: optional[Integer] deletion detach inverse refreshed_access_token
+        source_refresh_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            RefreshTokenRows]] deletion detach inverse refreshed_access_token
         token: Valid_AccessToken_token_Length
-        id_token: optional[Integer] deletion cascade inverse access_token
-        application: optional[Integer] deletion cascade inverse accesstoken_set
+        id_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.IDTokenRows]]
+            deletion cascade inverse access_token
+        application: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            ApplicationRows]] deletion cascade inverse accesstoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AccessToken.next_created() on create
@@ -174,8 +182,10 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             inverse
         oauth2_provider_abstractrefreshtoken
         token: Valid_AbstractRefreshToken_token_Length
-        application: Integer deletion cascade inverse abstractrefreshtoken_set
-        access_token: optional[Integer] deletion detach inverse refresh_token
+        application: identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]
+            deletion cascade inverse abstractrefreshtoken_set
+        access_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            AccessTokenRows]] deletion detach inverse refresh_token
         created: Instant assigned lifecycle_AbstractRefreshToken.next_created() on create
         updated: Instant assigned lifecycle_AbstractRefreshToken.next_updated() on create, change
         revoked: optional[Instant]
@@ -189,8 +199,10 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             inverse
         oauth2_provider_refreshtoken
         token: Valid_RefreshToken_token_Length
-        application: Integer deletion cascade inverse refreshtoken_set
-        access_token: optional[Integer] deletion detach inverse refresh_token
+        application: identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows]
+            deletion cascade inverse refreshtoken_set
+        access_token: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            AccessTokenRows]] deletion detach inverse refresh_token
         created: Instant assigned lifecycle_RefreshToken.next_created() on create
         updated: Instant assigned lifecycle_RefreshToken.next_updated() on create, change
         revoked: optional[Instant]
@@ -208,7 +220,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             deletion
         cascade inverse oauth2_provider_abstractidtoken
         jti: Text default uuidModuleFactory.next()
-        application: optional[Integer] deletion cascade inverse abstractidtoken_set
+        application: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            ApplicationRows]] deletion cascade inverse abstractidtoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AbstractIDToken.next_created() on create
@@ -221,7 +234,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
             deletion
         cascade inverse oauth2_provider_idtoken
         jti: Text default uuidModuleFactory.next()
-        application: optional[Integer] deletion cascade inverse idtoken_set
+        application: optional[identity[OpenEdxDjangoOauthToolkitOauth2ProviderOwner.
+            ApplicationRows]] deletion cascade inverse idtoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_IDToken.next_created() on create

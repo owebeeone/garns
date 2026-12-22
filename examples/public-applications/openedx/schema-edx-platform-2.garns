@@ -23,7 +23,9 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         user: identity[
             Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse courseenrollment_set
-        course: Text inverse courseenrollment_set
+        course: identity[EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows] inverse
+            courseenrollment_set
         created: optional[Instant] assigned lifecycle_CourseEnrollment.next_created() on create
         is_active: Boolean default true
         mode: Valid_CourseEnrollment_mode_Length default sourceDefaults_CourseEnrollment.

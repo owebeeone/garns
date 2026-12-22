@@ -1,6 +1,29 @@
 // Independently authored full ORM field graph; source facts: inventory.json.
 // Vendor refinements and nonstored ORM navigation: see mapping.json.
 export module TacticalPersistence {
+    // Optional Silk profiling and inactive Django variants are contracts only.
+    public extern resource SilkRequests of RequestRow { identity(id) supplied }
+    public extern resource SilkResponses of ResponseRow { identity(id) supplied unique(request) }
+    public extern resource SilkProfiles of ProfileRow { identity(id) supplied }
+    public extern resource SilkQueries of SQLQueryRow { identity(id) supplied }
+    public extern resource SilkProfileQueries of Profile_queriesRow {
+        identity(id) supplied
+        unique(profile, sqlquery)
+    }
+    public extern resource FrameworkUsers of FrameworkUserRow { identity(id) supplied }
+    public extern resource FrameworkSites of FrameworkSiteRow { identity(id) supplied }
+
+    public query navigate_Profile_queries(owner: identity[SilkProfiles]) {
+        select { SilkQueries as target
+            where exists SilkProfileQueries edge where edge.profile == owner and edge.sqlquery ==
+            target }
+    }
+    public query navigate_SQLQuery_profiles(owner: identity[SilkQueries]) {
+        select { SilkProfiles as target
+            where exists SilkProfileQueries edge where edge.sqlquery == owner and edge.profile ==
+            target }
+    }
+
     public primitive ZonedTimestamp {}
     public primitive NaiveTimestamp {}
     public primitive TimeOfDay {}
@@ -69,8 +92,6 @@ export module TacticalPersistence {
     // django: PermissionsMixin
     public record PermissionsMixinRow {
         is_superuser: Boolean default false
-        identity groups: set[identity[Group]] { inverse user_set }
-        identity user_permissions: set[identity[Permission]] { inverse user_set }
     }
     public predicate validate_blank_validation_PermissionsMixin_is_superuser(value: Boolean) = true
 
@@ -79,8 +100,6 @@ export module TacticalPersistence {
         password: Text
         last_login: optional ZonedTimestamp
         is_superuser: Boolean default false
-        identity groups: set[identity[Group]] { inverse user_set }
-        identity user_permissions: set[identity[Permission]] { inverse user_set }
         username: Text
         first_name: Text
         last_name: Text
@@ -110,8 +129,6 @@ export module TacticalPersistence {
         password: Text
         last_login: optional ZonedTimestamp
         is_superuser: Boolean default false
-        identity groups: set[identity[Group]] { inverse user_set }
-        identity user_permissions: set[identity[Permission]] { inverse user_set }
         username: Text
         first_name: Text
         last_name: Text
@@ -408,7 +425,7 @@ export module TacticalPersistence {
     // silk: Response
     public record ResponseRow {
         id: Text default applicationDefaults.initial_Response_id()
-        identity request: Text
+        request: identity[SilkRequests] deletion cascade inverse response
         status_code: Integer
         raw_body: Text default ""
         body: Text default ""
@@ -428,7 +445,7 @@ export module TacticalPersistence {
         end_time: optional ZonedTimestamp
         time_taken: optional Float64
         identifier: Integer default -1
-        identity request: optional Text
+        request: optional[identity[SilkRequests]] deletion cascade inverse queries
         traceback: Text
         analysis: optional Text
     }
@@ -441,7 +458,7 @@ export module TacticalPersistence {
         name: Text default ""
         start_time: ZonedTimestamp default applicationDefaults.currentTime()
         end_time: optional ZonedTimestamp
-        identity request: optional Text
+        request: optional[identity[SilkRequests]] deletion cascade inverse baseprofile_set
         time_taken: optional Float64
     }
     public predicate validate_length_BaseProfile_name(value: Text) = length(value) <= 300
@@ -453,14 +470,13 @@ export module TacticalPersistence {
         name: Text default ""
         start_time: ZonedTimestamp default applicationDefaults.currentTime()
         end_time: optional ZonedTimestamp
-        identity request: optional Text
+        request: optional[identity[SilkRequests]] deletion cascade inverse profile_set
         time_taken: optional Float64
         file_path: Text default ""
         line_num: optional Integer
         end_line_num: optional Integer
         func_name: Text default ""
         exception_raised: Boolean default false
-        identity queries: Text
         dynamic: Boolean default false
     }
     public predicate validate_length_Profile_name(value: Text) = length(value) <= 300
@@ -2642,14 +2658,14 @@ export module TacticalPersistence {
     // django: User_groups
     public record FrameworkUser_groupsRow {
         id: Integer
-        identity user: Integer
+        user: identity[FrameworkUsers] deletion cascade
         identity group: identity[Group] { deletion cascade }
     }
 
     // django: User_user_permissions
     public record FrameworkUser_user_permissionsRow {
         id: Integer
-        identity user: Integer
+        user: identity[FrameworkUsers] deletion cascade
         identity permission: identity[Permission] { deletion cascade }
     }
 
@@ -2657,14 +2673,14 @@ export module TacticalPersistence {
     public record SocialApp_sitesRow {
         id: Integer
         identity socialapp: identity[SocialApp] { deletion cascade }
-        identity site: Integer
+        site: identity[FrameworkSites] deletion cascade
     }
 
     // silk: Profile_queries
     public record Profile_queriesRow {
         id: Integer
-        identity profile: Integer
-        identity sqlquery: Integer
+        profile: identity[SilkProfiles] deletion cascade
+        sqlquery: identity[SilkQueries] deletion cascade
     }
 
     // tacticalrmm: User_groups

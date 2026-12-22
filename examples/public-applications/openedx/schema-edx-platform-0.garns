@@ -1,3 +1,4 @@
+import "schema-openedx-core-0.garns" as OpenedxCore0Schema
 import "documents.garns" as D
 import "schema-django-0.garns" as Django0Schema
 import "schema-django-user-tasks-0.garns" as DjangoUserTasks0Schema
@@ -93,7 +94,9 @@ export module OpenEdxEdxPlatformCmsContentstore {
         downstream_customized: list[Text] default []
         created: Instant
         updated: Instant
-        upstream_block: optional[Integer] deletion detach inverse links
+        upstream_block: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentRows]] deletion detach
+            inverse links
         upstream_usage_key: Valid_ComponentLink_upstream_usage_key_ConstructorLength
     }
     public resource ComponentLinkRows of ComponentLink {
@@ -118,7 +121,9 @@ export module OpenEdxEdxPlatformCmsContentstore {
         downstream_customized: list[Text] default []
         created: Instant
         updated: Instant
-        upstream_container: optional[Integer] deletion detach inverse links
+        upstream_container: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerRows]] deletion detach
+            inverse links
         upstream_container_key: Valid_ContainerLink_upstream_container_key_ConstructorLength
     }
     public resource ContainerLinkRows of ContainerLink {
@@ -396,14 +401,20 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
             sourceDefaults_ModulestoreMigration.
         default_ModulestoreMigration_repeat_handling_strategy()
         preserve_url_slugs: Boolean default false
-        target: Integer deletion cascade inverse modulestoremigration_set
-        target_collection: optional[Integer] deletion detach inverse modulestoremigration_set
+        target: identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+            LearningPackageRows] deletion cascade inverse modulestoremigration_set
+        target_collection: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows]] deletion
+            detach inverse modulestoremigration_set
         task_status:
             identity[
                 DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows]
             inverse migrations deletion
         restrict
-        change_log: optional[Integer] deletion detach inverse modulestoremigration_set
+        change_log: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.DraftChangeLogRows]]
+            deletion detach inverse modulestoremigration_set
         staged_content:
             optional[identity[
                 EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
@@ -464,8 +475,12 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         column_source: identity[OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockSourceRows]
             deletion cascade inverse modulestoreblockmigration_set
-        target: optional[Integer] deletion cascade inverse modulestoreblockmigration_set
-        change_log_record: optional[Integer] deletion detach inverse modulestoreblockmigration
+        target: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+            PublishableEntityRows]] deletion cascade inverse modulestoreblockmigration_set
+        change_log_record: optional[identity[OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+            DraftChangeLogRecordRows]] deletion detach inverse modulestoreblockmigration
         unsupported_reason: optional[Text]
     }
     public resource ModulestoreBlockMigrationRows of ModulestoreBlockMigration {

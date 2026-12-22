@@ -552,7 +552,11 @@
         },
         "groups": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.groups",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Group>>",
           "evidence": [
             {
@@ -560,11 +564,17 @@
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "user_permissions": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.user_permissions",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Permission>>",
           "evidence": [
             {
@@ -572,7 +582,9 @@
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         }
       },
       "constraints": {
@@ -590,27 +602,37 @@
         },
         "relationship:1": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.groups",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "PermissionsMixinRow.user_permissions",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "nullability:1": {
           "status": "modeled",
@@ -704,7 +726,11 @@
         },
         "groups": {
           "status": "modeled",
-          "target": "AbstractUserRow.groups",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Group>>",
           "evidence": [
             {
@@ -712,11 +738,17 @@
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "user_permissions": {
           "status": "modeled",
-          "target": "AbstractUserRow.user_permissions",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Permission>>",
           "evidence": [
             {
@@ -724,7 +756,9 @@
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "username": {
           "status": "modeled",
@@ -850,27 +884,37 @@
         },
         "relationship:1": {
           "status": "modeled",
-          "target": "AbstractUserRow.groups",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "AbstractUserRow.user_permissions",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "blank_validation:3": {
           "status": "modeled",
@@ -1433,7 +1477,11 @@
         },
         "groups": {
           "status": "modeled",
-          "target": "FrameworkUserRow.groups",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Group>>",
           "evidence": [
             {
@@ -1441,11 +1489,17 @@
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "user_permissions": {
           "status": "modeled",
-          "target": "FrameworkUserRow.user_permissions",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
           "carrier": "set<identity<Permission>>",
           "evidence": [
             {
@@ -1453,7 +1507,9 @@
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record."
         },
         "username": {
           "status": "modeled",
@@ -1592,27 +1648,37 @@
         },
         "relationship:1": {
           "status": "modeled",
-          "target": "FrameworkUserRow.groups",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_groups",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "FrameworkUserRow.user_permissions",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_User_user_permissions",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Inherited Django membership. The selected user model provides this navigation through its unique association rows. No column on the abstract or swapped record.",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "blank_validation:3": {
           "status": "modeled",
@@ -8022,14 +8088,21 @@
         "request": {
           "status": "modeled",
           "target": "ResponseRow.request",
-          "carrier": "Text",
+          "carrier": "identity[SilkRequests]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 201
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": {
+              "reference": "Request"
+            },
+            "kind": "OneToOneField",
+            "endpoint": "SilkRequests"
+          }
         },
         "status_code": {
           "status": "modeled",
@@ -8489,14 +8562,21 @@
         "request": {
           "status": "modeled",
           "target": "SQLQueryRow.request",
-          "carrier": "optional Text",
+          "carrier": "optional[identity[SilkRequests]]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 249
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": {
+              "reference": "Request"
+            },
+            "kind": "ForeignKey",
+            "endpoint": "SilkRequests"
+          }
         },
         "traceback": {
           "status": "modeled",
@@ -8979,14 +9059,21 @@
         "request": {
           "status": "modeled",
           "target": "BaseProfileRow.request",
-          "carrier": "optional Text",
+          "carrier": "optional[identity[SilkRequests]]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 341
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": {
+              "reference": "Request"
+            },
+            "kind": "ForeignKey",
+            "endpoint": "SilkRequests"
+          }
         },
         "time_taken": {
           "status": "modeled",
@@ -9300,14 +9387,21 @@
         "request": {
           "status": "modeled",
           "target": "ProfileRow.request",
-          "carrier": "optional Text",
+          "carrier": "optional[identity[SilkRequests]]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 341
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": {
+              "reference": "Request"
+            },
+            "kind": "ForeignKey",
+            "endpoint": "SilkRequests"
+          }
         },
         "time_taken": {
           "status": "modeled",
@@ -9383,15 +9477,27 @@
         },
         "queries": {
           "status": "modeled",
-          "target": "ProfileRow.queries",
-          "carrier": "Text",
+          "target": {
+            "declaration": "navigate_Profile_queries",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "carrier": "set<identity<SilkQueries>>",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 363
             }
-          ]
+          ],
+          "navigation_kind": "through",
+          "semantics": "Silk profile queries use the unique profile and SQL query pair. Reverse access uses navigate_SQLQuery_profiles.",
+          "source_relationship": {
+            "target": "SQLQuery",
+            "kind": "ManyToManyField",
+            "through": "SilkProfileQueries",
+            "inverse": "navigate_SQLQuery_profiles"
+          }
         },
         "dynamic": {
           "status": "modeled",
@@ -9520,15 +9626,20 @@
         },
         "relationship:2": {
           "status": "modeled",
-          "target": "ProfileRow.queries",
-          "semantics": "abstract/configured-variant field contract; no new table",
+          "target": {
+            "declaration": "navigate_Profile_queries",
+            "clause": "query_result",
+            "parameter": "owner"
+          },
+          "semantics": "Silk profile queries use the unique profile and SQL query pair. Reverse access uses navigate_SQLQuery_profiles.",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 363
             }
-          ]
+          ],
+          "navigation_kind": "through"
         },
         "blank_validation:3": {
           "status": "modeled",
@@ -55969,14 +56080,19 @@
         "user": {
           "status": "modeled",
           "target": "FrameworkUser_groupsRow.user",
-          "carrier": "Integer",
+          "carrier": "identity[FrameworkUsers]",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 256
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": "django:django/contrib/auth/models.py:User",
+            "kind": "ForeignKey",
+            "endpoint": "FrameworkUsers"
+          }
         },
         "group": {
           "status": "modeled",
@@ -56209,14 +56325,19 @@
         "user": {
           "status": "modeled",
           "target": "FrameworkUser_user_permissionsRow.user",
-          "carrier": "Integer",
+          "carrier": "identity[FrameworkUsers]",
           "evidence": [
             {
               "repository": "django",
               "path": "django/contrib/auth/models.py",
               "line": 267
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": "django:django/contrib/auth/models.py:User",
+            "kind": "ForeignKey",
+            "endpoint": "FrameworkUsers"
+          }
         },
         "permission": {
           "status": "modeled",
@@ -56461,14 +56582,19 @@
         "site": {
           "status": "modeled",
           "target": "SocialApp_sitesRow.site",
-          "carrier": "Integer",
+          "carrier": "identity[FrameworkSites]",
           "evidence": [
             {
               "repository": "allauth",
               "path": "allauth/socialaccount/models.py",
               "line": 78
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": "Site",
+            "kind": "ForeignKey",
+            "endpoint": "FrameworkSites"
+          }
         }
       },
       "constraints": {
@@ -56689,26 +56815,36 @@
         "profile": {
           "status": "modeled",
           "target": "Profile_queriesRow.profile",
-          "carrier": "Integer",
+          "carrier": "identity[SilkProfiles]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 363
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": "silk:silk/models.py:Profile",
+            "kind": "ForeignKey",
+            "endpoint": "SilkProfiles"
+          }
         },
         "sqlquery": {
           "status": "modeled",
           "target": "Profile_queriesRow.sqlquery",
-          "carrier": "Integer",
+          "carrier": "identity[SilkQueries]",
           "evidence": [
             {
               "repository": "silk",
               "path": "silk/models.py",
               "line": 363
             }
-          ]
+          ],
+          "source_relationship": {
+            "target": "SQLQuery",
+            "kind": "ForeignKey",
+            "endpoint": "SilkQueries"
+          }
         }
       },
       "constraints": {

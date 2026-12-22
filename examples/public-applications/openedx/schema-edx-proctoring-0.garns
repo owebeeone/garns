@@ -50,7 +50,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_ProctoredExamReviewPolicy.next_modified() on create, change
-        set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicy_set
+        set_by_user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion
+            cascade inverse proctoredexamreviewpolicy_set
         proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamreviewpolicy_set
@@ -69,7 +70,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamReviewPolicyHistory.next_modified() on create, change
         original_id: StoredMySQLIntegerField
-        set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicyhistory_set
+        set_by_user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion
+            cascade inverse proctoredexamreviewpolicyhistory_set
         proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamreviewpolicyhistory_set
@@ -87,7 +89,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAttempt.next_modified() on create, change
-        user: Integer deletion cascade inverse proctoredexamstudentattempt_set
+        user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
+            inverse proctoredexamstudentattempt_set
         proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentattempt_set
@@ -124,7 +127,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowance.next_modified() on create, change
-        user: Integer deletion cascade inverse proctoredexamstudentallowance_set
+        user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
+            inverse proctoredexamstudentallowance_set
         proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentallowance_set
@@ -149,7 +153,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowanceHistory.next_modified() on create, change
         allowance_id: StoredMySQLIntegerField
-        user: Integer deletion cascade inverse proctoredexamstudentallowancehistory_set
+        user: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
+            inverse proctoredexamstudentallowancehistory_set
         proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentallowancehistory_set

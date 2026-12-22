@@ -129,3 +129,9 @@ from the selected world. Frontend admission checks names,
 identities, types, query dependencies and declared effects; accounting checks actual targets and
 selected-world reachability. Neither proves exhaustive source fidelity or runtime enforcement.
 No upstream installer, script, database, VM or analysis was run. GARNS lines are at most 100 columns.
+
+### Relationship translation
+
+The abstract Django user and permission mixin inherit their group and
+permission navigation through the selected user's two association queries.
+The unique join pairs remain the sole stored representation of membership.

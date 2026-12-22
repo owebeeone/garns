@@ -140,6 +140,8 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
         unique(content_type, object_id)
     }
 
+    // External identity contract for the concrete revision supplied by each subclass.
+    public extern resource RevisionSelf {identity Integer}
     public record BaseRevisionMixin {
         revision_number: StoredMySQLIntegerField
         user_message: Text
@@ -150,7 +152,8 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
         cascade inverse baserevisionmixin_set
         modified: Instant assigned lifecycle_BaseRevisionMixin.next_modified() on create, change
         created: Instant assigned lifecycle_BaseRevisionMixin.next_created() on create
-        previous_revision: optional[Integer] deletion cascade inverse baserevisionmixin_set
+        previous_revision: optional[identity[RevisionSelf]] deletion cascade inverse
+            baserevisionmixin_set
         deleted: Boolean default false
         locked: Boolean default false
     }

@@ -168,7 +168,7 @@
         "tacticalrmm/fleet.garns": "862bb7cd00843a66866edb61f77012fe4f204c5f9330056263022738d3ebd1e5",
         "tacticalrmm/main.garns": "c0d9d6bff19f1859c083848ad989138ff79e31aefd9b5532b9061ff303efd23c",
         "tacticalrmm/mesh-providers.garns": "71dbe992a1de9682db9f9d9944f8c8e5d4d58b43766a5b6ac9a1323a182007bb",
-        "tacticalrmm/persistence.garns": "012340a4bd25557525e02c0c226022b78dbeac1c0c1f7fd74ab03e34cfa6d6ad"
+        "tacticalrmm/persistence.garns": "f280b43f28113687ba0f9ee352c35df0364fff8b0edede2add977bc6daf82d46"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -186,14 +186,14 @@
         "selected_specializations": []
       },
       "evidence_artifacts": {
-        "tacticalrmm/README.md": "09c5e4611ac96328ae225ea72fb87eb2ac65bcfaa0d3059ccdda6566862c48bb",
+        "tacticalrmm/README.md": "ed987d1a98c74b69200d5a4ec057d615804e6c926a00df04921c2d22ff788307",
         "tacticalrmm/author_documents.py": "6f632f84d057af4c0f4886fb819a3f6c09ebda9fc9927ae91a5a78d8fc2f29c1",
         "tacticalrmm/author_inventory.py": "a0c1ddfc1234ea14d4883c1088aeb62ab550bdce80e1c51f36774a75f454fa6a",
         "tacticalrmm/document_inventory.py": "45423bdb8dbf74215453f5982bb2fdad5e1f57448dabd45faf601346d5361835",
         "tacticalrmm/inventory.json": "d7d9674bf10ae55679589e353fde250b62420ee722914e8fe77a1fa09aea51de",
         "tacticalrmm/inventory_builder.py": "12de7d56a94509e3a776969db8d39aff49a0cee62eb9db923db594d32338d0dd",
         "tacticalrmm/inventory_domains.py": "3fbc373b3888be43ba0df95ba4ed345f3366204e7ec624cbf6deae0d6939f63a",
-        "tacticalrmm/mapping.json": "e6b46f0892f82dc793ee4d8e5ca2f642e76889459598f4bfefb8e81b044b79a4",
+        "tacticalrmm/mapping.json": "f5dc4f6e182895577d0a6a4cb36e576b71332ecb19a7f94c540bf23fb8282b47",
         "tacticalrmm/mesh_provider_inventory.py": "616d73faeb7fb608268fec8b57c0528eb502e72efc5d8f200321be5da1588693",
         "tacticalrmm/reconcile_inventory.py": "3913276bfc8e99c084ebfa2f9dfd2927a4f2b744c7931988f835e5f592660871",
         "tacticalrmm/reviewed_profiles.py": "c0fab1a3df298932524e7cd7f30a2cfdf214f169596c7f0f739e901159644307",
@@ -398,7 +398,7 @@
         "cape/application.garns": "fcf2b67176d3b6c1099ec35ec5984b77b4b744bfc8ba0aecfac7a328183f58f4",
         "cape/documents.garns": "b6af9eb72218f2e90a66319b40e342eef2d9eb5d3c65e0ec12779ef6bf01d101",
         "cape/main.garns": "7f34447e4016a8ed40725a2c530c376108bc0ca7e528ec2e2c04d247b6380f8f",
-        "cape/persistence.garns": "8036ffecea6fdec51cbdefbbc6352caa9e01e70b99b10b5c4daa24baed149a8f"
+        "cape/persistence.garns": "7c67454a3d0c4cac8e9ab74d43b54f2df07ce4b6372bc2e5f6544644559a9af3"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -416,9 +416,9 @@
         "selected_specializations": []
       },
       "evidence_artifacts": {
-        "cape/README.md": "ebb87c774de726282b037d36fcbfbe19bf8d7436dbdeb5825d523996573807ce",
+        "cape/README.md": "b8566e1a46e71351029dd3f3cea973cec8d1bcee773980ff408702076ce4aba5",
         "cape/inventory.json": "1fa4f391022e09357aaf8a30c1fff3502da7da227e40cca51359144997d20bac",
-        "cape/mapping.json": "c31c3a9bd5644be4156511f8cae339bb80c88d8f7d7e546fcc74c600096b186b"
+        "cape/mapping.json": "ea7cfbeda609cee05961a9ef889d34ec19d5eadc35f76d90a548406201688070"
       },
       "inventory": {
         "path": "cape/inventory.json",
@@ -988,7 +988,7 @@
         "openedx/schema-django-celery-results-0.garns": "9b2a966566722482d1acd8c3d9e33cd97184f7697d852f0e0a39e65a8ee9e7ec",
         "openedx/schema-django-config-models-0.garns": "2e3551350a5efdb7b75287ab9456ff166c5a432a10cc773733ec5cf9401e175f",
         "openedx/schema-django-model-utils-0.garns": "229bd27ee2373eb387bd3d9780bd5dc607377c54563ae87865a84bd4e7bc4be6",
-        "openedx/schema-django-oauth-toolkit-0.garns": "42438d052dc646fba1b1e024118d64951ba5eda624c46835824269eadd7edcae",
+        "openedx/schema-django-oauth-toolkit-0.garns": "b3d0bbcc5b7df28ce30f0f5af4eec561a25062dbd9a148c10bb2b988ae738bbe",
         "openedx/schema-django-user-tasks-0.garns": "da0872390c8cb49ee3bbe4510922ca7cb9b38fc3dd084cbedbb3512e5b369566",
         "openedx/schema-django-waffle-0.garns": "11faa9d107d0afe650422196af605d09e7c9e21f48918e8a1df77b17ca8414f0",
         "openedx/schema-edx-completion-0.garns": "51c506d2864ef34ede4ceb6e2108f5362d3633763f14aa73a2cd3e25a5e04e0e",
@@ -999,39 +999,39 @@
         "openedx/schema-edx-enterprise-4.garns": "8db145ac48180b3cdb7f56536767032aa18aba343648faa21f4656cc63dfe4e7",
         "openedx/schema-edx-milestones-0.garns": "874b51310e8c18d07700e515b1d8cf7d70ee2c74ca963986e89c60ba683d46ac",
         "openedx/schema-edx-organizations-0.garns": "8d856216a17d9bdafa0de0dede85b36534f4d753f8b8f8f1984a2959d7cbca65",
-        "openedx/schema-edx-platform-0.garns": "d725f295dba9aeeb167b27a13a1be7e86dd94ae2cadc4135b47c38fb08e03dec",
-        "openedx/schema-edx-platform-1.garns": "bcec0957d410f55736f50e19d67c2261900690592c73b706dc982838c21e347f",
+        "openedx/schema-edx-platform-0.garns": "a572fa1231f958c84584ef17ed59305fd31ea6b6efc5cebca5ee8f4d7855c32f",
+        "openedx/schema-edx-platform-1.garns": "b072b4ef021ee38d6048e82812b7882310b15a2c45f2d5f355d4388d3f29f124",
         "openedx/schema-edx-platform-10.garns": "5ace19c67cc39a69f3f572fd6ccd3274a4bee6d61be7befa46fcd4fa5a7b3318",
-        "openedx/schema-edx-platform-11.garns": "fe95f33d5308969ad3ea37df178aa0c79b60deca29a5019b42e1cde46a58a638",
+        "openedx/schema-edx-platform-11.garns": "1cc2526145e878481fb6d7130d9478f43d1c1a3f23ab4545e380a14f34736be7",
         "openedx/schema-edx-platform-12.garns": "8945fab1aece3818a01109e75dd187b44948e40eae3d866028d5dce8ab19956c",
-        "openedx/schema-edx-platform-13.garns": "d749c8740d4e32b215aa7e6d2e21fd28b587a18fd82a1b9786fd2c9f363d1a65",
+        "openedx/schema-edx-platform-13.garns": "735a0ad5e02f1670fc0fea8f58ef109d955c099896afcd84d6e2315f1f089c8c",
         "openedx/schema-edx-platform-14.garns": "3cd627f29a74a06ea2f4576d4b68be9caefa786c97d0b248d6ee22541906c3fa",
         "openedx/schema-edx-platform-15.garns": "65fbf44dd128e6444113355bb76cb4375524ae54b65cc5426c049d40231578f3",
         "openedx/schema-edx-platform-16.garns": "f818fd3bb3f3611fd1d6938e72ff2c3fdf2cd43fe9b4436318fe80a37e45bbd8",
         "openedx/schema-edx-platform-17.garns": "cbbd173f7b73cb7b331c8571df907c9673e6e9d6b5576d6780a63ae20c77fb2b",
         "openedx/schema-edx-platform-18.garns": "6dbfc4241264cfe925bab579e3ff8c4224f423cc41d151e5b4de2bd9ec9dfa29",
-        "openedx/schema-edx-platform-2.garns": "35aa2d84967a7e07737f6a7b4a8a24579ba6011b0578e533d08476e08fd23014",
+        "openedx/schema-edx-platform-2.garns": "4442541b19ed124470608e1c9ff803d40ebdf847c7ef3154eaefcc91a142ca97",
         "openedx/schema-edx-platform-3.garns": "77737a185c118a162039043d7b00c9549f565cd134d31e7e4c22165eff41fb3e",
         "openedx/schema-edx-platform-4.garns": "4e00a0c507ab06168b09360cff91da3addc6c6404514261a2136c5004e430fd3",
         "openedx/schema-edx-platform-5.garns": "5e2718a392afb05297bce08a63e5451da355207f6a50df5db64d992a12f3a9b0",
         "openedx/schema-edx-platform-6.garns": "73f13e8a9dc367295bb578b9cc4663c371213e0a078b784ac99980eb700b839f",
-        "openedx/schema-edx-platform-7.garns": "597bf42a002104127b85a8f1df584ce23149d52971cf87c68e89364fea664b8e",
+        "openedx/schema-edx-platform-7.garns": "75b1cd44d0b5546b8b96df4c44250664c76a57f8751ee576dbae5e06159856b2",
         "openedx/schema-edx-platform-8.garns": "48a0c3781ff22fab428bd5f347118202a6ed566a861ef282167b05e30c069d3d",
         "openedx/schema-edx-platform-9.garns": "c92e7b502bf6b3836c186bce6f9504df9b26f48919638189d6322305bfc9c111",
-        "openedx/schema-edx-proctoring-0.garns": "21eb68d3981cfb837afe2010b31de5b02960e3db4aee3cc918f90bcc9d62da7d",
+        "openedx/schema-edx-proctoring-0.garns": "7c2c2f518d27c2c52da8b1df4757467bfdcb4555de66c8819d69c0201431816f",
         "openedx/schema-edx-rbac-0.garns": "3e22a1f8c93dedeecdc0c8449852db1f35df51a92fb6a8feb74b6789d24e35ac",
         "openedx/schema-edx-submissions-0.garns": "1bee8c275b89defe63561ff3590e2e6aac763115b0fe0bf9162c92f579e39548",
         "openedx/schema-edx-when-0.garns": "31b28bc57db2ff99ed5d6c85d8c413d8b93d9fc3871bdd044ddf33425adcd736",
         "openedx/schema-forum.garns": "1d913333256c680a83f518210c0ab4e1a9686bfb938417b016c19d3491e9c86f",
         "openedx/schema-lti-consumer-xblock-0.garns": "9586a45d6752fa492091d365f30fb3ff9fdd12a46a521cb9e5fa1e7e0ae2ba48",
-        "openedx/schema-openedx-authz-0.garns": "5979fe76c4c0121060ec1253875405cb1b0d5bb5eaa7899e40f10bd62fbc7807",
+        "openedx/schema-openedx-authz-0.garns": "31e6ccb7323a04e244a020d2ebd7590ca715aec666fd469c2c7ca399e497d4b2",
         "openedx/schema-openedx-core-0.garns": "f1f64d808b951dad82880c1de1922e596ddf85f9dfb670e2089d060eddadee11",
         "openedx/schema-openedx-core-1.garns": "347429b8617f03faad710ecfae05983f8f64fc005bd4ff602cab6c0dc88f980a",
-        "openedx/schema-openedx-django-wiki-0.garns": "281e228cfe7482e168d82a5fceb22a908053d5b2ebc47dcc47a636e16c2a44df",
+        "openedx/schema-openedx-django-wiki-0.garns": "36aa819ee8e8bd78287bedbc2a8742b7a35f6fa32af5adc4d4d8dec8ef41650b",
         "openedx/schema-ora2-0.garns": "d2b477b24a90d377fc23f8c59f1c70302f4441db75b19e405ebfacdfc5a464e1",
         "openedx/schema-ora2-1.garns": "34ab813be441e7edf8e1959c6259d2b6f346df56b8a70d26424b0f392d4a2d0e",
         "openedx/schema-pylti1p3-0.garns": "deef857939e5e3beb40363a819729d6332e42bcc9d183f3d04bf826a11ee6b48",
-        "openedx/schema-social-auth-app-django-0.garns": "8022ce56e3c1abe523332c46c2e3f7fdfb7c669e9f9132e63a9b4a55c5d1cd7b",
+        "openedx/schema-social-auth-app-django-0.garns": "5fe796bcea843333dcd5566d54cfe0763af05c9579194f543bb3bf926c15ee6e",
         "openedx/schema-sorl-thumbnail-0.garns": "25d817d875aabe3b14920dc33a7071901f3bbce10e6b3019734a536f07ac4822",
         "openedx/schema-xblock-0.garns": "8149f28b9c05b8a45b34ad5adc8ee9884a4af2cf855c81a9845efe87b5f5111b",
         "openedx/schema-xblocks-contrib-0.garns": "2558c5b548f68b3cb02d0f22dcdca0d7f37998d22fce4c65fc301dcdea4bf720"
@@ -1053,11 +1053,11 @@
       },
       "evidence_artifacts": {
         "openedx/AUDIT.md": "139f210fc30e9fb6004fe70e39e7434595f8bd4c6b35b3f8732ebbb43250a953",
-        "openedx/README.md": "412e0f8f71fc5dd3aa6b70d84b3f7b6b09f85e76275f25e1dbd08399209e904a",
+        "openedx/README.md": "701c2ce7e938fd12310dfb794491d34a4a59cbcffd9d4d71bbdee4d871964bdc",
         "openedx/REWRITE_FINDINGS.md": "8b45276f7b5ad5276623a9df9606404347f95501246de69cbe8533d2e5deee72",
         "openedx/evidence.json": "50de4af46cb9d272ef766eeff6af61ffba7806fe4567dd4c8947a9277b68c7d4",
         "openedx/inventory.json": "949a1ed130d3a0278381429297a8dc1bc8d5834355345d63ba9c1c2f6914c7e6",
-        "openedx/mapping.json": "5ec8fd4509dadba33acd498205e8cb80495098c0e80cf6578e8a85fce6062d07"
+        "openedx/mapping.json": "681a27534b9a6edaed0b3e1128d16e4f160e2122aef0cd6de4ba71040a65df1b"
       },
       "inventory": {
         "path": "openedx/inventory.json",
@@ -1106,7 +1106,7 @@
           "OpenEdxMongoWorld",
           "OpenEdxSQLWorld"
         ],
-        "canonical_identity_references_checked": 674,
+        "canonical_identity_references_checked": 707,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
       },
       "entry_analysis": {

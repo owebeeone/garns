@@ -1,3 +1,4 @@
+import "schema-django-oauth-toolkit-0.garns" as DjangoOauthToolkit0Schema
 import "schema-django-0.garns" as Django0Schema
 import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
 import "schema-edx-platform-2.garns" as EdxPlatform2Schema
@@ -290,7 +291,9 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
 
     public record RestrictedApplication {
         id: StoredMySQLAutoField key
-        application: Integer deletion cascade inverse restrictedapplication_set
+        application: identity[DjangoOauthToolkit0Schema.
+            OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows] deletion cascade inverse
+            restrictedapplication_set
     }
     public resource RestrictedApplicationRows of RestrictedApplication {
         identity(id) generated
@@ -298,7 +301,9 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
 
     public record ApplicationAccess {
         id: StoredMySQLAutoField key
-        application: Integer deletion cascade inverse access
+        application: identity[DjangoOauthToolkit0Schema.
+            OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows] deletion cascade inverse
+            access
         scopes: SourceValidated_ApplicationAccess_scopes_max_length
         filters: optional[SourceValidated_ApplicationAccess_filters_max_length]
     }
@@ -309,7 +314,9 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
 
     public record ApplicationOrganization {
         id: StoredMySQLAutoField key
-        application: Integer deletion cascade inverse organizations
+        application: identity[DjangoOauthToolkit0Schema.
+            OpenEdxDjangoOauthToolkitOauth2ProviderOwner.ApplicationRows] deletion cascade inverse
+            organizations
         organization:
             identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows]

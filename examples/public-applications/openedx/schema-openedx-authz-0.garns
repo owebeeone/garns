@@ -1,3 +1,5 @@
+import "schema-edx-platform-10.garns" as EdxPlatform10Schema
+import "schema-edx-platform-11.garns" as EdxPlatform11Schema
 import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
@@ -104,10 +106,12 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
         identity(id) generated
     }
 
+    // External identity contract for casbin_adapter.CasbinRule.
+    public extern resource AdapterCasbinRules {identity Integer}
     public record ExtendedCasbinRule {
         id: StoredMySQLAutoField key
         casbin_rule_key: Valid_ExtendedCasbinRule_casbin_rule_key_Length
-        casbin_rule: Integer deletion cascade inverse extended_rule
+        casbin_rule: identity[AdapterCasbinRules] deletion cascade inverse extended_rule
         description: optional[Text]
         created_at: Instant assigned lifecycle_ExtendedCasbinRule.next_created_at() on create
         updated_at: Instant assigned lifecycle_ExtendedCasbinRule.next_updated_at() on create,
@@ -494,7 +498,9 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzScopes {
     public record ContentLibraryScope {
         scope_ptr: identity[OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows] key deletion
         cascade inverse contentlibraryscope
-        content_library: optional[Integer] deletion cascade inverse authz_scopes
+        content_library: optional[identity[EdxPlatform11Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.ContentLibraryRows]] deletion
+            cascade inverse authz_scopes
     }
     public resource ContentLibraryScopeRows of ContentLibraryScope {
         identity(scope_ptr) supplied
@@ -504,7 +510,9 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzScopes {
     public record CourseScope {
         scope_ptr: identity[OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows] key deletion
         cascade inverse coursescope
-        course_overview: optional[Integer] deletion cascade inverse authz_scopes
+        course_overview: optional[identity[EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]] deletion
+            cascade inverse authz_scopes
     }
     public resource CourseScopeRows of CourseScope {
         identity(scope_ptr) supplied

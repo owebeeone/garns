@@ -76,7 +76,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         id: StoredMySQLUnsignedBigIntAutoField key
         module_type: Valid_StudentModule_module_type_Length
         module_state_key: Valid_StudentModule_module_state_key_Length
-        student: StoredMySQLAutoField deletion cascade inverse studentmodule_set
+        student: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion
+            cascade inverse studentmodule_set
         course_id: Valid_StudentModule_course_id_Length
         column_state: optional[Text]
         grade: optional[Float64]
@@ -110,7 +111,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         column_state: optional[Text]
         grade: optional[Float64]
         max_grade: optional[Float64]
-        student_module: StoredMySQLUnsignedBigIntAutoField deletion cascade inverse
+        student_module: identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows] deletion
+            cascade inverse
         studentmodulehistory_set
     }
     public resource StudentModuleHistoryRows of StudentModuleHistory {
@@ -418,7 +420,8 @@ export module OpenEdxEdxPlatformLmsCoursewarehistoryextended {
         grade: optional[Float64]
         max_grade: optional[Float64]
         id: StoredMySQLUnsignedBigIntAutoField key
-        student_module: StoredMySQLUnsignedBigIntAutoField inverse studentmodulehistoryextended_set
+        student_module: identity[OpenEdxEdxPlatformLmsCoursewareOwner.StudentModuleRows] inverse
+            studentmodulehistoryextended_set
     }
     public resource StudentModuleHistoryExtendedRows of StudentModuleHistoryExtended {
         identity(id) generated

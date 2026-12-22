@@ -16,7 +16,9 @@ export module OpenEdxEdxPlatformCommonCourseModes {
 
     public record CourseMode {
         id: StoredMySQLAutoField key
-        course: Text inverse modes
+        course: identity[EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows] inverse
+            modes
         mode_slug: Valid_CourseMode_mode_slug_Length
         mode_display_name: Valid_CourseMode_mode_display_name_Length
         min_price: StoredMySQLIntegerField default 0
@@ -277,7 +279,9 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         reason: Valid_CourseEntitlementSupportDetail_reason_Length
         action: Valid_CourseEntitlementSupportDetail_action_Length
         comments: optional[Text]
-        unenrolled_run: optional[Text] inverse courseentitlementsupportdetail_set
+        unenrolled_run: optional[identity[EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.CourseOverviewRows]] inverse
+            courseentitlementsupportdetail_set
     }
     public resource CourseEntitlementSupportDetailRows of CourseEntitlementSupportDetail {
         identity(id) generated
