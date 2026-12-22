@@ -66,3 +66,21 @@ class UnionDefaults(unittest.TestCase):
             docs = documents("module M {type U=Text|Integer requires value s:" + ty +
                              " record R {x:U default s}}")
             self.assertEqual(docs.check()["exit_code"], status)
+
+    def test_typed_input_matches_whole_arm(self):
+        for spelling in ("null", "optional[Text]", "Text|Integer"):
+            for arm in ("A|Boolean", "Boolean|A"):
+                body = ("type A=" + spelling + " requires value s:A record R {x:" +
+                        arm + " default s}")
+                self.both(body)
+                self.assertEqual(documents("module M {" + body + "}").check(True)["exit_code"], 0)
+        self.both("requires value s:null record R {x:null|Text default s}")
+        self.both("requires value s:Integer record R {x:null|Text default s}", "E_TYPE")
+        self.both("type A=Text|Integer requires value s:A record R {x:Text|Boolean default s}",
+                  "E_TYPE")
+
+    def test_empty_object_key(self):
+        for key in ("Text", "A", "B", "Integer"):
+            body = ("type A=Text type B=A record R {x:object[" + key +
+                    ",Integer]|Integer default {}}")
+            self.both(body, "E_CONSTRAINT" if key == "Integer" else None)

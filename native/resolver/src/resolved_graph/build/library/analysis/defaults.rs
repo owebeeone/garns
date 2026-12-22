@@ -1,6 +1,13 @@
 //! Stored field defaults in their owning declaration frame.
 use super::*;
 
+struct Alternatives {
+    // A typed input can match an entire arm before literal expansion.
+    declared: HashSet<TermId>,
+    arms: Vec<TermId>,
+    nullable: bool,
+}
+
 impl<'a> Library<'a> {
     pub(super) fn optional_payload(&self, ty: TermId) -> Option<TermId> {
         let store = &self.session.store;
@@ -65,9 +72,12 @@ impl<'a> Library<'a> {
         };
         let expected = self.host_result_constraint(id, env, actual, required);
         let store = &self.session.store;
-        if let Some((arms, _)) = self.alternatives(required)
+        if let Some(options) = self.alternatives(required)
             && !store.contains_dependent(actual)
-            && arms.into_iter().any(|arm| store.equivalent(actual, arm))
+            && options
+                .declared
+                .into_iter()
+                .any(|arm| store.equivalent(actual, arm))
         {
             return true;
         }
@@ -129,7 +139,7 @@ impl<'a> Library<'a> {
 
     // Expand transparent alternatives only. A collection remains one arm,
     // even when its element points back to the enclosing declaration.
-    fn alternatives(&self, ty: TermId) -> Option<(Vec<TermId>, bool)> {
+    fn alternatives(&self, ty: TermId) -> Option<Alternatives> {
         let store = &self.session.store;
         let mut seen = HashSet::new();
         let mut todo = vec![ty];
@@ -176,7 +186,11 @@ impl<'a> Library<'a> {
                 _ => arms.push(t),
             }
         }
-        union.then_some((arms, nullable))
+        union.then_some(Alternatives {
+            declared: seen,
+            arms,
+            nullable,
+        })
     }
 
     // A variant is a value in the frame owned by its enum. The parent
@@ -211,7 +225,7 @@ impl<'a> Library<'a> {
         ty: TermId,
         fact: &Json,
     ) -> Option<Option<TermId>> {
-        let (arms, nullable) = self.alternatives(ty)?;
+        let Alternatives { arms, nullable, .. } = self.alternatives(ty)?;
         let atom = self.default_atom(site);
         let g = self.session.core.grammar();
         // An unknown element type cannot turn a collection into a scalar.
@@ -259,6 +273,11 @@ impl<'a> Library<'a> {
                 // An empty object has no entries to evaluate. Validate its
                 // shape against an actual object arm, without fabricating a
                 // constant for the scheduler or executing runtime code.
+                let symbol = self.session.core.intrinsic("Text")?;
+                let text = self.session.store.intern(Term::Nominal {
+                    symbol,
+                    category: Category::Type,
+                });
                 for arm in arms {
                     let store = &self.session.store;
                     let Term::Application {
@@ -271,8 +290,7 @@ impl<'a> Library<'a> {
                         && Some(symbol) == self.session.core.intrinsic("object")
                         && store.len(arguments) == 2
                         && let Some(key) = store.element(arguments, 0)
-                        && let Term::Nominal { symbol, .. } = *store.term(store.unalias(key))
-                        && Some(symbol) == self.session.core.intrinsic("Text")
+                        && store.equivalent(key, text)
                         && !store.contains_dependent(arm)
                     {
                         return Some(None);
