@@ -25,6 +25,9 @@ impl Operand {
 
 #[derive(Default)]
 struct Expression<'a> {
+    // Preserve pre-erasure terms for direct query paths only.
+    query_parameters: BTreeMap<String, TermId>,
+    query_paths: BTreeMap<usize, (TermId, EnvironmentId)>,
     parameters: BTreeMap<String, Operand>,
     sources: Vec<(&'a Value, TermId)>,
     read: Option<query::Read>,
@@ -255,6 +258,19 @@ impl<'a> Library<'a> {
             };
             expected = inner;
         }
+    }
+
+    fn query_scalar_pair(&mut self, id: SymbolId, at: &'a Value, facts: &Expression<'a>) -> bool {
+        let mut terms = nodes(at).map(|part| {
+            facts
+                .query_paths
+                .get(&(std::ptr::from_ref(self.default_atom(part)) as usize))
+                .copied()
+        });
+        let (Some(Some(a)), Some(Some(b))) = (terms.next(), terms.next()) else {
+            return false;
+        };
+        self.outward_scalar(id, a, b) || self.outward_scalar(id, b, a)
     }
 
     fn compatible(&self, left: Operand, right: Operand) -> bool {
@@ -891,7 +907,14 @@ impl<'a> Library<'a> {
                                 .filter(|r| name == "row" || name == r.alias)
                         })
                 {
-                    self.row_operand(id, env, at, read, &mut facts.sources)?
+                    self.row_operand(
+                        id,
+                        env,
+                        at,
+                        read,
+                        &mut facts.sources,
+                        &mut facts.query_paths,
+                    )?
                 } else if record && nodes(at).count() == 1 {
                     if let Some(&payload) = locals.get(name) {
                         facts.pending |= payload == Operand::Pending;
@@ -923,6 +946,9 @@ impl<'a> Library<'a> {
                     target
                 } else if let Some(&local) = locals.get(name) {
                     if nodes(at).count() == 1 {
+                        if let Some(t) = facts.query_parameters.get(name) {
+                            facts.query_paths.insert(key, (*t, env));
+                        }
                         local
                     } else if facts.read.is_some() {
                         self.parameter_field(id, env, at, local, facts)?
@@ -1190,6 +1216,12 @@ impl<'a> Library<'a> {
                 {
                     let equality =
                         crate::cst::has_token(at, "==") || crate::cst::has_token(at, "!=");
+                    if equality
+                        && self.session.core.symbol(id).kind() == Kind::Query
+                        && self.query_scalar_pair(id, at, facts)
+                    {
+                        return Ok(boolean);
+                    }
                     if equality {
                         for ty in &mut types {
                             *ty = self.present_operand(*ty, env).unwrap_or(*ty);
@@ -1213,6 +1245,16 @@ impl<'a> Library<'a> {
                         .intrinsic("ExactNumber")
                         .ok_or((at, "E_INTERNAL"))?,
                 );
+                let exact_bound = record
+                    && g.is(at, "comparison")
+                    && types.len() == 2
+                    && types.contains(&exact)
+                    && nodes(at)
+                        .zip(&types)
+                        .any(|(part, t)| *t == integer && self.signed_integer(part).is_some());
+                if exact_bound {
+                    types.fill(exact);
+                }
                 if matches!(
                     self.session.core.symbol(id).kind(),
                     Kind::Predicate | Kind::Type | Kind::Intent
@@ -1241,7 +1283,11 @@ impl<'a> Library<'a> {
                         let op = crate::cst::child_tokens(at).next().ok_or((at, "E_TYPE"))?;
                         match op.text.as_str() {
                             "==" | "!=" => boolean,
-                            "<" | "<=" | ">" | ">=" if self.compatible(first, integer) => boolean,
+                            "<" | "<=" | ">" | ">="
+                                if exact_bound || self.compatible(first, integer) =>
+                            {
+                                boolean
+                            }
                             _ => return Err((at, "E_TYPE")),
                         }
                     }

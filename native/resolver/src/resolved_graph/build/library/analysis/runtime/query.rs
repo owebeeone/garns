@@ -93,6 +93,7 @@ impl<'a> Library<'a> {
             locals.insert(name.as_str(), operand);
         }
         let mut retained = Expression::default();
+        retained.query_parameters.extend(params.iter().cloned());
         retained.read = Some(read);
         let mut expressions = vec![];
         if let Some(condition) = after_token(clause, "where") {
@@ -290,7 +291,14 @@ impl<'a> Library<'a> {
             source,
             row,
         };
-        let result = self.row_operand(id, env, at, &read, &mut facts.sources)?;
+        let result = self.row_operand(
+            id,
+            env,
+            at,
+            &read,
+            &mut facts.sources,
+            &mut facts.query_paths,
+        )?;
         let term = self.session.store.intern(Term::Bound {
             symbol: source.0,
             environment: source.1,
@@ -307,6 +315,7 @@ impl<'a> Library<'a> {
         at: &'a Value,
         read: &Read,
         sources: &mut Vec<(&'a Value, TermId)>,
+        paths: &mut BTreeMap<usize, (TermId, EnvironmentId)>,
     ) -> Result<Operand, (&'a Value, &'static str)> {
         let g = self.session.core.grammar();
         let key = (id, env, std::ptr::from_ref(at) as usize);
@@ -369,6 +378,7 @@ impl<'a> Library<'a> {
                 {
                     return Ok(Operand::Row(target, frame));
                 }
+                paths.insert(key.2, (term, row.1));
                 return self.runtime_operand(term, row.1).ok_or((step, "E_TYPE"));
             };
             // Crossing an absent relationship needs separate presence evidence.

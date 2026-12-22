@@ -1256,6 +1256,16 @@ impl<'a> Library<'a> {
                         let note = self.session.core.note(id);
                         self.obligation(id, arg, "host argument", None, &json!({"file":note.file}));
                     } else if actual != *ty
+                        && !(matches!(kind, Kind::Intent | Kind::Type | Kind::Predicate)
+                            && target_kind == Kind::Host
+                            && self
+                                .session
+                                .core
+                                .symbol(callable)
+                                .origin
+                                .node()
+                                .is_some_and(|n| crate::cst::has_token(n, "pure"))
+                            && self.outward_scalar(id, (actual, env), (*ty, bound)))
                         && !(host_body.is_some()
                             && self.host_input_matches(id, env, actual, bound, *ty))
                     {

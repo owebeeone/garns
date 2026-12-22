@@ -699,7 +699,11 @@ impl<'a> Library<'a> {
                     }
                     continue;
                 }
-                let constraint = self.literal_constraint(id, site, env, ty, &fact);
+                let constraint = match self.integer_default_constraint(id, site, env, ty) {
+                    Ok(Some(base)) => base,
+                    Ok(None) => self.literal_constraint(id, site, env, ty, &fact),
+                    Err(()) => continue,
+                };
                 let Some(result) = self.default_value(site, scope, env, constraint) else {
                     continue;
                 };
