@@ -107,7 +107,7 @@ The source pins are in `inventory.json`.
   historical catalogue defaults therefore return `list[Text]`.
 - The historical customer defaults for site and customer type retain
   `optional[StoredMySQLAutoField]`. The factories in `enterprise/models.py`
-  lines 173–191 return the IDs of Site and EnterpriseCustomerType, both modeled
+  lines 173–192 return the IDs of Site and EnterpriseCustomerType, both modeled
   with that AutoField range in this MySQL profile. The historical fields
   allow absence. The live foreign keys retain their resource identities.
 - In edx-platform, `lms/djangoapps/certificates/models.py` lines 212–214 and

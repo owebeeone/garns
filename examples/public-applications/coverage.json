@@ -1052,7 +1052,7 @@
         "selected_specializations": []
       },
       "evidence_artifacts": {
-        "openedx/AUDIT.md": "73127734e62a5cd97a995da71b6b00ad96ab262874685934132e065a263942aa",
+        "openedx/AUDIT.md": "21868a02aa10bb5ad5aa0538c0e6b27d555ff3b6affcaa3aef797528f5a04287",
         "openedx/README.md": "701c2ce7e938fd12310dfb794491d34a4a59cbcffd9d4d71bbdee4d871964bdc",
         "openedx/REWRITE_FINDINGS.md": "8b45276f7b5ad5276623a9df9606404347f95501246de69cbe8533d2e5deee72",
         "openedx/evidence.json": "50de4af46cb9d272ef766eeff6af61ffba7806fe4567dd4c8947a9277b68c7d4",
