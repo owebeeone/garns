@@ -71,7 +71,10 @@ impl<'a> Library<'a> {
         store.elements(arguments).next()
     }
 
-    pub(in crate::resolved_graph::build::library) fn default_atom(&self, mut site: &'a Value) -> &'a Value {
+    pub(in crate::resolved_graph::build::library) fn default_atom(
+        &self,
+        mut site: &'a Value,
+    ) -> &'a Value {
         let g = self.session.core.grammar();
         while matches!(g.rule(site), "boolean_sequence" | "grouped") && nodes(site).count() == 1 {
             site = nodes(site).next().unwrap();
@@ -461,9 +464,19 @@ impl<'a> Library<'a> {
         let mut families = Vec::new();
         let mut changed = false;
         loop {
-            while let Some(inner) = self.optional_payload(t) {
+            if let Term::Declared {
+                transparent: true,
+                target,
+                ..
+            } = *store.term(store.unalias(t))
+            {
+                t = target;
+                continue;
+            }
+            if let Some(inner) = self.optional_payload(t) {
                 changed |= !families.is_empty();
                 t = inner;
+                continue;
             }
             let Term::Application {
                 family, arguments, ..
@@ -524,38 +537,43 @@ impl<'a> Library<'a> {
             return Some(None);
         }
         if list && let Some(carrier) = self.list_carrier(id, env, ty) {
-            return Some(
-                match self.session.field_default(site, scope, env, carrier) {
-                    Ok(value) => Some(value),
-                    Err(mut d) => {
-                        // Recover the first incompatible item on a list-wide
-                        // homogeneity error. Success needs no second traversal.
-                        if d.code == "E_CONSTANT_OPERAND_TYPE" {
-                            let mut todo = vec![(atom, carrier)];
-                            while let Some((value, expected)) = todo.pop() {
-                                if g.is(self.default_atom(value), "list_literal")
-                                    && let Some((family, args)) = self.builtin_application(expected)
-                                    && Some(family) == self.session.core.intrinsic("list")
-                                    && let Some(inner) = self.session.store.element(args, 0)
-                                {
-                                    let start = todo.len();
-                                    todo.extend(
-                                        nodes(self.default_atom(value)).map(|child| (child, inner)),
-                                    );
-                                    todo[start..].reverse();
-                                } else if let Err(item) =
-                                    self.session.field_default(value, scope, env, expected)
-                                {
-                                    d = item;
-                                    break;
-                                }
-                            }
-                        }
-                        self.record(id, d);
-                        None
+            let result = self.session.field_default(site, scope, env, carrier);
+            // A pending list can contain independently invalid siblings.
+            // Check them now, and localize aggregate type errors to an item.
+            let inspect = match &result {
+                Ok(term) => self.session.store.contains_dependent(*term),
+                Err(d) => d.code == "E_CONSTANT_OPERAND_TYPE",
+            };
+            if inspect {
+                let mut todo = vec![(atom, carrier)];
+                let mut invalid = false;
+                while let Some((value, expected)) = todo.pop() {
+                    if g.is(self.default_atom(value), "list_literal")
+                        && let Some((family, args)) = self.builtin_application(expected)
+                        && Some(family) == self.session.core.intrinsic("list")
+                        && let Some(inner) = self.session.store.element(args, 0)
+                    {
+                        let start = todo.len();
+                        todo.extend(nodes(self.default_atom(value)).map(|child| (child, inner)));
+                        todo[start..].reverse();
+                    } else if let Err(item) =
+                        self.session.field_default(value, scope, env, expected)
+                    {
+                        self.record(id, item);
+                        invalid = true;
                     }
-                },
-            );
+                }
+                if invalid {
+                    return Some(None);
+                }
+            }
+            return Some(match result {
+                Ok(value) => Some(value),
+                Err(d) => {
+                    self.record(id, d);
+                    None
+                }
+            });
         }
         let Alternatives { arms, .. } = self.alternatives(ty, false)?;
         // An unknown element type cannot turn a collection into a scalar.

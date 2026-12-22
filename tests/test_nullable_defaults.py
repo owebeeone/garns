@@ -54,3 +54,24 @@ class NullableDefaults(unittest.TestCase):
         self.assertEqual(docs(base + "create M[Text] as a").check()["exit_code"], 0)
         self.assertEqual(docs(base + "create M[Integer] as a").check()["exit_code"], 1)
         self.assertEqual(docs(base.replace('["x"]', '["x",missing]')).check()["diagnostics"][0]["code"], "E_NAME")
+
+    def test_dependent_item_keeps_known_siblings(self):
+        prefix = "module M[value a:Text] {record R {x:list[optional[Text]] default "
+        for items in "[a,1]", "[1,a]":
+            source = prefix + items + "}}"
+            r = docs(source).check()
+            self.assertEqual([(x["code"], x["column"]) for x in r["diagnostics"]],
+                             [("E_CONSTANT_OPERAND_TYPE", source.index("1") + 1)])
+        d = docs(prefix + '[a,"x"]}}')
+        self.assertEqual(d.check()["exit_code"], 0)
+        self.assertEqual(d.check(True)["exit_code"], 3)
+
+    def test_transparent_list_and_element(self):
+        for ty in "list[O]", "L", "optional[L]":
+            prefix = "type O=optional[Text] type L=list[O] record R {x:" + ty + " default "
+            for value in '["s"]', "[1]":
+                d = docs("world W {" + prefix + value +
+                                 "}} create W as w build mainBuild {world w}")
+                for r in d.check(), d.analyze("a"), d.check():
+                    self.assertEqual([x["column"] for x in r["diagnostics"]],
+                                     [len("world W {" + prefix) + 2] if value == "[1]" else [])
