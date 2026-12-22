@@ -694,7 +694,7 @@ impl<'a> Library<'a> {
                         walk.used_types.insert(declaration.index());
                     }
                     if kind == Kind::Field {
-                        self.relationship(id, env, t, depth, &mut walk);
+                        self.relationship(id, env, t, depth, Some(&mut walk));
                     }
                 }
                 if role == "alias"
@@ -926,13 +926,17 @@ impl<'a> Library<'a> {
         }
     }
 
+    pub(super) fn check_inverse(&mut self, id: SymbolId, env: EnvironmentId, t: TermId) {
+        self.relationship(id, env, t, 0, None);
+    }
+
     fn relationship(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
         t: TermId,
         depth: usize,
-        walk: &mut Walk,
+        walk: Option<&mut Walk>,
     ) {
         let node = self.session.core.symbol(id).origin.node().unwrap();
         let g = self.session.core.grammar();
@@ -940,28 +944,39 @@ impl<'a> Library<'a> {
         let mut identity = g.is(node, "relationship_decl");
         let mut identity_type = None;
         let mut optional = false;
-        while let Term::Application {
-            family, arguments, ..
-        } = *self.session.store.term(target)
-        {
+        loop {
+            target = self.session.store.unalias(target);
+            if let Term::Declared {
+                target: inner,
+                transparent: true,
+                ..
+            } = *self.session.store.term(target)
+            {
+                target = inner;
+                continue;
+            }
+            let Term::Application {
+                family, arguments, ..
+            } = *self.session.store.term(target)
+            else {
+                break;
+            };
             let Some((family, _)) = self.row(family, env) else {
                 break;
             };
             let Some(arg) = self.session.store.elements(arguments).next() else {
                 break;
             };
-            match self.session.core.symbol(family).name.as_str() {
-                "optional" => {
-                    optional = true;
-                    target = arg;
-                }
-                "identity" => {
-                    identity_type = Some(target);
-                    target = arg;
-                    identity = true;
-                    break;
-                }
-                _ => break,
+            if Some(family) == self.session.core.intrinsic("optional") {
+                optional = true;
+                target = arg;
+            } else if Some(family) == self.session.core.intrinsic("identity") {
+                identity_type = Some(target);
+                target = arg;
+                identity = true;
+                break;
+            } else {
+                break;
             }
         }
         let mut properties = json!({});
@@ -980,7 +995,9 @@ impl<'a> Library<'a> {
             }
         }
         if !identity {
-            if properties.get("inverse").is_some() {
+            if properties.get("inverse").is_some()
+                && (walk.is_some() || !self.session.store.contains_dependent(target))
+            {
                 self.fail(
                     id,
                     node,
@@ -990,6 +1007,9 @@ impl<'a> Library<'a> {
             }
             return;
         }
+        let Some(walk) = walk else {
+            return;
+        };
         if let Some((owner, bound)) = self.row(target, env)
             && self.session.core.symbol(owner).kind() == Kind::Target
         {

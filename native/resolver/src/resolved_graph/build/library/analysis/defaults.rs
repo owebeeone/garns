@@ -2,6 +2,11 @@
 mod numeric;
 use super::*;
 
+enum EntryType {
+    Uniform(TermId),
+    Record((SymbolId, EnvironmentId)),
+}
+
 struct Alternatives {
     // A typed input can match an entire arm before literal expansion.
     declared: HashSet<TermId>,
@@ -602,22 +607,58 @@ impl<'a> Library<'a> {
         result
     }
 
+    // A nonempty, complete label set can identify a plain record even
+    // alongside an open JSON map. Never choose by successful conversion.
+    fn entry_type(&self, ty: TermId, list: bool, env: EnvironmentId) -> Option<EntryType> {
+        if let Some(item) = self.collection_item(ty, list) {
+            return Some(EntryType::Uniform(item));
+        }
+        if list {
+            return None;
+        }
+        let core = &self.session.core;
+        let g = core.grammar();
+        let mut record = None;
+        for arm in self.alternatives(ty, true)?.arms {
+            let row = self.row(arm, env)?;
+            match core.symbol(row.0).kind() {
+                Kind::Record
+                    if record.is_none()
+                        && !matches!(self.session.store.term(arm), Term::Declared { .. }) =>
+                {
+                    let at = core.symbol(row.0).origin.node()?;
+                    let body = g.first(g.first(at, "record_extent")?, "record_body")?;
+                    if !nodes(body).all(|field| g.is(field, "field_decl")) {
+                        return None;
+                    }
+                    record = Some(row);
+                }
+                Kind::BuiltinType => {}
+                _ => return None,
+            }
+        }
+        record.map(EntryType::Record)
+    }
+
     fn object_entries(
         &mut self,
         id: SymbolId,
         atom: &'a Value,
         scope: crate::declarations::model::ScopeId,
         env: EnvironmentId,
-        item: TermId,
+        item: EntryType,
         fact: &Json,
     ) {
         let g = self.session.core.grammar();
         let mut work = vec![(atom, item)];
-        while let Some((object, expected)) = work.pop() {
+        while let Some((object, carrier)) = work.pop() {
             let mut labels = HashSet::new();
             for entry in nodes(object) {
-                let value = if g.is(object, "list_literal") {
-                    entry
+                let (value, expected) = if g.is(object, "list_literal") {
+                    let EntryType::Uniform(item) = carrier else {
+                        unreachable!()
+                    };
+                    (entry, item)
                 } else {
                     let mut parts = nodes(entry);
                     let (Some(head), Some(value), None) =
@@ -637,14 +678,24 @@ impl<'a> Library<'a> {
                     if !labels.insert(label) {
                         self.fail(id, head, "E_DUPLICATE", "duplicate object key");
                     }
-                    value
+                    let ty = match carrier {
+                        EntryType::Uniform(item) => item,
+                        EntryType::Record(row) => {
+                            let Some(ty) = self.field_term(id, row, label) else {
+                                self.fail(id, head, "E_TYPE", "unknown record field");
+                                continue;
+                            };
+                            ty
+                        }
+                    };
+                    (value, ty)
                 };
                 let nested = self.default_atom(value);
                 if matches!(g.rule(nested), "object_literal" | "list_literal")
                     && nodes(nested).next().is_some()
                 {
                     if let Some(inner) =
-                        self.collection_item(expected, g.is(nested, "list_literal"))
+                        self.entry_type(expected, g.is(nested, "list_literal"), env)
                     {
                         work.push((nested, inner));
                     } else {
@@ -663,10 +714,20 @@ impl<'a> Library<'a> {
                 } else if self
                     .contextual_default(id, value, scope, env, expected, fact)
                     .is_none()
-                    && let Some(Err(d)) = self.default_value(value, scope, env, expected)
+                    && let Some(constraint) =
+                        self.default_constraint(id, value, env, expected, fact)
+                    && let Some(Err(d)) = self.default_value(value, scope, env, constraint)
                 {
                     self.record(id, d);
                 }
+            }
+            if let EntryType::Record((owner, _)) = carrier
+                && let Some(scope) = self.session.core.symbol(owner).members()
+                && self.session.core.names(scope).iter().any(|(name, field)| {
+                    self.session.core.symbol(field).kind() == Kind::Field && !labels.contains(name)
+                })
+            {
+                self.fail(id, object, "E_CONSTRAINT", "incomplete record default");
             }
         }
     }
@@ -689,7 +750,7 @@ impl<'a> Library<'a> {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
         }
         if g.is(atom, "object_literal")
-            && let Some(item) = self.collection_item(ty, false)
+            && let Some(item) = self.entry_type(ty, false, env)
         {
             self.object_entries(id, atom, scope, env, item, fact);
             return Some(None);

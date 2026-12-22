@@ -300,6 +300,21 @@ impl<'a> Library<'a> {
 
     // Null is syntax for an absent optional value, not a scalar constant.
     // Check present values through the existing typed admission path.
+    fn default_constraint(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        env: EnvironmentId,
+        ty: TermId,
+        fact: &Json,
+    ) -> Option<TermId> {
+        match self.integer_default_constraint(id, site, env, ty) {
+            Ok(Some(base)) => Some(base),
+            Ok(None) => Some(self.literal_constraint(id, site, env, ty, fact)),
+            Err(()) => None,
+        }
+    }
+
     fn default_value(
         &mut self,
         site: &'a Value,
@@ -699,10 +714,8 @@ impl<'a> Library<'a> {
                     }
                     continue;
                 }
-                let constraint = match self.integer_default_constraint(id, site, env, ty) {
-                    Ok(Some(base)) => base,
-                    Ok(None) => self.literal_constraint(id, site, env, ty, &fact),
-                    Err(()) => continue,
+                let Some(constraint) = self.default_constraint(id, site, env, ty, &fact) else {
+                    continue;
                 };
                 let Some(result) = self.default_value(site, scope, env, constraint) else {
                     continue;
@@ -738,6 +751,13 @@ impl<'a> Library<'a> {
                     }
                     if role == "type" && kind == Kind::Field {
                         field_type = Some(t);
+                        // Publication repeats this check on the selected binding.
+                        if !self.selected
+                            && g.named(at, "field_modifier")
+                                .any(|m| crate::cst::first_text(m) == Some("inverse"))
+                        {
+                            self.check_inverse(id, env, t);
+                        }
                     }
                     self.observe(id, site, role, t, env, depth, &mut fact);
                 }
