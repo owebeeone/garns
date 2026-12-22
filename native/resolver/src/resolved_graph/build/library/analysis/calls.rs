@@ -1082,28 +1082,30 @@ impl<'a> Library<'a> {
                     }
                     _ => self.fail(id, node, "E_TYPE", "incompatible callback result"),
                 }
-            } else if matches!(
-                kind,
-                Kind::Field | Kind::Type | Kind::Intent | Kind::Predicate
-            ) {
+            } else if matches!(kind, Kind::Field | Kind::Type | Kind::Intent | Kind::Predicate) {
+                // A predicate returns the intrinsic Boolean. An external result
+                // named Boolean may be an entirely different declaration.
                 let result = self.session.core.symbol(callable);
-                let result_type = result.declaration().and_then(|d| d.declared_type);
                 let result_scope = result.scope;
-                let actual = if target_kind == Kind::Predicate {
-                    Some("Boolean".to_owned())
+                let ty = if kind == Kind::Field {
+                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env))
+                } else if target_kind == Kind::Predicate {
+                    None
                 } else {
-                    result_type
+                    result.declaration().and_then(|d| d.declared_type)
                         .and_then(|ty| self.checked_term(id, ty, result_scope, bound))
-                        .map(|ty| self.label(ty, bound))
                 };
-                let required = if kind == Kind::Field {
-                    after_token(at, ":")
-                        .and_then(|ty| self.checked_term(id, ty, scope, env))
-                        .map(|ty| self.label(ty, env))
-                } else {
-                    Some("Boolean".to_owned())
-                };
-                if actual.is_none() || actual != required {
+                let valid = (kind != Kind::Field && target_kind == Kind::Predicate)
+                    || ty.is_some_and(|ty| {
+                        let store = &self.session.store;
+                        let mut t = store.unalias(ty);
+                        while let Term::Declared { transparent: true, target, .. } = *store.term(t) {
+                            t = store.unalias(target);
+                        }
+                        matches!(store.term(t), Term::Nominal { symbol, .. }
+                            if Some(*symbol) == self.session.core.intrinsic("Boolean"))
+                    });
+                if !valid {
                     self.fail(id, node, "E_TYPE", "incompatible callback result");
                 }
             }

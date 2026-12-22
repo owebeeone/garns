@@ -26,6 +26,7 @@ class RuntimeRepairs(unittest.TestCase):
         report = self.verify(body).analyze("a")
         self.assertEqual(report["exit_code"], 0)
         self.assertEqual([e["target"]["name"] for e in report["reference_edges"]], ["test"])
+        self.verify("record Boolean {x:Text} " + body, "E_TYPE")
         for before, after, code in (
             ("v.test", "v.absent", "E_MEMBER"),
             ("Boolean", "Text", "E_TYPE"),
@@ -40,6 +41,7 @@ class RuntimeRepairs(unittest.TestCase):
         report = self.verify(body).analyze("a")
         self.assertEqual([(e["origin"]["name"], e["target"]["name"])
                           for e in report["reference_edges"]], [("X", "test")])
+        self.verify("record Boolean {x:Text} " + body, "E_TYPE")
         self.verify(body.replace("v:Text", "v:Integer"), "E_ARGUMENT_KIND")
         self.verify(body.replace("v:Text", "test:Text").replace("test(v)", "test(test)"), "E_TYPE")
 
@@ -64,6 +66,12 @@ class RuntimeRepairs(unittest.TestCase):
             parts = [n for n in graph["nodes"].values()
                      if n.get("syntax_kind") == "postfix_part" and n.get("view") == "name"]
             self.assertGreaterEqual(len(parts), 2)
+            result = next(n["result_type"] for n in graph["nodes"].values() if n.get("view") == "projection")
+            hop = next(n for n in parts if graph["nodes"][n["name_details"]["referenced_declaration"]["ref"]]["name"] == "parent")
+            hop["result_type"] = result
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+            hop["result_type"] = None
             for part in parts:
                 link = part.pop("name_details")
                 part["view"] = "structural"

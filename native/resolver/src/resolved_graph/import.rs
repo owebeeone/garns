@@ -2323,7 +2323,7 @@ fn validate_projection(
         for (child, part) in middle.iter().zip(syntax.children.iter().skip(1)) {
             let Link::Name(via) = child.link else { return Err(bad("missing projection hop")) };
             let label = part.children.last().and_then(|s| s.children.first()).and_then(|s| s.text.as_ref());
-            if part.kind != "postfix_part"
+            if child.ty.is_some() || part.kind != "postfix_part"
                 || !matches!(&part.children[..], [dot, name] if dot.kind == "DOT" && dot.text.as_deref() == Some(".") && name.kind == "name")
                 || label != Some(&nodes[via].name)
                 || field_path(nodes, current, std::slice::from_ref(&nodes[via].name)) != Some(via)
