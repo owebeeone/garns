@@ -1,4 +1,5 @@
 //! Stored field defaults in their owning declaration frame.
+mod arms;
 mod numeric;
 use super::*;
 
@@ -780,6 +781,9 @@ impl<'a> Library<'a> {
         {
             self.object_entries(id, atom, scope, env, item, fact);
             return Some(None);
+        }
+        if let Some(result) = self.proven_default(id, site, scope, env, ty) {
+            return Some(result);
         }
         if self.numeric_default(id, site, env, ty, fact) {
             return Some(None);

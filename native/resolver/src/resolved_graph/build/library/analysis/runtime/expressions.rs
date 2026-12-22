@@ -44,7 +44,7 @@ impl<'a> Library<'a> {
 
     // For ($ == E.only) or rhs the right side excludes E precisely when
     // the checked argument has two arms, one the singleton E and one exact.
-    pub(super) fn guarded_exact(
+    pub(in crate::resolved_graph::build::library::analysis) fn guarded_exact(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
@@ -79,7 +79,10 @@ impl<'a> Library<'a> {
         self.exact_complement(input, term, env).then_some(rhs)
     }
 
-    pub(super) fn number_token(&self, site: &'a Value) -> Option<(&'a str, bool)> {
+    pub(in crate::resolved_graph::build::library::analysis) fn number_token(
+        &self,
+        site: &'a Value,
+    ) -> Option<(&'a str, bool)> {
         let g = self.session.core.grammar();
         let mut atom = self.default_atom(site);
         let neg = g.is(atom, "negate");
