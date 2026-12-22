@@ -83,3 +83,15 @@ class RuntimeRepairs(unittest.TestCase):
         self.verify(self.query.replace("parent.id", "parent.missing"), "E_MEMBER")
         self.verify(self.query.replace("owner:Text", "owner:Integer"), "E_TYPE")
         self.verify(self.query.replace("parent:identity", "parent:optional identity"), "E_NATIVE_REPORT_UNSUPPORTED")
+
+    def test_required_relationship_query(self):
+        body = self.query.replace("parent:identity[Rows]", "identity parent:Rows { deletion cascade }").replace(
+            "owner:Text", "owner:identity[Rows]").replace("parent.id", "parent")
+        for declaration in ("identity parent:Rows { deletion cascade }", "parent:identity[Rows]"):
+            source = body.replace("identity parent:Rows { deletion cascade }", declaration)
+            for expr in ("edge.parent==owner", "owner==edge.parent", "edge.parent==edge.parent"):
+                docs = self.verify(source.replace("edge.parent==owner", expr))
+                wire = docs.checked_graph("a").to_json()
+                self.assertEqual(from_graph_json(wire).to_json(), wire)
+            self.verify(source.replace("owner:identity[Rows]", "owner:identity[Links]"), "E_TYPE")
+            self.verify(source.replace("owner:identity[Rows]", "owner:Text"), "E_TYPE")

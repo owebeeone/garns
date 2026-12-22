@@ -345,6 +345,20 @@ impl<'a> Library<'a> {
                     self.retained.references.insert(key, read.source);
                     self.retained.projections.insert(key, (field, false));
                 }
+                // A required relationship may name its resource directly. In
+                // comparisons use the identity of that exact selected row.
+                if self
+                    .session
+                    .store
+                    .category(self.session.store.unalias(term))
+                    == Some(Category::Target)
+                    && let Some(decl) = self.session.core.symbol(field).origin.node()
+                    && g.is(decl, "relationship_decl")
+                    && !descendant_tokens(decl).any(|token| token.text == "optional")
+                    && let Some((target, frame)) = self.endpoint(term, row.1, true)
+                {
+                    return Ok(Operand::Row(target, frame));
+                }
                 return self.runtime_operand(term, row.1).ok_or((step, "E_TYPE"));
             };
             // Crossing an absent relationship needs separate presence evidence.
