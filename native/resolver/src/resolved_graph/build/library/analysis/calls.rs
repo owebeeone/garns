@@ -400,6 +400,38 @@ impl<'a> Library<'a> {
         false
     }
 
+    // A signature remains a collection of callable slots under an
+    // optional, a collection or any alternative of a union.
+    fn contains_signature(&self, ty: TermId) -> bool {
+        let store = &self.session.store;
+        let mut seen = HashSet::new();
+        let mut todo = vec![ty];
+        while let Some(ty) = todo.pop() {
+            let ty = store.unalias(ty);
+            if !seen.insert(ty) {
+                continue;
+            }
+            match *store.term(ty) {
+                Term::Declared { target, .. } => todo.push(target),
+                Term::Pack(pack) => todo.extend(store.elements(pack)),
+                Term::Nominal { symbol, .. } | Term::Bound { symbol, .. }
+                    if self.session.core.symbol(symbol).kind() == Kind::Signature =>
+                {
+                    return true;
+                }
+                Term::Application { family, arguments, .. }
+                    if matches!(store.term(family), Term::Family { symbol, .. }
+                        if *symbol == self.session.core.type_union()
+                        || self.session.core.symbol(*symbol).kind() == Kind::BuiltinType) =>
+                {
+                    todo.extend(store.elements(arguments));
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     pub(super) fn validation_list(
         &mut self,
         id: SymbolId,
@@ -1153,9 +1185,18 @@ impl<'a> Library<'a> {
                             let Some(actual) = self.checked_term(id, site, source.scope, env) else {
                                 continue;
                             };
-                            if self.row(actual, env).is_some_and(|(owner, _)| {
-                                self.session.core.symbol(owner).kind() == Kind::Signature
-                            }) || !matches!(
+                            if self.contains_signature(actual) {
+                                self.fail(id, arg, "E_ARGUMENT_KIND", "expected a data context");
+                                continue;
+                            }
+                            if !self.selected && (self.session.store.contains_dependent(actual)
+                                || self.session.store.contains_dependent(*ty))
+                            {
+                                let note = self.session.core.note(id);
+                                self.obligation(id, arg, "context argument", None, &json!({"file":note.file}));
+                                continue;
+                            }
+                            if !matches!(
                                 self.session.store.category(actual),
                                 Some(Category::Record | Category::Type | Category::Intent)
                             ) {

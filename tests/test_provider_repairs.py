@@ -31,9 +31,22 @@ class Providers(unittest.TestCase):
         self.assertEqual(from_graph_json(wire).to_json(), wire)
         self.verify(self.policy.replace("policy:Text", "policy:Integer"), "E_ARGUMENT_KIND")
         self.verify(self.policy.replace("policy:Text", "policy:Missing"), "E_NAME")
-        self.verify(self.policy.replace("requires context policy:Text",
-                    "signature V {function f():Text} requires context policy:V").replace("p:Text", "p:V"),
-                    "E_ARGUMENT_KIND")
+        for ty in ("V", "optional V", "optional[V]", "V | Text", "list[V]"):
+            self.verify(self.policy.replace("requires context policy:Text",
+                        "signature V {function f():Text} requires context policy:" + ty)
+                        .replace("p:Text", "p:" + ty), "E_ARGUMENT_KIND")
+        self.verify(self.policy.replace("policy:Text", "policy:optional Text").replace("p:Text", "p:optional Text"))
+
+    def test_deferred_context(self):
+        template = self.policy.replace("world W", "world W[type T]").replace("policy:Text", "policy:T")
+        for ty in ("Text", "Integer"):
+            source = template.replace("create W", "create W[" + ty + "]")
+            docs = snapshots({"a": parse_document(source, "a")})
+            for report in docs.check(), docs.analyze("a"), docs.analyze("a"), docs.check():
+                self.assertEqual(report["exit_code"], int(ty == "Integer"), report["diagnostics"])
+                self.assertEqual(bool(report["dependent_obligations"]), report["mode"] != "analysis")
+                if ty == "Integer":
+                    self.assertIn("E_ARGUMENT_KIND", [d["code"] for d in report["diagnostics"]])
 
     def test_selector(self):
         for target, expected in (("w.m.*", [["w", "m"]]), ("w.*", [["w"]]),
