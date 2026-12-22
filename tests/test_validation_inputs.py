@@ -48,6 +48,21 @@ class ValidationInputs(unittest.TestCase):
         for order in good + bad, bad + good:
             self.assertEqual([x["code"] for x in docs(base + order).check()["diagnostics"]], ["E_TYPE"])
 
+    def test_open_result_constructor(self):
+        body = self.provider.replace("list[Text]", "T") + self.rule
+        base = "world M[type T] {" + body + "} "
+        self.assertEqual(docs(base).check(True)["exit_code"], 3)
+        good = "create M[list[Text]] as w "
+        d = docs(base + good + "build mainBuild {world w}")
+        self.assertEqual(d.check()["exit_code"], 0)
+        self.assertEqual(d.analyze("a")["exit_code"], 0)
+        for ty in "Text", "list[Integer]":
+            bad = "create M[" + ty + "] as b "
+            for order in good + bad, bad + good:
+                self.assertEqual([x["code"] for x in docs(base + order).check()["diagnostics"]], ["E_TYPE"])
+        wrong = docs(base.replace("values():T", "values():optional[T]"))
+        self.assertEqual(wrong.check()["exit_code"], 1)
+
     def test_projection(self):
         prefix = "record R {v:Integer} intent I:R requires "
         d = self.both(prefix + "$.v >= 0 and $.v == $.v")

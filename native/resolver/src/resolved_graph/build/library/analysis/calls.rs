@@ -387,7 +387,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         site: &'a Value,
         walk: &mut Walk,
-    ) -> Result<TermId, &'static str> {
+    ) -> Result<Option<TermId>, &'static str> {
         let core = &self.session.core;
         let g = core.grammar();
         let path = spine(g, site).ok().flatten().ok_or("E_TYPE")?;
@@ -427,11 +427,15 @@ impl<'a> Library<'a> {
         let result = self
             .checked_term(id, ty, slot.scope, bound)
             .ok_or("E_TYPE")?;
-        let (family, args) = self.builtin_application(result).ok_or("E_TYPE")?;
-        if Some(family) != self.session.core.intrinsic("list") {
-            return Err("E_TYPE");
-        }
-        let item = self.session.store.elements(args).next().ok_or("E_TYPE")?;
+        let item = match self.builtin_application(result) {
+            Some((family, args)) if Some(family) == self.session.core.intrinsic("list") => {
+                Some(self.session.store.elements(args).next().ok_or("E_TYPE")?)
+            }
+            // A formal result has no known constructor yet. A known non-list
+            // fails even if its own payload is still dependent.
+            None if !self.selected && self.session.store.contains_dependent(result) => None,
+            _ => return Err("E_TYPE"),
+        };
         let origin = self.selection(id, env);
         walk.calls.roots.insert(key(&origin));
         self.retained

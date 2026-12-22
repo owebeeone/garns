@@ -32,7 +32,7 @@ struct Expression<'a> {
     annotations: RuntimeTypes,
     pending: bool,
     input: Option<TermId>,
-    lists: BTreeMap<usize, TermId>,
+    lists: BTreeMap<usize, Option<TermId>>,
 }
 
 impl<'a> Library<'a> {
@@ -968,7 +968,10 @@ impl<'a> Library<'a> {
                 let set = inputs.next().ok_or((at, "E_TYPE"))?;
                 if let Some(&element) = facts.lists.get(&(std::ptr::from_ref(set) as usize)) {
                     let lhs = self.runtime_type(id, env, lhs, locals, facts)?;
-                    let rhs = self.runtime_operand(element, env).ok_or((set, "E_TYPE"))?;
+                    let rhs = match element {
+                        Some(item) => self.runtime_operand(item, env).ok_or((set, "E_TYPE"))?,
+                        None => Operand::Pending,
+                    };
                     if !self.compatible(lhs, rhs) {
                         return Err((set, "E_TYPE"));
                     }
