@@ -2502,6 +2502,18 @@ fn same_carrier(
 
 // Check the links and type annotations of the supported scalar expression
 // forms. Import does not perform name resolution or evaluate the expression.
+fn boolean_guard(nodes: &[Node], mut ty: usize) -> bool {
+    for _ in 0..nodes.len() {
+        let node = &nodes[ty];
+        if let Some(base) = transparent_base(node) {
+            ty = base;
+        } else {
+            return node.kind == Kind::BuiltinType && node.name == "Boolean";
+        }
+    }
+    false
+}
+
 fn validate_derived(
     nodes: &[Node],
     record: Option<usize>,
@@ -2595,8 +2607,8 @@ fn validate_derived(
                     && matches!(yes.kind.as_str(), "boolean_sequence" | "conditional")
                     && matches!(no.kind.as_str(), "boolean_sequence" | "conditional"))
                 && matches!(&expr.children[..], [test, yes, no]
-                    if test.ty.is_some_and(|t| nodes[t].kind == Kind::BuiltinType && nodes[t].name == "Boolean")
-                    && yes.ty == Some(ty) && no.ty == Some(ty)) =>
+                    if test.ty.is_some_and(|t| boolean_guard(nodes, t))
+                    && yes.ty == Some(ty) && same_carrier(nodes, text_keys, yes.ty, no.ty)) =>
             {
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;

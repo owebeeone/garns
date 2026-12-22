@@ -34,6 +34,19 @@ class LiteralRepairs(unittest.TestCase):
         self.both(tree + 'record R {x:J default {a=true,b={name="t",n=123,d=0.2}}}')
         self.both(tree + 'record R {x:J default {a={name=missing}}}', "E_NAME")
 
+        self.both(tree + 'record R {x:J default {a=[true],b=[],c=[{a=[1, false]}]}}')
+        self.both(tree + 'record R {x:J default {a=[true,missing]}}', "E_NAME")
+        for arms in ("ExactNumber|Float64", "Float64|ExactNumber"):
+            self.both("record R {x:object[Text," + arms + "] default {a=0.2}}", "E_CONSTANT_UNSUPPORTED")
+
+    def test_transparent_branches(self):
+        for body in ("type T=Boolean record R {x:T derived z=x ? 1 : 2}",
+                     'type T=Text record R {x:T derived z=true ? x : "a"}',
+                     'type T=Text record R {x:T derived z=true ? "a" : x}'):
+            wire = self.both(body).checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+        self.both("type T=Text record R {x:T derived z=x ? 1 : 2}", "E_TYPE")
+
     def test_conditional(self):
         body = 'record R {x:Text derived log = x=="dev" ? "DEBUG" : x=="test" ? "TEST" : "INFO"}'
         wire = self.both(body).checked_graph("a").to_json()
