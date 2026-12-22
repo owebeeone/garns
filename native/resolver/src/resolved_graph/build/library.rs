@@ -179,7 +179,7 @@ impl<'a> ApplicationDocuments<'a> {
         }
         while let Some((id, env, depth)) = check.queue.pop_front() {
             if check.seen.insert((id, env)) {
-                check.visit(id, env, depth);
+                check.visit(id, env, depth, false);
             }
         }
         check.library_cycles();
@@ -332,7 +332,7 @@ impl<'a> Library<'a> {
         Some(self.session.field_default(site, scope, env, ty))
     }
 
-    fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
+    fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize, handled: bool) {
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else { return };
         let Some(decl) = s.declaration() else { return };
@@ -494,7 +494,7 @@ impl<'a> Library<'a> {
         let runtime = !self.selected && self.check_runtime(id, env, Some((&fact, depth)));
         if matches!(kind, Kind::Type | Kind::Intent | Kind::Field) {
             for token in ["requires", "default"] {
-                if token == "requires" && runtime {
+                if token == "requires" && (runtime || handled) {
                     continue;
                 }
                 if let Some(expr) = after_token(at, token) {

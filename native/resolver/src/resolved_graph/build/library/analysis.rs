@@ -664,11 +664,12 @@ impl<'a> Library<'a> {
                     }
                 }
             }
-            if !self.check_runtime(id, env, None) {
+            let handled = self.runtime_body(id, env, None, &mut walk);
+            if !handled {
                 self.call_sites(id, env, depth, &mut walk);
             }
             self.observations.clear();
-            self.visit(id, env, depth);
+            self.visit(id, env, depth, handled);
             self.retained.terms.insert(
                 (id, env),
                 self.observations

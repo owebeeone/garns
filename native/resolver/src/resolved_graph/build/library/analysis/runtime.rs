@@ -31,6 +31,8 @@ struct Expression<'a> {
     guarded: Option<(String, TermId)>,
     annotations: RuntimeTypes,
     pending: bool,
+    input: Option<TermId>,
+    lists: BTreeMap<usize, TermId>,
 }
 
 impl<'a> Library<'a> {
@@ -223,6 +225,16 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         library: Option<(&Json, usize)>,
     ) -> bool {
+        self.runtime_body(id, env, library, &mut Walk::default())
+    }
+
+    pub(super) fn runtime_body(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        library: Option<(&Json, usize)>,
+        walk: &mut Walk,
+    ) -> bool {
         let s = self.session.core.symbol(id);
         let at = s.origin.node().unwrap();
         let Some(body) = (match s.kind() {
@@ -240,7 +252,7 @@ impl<'a> Library<'a> {
         let words = descendant_tokens(body)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
-        if words.contains(&".") {
+        if words.contains(&".") && (!words.contains(&"$") || is_call(&self.session, body)) {
             return false;
         }
         let scope = s.members().unwrap_or(s.scope);
@@ -317,6 +329,30 @@ impl<'a> Library<'a> {
                 return true;
             };
             locals.insert("$", target);
+            retained.input = Some(t);
+            // A host supplies a collection here, not the final predicate.
+            // Check the slot and retain usage in the current consumer walk.
+            let mut todo = vec![body];
+            while let Some(node) = todo.pop() {
+                if g.is(node, "comparison")
+                    && crate::cst::has_token(node, "in")
+                    && let Some(rhs) = nodes(node).nth(1)
+                    && is_call(&self.session, rhs)
+                {
+                    match self.validation_list(id, env, rhs, walk) {
+                        Ok(element) => {
+                            retained
+                                .lists
+                                .insert(std::ptr::from_ref(rhs) as usize, element);
+                        }
+                        Err(code) => {
+                            self.fail(id, rhs, code, "invalid validation list provider");
+                            return true;
+                        }
+                    }
+                }
+                todo.extend(nodes(node));
+            }
         }
         match self.runtime_type(id, env, body, &locals, &mut retained) {
             Ok(ty)
@@ -686,6 +722,50 @@ impl<'a> Library<'a> {
                 }
                 boolean
             }
+            "postfix" if facts.input.is_some() => {
+                let mut parts = nodes(at);
+                let root = parts.next().ok_or((at, "E_TYPE"))?;
+                if !g.is(root, "validation_input") {
+                    return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+                }
+                let mut receiver = facts.input.ok_or((at, "E_TYPE"))?;
+                for step in parts {
+                    let mut tokens = descendant_tokens(step);
+                    let (Some(dot), Some(field), None) =
+                        (tokens.next(), tokens.next(), tokens.next())
+                    else {
+                        return Err((step, "E_MEMBER"));
+                    };
+                    if dot.text != "." {
+                        return Err((step, "E_MEMBER"));
+                    }
+                    if !self.selected && self.session.store.contains_dependent(receiver) {
+                        facts.pending = true;
+                        return Ok(Operand::Pending);
+                    }
+                    let member = self
+                        .session
+                        .executable_member(receiver, step, scope, env, &field.text)
+                        .map_err(|_| (step, "E_MEMBER"))?;
+                    let (child, frame) = self.row(member, env).ok_or((step, "E_MEMBER"))?;
+                    let decl = self.session.core.symbol(child);
+                    if decl.kind() != Kind::Field {
+                        return Err((step, "E_MEMBER"));
+                    }
+                    let ty = decl
+                        .declaration()
+                        .and_then(|d| d.declared_type)
+                        .ok_or((step, "E_TYPE"))?;
+                    receiver = self
+                        .checked_term(id, ty, decl.scope, frame)
+                        .ok_or((step, "E_TYPE"))?;
+                    facts
+                        .annotations
+                        .targets
+                        .insert(std::ptr::from_ref(step) as usize, child);
+                }
+                self.runtime_operand(receiver, env).ok_or((at, "E_TYPE"))?
+            }
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
@@ -886,6 +966,15 @@ impl<'a> Library<'a> {
                 let mut inputs = nodes(at);
                 let lhs = inputs.next().ok_or((at, "E_TYPE"))?;
                 let set = inputs.next().ok_or((at, "E_TYPE"))?;
+                if let Some(&element) = facts.lists.get(&(std::ptr::from_ref(set) as usize)) {
+                    let lhs = self.runtime_type(id, env, lhs, locals, facts)?;
+                    let rhs = self.runtime_operand(element, env).ok_or((set, "E_TYPE"))?;
+                    if !self.compatible(lhs, rhs) {
+                        return Err((set, "E_TYPE"));
+                    }
+                    facts.pending |= rhs == Operand::Pending;
+                    return Ok(boolean);
+                }
                 if !g.is(set, "set_literal") || nodes(set).next().is_none() {
                     return Err((set, "E_NATIVE_REPORT_UNSUPPORTED"));
                 }

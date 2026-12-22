@@ -381,6 +381,70 @@ impl<'a> Library<'a> {
             .and_then(|base| self.checked_term(id, base, scope, frame))
             .unwrap_or(required)
     }
+    pub(super) fn validation_list(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        site: &'a Value,
+        walk: &mut Walk,
+    ) -> Result<TermId, &'static str> {
+        let core = &self.session.core;
+        let g = core.grammar();
+        let path = spine(g, site).ok().flatten().ok_or("E_TYPE")?;
+        let [Step::Member { name, .. }, Step::Runtime { at }] = path.steps.as_slice() else {
+            return Err("E_NATIVE_REPORT_UNSUPPORTED");
+        };
+        let host = core
+            .lookup(path.name.ok_or("E_NAME")?, core.symbol(id).scope)
+            .ok_or("E_NAME")?;
+        if core.symbol(host).kind() != Kind::Host {
+            return Err("E_TYPE");
+        }
+        let (_, target, member, bound) = self
+            .host(host, env, walk)
+            .into_iter()
+            .find(|(method, ..)| method == name)
+            .ok_or("E_MEMBER")?;
+        let slot = self.session.core.symbol(member);
+        if slot.kind() != Kind::Method {
+            return Err("E_TYPE");
+        }
+        if !descendant_tokens(at)
+            .map(|t| t.text.as_str())
+            .eq(["(", ")"])
+            || slot
+                .origin
+                .node()
+                .and_then(|n| g.first(n, "parameters"))
+                .is_some_and(|n| g.named(n, "parameter").next().is_some())
+        {
+            return Err("E_ARGUMENT_KIND");
+        }
+        let ty = slot
+            .declaration()
+            .and_then(|d| d.declared_type)
+            .ok_or("E_TYPE")?;
+        let result = self
+            .checked_term(id, ty, slot.scope, bound)
+            .ok_or("E_TYPE")?;
+        let (family, args) = self.builtin_application(result).ok_or("E_TYPE")?;
+        if Some(family) != self.session.core.intrinsic("list") {
+            return Err("E_TYPE");
+        }
+        let item = self.session.store.elements(args).next().ok_or("E_TYPE")?;
+        let origin = self.selection(id, env);
+        walk.calls.roots.insert(key(&origin));
+        self.retained
+            .calls
+            .insert((id, env, std::ptr::from_ref(*at) as usize), (member, bound));
+        walk.calls.edges.push(Access {
+            origin,
+            target,
+            position: references::access_position(site),
+        });
+        Ok(item)
+    }
+
     pub(super) fn call_sites(
         &mut self,
         id: SymbolId,
