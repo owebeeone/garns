@@ -1,0 +1,287 @@
+//! Operation parameters are runtime values. Keep the full declared term for
+//! assignment checks, including the selected owner of an identity.
+use super::*;
+
+impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library::analysis) fn operation_guard(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+        params: &[(String, TermId)],
+    ) {
+        let mut facts = Expression::default();
+        let locals = params
+            .iter()
+            .filter_map(|(n, t)| self.runtime_operand(*t, env).map(|v| (n.as_str(), v)))
+            .collect();
+        match self.runtime_type(id, env, expr, &locals, &mut facts) {
+            Ok(Operand::Pending) | Err((_, "pending")) => facts.pending = true,
+            Ok(t) if t.symbol() == self.session.core.intrinsic("Boolean") => {}
+            Ok(_) => self.fail(id, expr, "E_TYPE", "expected Boolean operation condition"),
+            Err((site, code)) => self.fail(id, site, code, "invalid operation condition"),
+        }
+        // Predicate dependencies need their own checked call edges.
+        if facts
+            .annotations
+            .targets
+            .values()
+            .any(|&s| self.session.core.symbol(s).kind() == Kind::Predicate)
+        {
+            self.fail(
+                id,
+                expr,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "predicate call in operation condition",
+            );
+        }
+        if facts.pending {
+            let note = self.session.core.note(id);
+            self.obligation(
+                id,
+                expr,
+                "operation condition",
+                None,
+                &json!({"file":note.file}),
+            );
+        }
+        if self.selected {
+            let target = self.retained.runtime.entry((id, env)).or_default();
+            target.targets.extend(facts.annotations.targets);
+            target.strings.extend(facts.annotations.strings);
+            target.types.extend(facts.annotations.types);
+        }
+    }
+
+    fn operation_projection(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        ty: TermId,
+        op: &mut Operation<'_>,
+    ) -> Option<TermId> {
+        let mut facts = Expression::default();
+        if nodes(path).count() != 2 {
+            self.fail(
+                id,
+                path,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected a direct field",
+            );
+            return None;
+        }
+        let Some(local) = self.runtime_operand(ty, env) else {
+            self.fail(id, path, "E_TYPE", "expected identity");
+            return None;
+        };
+        if self.optional_payload(ty).is_some() {
+            self.fail(id, path, "E_TYPE", "expected a required identity");
+            return None;
+        }
+        if let Err((at, code)) = self.parameter_field(id, env, path, local, &mut facts) {
+            self.fail(id, at, code, "invalid operation projection");
+            return None;
+        }
+        let Some(&(result, _)) = facts.query_paths.get(&(std::ptr::from_ref(path) as usize)) else {
+            self.fail(id, path, "E_TYPE", "expected a field value");
+            return None;
+        };
+        for (site, t) in facts.sources {
+            if let Some((resource, bound)) = self.row(t, env) {
+                self.operation_access(id, env, site, (resource, bound), op);
+            }
+        }
+        Some(result)
+    }
+
+    fn operation_access(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        site: &'a Value,
+        (resource, bound): rows::Row,
+        op: &mut Operation<'_>,
+    ) {
+        if self.selected {
+            self.schedule_relation(resource, bound, op.depth);
+            op.walk.reads.push(Access {
+                origin: self.selection(id, env),
+                target: calls::key(&self.selection(resource, bound)),
+                position: references::access_position(site),
+            });
+        }
+    }
+
+    pub(in crate::resolved_graph::build::library::analysis) fn operation_set(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+        op: &mut Operation<'_>,
+    ) {
+        let g = self.session.core.grammar();
+        let parts = nodes(effect).collect::<Vec<_>>();
+        let [targets, value] = parts[..] else {
+            self.fail(
+                id,
+                effect,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unsupported set filter",
+            );
+            return;
+        };
+        let Some(path) = nodes(targets)
+            .next()
+            .filter(|_| nodes(targets).count() == 1)
+            .map(|n| self.default_atom(n))
+            .filter(|n| g.is(n, "path"))
+        else {
+            self.fail(id, targets, "E_TYPE", "expected one identity target");
+            return;
+        };
+        let Some(&(_, ty)) = op
+            .params
+            .iter()
+            .find(|(n, _)| Some(n.as_str()) == first_text(path))
+        else {
+            self.fail(id, path, "E_NAME", "expected operation parameter");
+            return;
+        };
+        let Some(resource) = self
+            .endpoint(ty, env, false)
+            .filter(|_| self.optional_payload(ty).is_none())
+        else {
+            self.fail(id, path, "E_TYPE", "expected a required identity parameter");
+            return;
+        };
+        if nodes(path).count() == 1 && g.is(value, "object_literal") {
+            let Some(row) = self.resource_record(resource) else {
+                self.fail(id, path, "E_TYPE", "missing resource record");
+                return;
+            };
+            self.assign_fields(id, env, row, value, op);
+            self.operation_access(id, env, path, resource, op);
+        } else if nodes(path).count() == 2 && after_token(effect, "=").is_some() {
+            if let Some(field) = self.operation_projection(id, env, path, ty, op) {
+                self.assignment(id, env, value, field, op);
+            }
+        } else {
+            self.fail(
+                id,
+                path,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected a record update or direct field assignment",
+            );
+        }
+    }
+
+    // Only runtime paths are handled here. Static expressions still go
+    // through the same contextual enum and constant checks as before.
+    pub(in crate::resolved_graph::build::library::analysis) fn operation_value(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+        expected: TermId,
+        op: &mut Operation<'_>,
+        code: &'static str,
+    ) -> bool {
+        let path = self.default_atom(expr);
+        let g = self.session.core.grammar();
+        if !g.is(path, "path") {
+            return false;
+        }
+        let Some(name) = first_text(path) else {
+            return false;
+        };
+        let actual = if let Some(&(_, ty)) = op.params.iter().find(|(n, _)| n == name) {
+            if nodes(path).count() == 1 {
+                ty
+            } else if let Some(t) = self.operation_projection(id, env, path, ty, op) {
+                t
+            } else {
+                return true;
+            }
+        } else if is_call(&self.session, path)
+            && let Some(host) = self
+                .session
+                .core
+                .lookup(name, self.session.core.symbol(id).scope)
+            && self.session.core.symbol(host).kind() == Kind::Host
+        {
+            let parts = nodes(path).collect::<Vec<_>>();
+            let [_, step, call] = parts[..] else {
+                self.fail(
+                    id,
+                    path,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "expected a context method",
+                );
+                return true;
+            };
+            let Some(method) = g
+                .first(step, "name")
+                .and_then(first_text)
+                .filter(|_| first_text(step) == Some(".") && first_text(call) == Some("("))
+            else {
+                self.fail(id, path, "E_TYPE", "expected a context method");
+                return true;
+            };
+            let Some((_, target, member, frame)) = self
+                .host(host, env, op.walk)
+                .into_iter()
+                .find(|(n, _, _, _)| n == method)
+            else {
+                self.fail(id, step, "E_MEMBER", "unknown context method");
+                return true;
+            };
+            let slot = self.session.core.symbol(member);
+            let Some(site) = slot
+                .declaration()
+                .and_then(|d| d.declared_type)
+                .filter(|_| {
+                    slot.origin.node().is_some_and(|n| {
+                        crate::cst::has_token(n, "function") && !crate::cst::has_token(n, "throws")
+                    })
+                })
+            else {
+                self.fail(id, step, "E_TYPE", "expected nonthrowing function");
+                return true;
+            };
+            let scope = slot.scope;
+            if nodes(call).next().is_some() || !self.parameters(member, frame).is_empty() {
+                self.fail(id, call, "E_ARGUMENT_KIND", "expected zero arguments");
+                return true;
+            }
+            let Some(result) = self.checked_term(id, site, scope, frame) else {
+                return true;
+            };
+            self.retained.calls.insert(
+                (id, env, std::ptr::from_ref(call) as usize),
+                (member, frame),
+            );
+            op.walk.calls.edges.push(Access {
+                origin: self.selection(id, env),
+                target,
+                position: references::access_position(path),
+            });
+            result
+        } else {
+            return false;
+        };
+        let mut target = expected;
+        loop {
+            if self.session.store.equivalent(actual, target) {
+                break;
+            }
+            if let Some(payload) = self.optional_payload(target) {
+                target = payload;
+            } else {
+                self.fail(id, path, code, "incompatible operation value");
+                break;
+            }
+        }
+        true
+    }
+}

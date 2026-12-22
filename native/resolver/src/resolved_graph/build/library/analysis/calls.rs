@@ -135,7 +135,7 @@ impl Calls {
         }
     }
 }
-fn key(s: &Json) -> String {
+pub(super) fn key(s: &Json) -> String {
     s["reference_id"].as_str().unwrap().to_owned()
 }
 
@@ -313,7 +313,7 @@ impl<'a> Library<'a> {
             env = row.1;
         }
     }
-    fn host(
+    pub(super) fn host(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
@@ -561,6 +561,15 @@ impl<'a> Library<'a> {
             target,
             position: references::access_position(site),
         });
+    }
+
+    pub(in crate::resolved_graph::build::library) fn library_operation(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        depth: usize,
+    ) {
+        self.call_sites(id, env, depth, &mut Walk::default());
     }
 
     pub(super) fn call_sites(
@@ -822,6 +831,12 @@ impl<'a> Library<'a> {
                     todo[start..].reverse();
                     continue;
                 }
+                "operation_section" if !self.selected && kind == Kind::Operation
+                    && first_text(node) == Some("returns") =>
+                {
+                    self.fail(id, node, "E_NATIVE_REPORT_UNSUPPORTED", "unchecked operation result");
+                    continue;
+                }
                 "operation_section"
                     if matches!(
                         first_text(node),
@@ -831,6 +846,29 @@ impl<'a> Library<'a> {
                     let start = todo.len();
                     todo.extend(nodes(node));
                     todo[start..].reverse();
+                    continue;
+                }
+                "if_effect" if kind == Kind::Operation => {
+                    let mut parts = nodes(node);
+                    if let Some(condition) = parts.next() {
+                        self.operation_guard(id, env, condition, &params);
+                    }
+                    let start = todo.len();
+                    todo.extend(parts);
+                    todo[start..].reverse();
+                    continue;
+                }
+                "set_effect" if kind == Kind::Operation => {
+                    self.operation_set(
+                        id,
+                        env,
+                        node,
+                        &mut Operation {
+                            params: &params,
+                            depth,
+                            walk,
+                        },
+                    );
                     continue;
                 }
                 "set_effect" if kind == Kind::Record => {
@@ -852,7 +890,16 @@ impl<'a> Library<'a> {
                     continue;
                 }
                 "new_effect" => {
-                    if let Some((relation, bound)) = self.construct(id, env, node) {
+                    if let Some((relation, bound)) = self.construct(
+                        id,
+                        env,
+                        node,
+                        &mut Operation {
+                            params: &params,
+                            depth,
+                            walk,
+                        },
+                    ) {
                         self.schedule_relation(relation, bound, depth);
                         walk.reads.push(Access {
                             origin: origin.clone(),
@@ -966,6 +1013,10 @@ impl<'a> Library<'a> {
                 self.fail(id, node, "E_NAME", "unknown executable reference");
                 continue;
             };
+            if kind == Kind::Operation && params.iter().any(|(n, _)| n == name) {
+                self.fail(id, node, "E_TYPE", "parameter is not callable");
+                continue;
+            }
             let mut bound = env;
             if self.session.core.symbol(target).kind() == Kind::Instance {
                 let instance = self.session.core.symbol(target);
@@ -1222,6 +1273,29 @@ impl<'a> Library<'a> {
                 if !assigned.insert(param) {
                     self.fail(id, arg, "E_DUPLICATE", "duplicate argument");
                     continue;
+                }
+                if kind == Kind::Operation {
+                    if g.is(node, "enqueue_effect")
+                        && g.first(arg, "binding_head")
+                            .is_none_or(|h| descendant_tokens(h).count() != 2)
+                    {
+                        self.fail(id, arg, "E_MEMBER", "expected one payload field");
+                        continue;
+                    }
+                    if self.operation_value(
+                        id,
+                        env,
+                        value,
+                        *ty,
+                        &mut Operation {
+                            params: &params,
+                            depth,
+                            walk,
+                        },
+                        "E_ARGUMENT_KIND",
+                    ) {
+                        continue;
+                    }
                 }
                 let parts = descendant_tokens(value)
                     .map(|t| t.text.as_str())

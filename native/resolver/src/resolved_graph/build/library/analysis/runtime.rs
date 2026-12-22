@@ -3,6 +3,7 @@
 use super::*;
 mod composed;
 mod expressions;
+mod operation;
 mod query;
 use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 

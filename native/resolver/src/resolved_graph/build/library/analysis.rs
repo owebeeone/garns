@@ -18,6 +18,12 @@ mod rows;
 pub(super) mod runtime;
 pub(super) use calls::is_call;
 
+struct Operation<'w> {
+    params: &'w [(String,TermId)],
+    depth: usize,
+    walk: &'w mut Walk,
+}
+
 struct Access {
     origin: Json,
     target: String,

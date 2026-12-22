@@ -148,6 +148,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         effect: &'a Value,
+        op: &mut Operation<'_>,
     ) -> Option<rows::Row> {
         let before = self.errors.as_slice().len();
         let scope = self.session.core.symbol(id).members().unwrap();
@@ -215,6 +216,29 @@ impl<'a> Library<'a> {
             );
             return None;
         };
+        self.assign_fields(id, env, root, body, op);
+        if self.errors.as_slice().len() != before {
+            return None;
+        }
+        if let Some(target) = resource
+            && let Some(path) = g.first(ty, "path")
+        {
+            self.retained
+                .references
+                .insert((id, env, std::ptr::from_ref(path) as usize), target);
+        }
+        resource
+    }
+
+    pub(super) fn assign_fields(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        root: rows::Row,
+        body: &'a Value,
+        op: &mut Operation<'_>,
+    ) {
+        let g = self.session.core.grammar();
         let mut assigned = std::collections::BTreeSet::new();
         for binding in nodes(body) {
             let Some(path) = g
@@ -255,26 +279,7 @@ impl<'a> Library<'a> {
             }
             assigned.insert(names);
             if let Some(expr) = nodes(binding).nth(1) {
-                if self.enum_destination(target).is_some() && g.is(self.default_atom(expr), "path")
-                {
-                    let note = self.session.core.note(id);
-                    if self
-                        .contextual_default(
-                            id,
-                            expr,
-                            scope,
-                            env,
-                            target,
-                            &json!({"file":note.file}),
-                        )
-                        .is_some()
-                    {
-                        continue;
-                    }
-                }
-                if let Some(Err(d)) = self.default_value(expr, scope, env, target) {
-                    self.record(id, d);
-                }
+                self.assignment(id, env, expr, target, op);
             } else {
                 self.fail(
                     id,
@@ -284,49 +289,31 @@ impl<'a> Library<'a> {
                 );
             }
         }
-        if self.errors.as_slice().len() != before {
-            return None;
-        }
-        if let Some(target) = resource
-            && let Some(path) = g.first(ty, "path")
-        {
-            self.retained
-                .references
-                .insert((id, env, std::ptr::from_ref(path) as usize), target);
-        }
-        resource
     }
-
-    pub(in crate::resolved_graph::build::library) fn construction_body(
+    pub(super) fn assignment(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
-        body: &'a Value,
+        expr: &'a Value,
+        target: TermId,
+        op: &mut Operation<'_>,
     ) {
+        if self.operation_value(id, env, expr, target, op, "E_TYPE") {
+            return;
+        }
+        let scope = self.session.core.symbol(id).members().unwrap();
         let g = self.session.core.grammar();
-        let mut todo = vec![body];
-        while let Some(part) = todo.pop() {
-            match g.rule(part) {
-                "operation_body" | "effects_block" => {
-                    let start = todo.len();
-                    todo.extend(nodes(part));
-                    todo[start..].reverse();
-                }
-                "operation_section" if first_text(part) == Some("effects") => {
-                    let start = todo.len();
-                    todo.extend(nodes(part));
-                    todo[start..].reverse();
-                }
-                "new_effect" => {
-                    self.construct(id, env, part);
-                }
-                _ => self.fail(
-                    id,
-                    part,
-                    "E_NATIVE_REPORT_UNSUPPORTED",
-                    "unchecked operation body",
-                ),
+        if self.enum_destination(target).is_some() && g.is(self.default_atom(expr), "path") {
+            let note = self.session.core.note(id);
+            if self
+                .contextual_default(id, expr, scope, env, target, &json!({"file":note.file}))
+                .is_some()
+            {
+                return;
             }
+        }
+        if let Some(Err(d)) = self.default_value(expr, scope, env, target) {
+            self.record(id, d);
         }
     }
 }

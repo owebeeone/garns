@@ -633,12 +633,11 @@ impl<'a> Library<'a> {
             // Checked with the same relation and deployment rules above.
         } else if !self.selected
             && kind == Kind::Operation
-            && let Some(body) = g.first(at, "operation_body")
+            && g.first(at, "operation_body").is_some()
             && g.first(at, "parameters").is_some()
             && nodes(at).all(|n| matches!(g.rule(n), "operation_body" | "name" | "parameters"))
         {
-            self.parameters(id, env);
-            self.construction_body(id, env, body);
+            self.library_operation(id, env, depth);
         } else if !(self.selected
             && matches!(
                 kind,

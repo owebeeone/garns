@@ -823,8 +823,20 @@ impl ResolvedGraph {
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
                         if let Some((receiver, inverse)) = expr.projection {
-                            if !is_body || node.kind != Kind::Query {
-                                return Err(bad("projection outside query body"));
+                            // The only operation projections are direct, forward
+                            // field references rooted at a callable parameter.
+                            let operation_field = node.kind == Kind::Operation
+                                && !inverse
+                                && expr.children.len() == 2
+                                && matches!(&syntax.children[..], [name, part]
+                                    if name.kind == "name" && part.kind == "postfix_part"
+                                    && matches!(&part.children[..], [dot, field]
+                                        if dot.kind == "DOT" && dot.text.as_deref() == Some(".")
+                                            && field.kind == "name"))
+                                && node.facts.parameters.iter()
+                                    .any(|&p| Some(nodes[p].name.as_str()) == first);
+                            if !is_body || !(node.kind == Kind::Query || operation_field) {
+                                return Err(bad("projection outside supported body"));
                             }
                             projection = true;
                             validate_projection(&nodes, node, expr, syntax, receiver, inverse)?;
