@@ -277,6 +277,7 @@ struct CheckedRelationship {
 
 #[derive(Clone, Copy)]
 enum SourceBinding {
+    Component(usize, InstanceId),
     Alias(usize, Option<InstanceId>, SymbolId, TermId),
     Shared(usize, InstanceId, InstanceId),
 }

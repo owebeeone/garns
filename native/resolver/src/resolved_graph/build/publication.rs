@@ -369,6 +369,7 @@ impl<'a> Builder<'_, 'a> {
             .link = Link::Name(provider);
         for binding in bindings {
             let (pos, marker) = match binding {
+                SourceBinding::Component(pos, selected) => (pos, self.component_node(selected)?),
                 SourceBinding::Alias(pos, instance, symbol, term) => {
                     let Target::Declaration(target) = self.selected_target(term, id, owner)? else {
                         return Err(self.unsupported(id, "missing source alias target"));

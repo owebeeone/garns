@@ -70,6 +70,7 @@ type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
     library: bool,
+    member_aliases: Map<q::Member, SymbolId>,
     receivers: Map<(usize, EnvironmentId), TermId>,
     probes: Map<(usize, EnvironmentId), (SymbolId, EnvironmentId)>,
     concept_uses: Map<(usize, EnvironmentId), (TermId, TermId)>,
@@ -628,8 +629,35 @@ impl<'a> Db<'a> {
     }
     /// Direct executable members obey the same visibility and cache identity
     /// as a member in a type or value reference.
-    pub fn member_in(&self, receiver: TermId, site: q::Site, env: EnvironmentId, name: &str) -> Result<TermId, Diagnostic> {
-        self.execute(site, q::Member {
+    pub fn member_in(
+        &self,
+        receiver: TermId,
+        site: q::Site,
+        env: EnvironmentId,
+        name: &str,
+    ) -> Result<TermId, Diagnostic> {
+        self.member_with_alias(receiver, site, env, name)
+            .map(|(term, _)| term)
+    }
+
+    // Path aliases forward a value without wrapping the returned term.
+    // Keep their declaration alongside the same fully qualified member key.
+    pub(crate) fn retain_member_alias(&self, key: q::Member, alias: SymbolId) {
+        if self.checks_library() {
+            self.ids.borrow_mut().member_aliases.insert(key, alias);
+        }
+    }
+    pub(crate) fn member_alias(&self, key: q::Member) -> Option<SymbolId> {
+        self.ids.borrow().member_aliases.get(&key).copied()
+    }
+    pub fn member_with_alias(
+        &self,
+        receiver: TermId,
+        site: q::Site,
+        env: EnvironmentId,
+        name: &str,
+    ) -> Result<(TermId, Option<SymbolId>), Diagnostic> {
+        let key = q::Member {
             receiver: self.term(self.unalias(receiver)),
             name: self.name(name),
             scope: self.scope_id(self.loc(site).scope),
@@ -637,7 +665,9 @@ impl<'a> Db<'a> {
             inherited_from: None,
             probe: false,
             effects: true,
-        })
+        };
+        let term = self.execute(site, key)?;
+        Ok((term, self.member_alias(key)))
     }
     pub fn apply_in(
         &self,

@@ -153,7 +153,6 @@ impl<'a> Library<'a> {
         let root = self.session.core.lookup(first_text(path)?, scope);
         if let Some(symbol) = root
             && let decl = self.session.core.symbol(symbol)
-            && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
             && matches!(decl.kind(), Kind::NameAlias | Kind::Instance)
         {
             let mut parts = nodes(path).enumerate().peekable();
@@ -163,37 +162,55 @@ impl<'a> Library<'a> {
             } else {
                 self.checked_term(id, head, scope, env)?
             };
-            if self.session.core.symbol(symbol).kind() == Kind::NameAlias {
+            let decl = self.session.core.symbol(symbol);
+            if decl.kind() == Kind::NameAlias
+                && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
+            {
                 bindings.push(SourceBinding::Alias(0, None, symbol, current));
             }
             while let Some((index, part)) = parts.next() {
                 let Term::Component { instance, .. } = *self.session.store.term(current) else {
                     break;
                 };
-                let receiver = self.session.store.instance_key(instance).declaration;
                 let name = first_text(nodes(part).next()?)?;
-                let member = self
+                let mut root = instance;
+                while let Some(parent) = self.session.store.instance_key(root).role_owner {
+                    root = parent;
+                }
+                let detached = self
                     .session
                     .core
-                    .symbol(receiver)
-                    .members()
-                    .and_then(|scope| self.session.core.names(scope).get(name));
-                let target = if parts.peek().is_none() {
-                    resource
+                    .symbol(self.session.store.instance_key(root).declaration)
+                    .kind()
+                    != Kind::World;
+                let last = parts.peek().is_none();
+                let (raw, alias) = if !last || detached {
+                    self.session
+                        .source_member(current, part, scope, env, name)
+                        .ok()?
                 } else {
-                    let t = self
-                        .session
-                        .executable_member(current, part, scope, env, name)
-                        .ok()?;
-                    self.session.store.unalias(t)
+                    (resource, None)
                 };
-                if let Some(alias) = member
-                    && self.session.core.symbol(alias).kind() == Kind::NameAlias
-                {
+                let target = self.session.store.unalias(raw);
+                let child = match *self.session.store.term(target) {
+                    Term::Component { instance, .. } => Some(instance),
+                    _ => None,
+                };
+                if !detached {
+                    if let Some(selected) = child {
+                        bindings.push(SourceBinding::Component(index, selected));
+                    }
+                } else if let Some(alias) = alias {
                     bindings.push(SourceBinding::Alias(index, Some(instance), alias, target));
-                } else if member.is_none()
-                    && parts.peek().is_none()
-                    && let Some((_, bound)) = self.row(target, env)
+                } else if let Some(selected) = child {
+                    if let Some(parent) = self.session.store.instance_key(selected).role_owner
+                        && parent != instance
+                    {
+                        bindings.push(SourceBinding::Shared(index, instance, parent));
+                    } else {
+                        bindings.push(SourceBinding::Component(index, selected));
+                    }
+                } else if let Some((_, bound)) = self.row(target, env)
                     && let Some(provider) = self.session.store.environment_instance(bound)
                     && provider != instance
                 {

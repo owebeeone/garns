@@ -170,3 +170,74 @@ fn a_module_definition_cannot_stand_in_for_the_owning_world() {
     let site = source(&g["nodes"]);
     reject_redirect(&g, &parts(&g["nodes"], &site)[0], "demo.A");
 }
+
+#[test]
+fn local_aliases_follow_detached_receivers_without_other_reads() {
+    for (body, path) in [
+        ("public shared inherit m", "Links"),
+        ("public alias m.Links as L", "L"),
+    ] {
+        let prefix = format!("module N {{{body}}} create N as n");
+        for alias in ["foo", "copy"] {
+            for extra in [
+                "".to_owned(),
+                format!(
+                    "query second(){{select {{Items as i where exists n.{path} e where true}}}}"
+                ),
+            ] {
+                let g = graph(
+                    &prefix,
+                    &format!("alias n as {alias} {extra}"),
+                    &format!("{alias}.{path}"),
+                );
+                reject_redirect(&g, &source(&g["nodes"]), "demo.Items");
+            }
+        }
+    }
+}
+
+#[test]
+fn detached_sharing_preserves_inherited_creation_and_alias_steps() {
+    let prefix = "module N {public create M as inner public alias inner.Links as L public alias inner as w} create N as n module A {public shared inherit n} create A as a";
+    for members in ["", "module D {public shared inherit a} create D as d"] {
+        for path in ["a.inner.Links", "a.L", "a.w.Links"] {
+            let g = graph(prefix, members, path);
+            reject_redirect(&g, &source(&g["nodes"]), "demo.Items");
+        }
+    }
+    for (body, path) in [
+        ("public create M as inner", "n.inner.Links"),
+        ("public alias m.Links as Alt", "n.Alt"),
+    ] {
+        let prefix = format!(
+            "module B {{{body}}} create B as b module N {{public shared inherit b}} create N as n"
+        );
+        let g = graph(&prefix, "", path);
+        reject_redirect(&g, &source(&g["nodes"]), "demo.Items");
+    }
+}
+
+#[test]
+fn visibility_selects_the_intermediate_instance_before_terminal_lookup() {
+    let prefix = "module B {public create M as inner} create B as b create B as c";
+    for (first, second) in [("b", "c"), ("c", "b")] {
+        let bases = if first == "b" {
+            "public shared inherit b shared inherit c"
+        } else {
+            "shared inherit b public shared inherit c"
+        };
+        let g = graph(
+            prefix,
+            &format!("module N {{{bases}}} create N as x"),
+            "x.inner.Links",
+        );
+        let nodes = &g["nodes"];
+        let site = source(nodes);
+        assert_eq!(
+            nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+            declaration(nodes, &format!("{first}.inner.Links"))
+        );
+        reject_redirect(&g, &site, &format!("{second}.inner.Links"));
+        reject_redirect(&g, &parts(nodes, &site)[1], &format!("{second}.inner.M"));
+    }
+}

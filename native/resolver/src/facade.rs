@@ -4,7 +4,7 @@ use garns_decl::{
     cst::position,
     declarations::{
         Core,
-        model::{Diagnostic, ScopeId},
+        model::{Diagnostic, ScopeId, SymbolId},
     },
 };
 use garns_engine::db::{self, Db, Detail, Frame};
@@ -106,6 +106,23 @@ impl<'a> Session<'a> {
         name: &str,
     ) -> Result<TermId, Diagnostic> {
         self.query(|db| db.member_in(receiver, db.site(at, scope), env, name))
+    }
+
+    pub(crate) fn source_member(
+        &mut self,
+        receiver: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        name: &str,
+    ) -> Result<(TermId, Option<SymbolId>), Diagnostic> {
+        let mut alias = None;
+        let term = self.query(|db| {
+            let (term, selected) = db.member_with_alias(receiver, db.site(at, scope), env, name)?;
+            alias = selected;
+            Ok(term)
+        })?;
+        Ok((term, alias))
     }
 
     pub(crate) fn validate_headers(&mut self) -> Vec<Diagnostic> {

@@ -2067,18 +2067,53 @@ impl<'a> SourceIndex<'a> {
             } else {
                 None
             };
-            selected = self.candidate(
-                nodes,
-                provider,
-                prefix,
-                part,
-                owner.filter(|_| i + 1 == suffix.len()),
-            );
+            let last = i + 1 == suffix.len();
+            let mut creation_prefix = prefix;
+            let expected = match expr.children[i + 1].link {
+                Link::Name(link) if !last && nodes[link].kind == Kind::Module => {
+                    Some(nodes[link].path.split_last()?.1)
+                }
+                Link::Name(link) if !last && nodes[link].kind == Kind::Shared => {
+                    let View::Alias { target } = nodes[link].view else {
+                        return None;
+                    };
+                    creation_prefix = nodes[target].path.split_last()?.1;
+                    None
+                }
+                _ => owner.filter(|_| last),
+            };
+            selected = self.candidate(nodes, provider, prefix, part, expected);
             if let Link::Name(link) = expr.children[i + 1].link {
                 match nodes[link].kind {
                     Kind::NameAlias if selected == Some(link) => {}
-                    Kind::Shared
-                        if i + 1 == suffix.len() && nodes[link].path.split_last()?.1 == prefix => {}
+                    // A detached receiver may also be inventoried through
+                    // a world share. Both routes must bind the same target.
+                    Kind::NameAlias
+                        if self.member(None, prefix, part) == Some(link) && provider.is_some() =>
+                    {
+                        let View::Alias { target } = nodes[link].view else {
+                            return None;
+                        };
+                        if !matches!(nodes[selected?].view, View::Alias {target: other} if other == target)
+                        {
+                            return None;
+                        }
+                    }
+                    Kind::Shared if nodes[link].path.split_last()?.1 == prefix => {}
+                    Kind::Module if !last => {
+                        if let Some(member) = selected {
+                            if !matches!(nodes[member].view, View::Alias {target} if target == link)
+                            {
+                                return None;
+                            }
+                        } else {
+                            let (created, parent) =
+                                nodes[link].path.split_last()?.1.split_last()?;
+                            if created != part || parent != prefix {
+                                return None;
+                            }
+                        }
+                    }
                     _ if i + 1 == suffix.len()
                         && matches!(nodes[link].kind, Kind::Module | Kind::World) => {}
                     _ => return None,
@@ -2090,7 +2125,7 @@ impl<'a> SourceIndex<'a> {
                 if provider.is_some() || i + 1 == suffix.len() {
                     return None;
                 }
-                external = prefix.to_vec();
+                external = creation_prefix.to_vec();
                 external.push(part.to_owned());
                 if !self.components.contains(external.as_slice()) {
                     return None;

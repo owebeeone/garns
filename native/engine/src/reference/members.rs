@@ -184,6 +184,7 @@ pub(super) async fn inherited(
     request: impl Fn(q::Term) -> q::Member,
     caller: (ScopeId, EnvironmentId),
     lexical_site: Option<q::Site>,
+    parent_key: Option<q::Member>,
 ) -> Option<Eval<Fact>> {
     let db = cx.db();
     let s = db.symbol(owner);
@@ -296,6 +297,12 @@ pub(super) async fn inherited(
         if found.is_some() {
             return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
         }
+        if result.is_ok()
+            && let Some(parent) = parent_key
+            && let Some(alias) = db.member_alias(key)
+        {
+            db.retain_member_alias(parent, alias);
+        }
         found = Some(result);
     }
     found
@@ -382,6 +389,7 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
             |receiver| q::Member { receiver, ..key },
             (requester, db.eid(key.requester)),
             None,
+            Some(key),
         )
         .await
     {
@@ -398,8 +406,14 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     };
     let answer = cx.get(reference, cx.label(site, phase.alias_body())).await;
     let result = db.decode(&answer);
-    let projected =
-        if let Some(frame) = selected { crate::selection::project(db, &frame, result) } else { result };
+    let projected = if let Some(frame) = selected {
+        crate::selection::project(db, &frame, result)
+    } else {
+        result
+    };
+    if projected.is_ok() && s.kind() == Kind::NameAlias {
+        db.retain_member_alias(key, child);
+    }
     // D-25. A shared alias can be read by both an ordinary consumer
     // and a probe. Keep its nested member failures projectable until the
     // actual consumer. Ordinary value reads close selected-body faults.
