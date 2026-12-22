@@ -53,11 +53,15 @@ impl<'a> Library<'a> {
                         let (line, column) = position(path);
                         walk.external.push(json!({"kind":"publication operation selector","name":"cross_store_strong_operations","file":self.session.core.note(id).file,"line":line,"column":column}));
                     } else {
-                        refs.push((path, g.is(part, "placement")));
+                        refs.push((path, g.is(part, "placement"), false));
                     }
                 }
                 for target in g.named(part, "placement_path") {
-                    refs.push((g.first(target, "path").unwrap(), false));
+                    refs.push((
+                        g.first(target, "path").unwrap(),
+                        false,
+                        crate::cst::has_token(target, ".*"),
+                    ));
                 }
             }
             "projection_decl" | "replica_decl" | "representation_overlay" => {
@@ -70,12 +74,21 @@ impl<'a> Library<'a> {
             }
             _ => return,
         }
-        for (path, store) in refs {
+        for (path, store, wildcard) in refs {
             match self.session.resolve_scheduled(path, scope, env) {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
                     let term = self.session.store.unalias(t);
-                    if let Some((symbol, bound)) = self.row(term, env)
+                    // A component selector names a concrete provider, including
+                    // its enclosing bindings. It does not itself name a store.
+                    let selected = if wildcard
+                        && matches!(self.session.store.term(term), Term::Component { .. })
+                    {
+                        context(&mut self.session, term)
+                    } else {
+                        self.row(term, env)
+                    };
+                    if let Some((symbol, bound)) = selected
                         && (!store || self.session.core.symbol(symbol).kind() == Kind::Store)
                     {
                         walk.configuration.push(json!({"role":role,"owner":self.selection(id,env),"selection":self.selection(symbol,bound)}));

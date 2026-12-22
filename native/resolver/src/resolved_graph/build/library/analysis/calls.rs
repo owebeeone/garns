@@ -1137,6 +1137,34 @@ impl<'a> Library<'a> {
                             params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
                         }
                         [name]
+                            if matches!(kind, Kind::Type | Kind::Intent | Kind::Predicate)
+                                && target_kind == Kind::Host
+                                && let Some(input) = self.session.core.lookup(name, scope)
+                                && let source = self.session.core.symbol(input)
+                                && source.kind() == Kind::Host
+                                && source.origin.node().is_some_and(|n| crate::cst::has_token(n, "context")) =>
+                        {
+                            // A context may supply typed data directly. A
+                            // signature describes slots and is not a data value.
+                            let Some(site) = source.declaration().and_then(|d| d.declared_type) else {
+                                self.fail(id, arg, "E_TYPE", "expected a typed context input");
+                                continue;
+                            };
+                            let Some(actual) = self.checked_term(id, site, source.scope, env) else {
+                                continue;
+                            };
+                            if self.row(actual, env).is_some_and(|(owner, _)| {
+                                self.session.core.symbol(owner).kind() == Kind::Signature
+                            }) || !matches!(
+                                self.session.store.category(actual),
+                                Some(Category::Record | Category::Type | Category::Intent)
+                            ) {
+                                self.fail(id, arg, "E_ARGUMENT_KIND", "expected a data context");
+                                continue;
+                            }
+                            Some(actual)
+                        }
+                        [name]
                             if kind == Kind::Derived
                                 && self.session.core.names(scope).get(name).is_some_and(
                                     |field| self.session.core.symbol(field).kind() == Kind::Field,
