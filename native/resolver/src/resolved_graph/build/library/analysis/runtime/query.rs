@@ -111,6 +111,7 @@ impl<'a> Library<'a> {
             }
         }
         let mut rows = rows::Rows::new();
+        let source_query = self.session.core.symbol(read.source.0).kind() == Kind::Source;
         rows.insert(alias, read.row);
         retained.read = Some(read);
         for join in g.named(clause, "join_clause") {
@@ -153,7 +154,7 @@ impl<'a> Library<'a> {
         if let Some(show) = g.first(clause, "projections") {
             let mut labels = HashSet::new();
             for item in g.named(show, "projection_item") {
-                if rows.len() > 1
+                if (source_query || rows.len() > 1)
                     && !g.first(item, "path").is_some_and(|label| {
                         nodes(label).count() == 1
                             && first_text(label).is_some_and(|name| labels.insert(name))
@@ -215,6 +216,13 @@ impl<'a> Library<'a> {
         let scope = self.session.core.symbol(id).scope;
         let mut parts = nodes(at);
         let head = parts.next().ok_or((at, "E_NAME"))?;
+        // This admission path covers declared pure functions only.
+        if first_text(head)
+            .and_then(|name| self.session.core.lookup(name, scope))
+            .is_some_and(|symbol| self.session.core.symbol(symbol).kind() == Kind::BuiltinFunction)
+        {
+            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        }
         let call = nodes(at).last().ok_or((at, "E_TYPE"))?;
         let mut term = self
             .checked_term(id, head, scope, env)

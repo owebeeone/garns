@@ -155,3 +155,26 @@ fn constraint_import_rejects_mismatched_operators() {
     operator["text"] = ">=".into();
     assert!(ResolvedGraph::from_json(&graph.to_string()).is_err());
 }
+
+#[test]
+fn ordering_checks_both_declarations_and_numeric_carriers() {
+    for op in ["<", "<=", ">", ">="] {
+        for (other, right, error) in [
+            ("B", "b", Some("E_COLLECTION_TYPE")),
+            ("A", "b", None),
+            ("B", "2", None),
+        ] {
+            let body = format!(
+                "intent A:Integer requires $<=3 intent B:Integer requires $<=4
+                 record R {{a:A b:{other}}}
+                 resource Items of R {{identity(a) supplied rule {{a {op} {right}}}}}"
+            );
+            verify(&body, error, error.is_none());
+        }
+        verify(
+            &format!("record R {{a:Boolean b:Boolean}} resource Items of R {{identity(a) supplied rule {{a {op} b}}}}"),
+            Some("E_COLLECTION_TYPE"),
+            false,
+        );
+    }
+}

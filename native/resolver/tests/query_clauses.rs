@@ -138,3 +138,12 @@ fn join_requires_a_complete_unconditional_right_key() {
         Some("E_MEMBER"),
     );
 }
+
+#[test]
+fn single_source_labels_are_distinct() {
+    verify("from Entries as e show number=e.id, name=e.label", None);
+    verify(
+        "from Entries as e show name=e.id, name=e.label",
+        Some("E_COLLECTION_PROJECTION"),
+    );
+}

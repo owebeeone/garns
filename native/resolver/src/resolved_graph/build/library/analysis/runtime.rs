@@ -1460,6 +1460,17 @@ impl<'a> Library<'a> {
             }
             "argument" | "grouped" | "comparison" | "boolean_sequence" | "sum" | "product"
             | "negate" | "not_expr" => {
+                // Preserve nominal constraints before checking numeric orderability.
+                if facts.resource_row.is_some()
+                    && g.is(at, "comparison")
+                    && crate::cst::child_tokens(at)
+                        .any(|op| matches!(op.text.as_str(), "<" | "<=" | ">" | ">="))
+                    && nodes(at).all(|n| {
+                        record_path(n).is_some_and(|(name, _)| !locals.contains_key(name))
+                    })
+                {
+                    self.compare_fields(id, env, at, nodes(at).filter_map(record_path), facts)?;
+                }
                 let mut types = vec![];
                 let mut decimal = false;
                 for part in nodes(at).filter(|x| !g.is(x, "boolean_operator")) {
