@@ -290,6 +290,20 @@ impl<'a> Library<'a> {
         (self.session.core.symbol(symbol).kind() == Kind::BuiltinType).then_some((symbol, args))
     }
 
+    // Empty and populated children must prove the same format properties.
+    fn collection_format_supported(&self, owner: SymbolId) -> bool {
+        let core = &self.session.core;
+        let Some(node) = core.symbol(owner).origin.node() else {
+            return false;
+        };
+        core.grammar().named(node, "format_property").all(|prop| {
+            matches!(
+                first_text(prop),
+                Some("canonical" | "unique_text_keys" | "preserve_unknown" | "missing_distinct_from_null")
+            )
+        })
+    }
+
     // Empty collection literals have no entries to evaluate. Follow format
     // carriers in their own frames, retaining the field's declared type.
     fn empty_collection(
@@ -360,6 +374,7 @@ impl<'a> Library<'a> {
                 if let Some((owner, frame)) = self.row(arm, frame_env)
                     && let decl = self.session.core.symbol(owner)
                     && decl.kind() == Kind::Format
+                    && self.collection_format_supported(owner)
                     && let Some(base) = decl.declaration().and_then(|d| d.declared_type)
                 {
                     let scope = decl.members().unwrap_or(decl.scope);
@@ -664,18 +679,7 @@ impl<'a> Library<'a> {
             if decl.kind() != Kind::Format || !seen.insert((owner, frame)) {
                 return None;
             }
-            let g = self.session.core.grammar();
-            if g.named(decl.origin.node()?, "format_property").any(|prop| {
-                !matches!(
-                    first_text(prop),
-                    Some(
-                        "canonical"
-                            | "unique_text_keys"
-                            | "preserve_unknown"
-                            | "missing_distinct_from_null"
-                    )
-                )
-            }) {
+            if !self.collection_format_supported(owner) {
                 return None;
             }
             ty = self.checked_term(

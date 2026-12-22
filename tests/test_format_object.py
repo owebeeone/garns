@@ -44,3 +44,9 @@ class FormatObject(unittest.TestCase):
     def test_no_format_bypass(self):
         for declaration in ('format F:object[Text,Text] {max_bytes 1}', 'format F:G {} format G:F {}'):
             self.both(declaration + ' record R {v:F default {k="value"}}', False)
+
+    def test_empty_children_keep_format_limits(self):
+        for kind, literal in (("object[Text,Text]", "{}"), ("list[Text]", "[]")):
+            for limit in ("", "max_bytes 1"):
+                self.both("format G:" + kind + " {" + limit + "} format F:object[Text,G] {} "
+                          "record R {v:F default {k=" + literal + "}}", not limit)
