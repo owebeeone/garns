@@ -1057,7 +1057,7 @@
         "openedx/REWRITE_FINDINGS.md": "8b45276f7b5ad5276623a9df9606404347f95501246de69cbe8533d2e5deee72",
         "openedx/evidence.json": "50de4af46cb9d272ef766eeff6af61ffba7806fe4567dd4c8947a9277b68c7d4",
         "openedx/inventory.json": "949a1ed130d3a0278381429297a8dc1bc8d5834355345d63ba9c1c2f6914c7e6",
-        "openedx/mapping.json": "681a27534b9a6edaed0b3e1128d16e4f160e2122aef0cd6de4ba71040a65df1b"
+        "openedx/mapping.json": "1527d0cf0487c56613687055431600092fb0cd45e74396b6233ba960667fd287"
       },
       "inventory": {
         "path": "openedx/inventory.json",

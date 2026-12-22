@@ -59,3 +59,27 @@ class RelationshipTranslations(unittest.TestCase):
                     body = text.split("record " + dest["declaration"] + " {", 1)[1].split("\n    }", 1)[0]
                     self.assertIn(name + ":" + carrier, "".join(body.split()))
         self.assertEqual(kinds, {"ForeignKey": 40, "OneToOneField": 11, "ManyToManyField": 1})
+
+    def test_course_keys(self):
+        root = ROOT / "openedx"
+        schema = (root / "schema-edx-platform-10.garns").read_text()
+        self.assertIn("resource CourseOverviewRows of CourseOverview { identity(id)", " ".join(schema.split()))
+        self.assertIn("id: Valid_CourseOverview_id_Length key", schema)
+        self.assertIn("intent Valid_CourseOverview_id_Length: Text", schema)
+        count = 0
+        for model in json.loads((root / "mapping.json").read_text())["models"]:
+            for field in model["fields"].values():
+                endpoint = field.get("source_relationship", {}).get("endpoint", "")
+                if not endpoint.endswith(".CourseOverviewRows"):
+                    continue
+                count += 1
+                optional = field["carrier"].startswith("optional[")
+                stored = "optional<Text>" if optional else "Text"
+                self.assertEqual(field["relationship_policy"]["stored_carrier"], stored)
+                provider = field["field_provider"]
+                source = "".join((root / provider["file"]).read_text().split())
+                self.assertIn("module" + provider["module"] + "{", source)
+                arg = "optional[Text]" if optional else "Text"
+                contract = f"F.DjangoFieldContract[{arg},{arg}]as"
+                self.assertIn(contract + provider["instance"], source)
+        self.assertEqual(count, 4)

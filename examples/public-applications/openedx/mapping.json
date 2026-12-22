@@ -179241,13 +179241,13 @@
               }
             ],
             "delete_locus": "Django ORM deletion Collector on model deletion; default schema editor FK has no SQL ON DELETE action.",
-            "stored_carrier": "optional<Integer>"
+            "stored_carrier": "optional<Text>"
           },
           "field_provider": {
             "status": "modeled",
-            "file": "field-profiles-edx-platform-0.garns",
-            "module": "FieldProfiles_edx_platform_0",
-            "instance": "AbstractAccessToken_applicationField",
+            "file": "field-profiles-edx-platform-1.garns",
+            "module": "FieldProfiles_edx_platform_1",
+            "instance": "history_enterprise_customerField",
             "signature": "DjangoFieldContract.Hooks",
             "receiver": {
               "model": "openedx-authz:src/openedx_authz/models/scopes.py:CourseScope",
