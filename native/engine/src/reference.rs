@@ -230,6 +230,11 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return pattern;
     }
     let loc = db.loc(site);
+    if db.g().rule(loc.at) == "external_resource_type"
+        && let Some(id) = db.core.intrinsic("external resource")
+    {
+        return symbol(cx, id, db.empty(), site).await;
+    }
     if key.mode == q::ReferenceMode::Ordinary && db.recursive.null_type(loc.at)
         && let Some(null) = db.core.intrinsic("null")
     {

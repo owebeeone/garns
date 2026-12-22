@@ -772,6 +772,15 @@ impl<'a> Library<'a> {
             return;
         };
         let g = core.grammar();
+        // An associated target constrains a provider. Its external resource
+        // type is not a declaration of a backing row or its keys.
+        if core.symbol(id).declaration().is_some_and(|d| {
+            d.modifiers.contains(crate::declarations::kinds::Modifier::Associated)
+        }) && matches!(self.session.store.term(self.session.store.unalias(t)),
+            Term::Nominal { symbol, .. } if Some(*symbol) == core.intrinsic("external resource"))
+        {
+            return;
+        }
         let source = core.symbol(id).kind() == Kind::Source;
         let mut stack = vec![node];
         let mut clauses = vec![];

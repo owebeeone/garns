@@ -8,7 +8,7 @@ use garns_decl::cst::descendant_tokens;
 use garns_kernel::{
     Category, Domain, EnvironmentId, FaultKind, Term, TermId,
     declarations::{
-        kinds::{Kind, Visibility},
+        kinds::{Kind, Modifier, Visibility},
         model::{Entity, SymbolId},
     },
     dependence::Dep,
@@ -240,6 +240,17 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
             {
                 continue;
             }
+        }
+        if let Term::Nominal { symbol, .. } = db.node(expected)
+            && Some(symbol) == db.core.intrinsic("external resource")
+        {
+            if let Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } = db.node(actual)
+                && db.symbol(symbol).kind() == Kind::Target
+                && db.symbol(symbol).declaration().is_some_and(|d| d.modifiers.contains(Modifier::Extern))
+            {
+                continue;
+            }
+            return Err(mismatch(db));
         }
         let category = db.store().category(actual);
         let expected = match db.node(expected) {
