@@ -1,0 +1,15 @@
+"""Phase 5 | CarrierRules"""
+from gyld import Component, model, use
+
+
+class Ledger(Component):
+    authority = """DRAFT. Owner approved the coordinated constrained-type pass and focused design review following carrier73.gyld.py, delta73.gyld.py and parity948.gyld.py. GARNS native Rust checker, synthetic tests, review records and GWZ managed metadata only. Parser, Python implementation, applications, dependencies and SQL reference only. Historical success is evidence, never sufficient for a conversion. No new precision, optional navigation, ordering, graph format or runtime execution policy. No phase exit."""
+    defaults = """C1. Use the declared destination. Retain every nominal layer. For stored integer literals descending a chain of intents to intrinsic Integer, admit newly supported nested defaults only when all constraints are absent or statically proven. Check closed direct comparisons of $ with signed integer literals and conjunctions with arbitrary precision. Reject provably false requirements at the default including a single intent. Never execute dynamic calls. Leave unsupported nested predicates on their existing path, keeping declaration validation and any real dependent obligations. Cycle guard, resolve bases in each bound frame. No bypass through optional or transparent aliases. Keep existing union and format admission unchanged unless proven separately. Decimal domains combining special values and exact remainder require separate evidence before broadening."""
+    outward = """E5 and G2. Use the existing host_input_matches direction for validation calls to required pure functions. Accept a checked intent in a matching bare intrinsic scalar slot. Compare an intent with that same intrinsic scalar in either order for query equality and inequality. Traverse declared intent bases in their actual environments. Never convert into an intent, between sibling intents, through optionality or collections, across identities, formats or unrelated primitives. Preserve same-type calls and comparison, provider selection, signature checks, purity, graph binding and deferred generic behavior."""
+    predicate = """F2. Extend existing exact comparison typing to record rules for ExactNumber versus integer literals, including negative bounds. Keep presence evidence specific to the same optional field and branch. Do not widen arbitrary operands, admit Float64 mixing or introduce arithmetic, modulo or rounding rules. Keep expression checking distinct from evaluating values."""
+    gates = """Test both modes and repeated sessions. Include signed boundary and out-of-range, nested failures at each layer, dynamic and unbound inputs, unrelated scalar and sibling identities, reverse conversion, source order, absent guards and wrong fields. Compare all 26 applications against 528 diagnostics at 4690688, identify additions and losses. Exercise graph transport where supported. Run release Rust, blocked legacy installed and unit tests, independent Code and State reviews. Defer unresolved language choices and preserve historical evidence."""
+
+
+@model
+class CarrierRules(Component):
+    ledger = use(Ledger)
