@@ -381,6 +381,25 @@ impl<'a> Library<'a> {
             .and_then(|base| self.checked_term(id, base, scope, frame))
             .unwrap_or(required)
     }
+    // Dependence of an argument does not make a known constructor unknown.
+    // Keep unresolved member and family projections open until substitution.
+    pub(super) fn open_constructor(&self, mut term: TermId) -> bool {
+        let store = &self.session.store;
+        while store.contains_dependent(term) {
+            match *store.term(store.unalias(term)) {
+                Term::Declared { transparent: true, target, .. } => term = target,
+                Term::Application { family, .. } | Term::PendingApplication { family, .. } => {
+                    return !matches!(store.term(store.unalias(family)), Term::Family { symbol, .. }
+                        if matches!(self.session.core.symbol(*symbol).kind(),
+                            Kind::Record | Kind::BuiltinType | Kind::Intent | Kind::ValueType));
+                }
+                Term::Nominal { .. } | Term::Bound { .. } => return false,
+                _ => return true,
+            }
+        }
+        false
+    }
+
     pub(super) fn validation_list(
         &mut self,
         id: SymbolId,
@@ -433,7 +452,7 @@ impl<'a> Library<'a> {
             }
             // A formal result has no known constructor yet. A known non-list
             // fails even if its own payload is still dependent.
-            None if !self.selected && self.session.store.contains_dependent(result) => None,
+            None if !self.selected && self.open_constructor(result) => None,
             _ => return Err("E_TYPE"),
         };
         let origin = self.selection(id, env);

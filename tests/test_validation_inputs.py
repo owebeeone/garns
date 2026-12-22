@@ -63,6 +63,12 @@ class ValidationInputs(unittest.TestCase):
         wrong = docs(base.replace("values():T", "values():optional[T]"))
         self.assertEqual(wrong.check()["exit_code"], 1)
 
+    def test_known_record_constructor(self):
+        for payload in "T", "Text":
+            provider = self.provider.replace("list[Text]", "R[" + payload + "]")
+            d = docs("world M[type T] {record R[type U] {v:U} " + provider + self.rule + "}")
+            self.assertEqual([x["code"] for x in d.check()["diagnostics"]], ["E_TYPE"])
+
     def test_projection(self):
         prefix = "record R {v:Integer} intent I:R requires "
         d = self.both(prefix + "$.v >= 0 and $.v == $.v")
