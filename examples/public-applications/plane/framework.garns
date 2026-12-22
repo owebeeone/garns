@@ -99,7 +99,7 @@ module DjangoPersistence {
 
     public query Group_permissions_Navigation(owner: identity[GroupTable]) {
         from Group_permissionsTable as edge
-        where edge.group == owner and edge.permission != null
+        where edge.group == owner
         show member = edge.permission
     }
 

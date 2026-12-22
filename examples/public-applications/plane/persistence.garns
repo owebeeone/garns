@@ -3145,47 +3145,47 @@ module PlanePersistence[component Django: Framework.DjangoPersistence] {
     public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_STICKIES_Label = "Stickies"
     public query User_groups_Navigation(owner: identity[UserTable]) {
         from User_groupsTable as edge
-        where edge.user == owner and edge.group != null
+        where edge.user == owner
         show member = edge.group
     }
     public query User_user_permissions_Navigation(owner: identity[UserTable]) {
         from User_user_permissionsTable as edge
-        where edge.user == owner and edge.permission != null
+        where edge.user == owner
         show member = edge.permission
     }
     public query Page_labels_Navigation(owner: identity[PageTable]) {
         from PageLabelTable as edge
-        where edge.page == owner and edge.label != null
+        where edge.page == owner
         show member = edge.label
     }
     public query Page_projects_Navigation(owner: identity[PageTable]) {
         from ProjectPageTable as edge
-        where edge.page == owner and edge.project != null
+        where edge.page == owner
         show member = edge.project
     }
     public query Module_members_Navigation(owner: identity[ModuleTable]) {
         from ModuleMemberTable as edge
-        where edge.module == owner and edge.member != null
+        where edge.module == owner
         show member = edge.member
     }
     public query Issue_assignees_Navigation(owner: identity[IssueTable]) {
         from IssueAssigneeTable as edge
-        where edge.issue == owner and edge.assignee != null
+        where edge.issue == owner
         show member = edge.assignee
     }
     public query Issue_labels_Navigation(owner: identity[IssueTable]) {
         from IssueLabelTable as edge
-        where edge.issue == owner and edge.label != null
+        where edge.issue == owner
         show member = edge.label
     }
     public query DraftIssue_assignees_Navigation(owner: identity[DraftIssueTable]) {
         from DraftIssueAssigneeTable as edge
-        where edge.draft_issue == owner and edge.assignee != null
+        where edge.draft_issue == owner
         show member = edge.assignee
     }
     public query DraftIssue_labels_Navigation(owner: identity[DraftIssueTable]) {
         from DraftIssueLabelTable as edge
-        where edge.draft_issue == owner and edge.label != null
+        where edge.draft_issue == owner
         show member = edge.label
     }
 

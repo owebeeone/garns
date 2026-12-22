@@ -135,6 +135,7 @@ impl<'a> Library<'a> {
         }
         if self.selected {
             let annotations = self.retained.runtime.entry((id, env)).or_default();
+            annotations.targets.extend(retained.annotations.targets);
             annotations.strings.extend(retained.annotations.strings);
             annotations.types.extend(retained.annotations.types);
         }

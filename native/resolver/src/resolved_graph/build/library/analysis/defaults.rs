@@ -386,7 +386,33 @@ impl<'a> Library<'a> {
 
     // A variant is a value in the frame owned by its enum. The parent
     // identifies the exact selected provider of that enum.
-    fn enum_identity(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
+    pub(super) fn exact_complement(
+        &self,
+        input: TermId,
+        variant: TermId,
+        env: EnvironmentId,
+    ) -> bool {
+        let Some(options) = self.alternatives(input, false) else {
+            return false;
+        };
+        let Some(owner) = self.enum_identity(variant) else {
+            return false;
+        };
+        let core = &self.session.core;
+        !options.nullable
+            && options.arms.len() == 2
+            && core.symbol(owner.0).members().is_some_and(|s| core.names(s).iter().count() == 1)
+            && options.arms.iter().any(|&arm| {
+                matches!(self.session.store.term(arm), Term::Nominal { .. } | Term::Bound { .. })
+                    && self.row(arm, env) == Some(owner)
+            })
+            && options.arms.iter().any(|&arm| {
+                matches!(self.session.store.term(arm), Term::Nominal { symbol, .. }
+                    if Some(*symbol) == core.intrinsic("ExactNumber"))
+            })
+    }
+
+    pub(super) fn enum_identity(&self, term: TermId) -> Option<(SymbolId, EnvironmentId)> {
         let store = &self.session.store;
         let Term::Bound {
             symbol,

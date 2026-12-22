@@ -351,7 +351,7 @@ impl<'a> Library<'a> {
                             || g.is(clause, "unique_clause")
                                 && crate::cst::has_token(clause, "when")
                         {
-                            self.row_guard(id, env, clause);
+                            self.row_guard(id, env, clause, None);
                         }
                     }
                 }
@@ -553,7 +553,7 @@ impl<'a> Library<'a> {
                                 }
                                 "unique_clause" => {
                                     if crate::cst::has_token(clause, "when") {
-                                        self.row_guard(id, env, clause);
+                                        self.row_guard(id, env, clause, Some(&mut walk));
                                     }
                                     if g.first(at, "type_ref").is_none() {
                                         let paths = g.first(clause, "path_list");
@@ -572,7 +572,7 @@ impl<'a> Library<'a> {
                                         }
                                     }
                                 }
-                                "rule_decl" => self.row_guard(id, env, clause),
+                                "rule_decl" => self.row_guard(id, env, clause, Some(&mut walk)),
                                 "relationship_decl" => {}
                                 _ => self.fail(
                                     id,
@@ -664,7 +664,7 @@ impl<'a> Library<'a> {
             {
                 for item in nodes(body) {
                     if g.is(item, "rule_decl") {
-                        self.row_guard(id, env, item);
+                        self.row_guard(id, env, item, Some(&mut walk));
                     } else if g.is(item, "conformance") {
                         self.fail(
                             id,

@@ -84,7 +84,13 @@ impl<'a> Library<'a> {
             );
         }
     }
-    pub(super) fn row_guard(&mut self, id: SymbolId, env: EnvironmentId, clause: &'a Value) {
+    pub(super) fn row_guard(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        clause: &'a Value,
+        mut walk: Option<&mut Walk>,
+    ) {
         let sym = self.session.core.symbol(id);
         let g = self.session.core.grammar();
         let mut rows = Rows::new();
@@ -102,7 +108,7 @@ impl<'a> Library<'a> {
             && let Some(block) = g.first(clause, "condition_block")
         {
             for condition in nodes(block) {
-                self.record_rule(id, env, condition);
+                self.record_rule(id, env, condition, walk.as_deref_mut());
             }
             return;
         }
@@ -116,7 +122,7 @@ impl<'a> Library<'a> {
         ) && !crate::cst::has_token(clause, "timing")
         {
             if rows.contains_key("") && g.is(clause, "rule_decl") {
-                self.record_rule(id, env, expr);
+                self.record_rule(id, env, expr, walk);
             } else {
                 self.predicate(id, expr, &rows);
             }

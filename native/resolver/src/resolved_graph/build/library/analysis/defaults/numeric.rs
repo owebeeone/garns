@@ -65,6 +65,13 @@ impl<'a> Decimal<'a> {
 }
 
 impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library::analysis) fn fits_float(
+        token: &str,
+        negative: bool,
+    ) -> bool {
+        Decimal::from_token(token, negative).binary64().is_ok()
+    }
+
     pub(super) fn numeric_default(
         &mut self,
         id: SymbolId,

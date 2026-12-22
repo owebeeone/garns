@@ -1,0 +1,87 @@
+"""Typed expression checks against independent synthetic controls."""
+import unittest
+
+from garns import parse_document
+from garns._snapshot import snapshots
+from garns.resolved_graph import from_graph_json
+
+
+class ExpressionRules(unittest.TestCase):
+    def both(self, body, good=True):
+        src = "world W {" + body + "} create W as w build mainBuild {world w}"
+        docs = snapshots({"a": parse_document(src, "a")})
+        for result in docs.check(), docs.analyze("a"), docs.analyze("a"), docs.check():
+            self.assertEqual(result["exit_code"], int(not good), (body, result["diagnostics"]))
+            self.assertEqual(bool(result["diagnostics"]), not good)
+            if good:
+                self.assertTrue(result["complete"], body)
+        return docs
+
+    def test_float(self):
+        for lit in ("0", "-1.0", "0.5", "9007199254740992", "1e2"):
+            self.both(f"intent V:Float64 requires $>={lit} and {lit}<=$")
+        for lit in ("9007199254740993", "9007199254740993.0", "1e999", "1e-999"):
+            self.both(f"intent V:Float64 requires $>={lit}", False)
+        self.both("record R {x:Float64 n:Integer rule:x>=n}", False)
+        self.both("record R {x:Integer rule:x>=0.5}", False)
+        docs = self.both("intent V:Float64 requires $>=0.0 and $<=1.0")
+        wire = docs.checked_graph("a").to_json()
+        self.assertEqual(from_graph_json(wire).to_json(), wire)
+
+    def test_exact(self):
+        self.both("record R {x:ExactNumber rule:(x*1000000000000000000000000000000)%1==0}")
+        self.both("record R {x:ExactNumber n:Integer rule:(n*x)%1==0}")
+        self.both("record R {x:ExactNumber n:Float64 rule:(n*x)%1==0}", False)
+        self.both("intent V:ExactNumber requires $%0.01==0")
+
+    def test_special(self):
+        prefix = "enum E {a} type U=ExactNumber|E intent V:U requires "
+        self.both(prefix + "$==E.a or ($>0 and $%0.01==0)")
+        for test in ("$>0", "$==E.a and $>0", "$==E.a or ($>0 and $%0.01==0) or $>0"):
+            self.both(prefix + test, False)
+        self.both(prefix.replace("{a}", "{a,b}") + "$==E.a or $>0", False)
+        self.both("enum F {a} " + prefix + "$==F.a or $>0", False)
+        self.both(prefix.replace("ExactNumber", "Text") + "$==E.a or $>0", False)
+
+    def test_every(self):
+        body = "record R {xs:list[Integer] rule {every n in xs {n>=0; n<=9}}}"
+        self.both(body)
+        self.both(body.replace("n>=0", "n"), False)
+        self.both(body.replace("list[Integer]", "Integer"), False)
+        self.both(body.replace("n<=9", "missing<=9"), False)
+        self.both(body.replace("xs:list", "n:Integer xs:list"), False)
+
+    def test_calls(self):
+        body = ('requires pure function valid(x:Text, pattern:Text):Boolean '
+                'record R {x:Text rule:valid(x,"a")}')
+        report = self.both(body).analyze("a")
+        self.assertEqual([e["origin"]["name"] for e in report["reference_edges"]], ["R"])
+        self.both(body.replace('x,"a"', 'x'), False)
+        self.both(body.replace('x,"a"', 'x,1'), False)
+        self.both(body.replace(':Boolean', ':Text'), False)
+        self.both(body.replace('valid(x,"a")', 'valid(x,x++"a")'))
+        self.both(body.replace('valid(x,"a")', 'valid(x,x++1)'), False)
+        self.both('record R {x:optional[Text] rule:x==null or matches(x,"a")}')
+        self.both('record R {x:optional[Text] rule:matches(x,"a")}', False)
+
+    def test_queries(self):
+        prefix = ("record R {id:Integer x:optional[E]} resource Rows of R {identity(id) supplied} "
+                  "query q(){from Rows as r where r.x==E.a show r}")
+        self.both("enum E {a,b} " + prefix)
+        self.both("enum E {a,b} " + prefix.replace("E.a", "E.c"), False)
+        self.both("enum E {a,b} enum F {a} " + prefix.replace("E.a", "F.a"), False)
+        context = "requires context actor:Text " + prefix.replace("optional[E]", "Text").replace("E.a", "actor")
+        docs = self.both(context)
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
+            docs.checked_graph("a")
+        self.both(context.replace("actor:Text", "actor:Integer"), False)
+        self.both(context.replace("q()", "q(actor:Integer)"), False)
+        self.both(context.replace("requires context actor:Text", ""), False)
+
+    def test_key_projection(self):
+        body = ("record P {id:Integer other:Integer} resource Ps of P {identity(id) supplied} "
+                "record R {p:identity[Ps] rule {p.id in {20,30}}} query q(){from Ps as p show p}")
+        self.both(body)
+        self.both(body.replace("p.id", "p.other"), False)
+        self.both(body.replace("p.id", "p"), False)
+        self.both(body.replace("identity[Ps]", "optional[identity[Ps]]"), False)

@@ -402,7 +402,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
         CompetencyMasteryStatusRows] deletion restrict
         created: Instant
         modified: Instant
-        rule { (column_status in {20, 30}) }
+        rule { (column_status.id in {20, 30}) }
     }
     public resource StudentCompetencyStatusRows of StudentCompetencyStatus {
         identity(id) generated

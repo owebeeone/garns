@@ -667,6 +667,22 @@ impl<'a> Builder<'_, 'a> {
                     .or_else(|| self.session.core.lookup(name, scope))
                 {
                     let view = self.session.core.symbol(target);
+                    // A context read has no call arguments. The current wire
+                    // cannot distinguish a context slot from a zero-arity host.
+                    if self.session.core.symbol(id).kind() == Kind::Query
+                        && view.kind() == Kind::Host
+                        && nodes(at).count() == 1
+                        && view.origin.node().is_some_and(|n| {
+                            crate::cst::descendant_tokens(n)
+                                .nth(1)
+                                .is_some_and(|t| t.text == "context")
+                        })
+                    {
+                        return Err(self.unsupported(
+                            id,
+                            "query context reads require typed context publication",
+                        ));
+                    }
                     if let Some(t) = self.session.store.binding(env, target) {
                         match self.selected_target(t, id, owner)? {
                             Target::Value(value) => expr.link = Link::Value(value),

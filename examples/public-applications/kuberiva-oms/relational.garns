@@ -1773,7 +1773,8 @@ export module OmsRelational {
     requires pure function OrderReturn_refund_first(rows: list[Refund]): optional[Refund]
     query OrderReturn_refund_rows(owner_id: Uuid) {
         from RefundRows as related
-        where related.return_id.id == owner_id
+        where exists OrderReturnRows parent where related.return_id == parent and
+            parent.id == owner_id
         show related
     }
     public query DistributionGroup_members(owner: identity[DistributionGroupRows]) {

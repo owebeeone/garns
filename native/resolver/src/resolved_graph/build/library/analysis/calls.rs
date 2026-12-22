@@ -500,6 +500,28 @@ impl<'a> Library<'a> {
         Ok(item)
     }
 
+    pub(super) fn rule_call(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        host: SymbolId,
+        site: &'a Value,
+        call: &'a Value,
+        walk: &mut Walk,
+    ) {
+        let origin = self.selection(id, env);
+        walk.calls.roots.insert(key(&origin));
+        let target = self.slot(host, host, env, env, walk);
+        self.retained
+            .calls
+            .insert((id, env, std::ptr::from_ref(call) as usize), (host, env));
+        walk.calls.edges.push(Access {
+            origin,
+            target,
+            position: references::access_position(site),
+        });
+    }
+
     pub(super) fn call_sites(
         &mut self,
         id: SymbolId,
