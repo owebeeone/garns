@@ -298,8 +298,6 @@ impl<'a> Library<'a> {
         );
     }
 
-    // Null is syntax for an absent optional value, not a scalar constant.
-    // Check present values through the existing typed admission path.
     fn default_constraint(
         &mut self,
         id: SymbolId,
@@ -311,10 +309,15 @@ impl<'a> Library<'a> {
         match self.integer_default_constraint(id, site, env, ty) {
             Ok(Some(base)) => Some(base),
             Ok(None) => Some(self.literal_constraint(id, site, env, ty, fact)),
-            Err(()) => None,
+            Err(()) => {
+                self.fail(id, site, "E_CONSTRAINT", "integer default violates intent requirement");
+                None
+            }
         }
     }
 
+    // Null is syntax for an absent optional value, not a scalar constant.
+    // Check present values through the existing typed admission path.
     fn default_value(
         &mut self,
         site: &'a Value,
@@ -751,12 +754,8 @@ impl<'a> Library<'a> {
                     }
                     if role == "type" && kind == Kind::Field {
                         field_type = Some(t);
-                        // Publication repeats this check on the selected binding.
-                        if !self.selected
-                            && g.named(at, "field_modifier")
-                                .any(|m| crate::cst::first_text(m) == Some("inverse"))
-                        {
-                            self.check_inverse(id, env, t);
+                        if !self.selected {
+                            self.check_inverse(id, env, t, site, &fact);
                         }
                     }
                     self.observe(id, site, role, t, env, depth, &mut fact);

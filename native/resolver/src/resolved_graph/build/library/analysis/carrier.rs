@@ -183,7 +183,7 @@ impl<'a> Library<'a> {
     }
 
     // Only the stored default entry point can admit a newly proven literal.
-    // Never retry a union arm or turn an unknown predicate into success.
+    // A disproved arm is local until the caller exhausts the union.
     pub(in crate::resolved_graph::build::library) fn integer_default_constraint(
         &mut self,
         id: SymbolId,
@@ -211,15 +211,7 @@ impl<'a> Library<'a> {
             if let Some(req) = after_token(node, "requires") {
                 match self.integer_requirement(req, &actual) {
                     Some(true) => {}
-                    Some(false) => {
-                        self.fail(
-                            id,
-                            site,
-                            "E_CONSTRAINT",
-                            "integer default violates intent requirement",
-                        );
-                        return Err(());
-                    }
+                    Some(false) => return Err(()),
                     None => proven = false,
                 }
             }

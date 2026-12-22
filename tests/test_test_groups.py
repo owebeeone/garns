@@ -18,18 +18,20 @@ class TestGroupSelection(unittest.TestCase):
         self.assertFalse(any('SQLiteMigrationTests' in name for name in ids))
         self.assertFalse(any('PostgreSQLLiveTests' in name for name in ids))
         self.assertFalse(any('MongoDBLiveTests' in name for name in ids))
+        self.assertFalse(any('RelationshipTranslations' in name for name in ids))
         self.assertFalse(any('PublicApplicationCorpusTests' in name for name in ids))
 
     def test_groups_discover_only_their_explicit_cases(self):
         expected = {'sqlite': ('SQLiteMigrationTests', 24),
                     'postgresql': ('PostgreSQLLiveTests', 15),
                     'mongodb': ('MongoDBLiveTests', 13),
-                    'corpus': ('PublicApplicationCorpusTests', None)}
+                    'corpus': ({'PublicApplicationCorpusTests', 'RelationshipTranslations'}, None)}
         for group, (classname, count) in expected.items():
             with self.subTest(group=group):
                 ids = [case.id() for case in run_tests.cases(run_tests.build_suite([group]))]
                 self.assertTrue(ids)
-                self.assertTrue(all(classname in name for name in ids))
+                classes = classname if isinstance(classname, set) else {classname}
+                self.assertEqual({name.split(".")[-2] for name in ids}, classes)
                 if count is not None:
                     self.assertEqual(len(ids), count)
 

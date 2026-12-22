@@ -926,7 +926,36 @@ impl<'a> Library<'a> {
         }
     }
 
-    pub(super) fn check_inverse(&mut self, id: SymbolId, env: EnvironmentId, t: TermId) {
+    fn field_modifiers(&self, node: &'a Value) -> &'a Value {
+        self.session
+            .core
+            .grammar()
+            .first(node, "field_block")
+            .unwrap_or(node)
+    }
+
+    pub(super) fn check_inverse(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        t: TermId,
+        site: &'a Value,
+        fact: &Json,
+    ) {
+        let node = self.session.core.symbol(id).origin.node().unwrap();
+        let g = self.session.core.grammar();
+        if !nodes(self.field_modifiers(node))
+            .any(|part| g.is(part, "field_modifier") && first_text(part) == Some("inverse"))
+        {
+            return;
+        }
+        if matches!(
+            self.session.store.term(self.session.store.unalias(t)),
+            Term::Variable { .. }
+        ) {
+            self.obligation(id, site, "inverse", None, fact);
+            return;
+        }
         self.relationship(id, env, t, 0, None);
     }
 
@@ -955,13 +984,7 @@ impl<'a> Library<'a> {
                 target = inner;
                 continue;
             }
-            let Term::Application {
-                family, arguments, ..
-            } = *self.session.store.term(target)
-            else {
-                break;
-            };
-            let Some((family, _)) = self.row(family, env) else {
+            let Some((family, arguments)) = self.builtin_application(target) else {
                 break;
             };
             let Some(arg) = self.session.store.elements(arguments).next() else {
@@ -980,7 +1003,7 @@ impl<'a> Library<'a> {
             }
         }
         let mut properties = json!({});
-        let modifiers = g.first(node, "field_block").unwrap_or(node);
+        let modifiers = self.field_modifiers(node);
         optional |= children(modifiers)
             .iter()
             .any(|v| matches!(v, Value::Token(t) if t.text == "optional"));
@@ -996,7 +1019,9 @@ impl<'a> Library<'a> {
         }
         if !identity {
             if properties.get("inverse").is_some()
-                && (walk.is_some() || !self.session.store.contains_dependent(target))
+                && (walk.is_some()
+                    || !self.session.store.contains_dependent(target)
+                    || self.builtin_application(target).is_some())
             {
                 self.fail(
                     id,

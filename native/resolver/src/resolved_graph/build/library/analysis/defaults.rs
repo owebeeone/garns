@@ -875,7 +875,11 @@ impl<'a> Library<'a> {
                     if self.session.store.contains_dependent(arm) {
                         continue;
                     }
-                    let expected = self.literal_constraint(id, site, env, arm, fact);
+                    let expected = match self.integer_default_constraint(id, site, env, arm) {
+                        Ok(Some(base)) => base,
+                        Ok(None) => self.literal_constraint(id, site, env, arm, fact),
+                        Err(()) => continue,
+                    };
                     match self.session.field_default(site, scope, env, expected) {
                         Ok(value) => return Some(Some(value)),
                         Err(d) if matches!(d.code, "E_CONSTRAINT" | "E_CONSTANT_OPERAND_TYPE") => {}

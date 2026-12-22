@@ -68,3 +68,28 @@ class ShapeRules(unittest.TestCase):
                 'record R {x:J|S[Text] default {enabled="yes"} y:S[Boolean] default {enabled=true}}')
         self.both(body)
         self.both(body.replace("S[Text]", "S[Boolean]"), "E_CONSTANT_OPERAND_TYPE")
+
+    def test_block_role(self):
+        self.both("record R {use Integer as x {inverse items}}", "E_INVERSE_ROLE")
+        self.both("record P {id:Text} resource Rows of P {identity(id) supplied} "
+                  "record R {use identity[Rows] as x {inverse items}}")
+
+    def test_generic_role(self):
+        for ty in ("T", "optional[T]", "list[T]", "optional[list[T]]"):
+            source = "module M[type T] {record R {x:" + ty + " inverse items}}"
+            report = snapshots({"a": parse_document(source, "a")}).check()
+            errors = [d["code"] for d in report["diagnostics"]]
+            if "list" in ty:
+                self.assertIn("E_INVERSE_ROLE", errors, ty)
+            else:
+                self.assertFalse(errors, ty)
+                self.assertTrue(report["dependent_obligations"], ty)
+
+    def test_union_constraint(self):
+        for ty in ("Positive|Text", "Text|Positive"):
+            body = (JSON + "intent Positive:Integer requires $>0 record S {n:" + ty +
+                    "} record R {x:J|S default {n=%s}}")
+            self.both(body % "0", "E_CONSTRAINT")
+            self.both(body % "1")
+            self.both(body % '"abc"')
+            self.both((body % "0").replace(ty, "Positive|Integer"))
