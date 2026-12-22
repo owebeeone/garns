@@ -30,7 +30,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
             inverse
         certificateallowlist_set
         course_id: Valid_CertificateAllowlist_course_id_ConstructorLength
-        allowlist: Boolean default 0
+        allowlist: Boolean default false
         notes: optional[Text] default null
     }
     public resource CertificateAllowlistRows of CertificateAllowlist {
@@ -357,7 +357,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now()
         user: optional[Integer]
         course_id: Valid_HistoricalCertificateAllowlist_course_id_ConstructorLength
-        allowlist: Boolean default 0
+        allowlist: Boolean default false
         notes: optional[Text] default null
         history_id: StoredMySQLAutoField key
         history_date: Instant

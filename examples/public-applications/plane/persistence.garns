@@ -2197,7 +2197,7 @@ module PlanePersistence[component Django: Framework.DjangoPersistence] {
         deletion detach
         deleted_at: optional[Types.PersistenceTypes.Timestamp]
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        medium: TextAtMost20 default null
+        medium: TextAtMost20
         last_login_at: optional[Types.PersistenceTypes.Timestamp] default lifecycle.timestamp()
         last_received_at: optional[Types.PersistenceTypes.Timestamp] default lifecycle.timestamp()
         user: identity[UserTable] inverse user_login_connections deletion cascade

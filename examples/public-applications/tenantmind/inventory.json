@@ -286,7 +286,7 @@
         "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
         "collection": "users",
         "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
-        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+        "identity_scope": "(canonical database name, collection, BSON _id); the host selects a routing instance by canonical database name, then binds resource identity within it."
       },
       "abstract": false,
       "bases": [],
@@ -508,7 +508,7 @@
         "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
         "collection": "documents",
         "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
-        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+        "identity_scope": "(canonical database name, collection, BSON _id); the host selects a routing instance by canonical database name, then binds resource identity within it."
       },
       "abstract": false,
       "bases": [],
@@ -785,7 +785,7 @@
         "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
         "collection": "chats",
         "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
-        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+        "identity_scope": "(canonical database name, collection, BSON _id); the host selects a routing instance by canonical database name, then binds resource identity within it."
       },
       "abstract": false,
       "bases": [],
@@ -1018,7 +1018,7 @@
         "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
         "collection": "llm_metrics",
         "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
-        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+        "identity_scope": "(canonical database name, collection, BSON _id); the host selects a routing instance by canonical database name, then binds resource identity within it."
       },
       "abstract": false,
       "bases": [],
@@ -1270,7 +1270,7 @@
         "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
         "collection": "mcp_approvals",
         "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
-        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+        "identity_scope": "(canonical database name, collection, BSON _id); the host selects a routing instance by canonical database name, then binds resource identity within it."
       },
       "abstract": false,
       "bases": [],

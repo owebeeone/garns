@@ -69,7 +69,10 @@ comes from its configuration-dependent provider. Each invocation is evaluated at
 event. Exact codec, validation-policy, object-path and lifecycle provider bindings remain host obligations. Declaring these logical
 contracts does not provide an ORM or a database driver.
 
-There are 620 explicit mapping gaps: 618 physical index facts and two source `DO_NOTHING`
+One construction gap brings the total to 621. SocialLoginConnection.medium
+accepts None during Django initialization (`apps/api/plane/db/models/social_connection.py:15–24`).
+The host must supply a value before storage in the required column.
+The other 620 gaps cover 618 physical index facts and two source `DO_NOTHING`
 delete policies (`IssueActivity.issue` and `IssueActivity.issue_comment`). The current language
 has no physical index declaration or registered no-action delete policy. Identities and inverse
 relationships for those two fields remain modeled; neither a false cascade nor a false restrict
@@ -97,9 +100,9 @@ From the `garns` member root, use `python -m garns check examples/public-applica
 --json --require-complete` and `python tools/check_public_inventory.py
 examples/public-applications/plane --json --check-selections` with the pinned Lark environment.
 These checks concern frontend admission and static accounting; they do not execute upstream code.
-The cached strict frontend check passed with six files, 2,644 declarations and no diagnostics or
+The earlier cached strict frontend check passed with six files, 2,644 declarations and no diagnostics or
 open obligations. Selected accounting passed with all 110 resources reachable and no diagnostics;
-the 620 recorded constraint gaps remain.
+that historical run recorded 620 constraint gaps.
 
 IssueActivity and IssueComment attachment arrays bind each stored URL element to Text with a
 200-character limit, matching the implicit Django URLField varchar width. URL validation and

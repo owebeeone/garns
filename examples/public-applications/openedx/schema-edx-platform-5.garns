@@ -11,9 +11,11 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public type JsonValue = Text | ExactNumber | Boolean | null
         | list[JsonValue] | object[Text, JsonValue]
 
+    // Source default PK 1 in this user resource.
+    requires value senderPk1: identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]
     public record Email {
         sender: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
-            default 1
+            default senderPk1
         deletion
             cascade inverse email_set
         slug: Valid_Email_slug_Length
@@ -63,7 +65,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public record CourseEmail {
         id: StoredMySQLAutoField key
         sender: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
-            default 1
+            default senderPk1
         deletion
             cascade inverse courseemail_set
         slug: Valid_CourseEmail_slug_Length

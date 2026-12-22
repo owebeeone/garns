@@ -24493,7 +24493,12 @@
           "nullable": true,
           "blank": false,
           "generation": null,
-          "default": false,
+          "default": {
+            "kind": "literal",
+            "value": null,
+            "source_literal": false,
+            "normalization": "No route override maps to null. The text \"false\" disables routing and remains distinct. See lib/cuckoo/core/analysis_manager.py, route_network."
+          },
           "server_default": {
             "absent": true
           },

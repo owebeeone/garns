@@ -239,7 +239,7 @@ async fn form(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId, probe: bool) -
     let db = cx.db();
     let Located { at, scope } = db.loc(site);
     let rule = db.g().rule(at);
-    let binary = matches!(rule, "sum" | "product" | "comparison");
+    let binary = matches!(rule, "sum" | "product" | "concatenation" | "comparison");
     let logical = matches!(rule, "boolean_sequence" | "argument_boolean");
     let parts: Vec<_> = nodes(at).step_by(if logical { 2 } else { 1 }).collect();
     let mut tokens = child_tokens(at);

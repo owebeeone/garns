@@ -183,8 +183,8 @@ fn make_view(
             (children, arity, tokens)
         }
         OperatorSyntax::Binary { left, token, right } => {
-            if !matches!(parser.symbol(original.kind), "sum" | "product" | "comparison") {
-                return Err(invalid("formed binary view requires an arithmetic or comparison node"));
+            if !matches!(parser.symbol(original.kind), "sum" | "product" | "concatenation" | "comparison") {
+                return Err(invalid("formed binary view requires an arithmetic, concatenation or comparison node"));
             }
             (vec![leaf(left, 0)?, Value::Token(token.clone()), leaf(right, 1)?], 2, 3)
         }

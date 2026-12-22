@@ -19,7 +19,7 @@ module TenantMindPlatform {
 }
 
 // Independently authored public persistence facts; host semantics are inventoried separately.
-module TenantMindPersistence[value DatabaseName: Text] {
+module TenantMindPersistence {
     signature PersistenceFactories {
         function nextObjectId(): MongoObjectId
         function nextUuid(): Text
@@ -204,8 +204,9 @@ module TenantMindPersistence[value DatabaseName: Text] {
 }
 
 module TenantMindRouting {
+    // Host selects one routing instance per canonical database before binding its resources.
     requires value canonicalDatabaseName: Text
-    public create TenantMindPersistence[canonicalDatabaseName] as Tenant
+    public create TenantMindPersistence as Tenant
 }
 world TenantMindSourceWorld {
     public create TenantMindPlatform as Platform

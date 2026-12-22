@@ -32971,10 +32971,15 @@
           "target": "SocialLoginConnection_medium_ValidatedInput.requires"
         },
         "field.medium.default_generation": {
-          "status": "modeled",
-          "target_rule": "SocialLoginConnectionRow.medium.default",
-          "enforcement_locus": "model initialization default",
-          "target": "SocialLoginConnectionRow.medium"
+          "status": "gap",
+          "reason": "Django permits None during construction. The non-null storage column requires a supplied value before writing. The construction sentinel is outside the stored record.",
+          "evidence": [
+            {
+              "repository": "plane",
+              "path": "apps/api/plane/db/models/social_connection.py",
+              "line": 15
+            }
+          ]
         },
         "field.last_login_at.nullability": {
           "status": "modeled",

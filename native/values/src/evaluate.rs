@@ -290,7 +290,7 @@ impl<'a> Evaluator<'a> {
             })?;
             return Constant::list(element_type, values);
         }
-        if kind == k.sum || kind == k.product || kind == k.comparison {
+        if kind == k.sum || kind == k.product || kind == k.concatenation || kind == k.comparison {
             let operators: Vec<_> = cst::tokens(node).map(|token| token.text.as_str()).collect();
             if parts.is_empty() || operators.len() + 1 != parts.len() {
                 return Err(self.unsupported(node));
@@ -532,10 +532,12 @@ impl<'a> Evaluator<'a> {
                 )
                 .map(Some);
         }
-        if kind == k.sum || kind == k.product || kind == k.comparison {
+        if kind == k.sum || kind == k.product || kind == k.concatenation || kind == k.comparison {
             for token in cst::tokens(node) {
                 let supported = if kind == k.comparison {
                     matches!(token.text.as_str(), "==" | "!=" | "<" | "<=" | ">" | ">=")
+                } else if kind == k.concatenation {
+                    token.text == "++"
                 } else {
                     matches!(token.text.as_str(), "+" | "-" | "*")
                 };
@@ -607,9 +609,13 @@ fn binary(left: Constant, right: Constant, operator: &str) -> Result<Constant, E
         (Constant::Integer(a), Constant::Integer(b), "+") => Ok(Constant::Integer(a + b)),
         (Constant::Integer(a), Constant::Integer(b), "-") => Ok(Constant::Integer(a - b)),
         (Constant::Integer(a), Constant::Integer(b), "*") => Ok(Constant::Integer(a * b)),
-        (Constant::Text(a), Constant::Text(b), "+") => {
+        (Constant::Text(a), Constant::Text(b), "+" | "++") => {
             Constant::text(&format!("{}{}", a.as_str(), b.as_str()))
         }
+        (_, _, "++") => Err(EvalError::new(
+            ErrorCode::OperandType,
+            "concatenation requires two text operands",
+        )),
         (a, b, "+") => {
             let message = match a {
                 Constant::Integer(_) | Constant::Text(_) => format!("expected {}", a.class_name()),

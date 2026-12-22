@@ -12932,7 +12932,12 @@
               "path": "lib/cuckoo/core/data/task.py",
               "line": 71
             }
-          ]
+          ],
+          "default_policy": {
+            "source_literal": false,
+            "stored_literal": null,
+            "reason": "No route override maps to null. The text \"false\" disables routing and remains distinct. See lib/cuckoo/core/analysis_manager.py, route_network."
+          }
         },
         "tags_tasks": {
           "status": "modeled",

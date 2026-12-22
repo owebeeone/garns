@@ -72,6 +72,13 @@ admitting their known shape, otherwise remain null while the raw value survives.
 postconditions are declared obligations, not an implemented reporting engine. `reportTaskId` returns
 null for absent/noninteger info.id, so the report query does not manufacture an identifier.
 
+The Task route uses null for no override. The source Boolean false at
+`lib/cuckoo/core/data/task.py:71` is retained as `source_literal` in the inventory.
+In `lib/cuckoo/core/analysis_manager.py`, `route_network` reads the configured
+route when the task has no override. Text `"false"` is a distinct explicit route.
+This normalization describes the application contract. Database coercion of the
+original Boolean into a string has not been verified.
+
 Literal defaults and per-row host factories are represented explicitly. The task status default
 is the source constant `pending`; shared text predicates describe Django field validation,
 without adding a database constraint. Non-null Boolean, integer, timestamp and identity carriers

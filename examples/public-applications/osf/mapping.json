@@ -73714,7 +73714,7 @@
           "target": "CedarMetadataTemplate._id"
         },
         "default:6": {
-          "status": "modeled",
+          "status": "gap",
           "evidence": [
             {
               "repository": "osf.io",
@@ -73722,9 +73722,7 @@
               "line": 22
             }
           ],
-          "field_policy": "schema_name",
-          "realization": "Explicit field default, evaluated value, named identity factory or provider lookup; see default_decisions.",
-          "target": "CedarMetadataTemplate.schema_name"
+          "reason": "Django permits None during construction. The non-null storage column requires a supplied value before writing. The construction sentinel is outside the stored record."
         },
         "length:7": {
           "status": "modeled",
@@ -73740,7 +73738,7 @@
           "target": "CedarMetadataTemplate.schema_name"
         },
         "default:8": {
-          "status": "modeled",
+          "status": "gap",
           "evidence": [
             {
               "repository": "osf.io",
@@ -73748,9 +73746,7 @@
               "line": 23
             }
           ],
-          "field_policy": "cedar_id",
-          "realization": "Explicit field default, evaluated value, named identity factory or provider lookup; see default_decisions.",
-          "target": "CedarMetadataTemplate.cedar_id"
+          "reason": "Django permits None during construction. The non-null storage column requires a supplied value before writing. The construction sentinel is outside the stored record."
         },
         "length:9": {
           "status": "modeled",
@@ -163367,7 +163363,7 @@
           }
         ]
       },
-      "waterbutler_url": {
+      "configuredWaterbutlerUrl": {
         "type": "T.BoundedText200",
         "kind": "value",
         "description": "Configured file-service endpoint.",
@@ -165406,7 +165402,7 @@
         "name": "website_settings.WATERBUTLER_URL"
       },
       "type": "T.BoundedText200",
-      "expression": "waterbutler_url",
+      "expression": "configuredWaterbutlerUrl",
       "kind": "value"
     },
     {
@@ -165639,15 +165635,6 @@
       "type": "T.BoundedLowercaseText255",
       "expression": "identities.generate_guid()",
       "kind": "identity factory"
-    },
-    {
-      "source": {
-        "kind": "literal",
-        "value": null
-      },
-      "type": "T.BoundedText255",
-      "expression": "null",
-      "kind": "literal or empty-container factory"
     },
     {
       "source": {

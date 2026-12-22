@@ -509,7 +509,7 @@ export module CapePersistence {
         custom: optional Text
         machine: optional Text
         package: optional Text
-        route: optional Text default false
+        route: optional Text default null
         tags_tasks: optional Text
         options: optional Text
         platform: optional Text

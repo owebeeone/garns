@@ -128,11 +128,11 @@
           "path": "TenantMindSource.Data.Tenant.UserRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -286,11 +286,11 @@
           "path": "TenantMindSource.Data.Tenant.DocumentRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -448,11 +448,11 @@
           "path": "TenantMindSource.Data.Tenant.ChatRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -647,11 +647,11 @@
           "path": "TenantMindSource.Data.Tenant.LlmMetricRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -763,11 +763,11 @@
           "path": "TenantMindSource.Data.Tenant.McpApprovalRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -961,11 +961,11 @@
           "path": "TenantMindSource.Data.Tenant.Message"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -997,11 +997,11 @@
           "path": "TenantMindSource.Data.Tenant.DocumentMetadata"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -1043,11 +1043,11 @@
           "path": "TenantMindSource.Data.Tenant.McpVerification"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
         }
@@ -1089,11 +1089,11 @@
           "path": "TenantMindSource.Data.Tenant.VectorPayload"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
@@ -1170,11 +1170,11 @@
           "path": "TenantMindSource.Data.Tenant.VectorPointRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
@@ -1250,11 +1250,11 @@
           "path": "TenantMindSource.Data.Tenant.MinioObjectRows"
         },
         "partition": {
-          "kind": "module_value_parameter",
-          "parameter": "DatabaseName",
+          "kind": "host_runtime_binding",
+          "binding": "TenantMindRouting.canonicalDatabaseName",
           "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
           "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
-          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "dynamic_host_contract": "The application routes by canonical database name before binding Data.Tenant. Reuse one persistence instance per canonical name, including collisions between normalized slugs. Distinct database names require distinct instances.",
           "stored_fields": "No synthetic partition column is added.",
           "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
           "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."

@@ -10,7 +10,7 @@ export module OsfCore {
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.
     requires value now: T.Timestamp
     // Configured file-service endpoint.
-    requires value waterbutler_url: T.BoundedText200
+    requires value configuredWaterbutlerUrl: T.BoundedText200
     public signature IdentityFactories {
         // Fresh UUID4 rendered as hexadecimal text.
         function generate_client_id(): T.BoundedText50
@@ -1429,7 +1429,7 @@ export module OsfCore {
         _id: T.BoundedText255
         name: T.BoundedText200
         waterbutler_credentials: T.EncryptedDocument default {}
-        waterbutler_url: T.BoundedText200 default waterbutler_url
+        waterbutler_url: T.BoundedText200 default configuredWaterbutlerUrl
         mfr_url: T.BoundedText200 default mfr_server_url
         waterbutler_settings: T.DateTimeAwareDocument default {}
         id: T.Signed32
@@ -2419,8 +2419,8 @@ export module OsfCore {
         created: T.Timestamp assigned now on create
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
-        schema_name: T.BoundedText255 default null
-        cedar_id: T.BoundedText255 default null
+        schema_name: T.BoundedText255
+        cedar_id: T.BoundedText255
         template: T.DateTimeAwareDocument default {}
         active: Boolean default true
         template_version: T.NonNegative32

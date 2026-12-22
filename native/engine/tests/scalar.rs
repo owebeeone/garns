@@ -149,3 +149,28 @@ fn nested_conditions_fail_at_the_description_site() {
         });
     }
 }
+
+#[test]
+fn constant_concatenation_joins_normalized_text_only() {
+    let source = r#"module Test {
+        public alias Prefix = "e"
+        public alias Joined = Prefix ++ "́" ++ "" ++ "!"
+        public alias Expected = "é!"
+        public alias Same = "a" ++ "b" == "ab"
+        public alias BadLeft = 0 ++ "a"
+        public alias BadRight = "a" ++ false
+        public alias Integers = 1 ++ 2
+        public alias Lists = ["a"] ++ ["b"]
+        public alias BadSuffix = "a" ++ "b" ++ 1
+        public alias Missing = "a" ++ unknown
+    }"#;
+    inspect(source, |db| {
+        let expected = resolve(db, "Expected").unwrap();
+        assert_eq!(resolve(db, "Joined"), Ok(expected));
+        assert_eq!(db.scalar(resolve(db, "Same").unwrap()), Some(Scalar::Bool(true)));
+        for name in ["BadLeft", "BadRight", "Integers", "Lists", "BadSuffix"] {
+            assert_eq!(resolve(db, name), Err(FaultKind::ConstantOperandType), "{name}");
+        }
+        assert_eq!(resolve(db, "Missing"), Err(FaultKind::Name));
+    });
+}

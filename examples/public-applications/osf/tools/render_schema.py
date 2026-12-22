@@ -311,7 +311,7 @@ def host_default(domain, fact, value_type):
                          'ENCRYPT_UPLOADS_DEFAULT', 'crontab_schedule_celery_timezone',
                          'get_default_mailing_lists'}:
         name, description = {
-            'website_settings.WATERBUTLER_URL': ('waterbutler_url', 'Configured file-service endpoint.'),
+            'website_settings.WATERBUTLER_URL': ('configuredWaterbutlerUrl', 'Configured file-service endpoint.'),
             'website_settings.MFR_SERVER_URL': ('mfr_server_url', 'Configured file-rendering endpoint.'),
             'ENCRYPT_UPLOADS_DEFAULT': ('encrypt_uploads_by_default', 'Configured S3 encryption default; upstream fallback is true.'),
             'crontab_schedule_celery_timezone': ('celery_timezone', 'Validated scheduler timezone from configuration, falling back to UTC.'),
@@ -483,6 +483,7 @@ def render_model(model):
     lines = ['    // ' + model['path'] + ':' + str(model['line']) + ' ' + model['kind'],
              '    public record ' + name + ' {']
     rendered = {}
+    construction_only = set()
     for field in model['fields']:
         source_name = field['name']
         relation = field.get('relationship')
@@ -595,7 +596,11 @@ def render_model(model):
         if field['optional'] and model['storage']['family'] == 'value':
             modifier += ' optional'
         source_default = field.get('default')
-        if source_default is not None:
+        if (source_default == {'kind': 'literal', 'value': None} and not field['nullable']
+                and model['id'] == 'osf.io:osf/models/cedar_metadata.py:CedarMetadataTemplate'
+                and source_name in {'schema_name', 'cedar_id'}):
+            construction_only.add(source_name)
+        elif source_default is not None:
             default = literal_default(source_default)
             default = default if default is not None else host_default(domain, source_default, value_type)
             DEFAULT_DECISIONS.setdefault(json.dumps([source_default, value_type], sort_keys=True), {
@@ -714,6 +719,10 @@ def render_model(model):
                               'EncryptedJSONField': 'T.documentEncryptionCodec',
                               'LowercaseCharField': 'T.lowercaseCodec',
                               'LowercaseEmailField': 'T.lowercaseEmailCodec'}.get(constraint['semantics'].get('constructor'))
+        elif kind == 'default' and len(names) == 1 and names[0] in construction_only:
+            entry.update(status='gap', reason=(
+                'Django permits None during construction. The non-null storage column requires '
+                'a supplied value before writing. The construction sentinel is outside the stored record.'))
         elif kind in {'default', 'generation'} and names and names[0] in rendered:
             entry['field_policy'] = names[0]
             entry['realization'] = 'Explicit field default, evaluated value, named identity factory or provider lookup; see default_decisions.'

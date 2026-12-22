@@ -179,3 +179,18 @@ fn validation_reuses_closed_subtrees_in_linear_work() {
     let b = work(32);
     assert!(b * 10 <= a * 45, "{a} -> {b}");
 }
+
+#[test]
+fn text_concatenation_checks_all_operands_and_normalizes_the_join() {
+    assert_eq!(
+        eval(r#""e" ++ "\u0301" ++ "!" "#, Some(ConstantType::TEXT)).unwrap(),
+        Constant::text("é!").unwrap()
+    );
+    assert_eq!(
+        eval(r#""abc" ++ "\uFEFF""#, None).unwrap_err().code,
+        ErrorCode::InvalidValue
+    );
+    for source in [r#""a" ++ 1"#, r#"false ++ "b""#, "1 ++ 2", "[1] ++ [2]"] {
+        assert_eq!(eval(source, None).unwrap_err().code, ErrorCode::OperandType);
+    }
+}

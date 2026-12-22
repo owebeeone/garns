@@ -93,17 +93,14 @@ source create/update boundary. These are independent calls, rather than module-l
 scalar requirements. Caller-supplied chat session IDs are preserved; missing or empty
 IDs invoke the host fallback allocation contract.
 
-Tenant identity is partitioned by the `DatabaseName` module value parameter.
-`TenantMindRouting` binds a stable canonical database-name host input, with the actual
-source fallback `org_default`. The host must instantiate one family per additional
-canonical database name, reusing the same family when distinct raw slugs normalize to
-that same name. Central organizations remain in `platform_db`. No tenant column has
-been fabricated to simulate Mongo database namespaces.
-
-The latest common inventory audit also passes with `--check-selections`: every
-canonical resource resolves to an instantiated identity reachable from its exported
-source world, with zero dependent obligations. Source-field policy coverage and
-strict per-application compilation both pass after the factory-lifetime repairs.
+The application partitions tenant identity at runtime. In
+`backend/app/database.py`, the host obtains the slug (defaulting to `default`),
+replaces hyphens with underscores and prefixes `org_`. It selects or reuses a
+routing instance by that canonical name and binds the stable
+`TenantMindRouting.canonicalDatabaseName` for that instance. Slugs with the same
+canonical name share one database. Different names require separate instances.
+The static `Data.Tenant` model describes the shape inside one such binding.
+Central organizations remain in `platform_db`. No synthetic column is required.
 
 Remaining annotation categories (mapping entries, not counts of missing grammar features):
 

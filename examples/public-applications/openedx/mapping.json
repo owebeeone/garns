@@ -69091,6 +69091,11 @@
               "field": "auto_enroll"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "default_policy": {
+            "source_literal": 0,
+            "stored_literal": false,
+            "reason": "Django BooleanField.to_python converts the source integer zero to false before storage."
           }
         },
         "user": {
@@ -82345,6 +82350,11 @@
               "field": "sender"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "default_policy": {
+            "source_pk": 1,
+            "host_input": "senderPk1",
+            "requirement": "The host supplies the identity of user PK 1 in Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows. Preserve explicit null and fail if the default cannot resolve."
           }
         },
         "slug": {
@@ -82990,6 +83000,11 @@
               "field": "sender"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "default_policy": {
+            "source_pk": 1,
+            "host_input": "senderPk1",
+            "requirement": "The host supplies the identity of user PK 1 in Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows. Preserve explicit null and fail if the default cannot resolve."
           }
         },
         "slug": {
@@ -84921,6 +84936,11 @@
               "field": "allowlist"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "default_policy": {
+            "source_literal": 0,
+            "stored_literal": false,
+            "reason": "Django BooleanField.to_python converts the source integer zero to false before storage."
           }
         },
         "notes": {
@@ -89201,6 +89221,11 @@
               "field": "allowlist"
             },
             "mechanism": "source provider contract; separate from native stored-state invariants"
+          },
+          "default_policy": {
+            "source_literal": 0,
+            "stored_literal": false,
+            "reason": "Django BooleanField.to_python converts the source integer zero to false before storage."
           }
         },
         "notes": {

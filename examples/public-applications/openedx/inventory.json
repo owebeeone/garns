@@ -35767,7 +35767,12 @@
               "line": 1622
             }
           ],
-          "default": 0,
+          "default": {
+            "kind": "literal",
+            "value": false,
+            "source_literal": 0,
+            "normalization": "Django BooleanField.to_python converts the source integer zero to false before storage."
+          },
           "column": "auto_enroll",
           "field_provider": {
             "constructor": "django.db.models.fields.BooleanField",
@@ -81762,7 +81767,12 @@
               "line": 72
             }
           ],
-          "default": 0,
+          "default": {
+            "kind": "literal",
+            "value": false,
+            "source_literal": 0,
+            "normalization": "Django BooleanField.to_python converts the source integer zero to false before storage."
+          },
           "column": "allowlist",
           "field_provider": {
             "constructor": "django.db.models.fields.BooleanField",
@@ -528204,7 +528214,12 @@
               "line": 72
             }
           ],
-          "default": 0,
+          "default": {
+            "kind": "literal",
+            "value": false,
+            "source_literal": 0,
+            "normalization": "Django BooleanField.to_python converts the source integer zero to false before storage."
+          },
           "column": "allowlist",
           "field_provider": {
             "constructor": "django.db.models.fields.BooleanField",

@@ -599,8 +599,8 @@ impl<'a> Library<'a> {
                     }
                     item = store.element(args, 1);
                 }
-            } else if !matches!(store.term(arm), Term::Nominal {symbol, ..}
-                if self.session.core.symbol(*symbol).kind() == Kind::BuiltinType)
+            } else if !matches!(store.term(arm), Term::Nominal {symbol, ..} | Term::Bound {symbol, ..}
+                if matches!(self.session.core.symbol(*symbol).kind(), Kind::BuiltinType | Kind::Primitive))
             {
                 return None;
             }
@@ -643,10 +643,67 @@ impl<'a> Library<'a> {
         result
     }
 
+    // A format supplies context for its literal, never a replacement for
+    // the field type. Resolve each layer where the format was declared.
+    // Do not select among competing formats or erase independent limits.
+    fn formatted_item(
+        &mut self,
+        id: SymbolId,
+        mut ty: TermId,
+        list: bool,
+        mut env: EnvironmentId,
+    ) -> Option<TermId> {
+        let mut seen = HashSet::new();
+        loop {
+            let options = self.alternatives(ty, true)?;
+            let [arm] = options.arms.as_slice() else {
+                return None;
+            };
+            let (owner, frame) = self.transparent_row(*arm, env)?;
+            let decl = self.session.core.symbol(owner);
+            if decl.kind() != Kind::Format || !seen.insert((owner, frame)) {
+                return None;
+            }
+            let g = self.session.core.grammar();
+            if g.named(decl.origin.node()?, "format_property").any(|prop| {
+                !matches!(
+                    first_text(prop),
+                    Some(
+                        "canonical"
+                            | "unique_text_keys"
+                            | "preserve_unknown"
+                            | "missing_distinct_from_null"
+                    )
+                )
+            }) {
+                return None;
+            }
+            ty = self.checked_term(
+                id,
+                decl.declaration()?.declared_type?,
+                decl.members().unwrap_or(decl.scope),
+                frame,
+            )?;
+            if let Some(item) = self.collection_item(ty, list) {
+                return Some(item);
+            }
+            env = frame;
+        }
+    }
+
     // A nonempty, complete label set can identify a plain record even
     // alongside an open JSON map. Never choose by successful conversion.
-    fn entry_type(&self, ty: TermId, list: bool, env: EnvironmentId) -> Option<EntryType> {
-        if let Some(item) = self.collection_item(ty, list) {
+    fn entry_type(
+        &mut self,
+        id: SymbolId,
+        ty: TermId,
+        list: bool,
+        env: EnvironmentId,
+    ) -> Option<EntryType> {
+        if let Some(item) = self
+            .collection_item(ty, list)
+            .or_else(|| self.formatted_item(id, ty, list, env))
+        {
             return Some(EntryType::Uniform(item));
         }
         if list {
@@ -731,7 +788,7 @@ impl<'a> Library<'a> {
                     && nodes(nested).next().is_some()
                 {
                     if let Some(inner) =
-                        self.entry_type(expected, g.is(nested, "list_literal"), env)
+                        self.entry_type(id, expected, g.is(nested, "list_literal"), env)
                     {
                         work.push((nested, inner));
                     } else {
@@ -786,7 +843,7 @@ impl<'a> Library<'a> {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
         }
         if g.is(atom, "object_literal")
-            && let Some(item) = self.entry_type(ty, false, env)
+            && let Some(item) = self.entry_type(id, ty, false, env)
         {
             self.object_entries(id, atom, scope, env, item, fact);
             return Some(None);

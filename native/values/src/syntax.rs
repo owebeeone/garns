@@ -39,6 +39,7 @@ pub(crate) struct Kinds {
     pub grouped: usize,
     pub list_literal: usize,
     pub negate: usize,
+    pub concatenation: usize,
     pub sum: usize,
     pub product: usize,
     /// Token kinds whose text names a path segment (`NAME TYPE_NAME VALUE_NAME KW_FROM`).
@@ -80,6 +81,7 @@ impl Kinds {
             grouped: id("grouped"),
             list_literal: id("list_literal"),
             negate: id("negate"),
+            concatenation: id("concatenation"),
             sum: id("sum"),
             product: id("product"),
             name_tokens: [id("NAME"), id("TYPE_NAME"), id("VALUE_NAME"), id("KW_FROM")],

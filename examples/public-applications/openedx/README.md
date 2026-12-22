@@ -27,7 +27,14 @@ instances. Abstract, proxy, XBlock and external migration projections are explic
 
 The schema retains supported keys, logical uniqueness, checks, native stored VARCHAR bounds,
 relation inverses and deletion policies. Validation-only choices/full_clean domains remain
-separate from stored row admission. Literal defaults are direct; volatile factories are invoked
+separate from stored row admission. The inventory records the original integer zero as
+`source_literal` alongside the stored Boolean false for CourseEnrollmentAllowed.auto_enroll
+and CertificateAllowlist.allowlist (including history). See
+`common/djangoapps/student/models/course_enrollment.py:1622`,
+`lms/djangoapps/certificates/models.py:72–79` and Django's `BooleanField.to_python`.
+The host supplies `senderPk1` as the identity for user PK 1 in the selected
+user resource for Email and CourseEmail (`lms/djangoapps/bulk_email/models.py:38,248`).
+The optional field still accepts explicit null. Volatile factories are invoked
 lifecycle methods with per-call scope. Field provider signatures preserve source encode/decode,
 validation, save and rejection boundaries. They declare host obligations rather than implementing
 an ORM or database adapter. Django deletion policies describe the ORM Collector locus.

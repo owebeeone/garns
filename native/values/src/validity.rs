@@ -192,11 +192,12 @@ impl<'a> Validity<'a> {
         }
         let unary = kind == k.not_expr || kind == k.negate;
         let logical = chain.is_some() || k.flat_boolean(kind).is_some();
+        let concatenate = kind == k.concatenation;
         let arithmetic = kind == k.sum || kind == k.product;
         let comparison = kind == k.comparison;
         let grouped = kind == k.grouped || kind == k.argument;
         let list = kind == k.list_literal;
-        if !(unary || logical || arithmetic || comparison || grouped || list) {
+        if !(unary || logical || arithmetic || concatenate || comparison || grouped || list) {
             return Err(unsupported(format!(
                 "unsupported validity expression {}",
                 self.parser.symbol(kind)
@@ -209,6 +210,9 @@ impl<'a> Validity<'a> {
                 .any(|op| !matches!(*op, "==" | "!=" | "<" | "<=" | ">" | ">="))
         {
             return Err(unsupported("unsupported validity comparison"));
+        }
+        if concatenate && operators.iter().any(|op| *op != "++") {
+            return Err(unsupported("unsupported validity concatenation"));
         }
         if arithmetic
             && operators
@@ -282,13 +286,15 @@ impl<'a> Validity<'a> {
                     &mut errors,
                 );
             }
-        } else if (arithmetic || comparison)
+        } else if (arithmetic || concatenate || comparison)
             && !types.is_empty()
             && operators.len() + 1 == types.len()
         {
             let mut left = types[0].clone();
             for (&op, right) in operators.iter().zip(&types[1..]) {
-                let accepted = if comparison || op == "+" {
+                let accepted = if concatenate {
+                    &[ValidType::TEXT][..]
+                } else if comparison || op == "+" {
                     &[ValidType::INTEGER, ValidType::TEXT][..]
                 } else {
                     &[ValidType::INTEGER][..]
@@ -354,7 +360,11 @@ impl<'a> Validity<'a> {
         }
         // These constructors have a fixed result type whenever they are valid.
         // Operand validity remains in `errors`; it cannot make that type vary.
-        if unary || logical || comparison {
+        if concatenate {
+            result.ty = ValidType::TEXT;
+            result.dependent = Dependence::new();
+            result.type_proof = None;
+        } else if unary || logical || comparison {
             result.dependent = Dependence::new();
             result.type_proof = None;
         } else if arithmetic && operators.iter().any(|&operator| operator != "+") {

@@ -85,7 +85,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         id: StoredMySQLAutoField key
         email: Valid_CourseEnrollmentAllowed_email_Length
         course_id: Valid_CourseEnrollmentAllowed_course_id_Length
-        auto_enroll: Boolean default 0
+        auto_enroll: Boolean default false
         user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse courseenrollmentallowed_set

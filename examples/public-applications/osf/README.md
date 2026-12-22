@@ -111,7 +111,13 @@ known document `{"Open Science Framework Help": true}`; the current GARNS object
 cannot spell its spaced key. A lowering must preserve per-record mutable-container independence.
 Celery's `PENDING` constant is emitted as `"PENDING"`, verified against the
 [Celery 5.3.6 source](https://github.com/celery/celery/blob/v5.3.6/celery/states.py#L120), matching
-the application's lockfile. `mapping.json.default_decisions` records each translation.
+the application's lockfile. The configured WaterButler endpoint is bound as
+`configuredWaterbutlerUrl` so the Region field cannot shadow the setting
+(`addons/osfstorage/models.py:516`). The two required CedarMetadataTemplate fields
+`schema_name` and `cedar_id` must be supplied before persistence. The construction
+defaults of None in `osf/models/cedar_metadata.py:22–23` remain in the source
+inventory and are recorded as construction gaps in the mapping.
+`mapping.json.default_decisions` records the translated defaults.
 
 Validation is separated by what it actually does. Bounds, statically resolved choices and array
 child checks use readable predicates beside their records. These represent input-validation
