@@ -13,9 +13,9 @@ pub(in crate::resolved_graph::build::library) fn is_call(
         .flatten()
         .is_some_and(|s| matches!(s.steps.last(), Some(Step::Runtime { .. })))
 }
-// Field defaults that call a required host slot are runtime expressions.
+// Calls to host slots and the transaction clock are runtime expressions.
 // Leave ordinary constant constructors on the scheduled admission path.
-pub(in crate::resolved_graph::build::library) fn host_default(
+pub(in crate::resolved_graph::build::library) fn runtime_default(
     session: &Session<'_>,
     scope: ScopeId,
     site: &Value,
@@ -27,7 +27,35 @@ pub(in crate::resolved_graph::build::library) fn host_default(
         && path
             .name
             .and_then(|name| session.core.lookup(name, scope))
-            .is_some_and(|id| session.core.symbol(id).kind() == Kind::Host)
+            .is_some_and(|id| {
+                session.core.symbol(id).kind() == Kind::Host
+                    || (session.core.symbol(id).kind() == Kind::BuiltinFunction
+                        && path.name == Some("transaction_time"))
+            })
+}
+
+pub(in crate::resolved_graph::build::library) fn host_body<'a>(
+    session: &Session<'a>,
+    id: SymbolId,
+) -> Option<&'a Value> {
+    let symbol = session.core.symbol(id);
+    let at = symbol.origin.node()?;
+    let site = match symbol.kind() {
+        Kind::Query => {
+            let body = session.core.grammar().first(at, "read_body")?;
+            if nodes(body).count() != 1 {
+                return None;
+            }
+            after_token(body, "show")?
+        }
+        Kind::Derived => after_token(at, "=")?,
+        _ => return None,
+    };
+    let path = spine(session.core.grammar(), site).ok()??;
+    let target = session.core.lookup(path.name?, symbol.scope)?;
+    (matches!(path.steps.last(), Some(Step::Runtime { .. }))
+        && session.core.symbol(target).kind() == Kind::Host)
+        .then_some(site)
 }
 
 #[derive(Default)]
@@ -278,6 +306,29 @@ impl<'a> Library<'a> {
         }
         vec![(String::new(), self.slot(id, id, env, env, walk), id, env)]
     }
+    // A validated value may be consumed as its scalar carrier. The
+    // reverse direction and conversions across distinct intents are unsafe.
+    fn host_input_matches(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        actual: TermId,
+        bound: EnvironmentId,
+        expected: TermId,
+    ) -> bool {
+        if self.session.store.equivalent(actual, expected) {
+            return true;
+        }
+        let Some((target, _)) = self.row(expected, bound) else {
+            return false;
+        };
+        self.session.core.symbol(target).kind() == Kind::BuiltinType
+            && self.builtin_application(expected).is_none()
+            && self
+                .rule_operand(id, actual, env)
+                .is_some_and(|v| v.symbol() == Some(target))
+    }
+
     pub(super) fn host_result_constraint(
         &mut self,
         id: SymbolId,
@@ -517,15 +568,18 @@ impl<'a> Library<'a> {
             }
             return;
         }
-        if !matches!(
-            kind,
-            Kind::Operation
-                | Kind::Predicate
-                | Kind::Record
-                | Kind::Field
-                | Kind::Intent
-                | Kind::Type
-        ) {
+        let host_body = host_body(&self.session, id);
+        if host_body.is_none()
+            && !matches!(
+                kind,
+                Kind::Operation
+                    | Kind::Predicate
+                    | Kind::Record
+                    | Kind::Field
+                    | Kind::Intent
+                    | Kind::Type
+            )
+        {
             return;
         }
         if kind != Kind::Predicate {
@@ -533,6 +587,7 @@ impl<'a> Library<'a> {
         }
         let params = self.parameters(id, env);
         let mut todo: Vec<_> = match kind {
+            Kind::Query | Kind::Derived => host_body.into_iter().collect(),
             Kind::Record => g
                 .first(at, "record_extent")
                 .and_then(|n| g.first(n, "record_body"))
@@ -546,7 +601,7 @@ impl<'a> Library<'a> {
                     if self.selected {
                         is_call(&self.session, n)
                     } else {
-                        host_default(&self.session, scope, n)
+                        runtime_default(&self.session, scope, n)
                     }
                 })
                 .collect(),
@@ -576,6 +631,24 @@ impl<'a> Library<'a> {
                     let start = todo.len();
                     todo.extend(nodes(node));
                     todo[start..].reverse();
+                    continue;
+                }
+                "set_effect" if kind == Kind::Record => {
+                    if let Some(((resource, bound), site)) = self.clock_update(id, env, node) {
+                        self.schedule_relation(resource, bound, depth);
+                        walk.reads.push(Access {
+                            origin: origin.clone(),
+                            target: key(&self.selection(resource, bound)),
+                            position: references::access_position(site),
+                        });
+                    } else {
+                        self.fail(
+                            id,
+                            node,
+                            "E_NATIVE_REPORT_UNSUPPORTED",
+                            "unsupported executable reference",
+                        );
+                    }
                     continue;
                 }
                 "new_effect" => {
@@ -705,6 +778,24 @@ impl<'a> Library<'a> {
                 }
             }
             let target_kind = self.session.core.symbol(target).kind();
+            if kind == Kind::Field
+                && target_kind == Kind::BuiltinFunction
+                && *name == "transaction_time"
+            {
+                if !rest.is_empty() || nodes(call).next().is_some() {
+                    self.fail(
+                        id,
+                        node,
+                        "E_ARGUMENT_KIND",
+                        "transaction_time takes no arguments",
+                    );
+                } else if let Some(required) =
+                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env))
+                {
+                    self.clock_result(id, node, env, required);
+                }
+                continue;
+            }
             let (target_key, callable) = if target_kind == Kind::Predicate && rest.is_empty() {
                 (key(&self.selection(target, bound)), target)
             } else if matches!(target_kind, Kind::Host | Kind::Task) && rest.len() <= 1 {
@@ -723,6 +814,19 @@ impl<'a> Library<'a> {
                 continue;
             };
             let expected = self.parameters(callable, bound);
+            if host_body.is_some()
+                && self
+                    .session
+                    .core
+                    .symbol(callable)
+                    .origin
+                    .node()
+                    .and_then(|n| g.first(n, "parameters"))
+                    .is_some_and(|ps| g.named(ps, "parameter").count() != expected.len())
+            {
+                // Failures resolving formal types already have diagnostics.
+                continue;
+            }
             if kind == Kind::Field
                 && target_kind == Kind::Host
                 && !self.selected
@@ -755,7 +859,51 @@ impl<'a> Library<'a> {
                 self.fail(id, node, "E_TYPE", "task slots require enqueue");
                 continue;
             }
-            if kind == Kind::Field && target_kind == Kind::Host {
+            if matches!(kind, Kind::Query | Kind::Derived) && host_body.is_some() {
+                let method = self.session.core.symbol(callable);
+                if !method
+                    .origin
+                    .node()
+                    .is_some_and(|at| crate::cst::has_token(at, "function"))
+                {
+                    self.fail(id, node, "E_TYPE", "expected a host function");
+                    continue;
+                }
+                let outer = method.scope;
+                let Some(result_type) = method.declaration().and_then(|d| d.declared_type) else {
+                    self.fail(id, node, "E_TYPE", "expected a host result");
+                    continue;
+                };
+                let Some(actual) = self.checked_term(id, result_type, outer, bound) else {
+                    continue;
+                };
+                if kind == Kind::Derived {
+                    if let Some(ty) = after_token(at, ":")
+                        && let Some(required) = self.checked_term(id, ty, scope, env)
+                    {
+                        if !self.selected
+                            && (self.session.store.contains_dependent(required)
+                                || self.session.store.contains_dependent(actual))
+                        {
+                            let note = self.session.core.note(id);
+                            self.obligation(
+                                id,
+                                node,
+                                "derived result",
+                                None,
+                                &json!({"file":note.file}),
+                            );
+                        } else if !self.session.store.equivalent(actual, required) {
+                            self.fail(id, node, "E_TYPE", "incompatible derived host result");
+                        }
+                    }
+                    self.retained
+                        .runtime
+                        .entry((id, env))
+                        .or_default()
+                        .derived_result = Some(actual);
+                }
+            } else if kind == Kind::Field && target_kind == Kind::Host {
                 let method = self.session.core.symbol(callable);
                 if !method
                     .origin
@@ -838,39 +986,65 @@ impl<'a> Library<'a> {
                 let parts = descendant_tokens(value)
                     .map(|t| t.text.as_str())
                     .collect::<Vec<_>>();
-                let local = match parts.as_slice() {
-                    [name] if params.iter().any(|(p, _)| p == name) => {
-                        params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
-                    }
-                    ["$"] if matches!(kind, Kind::Intent | Kind::Type) => self
-                        .session
-                        .core
-                        .symbol(id)
-                        .declaration()
-                        .and_then(|d| d.declared_type)
-                        .and_then(|ty| self.checked_term(id, ty, scope, env)),
-                    ["row", ".", field] if kind == Kind::Record => {
-                        let child = self
+                let local =
+                    match parts.as_slice() {
+                        [name] if params.iter().any(|(p, _)| p == name) => {
+                            params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
+                        }
+                        [name]
+                            if kind == Kind::Derived
+                                && self.session.core.names(scope).get(name).is_some_and(
+                                    |field| self.session.core.symbol(field).kind() == Kind::Field,
+                                ) =>
+                        {
+                            let field = self.session.core.names(scope).get(name).unwrap();
+                            let symbol = self.session.core.symbol(field);
+                            let Some(site) = symbol.declaration().and_then(|d| d.declared_type)
+                            else {
+                                self.fail(id, arg, "E_TYPE", "missing argument field type");
+                                continue;
+                            };
+                            self.checked_term(id, site, scope, env)
+                        }
+                        ["$"] if matches!(kind, Kind::Intent | Kind::Type) => self
                             .session
                             .core
                             .symbol(id)
-                            .members()
-                            .and_then(|m| self.session.core.names(m).get(field));
-                        if let Some(child) = child {
-                            let f = self.session.core.symbol(child);
-                            let scope = f.scope;
-                            f.declaration()
-                                .and_then(|d| d.declared_type)
-                                .and_then(|ty| self.checked_term(id, ty, scope, env))
-                        } else {
-                            self.fail(id, arg, "E_MEMBER", "unknown callback field");
-                            continue;
+                            .declaration()
+                            .and_then(|d| d.declared_type)
+                            .and_then(|ty| self.checked_term(id, ty, scope, env)),
+                        ["row", ".", field] if kind == Kind::Record => {
+                            let child = self
+                                .session
+                                .core
+                                .symbol(id)
+                                .members()
+                                .and_then(|m| self.session.core.names(m).get(field));
+                            if let Some(child) = child {
+                                let f = self.session.core.symbol(child);
+                                let scope = f.scope;
+                                f.declaration()
+                                    .and_then(|d| d.declared_type)
+                                    .and_then(|ty| self.checked_term(id, ty, scope, env))
+                            } else {
+                                self.fail(id, arg, "E_MEMBER", "unknown callback field");
+                                continue;
+                            }
                         }
-                    }
-                    _ => None,
-                };
+                        _ => None,
+                    };
                 if let Some(actual) = local {
-                    if actual != *ty {
+                    if host_body.is_some()
+                        && !self.selected
+                        && (self.session.store.contains_dependent(actual)
+                            || self.session.store.contains_dependent(*ty))
+                    {
+                        let note = self.session.core.note(id);
+                        self.obligation(id, arg, "host argument", None, &json!({"file":note.file}));
+                    } else if actual != *ty
+                        && !(host_body.is_some()
+                            && self.host_input_matches(id, env, actual, bound, *ty))
+                    {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
                     }
                 } else if let Some(result) = self.default_value(value, scope, env, *ty) {

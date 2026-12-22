@@ -12,7 +12,7 @@ struct Candidate {
 }
 
 impl<'a> Library<'a> {
-    fn resource_record(&mut self, (id, env): Selected) -> Option<Selected> {
+    pub(super) fn resource_record(&mut self, (id, env): Selected) -> Option<Selected> {
         let sym = self.session.core.symbol(id);
         let ty = sym.declaration()?.declared_type?;
         let term = self.session.resolve_scheduled(ty, sym.scope, env).ok()?;

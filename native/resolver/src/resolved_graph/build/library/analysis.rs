@@ -270,10 +270,13 @@ impl<'a> Library<'a> {
         };
         let g = self.session.core.grammar();
         match s.kind() {
+            Kind::Query | Kind::Derived if calls::host_body(&self.session, id).is_some() => {
+                self.call_sites(id, env, depth, &mut Walk::default());
+            }
             Kind::Field
                 if g.named(at, "field_modifier")
                     .filter_map(|n| after_token(n, "default"))
-                    .any(|site| calls::host_default(&self.session, s.scope, site)) =>
+                    .any(|site| calls::runtime_default(&self.session, s.scope, site)) =>
             {
                 self.call_sites(id, env, depth, &mut Walk::default());
             }
@@ -315,6 +318,24 @@ impl<'a> Library<'a> {
                 };
                 if let Some(body) = body {
                     for clause in nodes(body) {
+                        if g.is(clause, "change_handler") {
+                            let mut effects = nodes(clause).collect::<Vec<_>>();
+                            while let Some(part) = effects.pop() {
+                                if g.is(part, "effects_block") {
+                                    effects.extend(nodes(part));
+                                } else if g.is(part, "set_effect")
+                                    && descendant_tokens(part).any(|t| t.text == "transaction_time")
+                                    && self.clock_update(id, env, part).is_none()
+                                {
+                                    self.fail(
+                                        id,
+                                        part,
+                                        "E_NATIVE_REPORT_UNSUPPORTED",
+                                        "unsupported clock update",
+                                    );
+                                }
+                            }
+                        }
                         if g.is(clause, "rule_decl")
                             || g.is(clause, "unique_clause")
                                 && crate::cst::has_token(clause, "when")

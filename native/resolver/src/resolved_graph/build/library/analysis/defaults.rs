@@ -9,6 +9,51 @@ struct Alternatives {
 }
 
 impl<'a> Library<'a> {
+    // Historical writes use integer ticks or textual timestamps. This
+    // checks the storage carrier, without claiming runtime validation.
+    pub(super) fn clock_result(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        env: EnvironmentId,
+        required: TermId,
+    ) {
+        let mut inner = required;
+        while let Some(payload) = self.optional_payload(inner) {
+            inner = payload;
+        }
+        if self.builtin_application(inner).is_some() {
+            self.fail(id, site, "E_TYPE", "expected a scalar timestamp carrier");
+            return;
+        }
+        if !self.selected && self.session.store.contains_dependent(inner) {
+            let note = self.session.core.note(id);
+            self.obligation(
+                id,
+                site,
+                "transaction time",
+                None,
+                &json!({"file":note.file}),
+            );
+            return;
+        }
+        let valid = self
+            .rule_operand(id, inner, env)
+            .and_then(|v| v.symbol())
+            .is_some_and(|s| {
+                ["Text", "Integer"]
+                    .iter()
+                    .any(|name| Some(s) == self.session.core.intrinsic(name))
+            });
+        if !valid {
+            self.fail(
+                id,
+                site,
+                "E_TYPE",
+                "expected a Text or Integer timestamp carrier",
+            );
+        }
+    }
     pub(super) fn optional_payload(&self, ty: TermId) -> Option<TermId> {
         let store = &self.session.store;
         let Term::Application {
@@ -194,7 +239,10 @@ impl<'a> Library<'a> {
     }
 
     // A fixed builtin constructor is known even if one argument is open.
-    fn builtin_application(&self, term: TermId) -> Option<(SymbolId, crate::templates::PackId)> {
+    pub(super) fn builtin_application(
+        &self,
+        term: TermId,
+    ) -> Option<(SymbolId, crate::templates::PackId)> {
         let store = &self.session.store;
         // Each interned target precedes its declaration. Recursive references
         // are leaves, so following only transparent targets terminates.

@@ -3,6 +3,94 @@
 use super::*;
 
 impl<'a> Library<'a> {
+    // The event supplies the record's own key. Only accept a direct
+    // assignment to that row, without a filter or additional effects.
+    pub(super) fn clock_update(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+    ) -> Option<(rows::Row, &'a Value)> {
+        let core = &self.session.core;
+        let scope = core.symbol(id).members()?;
+        let g = core.grammar();
+        if nodes(effect).count() != 2 {
+            return None;
+        }
+        let list = g.first(effect, "expr_list")?;
+        if nodes(list).count() != 1 {
+            return None;
+        }
+        let selector = g.first(nodes(list).next()?, "selector_expr")?;
+        let mut paths = g.named(selector, "path");
+        let relation = paths.next()?;
+        let key = paths.next()?;
+        if nodes(key).count() != 1 {
+            return None;
+        }
+        let name = first_text(key)?;
+        let body = g.first(effect, "object_literal")?;
+        if nodes(body).count() != 1 {
+            return None;
+        }
+        let binding = g.first(body, "binding")?;
+        let field = g.first(g.first(binding, "binding_head")?, "path")?;
+        if nodes(field).count() != 1 {
+            return None;
+        }
+        let value = nodes(binding).nth(1)?;
+        let mut words = descendant_tokens(value).map(|v| v.text.as_str());
+        if words.next() != Some("transaction_time")
+            || !words.eq(["(", ")"])
+            || core.symbol(core.lookup("transaction_time", scope)?).kind() != Kind::BuiltinFunction
+        {
+            return None;
+        }
+        let record = core.symbol(id).origin.node()?;
+        let extent = g.first(record, "record_extent")?;
+        let handler = g
+            .named(g.first(extent, "record_body")?, "change_handler")
+            .find(|handler| {
+                nodes(handler).any(|part| {
+                    std::ptr::eq(part, effect)
+                        || (g.is(part, "effects_block")
+                            && nodes(part).any(|e| std::ptr::eq(e, effect)))
+                })
+            })?;
+        let events = g.first(handler, "event_list")?;
+        if !nodes(events).all(|event| {
+            g.first(event, "name_list")
+                .is_some_and(|names| nodes(names).any(|n| first_text(n) == Some(name)))
+        }) {
+            return None;
+        }
+        let term = self.checked_term(id, relation, scope, env)?;
+        let target = self.row(term, env)?;
+        let resource = self.session.core.symbol(target.0);
+        if resource.kind() != Kind::Target {
+            return None;
+        }
+        let at = resource.origin.node()?;
+        let body = g.first(g.first(at, "resource_extent")?, "resource_body")?;
+        let keys = g.first(g.first(body, "identity_clause")?, "path_list")?;
+        if !descendant_tokens(keys).map(|t| t.text.as_str()).eq([name]) {
+            return None;
+        }
+        let row = self.checked_term(
+            id,
+            resource.declaration()?.declared_type?,
+            resource.scope,
+            target.1,
+        )?;
+        let selected = self.row(row, target.1)?;
+        if selected != (id, env) {
+            return None;
+        }
+        let expected = self.field_term(id, selected, first_text(field)?)?;
+        self.clock_result(id, value, env, expected);
+        Some((target, relation))
+    }
+
     pub(super) fn construct(
         &mut self,
         id: SymbolId,

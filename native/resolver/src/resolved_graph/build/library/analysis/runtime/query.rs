@@ -1,4 +1,4 @@
-//! Check single-resource reads in the resolver frame that selected the resource.
+//! Check each source in its selection frame, including correlated reads.
 //! Projection labels introduce names. Only their right sides read values.
 use super::*;
 
@@ -6,7 +6,6 @@ pub(super) struct Read {
     pub(super) alias: String,
     source: (SymbolId, EnvironmentId),
     row: (SymbolId, EnvironmentId),
-    record: TermId,
 }
 
 impl<'a> Library<'a> {
@@ -20,7 +19,7 @@ impl<'a> Library<'a> {
         params: &[(String, TermId)],
     ) {
         let g = self.session.core.grammar();
-        let scope = self.session.core.symbol(id).scope;
+        let selection = g.is(clause, "query_selection");
         if nodes(clause).any(|part| {
             !matches!(
                 g.rule(part),
@@ -40,7 +39,16 @@ impl<'a> Library<'a> {
             );
             return;
         }
-        let Some(path) = g.first(clause, "path") else {
+        let Some(source) = nodes(clause).next() else {
+            self.fail(id, clause, "E_TYPE", "missing read source");
+            return;
+        };
+        let path = if selection && g.is(source, "boolean_sequence") && nodes(source).count() == 1 {
+            g.first(source, "path")
+        } else {
+            g.first(clause, "path")
+        };
+        let Some(path) = path else {
             self.fail(id, clause, "E_TYPE", "missing read source");
             return;
         };
@@ -51,44 +59,22 @@ impl<'a> Library<'a> {
             self.fail(id, path, "E_MEMBER", "query parameter shadows the relation");
             return;
         }
-        let Some(term) = self.checked_term(id, path, scope, env) else {
-            return;
-        };
-        if self.session.store.contains_dependent(term) {
-            self.obligation(id, path, "selection", None, fact);
-            return;
-        }
-        let Some((source, bound)) = self.row(term, env) else {
-            self.fail(id, path, "E_TYPE", "expected a read source");
-            return;
-        };
-        let symbol = self.session.core.symbol(source);
-        let source_scope = symbol.scope;
-        let Some(ty) = symbol
-            .declaration()
-            .and_then(|d| d.declared_type)
-            .filter(|_| symbol.kind() == Kind::Target)
-        else {
-            self.fail(
-                id,
-                path,
-                "E_NATIVE_REPORT_UNSUPPORTED",
-                "expected a resource with a declared row",
-            );
-            return;
-        };
-        let Some(record) = self.checked_term(id, ty, source_scope, bound) else {
-            return;
-        };
-        let Some(row) = self.row(record, bound) else {
-            self.fail(id, path, "E_TYPE", "expected a record row");
-            return;
-        };
-        self.observe(id, path, "selection", term, env, depth, fact);
         let alias = g
             .first(clause, "name")
             .and_then(first_text)
             .unwrap_or("row");
+        let (term, read) = match self.read_source(id, env, path, alias) {
+            Ok(source) => source,
+            Err((_, "pending")) => {
+                self.obligation(id, path, "selection", None, fact);
+                return;
+            }
+            Err((site, code)) => {
+                self.fail(id, site, code, "expected a resource with a declared row");
+                return;
+            }
+        };
+        self.observe(id, path, "selection", term, env, depth, fact);
         let mut locals = BTreeMap::new();
         for (name, t) in params {
             if name == alias || name == "row" {
@@ -107,12 +93,7 @@ impl<'a> Library<'a> {
             locals.insert(name.as_str(), operand);
         }
         let mut retained = Expression::default();
-        retained.read = Some(Read {
-            alias: alias.to_owned(),
-            source: (source, bound),
-            row,
-            record,
-        });
+        retained.read = Some(read);
         let mut expressions = vec![];
         if let Some(condition) = after_token(clause, "where") {
             expressions.push((condition, true));
@@ -141,17 +122,90 @@ impl<'a> Library<'a> {
                     self.fail(id, expr, "E_TYPE", "expected a Boolean query condition");
                 }
                 Ok(_) => {}
+                Err((_, "pending")) => retained.pending = true,
                 Err((site, code)) => self.fail(id, site, code, "invalid query expression"),
             }
+        }
+        for (site, term) in retained.sources {
+            self.observe(id, site, "selection", term, env, depth, fact);
         }
         if retained.pending {
             self.obligation(id, clause, "selection", None, fact);
         }
         if self.selected {
-            self.retained
-                .runtime
-                .insert((id, env), retained.annotations);
+            let annotations = self.retained.runtime.entry((id, env)).or_default();
+            annotations.strings.extend(retained.annotations.strings);
+            annotations.types.extend(retained.annotations.types);
         }
+    }
+
+    pub(super) fn read_source(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        alias: &str,
+    ) -> Result<(TermId, Read), (&'a Value, &'static str)> {
+        let scope = self.session.core.symbol(id).scope;
+        let term = self
+            .checked_term(id, path, scope, env)
+            .ok_or((path, "E_TYPE"))?;
+        if self.session.store.contains_dependent(term) {
+            return Err((path, "pending"));
+        }
+        let (source, bound) = self.row(term, env).ok_or((path, "E_TYPE"))?;
+        let sym = self.session.core.symbol(source);
+        let ty = sym
+            .declaration()
+            .and_then(|d| d.declared_type)
+            .filter(|_| sym.kind() == Kind::Target)
+            .ok_or((path, "E_NATIVE_REPORT_UNSUPPORTED"))?;
+        let record = self
+            .checked_term(id, ty, sym.scope, bound)
+            .ok_or((path, "E_TYPE"))?;
+        let row = self.row(record, bound).ok_or((path, "E_TYPE"))?;
+        if self.session.core.symbol(row.0).kind() != Kind::Record {
+            return Err((path, "E_TYPE"));
+        }
+        Ok((
+            term,
+            Read {
+                alias: alias.to_owned(),
+                source: (source, bound),
+                row,
+            },
+        ))
+    }
+
+    pub(super) fn parameter_field(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        local: Operand,
+        facts: &mut Expression<'a>,
+    ) -> Result<Operand, (&'a Value, &'static str)> {
+        let Operand::Applied(_, term) = local else {
+            if local == Operand::Pending {
+                return Ok(Operand::Pending);
+            }
+            return Err((at, "E_TYPE"));
+        };
+        let source = self.endpoint(term, env, false).ok_or((at, "E_TYPE"))?;
+        let row = self.resource_record(source).ok_or((at, "E_TYPE"))?;
+        let read = Read {
+            alias: first_text(at).unwrap_or_default().to_owned(),
+            source,
+            row,
+        };
+        let result = self.row_operand(id, env, at, &read)?;
+        let term = self.session.store.intern(Term::Bound {
+            symbol: source.0,
+            environment: source.1,
+            category: Category::Target,
+        });
+        facts.sources.push((at, term));
+        Ok(result)
     }
 
     pub(super) fn row_operand(
@@ -168,9 +222,7 @@ impl<'a> Library<'a> {
             if self.selected {
                 self.retained.references.insert(key, read.source);
             }
-            return self
-                .runtime_operand(read.record, read.source.1)
-                .ok_or((at, "E_TYPE"));
+            return Ok(Operand::Row(read.source.0, read.source.1));
         };
         if parts.next().is_some() || first_text(step) != Some(".") {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));

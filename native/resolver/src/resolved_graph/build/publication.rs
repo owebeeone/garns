@@ -492,6 +492,14 @@ impl<'a> Builder<'_, 'a> {
                         Some(instance) => self.component_node(instance)?,
                         None => owner,
                     };
+                    let provider = if self.nodes[provider].kind == Kind::Record {
+                        self.nodes[provider]
+                            .context
+                            .identity_owner
+                            .unwrap_or(provider)
+                    } else {
+                        provider
+                    };
                     let dest = match self.owned.get(&(callee, provider)) {
                         Some(&n) => n,
                         None => self.contextual_callable(callee, bound, provider)?,
@@ -583,6 +591,72 @@ impl<'a> Builder<'_, 'a> {
                 }
             }
             _ => {}
+        }
+        if self.session.core.symbol(id).kind() == Kind::Derived {
+            // Keep the exact published field type, including application
+            // arguments and the identity of the field's provider.
+            match (&expr.link, kind) {
+                (Link::Literal(_), "string" | "number" | "true" | "false") => {
+                    let name = match kind {
+                        "string" => "Text",
+                        "number" => "Integer",
+                        _ => "Boolean",
+                    };
+                    let scalar = self
+                        .session
+                        .core
+                        .intrinsic(name)
+                        .ok_or_else(|| self.unsupported(id, "missing scalar type"))?;
+                    expr.ty = Some(self.builtin(scalar));
+                }
+                (Link::Structural, "negate" | "sum" | "product") if expr.ty.is_none() => {
+                    let scalar = self
+                        .session
+                        .core
+                        .intrinsic("Integer")
+                        .ok_or_else(|| self.unsupported(id, "missing Integer"))?;
+                    expr.ty = Some(self.builtin(scalar));
+                }
+                (Link::Call(..), "path") => {
+                    if expr.children.len() != 2 {
+                        return Err(self.unsupported(id, "unsupported derived call path"));
+                    }
+                    let result = self.retained.runtime[&(id, env)]
+                        .derived_result
+                        .ok_or_else(|| self.unsupported(id, "missing derived host result"))?;
+                    let component = self.nodes[owner]
+                        .context
+                        .identity_owner
+                        .filter(|_| self.nodes[owner].kind == Kind::Record)
+                        .unwrap_or(owner);
+                    let Target::Declaration(ty) = self.selected_target(result, id, component)?
+                    else {
+                        return Err(self.unsupported(id, "unpublished host result"));
+                    };
+                    expr.ty = Some(ty);
+                }
+                (Link::Name(field), "path") => {
+                    if let View::Field { declared_type } = self.nodes[*field].view {
+                        expr.ty = Some(declared_type);
+                    }
+                }
+                (Link::Structural, "set_literal") => {
+                    let text = self
+                        .session
+                        .core
+                        .intrinsic("Text")
+                        .ok_or_else(|| self.unsupported(id, "missing Text"))?;
+                    let ty = self.builtin(text);
+                    expr.ty = Some(self.applied_builtin("set", ty)?);
+                }
+                (Link::Structural, "boolean_sequence" | "grouped") if expr.children.len() == 1 => {
+                    expr.ty = expr.children[0].ty;
+                }
+                _ => {}
+            }
+            if expr.ty.is_none() && !matches!(kind, "name" | "argument" | "postfix_part") {
+                return Err(self.unsupported(id, "unpublished derived argument"));
+            }
         }
         Ok(expr)
     }

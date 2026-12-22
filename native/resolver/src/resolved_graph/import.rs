@@ -620,7 +620,21 @@ impl ResolvedGraph {
                         pending.extend(next);
                     }
                 }
+                let record_paths = declarations
+                    .iter()
+                    .filter(|&&d| nodes[d].kind == Kind::Record)
+                    .map(|&d| nodes[d].path.as_slice())
+                    .collect::<BTreeSet<_>>();
                 for &member in declarations {
+                    if nodes[member].kind == Kind::Derived {
+                        let (_, parent) = nodes[member]
+                            .path
+                            .split_last()
+                            .ok_or_else(|| bad("missing derived path"))?;
+                        if !reachable.contains(parent) && !record_paths.contains(parent) {
+                            return Err(bad("missing derived owner"));
+                        }
+                    }
                     if !nodes[member].path.starts_with(prefix) {
                         let path = nodes[member].path.as_slice();
                         if !(1..path.len()).any(|n| reachable.contains(&path[..n])) {
@@ -665,9 +679,7 @@ impl ResolvedGraph {
                         .path
                         .split_last()
                         .ok_or_else(|| bad("missing derived path"))?;
-                    let &record = records
-                        .get(parent)
-                        .ok_or_else(|| bad("missing derived owner"))?;
+                    let record = records.get(parent).copied();
                     if derived_owners
                         .insert(d, record)
                         .is_some_and(|prev| prev != record)
@@ -877,9 +889,17 @@ impl ResolvedGraph {
                 if body.syntax.kind != "read_body" {
                     return Err(bad("invalid query body"));
                 }
-                let mut todo = vec![(&body.root, &body.syntax, false, None)];
+                // Query clauses and existential filters introduce row aliases
+                // only for the operands following their source. Keep the
+                // outer row visible across nested existential filters.
+                let show = body
+                    .syntax
+                    .children
+                    .iter()
+                    .any(|part| part.text.as_deref() == Some("show"));
+                let mut todo = vec![(&body.root, &body.syntax, false, BTreeMap::new())];
                 let mut selections = 0;
-                while let Some((expr, syntax, label, operand)) = todo.pop() {
+                while let Some((expr, syntax, label, aliases)) = todo.pop() {
                     if syntax.kind == "path" {
                         if label {
                             if !matches!(expr.link, Link::Structural) || expr.ty.is_some() {
@@ -887,24 +907,64 @@ impl ResolvedGraph {
                             }
                             continue;
                         }
+                        let first = syntax
+                            .children
+                            .first()
+                            .and_then(|n| n.children.first())
+                            .and_then(|n| n.text.as_deref());
+                        if show && let Link::Call(host, args) = &expr.link {
+                            if nodes[*host].kind != Kind::Host
+                                || nodes[*host].facts.parameters.len() != args.len()
+                                || first != Some(&nodes[*host].name)
+                                || syntax.children.len() != 2
+                            {
+                                return Err(bad("invalid query host call"));
+                            }
+                            selections += 1;
+                            todo.extend(
+                                expr.children
+                                    .iter()
+                                    .zip(syntax.children.iter().filter(|c| c.text.is_none()))
+                                    .map(|(e, s)| (e, s, false, aliases.clone())),
+                            );
+                            continue;
+                        }
                         let Link::Name(target) = expr.link else {
                             return Err(bad("missing query relation edge"));
                         };
-                        if operand.is_some() && node.facts.parameters.contains(&target) {
-                            // Parameter owner and spelling were checked above.
+                        if (show || !aliases.is_empty()) && node.facts.parameters.contains(&target)
+                        {
                             if syntax.children.len() != 1 {
                                 return Err(bad("invalid query parameter path"));
                             }
                             continue;
                         }
-                        if !matches!(nodes[target].kind, Kind::Source | Kind::Target | Kind::View) {
+                        if show
+                            || !matches!(
+                                nodes[target].kind,
+                                Kind::Source | Kind::Target | Kind::View
+                            )
+                        {
                             return Err(bad("wrong query relation category"));
                         }
                         if expr.projection.is_none() && expr.ty.is_some() {
                             return Err(bad("unexpected result type on resource read"));
                         }
-                        if let Some(source) = operand {
-                            if source != target {
+                        if !aliases.is_empty() {
+                            if expr.projection.is_some()
+                                && syntax.children.len() == 2
+                                && node
+                                    .facts
+                                    .parameters
+                                    .iter()
+                                    .any(|&p| Some(nodes[p].name.as_str()) == first)
+                            {
+                                // validate_projection checked the parameter edge.
+                                continue;
+                            }
+                            if first.and_then(|name| aliases.get(name)) != Some(&target)
+                                || (syntax.children.len() > 1) != expr.projection.is_some()
+                            {
                                 return Err(bad("query operand refers to another resource"));
                             }
                         } else {
@@ -912,15 +972,34 @@ impl ResolvedGraph {
                         }
                         continue;
                     }
-                    let clause_source = if syntax.kind == "query_clauses" {
-                        let Some(Link::Name(source)) = expr.children.first().map(|e| &e.link)
-                        else {
+                    let mut scope = aliases;
+                    let scoped = matches!(syntax.kind.as_str(), "query_clauses" | "exists_expr")
+                        || (syntax.kind == "query_selection" && expr.children.len() > 1);
+                    if scoped {
+                        let mut head = expr
+                            .children
+                            .first()
+                            .ok_or_else(|| bad("missing clause source"))?;
+                        if syntax.kind == "query_selection" && head.children.len() == 1 {
+                            head = &head.children[0];
+                        }
+                        let Link::Name(source) = head.link else {
                             return Err(bad("missing clause source"));
                         };
-                        Some(*source)
-                    } else {
-                        None
-                    };
+                        let alias = syntax
+                            .children
+                            .iter()
+                            .find(|n| n.kind == "name")
+                            .and_then(|n| n.children.first())
+                            .and_then(|n| n.text.as_deref())
+                            .unwrap_or("row");
+                        if scope.insert(alias, source).is_some() {
+                            return Err(bad("duplicate query alias"));
+                        }
+                        if syntax.kind != "exists_expr" {
+                            scope.insert("row", source);
+                        }
+                    }
                     todo.extend(
                         expr.children
                             .iter()
@@ -928,12 +1007,12 @@ impl ResolvedGraph {
                             .enumerate()
                             .map(|(i, (child, part))| {
                                 let label = projection_label(syntax, i);
-                                let operand = if i == 0 {
-                                    operand
+                                let active = if scoped && i == 0 {
+                                    BTreeMap::new()
                                 } else {
-                                    clause_source.or(operand)
+                                    scope.clone()
                                 };
-                                (child, part, label, operand)
+                                (child, part, label, active)
                             }),
                     );
                 }
@@ -1840,15 +1919,19 @@ fn validate_projection(
 
 // Check the links and type annotations of the supported scalar expression
 // forms. Import does not perform name resolution or evaluate the expression.
-fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<(), Error> {
-    let View::Type { fields } = &nodes[record].view else {
-        return Err(bad("invalid derived owner"));
+fn validate_derived(nodes: &[Node], record: Option<usize>, tree: &Expression) -> Result<(), Error> {
+    let fields = match record.map(|r| &nodes[r].view) {
+        Some(View::Type { fields }) => fields.as_slice(),
+        None => &[],
+        _ => return Err(bad("invalid derived owner")),
     };
     let mut todo = vec![(&tree.root, &tree.syntax)];
     while let Some((expr, syntax)) = todo.pop() {
         let ty = expr.ty.ok_or_else(|| bad("missing derived result type"))?;
         let name = nodes[ty].name.as_str();
-        if nodes[ty].kind != Kind::BuiltinType || !matches!(name, "Integer" | "Boolean" | "Text") {
+        if matches!(syntax.kind.as_str(), "sum" | "product" | "negate")
+            && nodes[ty].kind != Kind::BuiltinType
+        {
             return Err(bad("invalid derived result type"));
         }
         let parts = syntax.children.as_slice();
@@ -1856,6 +1939,46 @@ fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<
             s.kind == kind && s.text.as_deref() == Some(text) && s.children.is_empty()
         };
         match (syntax.kind.as_str(), &expr.link) {
+            ("path", Link::Call(callee, args))
+                if nodes[*callee].kind == Kind::Host
+                    && nodes[*callee].facts.parameters.len() == args.len()
+                    && syntax
+                        .children
+                        .first()
+                        .and_then(|n| n.children.first())
+                        .and_then(|n| n.text.as_ref())
+                        == Some(&nodes[*callee].name)
+                    && syntax.children.len() == 2 =>
+            {
+                for (i, (_, path)) in args.iter().enumerate() {
+                    let arg = expr
+                        .children
+                        .get(1)
+                        .and_then(|args| args.children.get(i))
+                        .ok_or_else(|| bad("missing derived argument"))?;
+                    let site = parts[1]
+                        .children
+                        .iter()
+                        .filter(|c| c.text.is_none())
+                        .nth(i)
+                        .ok_or_else(|| bad("missing derived argument"))?;
+                    let Some(&index) = path.last() else {
+                        return Err(bad("missing argument index"));
+                    };
+                    let body = arg
+                        .children
+                        .get(index)
+                        .ok_or_else(|| bad("missing derived argument"))?;
+                    let value = site
+                        .children
+                        .iter()
+                        .filter(|c| c.text.is_none())
+                        .nth(index)
+                        .ok_or_else(|| bad("missing derived syntax"))?;
+                    todo.push((body, value));
+                }
+                continue;
+            }
             ("path", Link::Name(target))
                 if fields.contains(target)
                     && syntax.children.len() == 1
@@ -1876,6 +1999,46 @@ fn validate_derived(nodes: &[Node], record: usize, tree: &Expression) -> Result<
             ("string" | "number" | "true" | "false", Link::Literal(_))
                 if expr.children.is_empty() =>
             {
+                continue;
+            }
+            ("comparison", Link::Structural)
+                if nodes[ty].kind == Kind::BuiltinType
+                    && name == "Boolean"
+                    && matches!(parts,[_,op,_] if token(op,"__ANON_0","==") || token(op,"__ANON_1","!="))
+                    && expr.children.len() == 2
+                    && expr.children[0].ty == expr.children[1].ty =>
+            {
+                todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
+                continue;
+            }
+            ("set_literal", Link::Structural)
+                if nodes[ty].kind == Kind::BuiltinType && name == "set" =>
+            {
+                let [Target::Declaration(element)] = nodes[ty].context.arguments.as_slice() else {
+                    return Err(bad("missing derived set argument"));
+                };
+                if nodes[*element].kind != Kind::BuiltinType
+                    || nodes[*element].name != "Text"
+                    || expr.children.is_empty()
+                    || parts.len() != 2 * expr.children.len() + 1
+                    || !parts.iter().enumerate().all(|(i, part)| {
+                        if i == 0 {
+                            token(part, "LBRACE", "{")
+                        } else if i == parts.len() - 1 {
+                            token(part, "RBRACE", "}")
+                        } else if i % 2 == 0 {
+                            token(part, "COMMA", ",")
+                        } else {
+                            part.kind == "boolean_sequence"
+                                && part.children.len() == 1
+                                && part.children[0].kind == "string"
+                        }
+                    })
+                    || expr.children.iter().any(|item| item.ty != Some(*element))
+                {
+                    return Err(bad("invalid derived text set"));
+                }
+                todo.extend(expr.children.iter().zip(parts.iter().skip(1).step_by(2)));
                 continue;
             }
             ("boolean_sequence", Link::Structural)

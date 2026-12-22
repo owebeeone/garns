@@ -14,6 +14,7 @@ mod application;
 mod publication;
 #[derive(Default)]
 struct RuntimeTypes {
+    derived_result: Option<TermId>,
     strings: Map<usize, Constant>,
     types: Map<usize, SymbolId>,
     targets: Map<usize, SymbolId>,

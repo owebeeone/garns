@@ -289,6 +289,7 @@ impl Builder<'_, '_> {
                             | Kind::Intent
                             | Kind::ValueType
                             | Kind::Predicate
+                            | Kind::Derived
                             | Kind::Host
                             | Kind::Query
                             | Kind::Concept

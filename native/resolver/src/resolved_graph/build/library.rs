@@ -517,6 +517,7 @@ impl<'a> Library<'a> {
                 && let Some(selection) = g.first(block, "query_selection")
                 && nodes(body)
                     .all(|n| g.is(n, "query_block") || self.selected && g.is(n, "depends_clause"))
+                && !crate::cst::has_token(block, "first_of")
                 && nodes(block).count() == 1
                 && nodes(selection).count() == 1
                 && let Some(expr) = nodes(selection).next()
@@ -535,6 +536,16 @@ impl<'a> Library<'a> {
                 )
             {
                 self.clauses(id, env, depth, &mut fact, clause, &params);
+            } else if let Some(body) = g.first(at, "read_body")
+                && nodes(body).count() == 1
+                && let Some(block) = g.first(body, "query_block")
+                && nodes(block).all(|n| g.is(n, "query_selection"))
+            {
+                for part in nodes(block) {
+                    self.clauses(id, env, depth, &mut fact, part, &params);
+                }
+            } else if analysis::calls::host_body(&self.session, id).is_some() {
+                // The executable usage walk checks direct host result calls.
             } else {
                 self.fail(
                     id,
@@ -584,7 +595,9 @@ impl<'a> Library<'a> {
                 }
             }
         } else if kind == Kind::Derived {
-            self.check_derived(id, env);
+            if analysis::calls::host_body(&self.session, id).is_none() {
+                self.check_derived(id, env);
+            }
         } else if runtime && kind == Kind::Predicate {
             // Checked above, including unused predicates.
         } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
@@ -653,7 +666,7 @@ impl<'a> Library<'a> {
             }
             if !self.selected
                 && role == "field default"
-                && analysis::calls::host_default(&self.session, scope, site)
+                && analysis::calls::runtime_default(&self.session, scope, site)
             {
                 // validate_library_body already checked this runtime call.
                 continue;
