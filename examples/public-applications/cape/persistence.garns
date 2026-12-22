@@ -671,7 +671,7 @@ export module CapePersistence {
         identity machine_id: optional identity[Machine]
         identity tag_id: optional identity[Tag]
     }
-    public resource machines_tags of machines_tagsRow {
+    public keyless resource machines_tags of machines_tagsRow {
     }
 
     // CAPEv2: tasks_tags
@@ -679,7 +679,7 @@ export module CapePersistence {
         identity task_id: optional identity[Task] { deletion cascade }
         identity tag_id: optional identity[Tag] { deletion cascade }
     }
-    public resource tasks_tags of tasks_tagsRow {
+    public keyless resource tasks_tags of tasks_tagsRow {
     }
 
     // CAPEv2: worker_exitnodes

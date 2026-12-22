@@ -8,6 +8,7 @@ use super::records as r;
 use super::*;
 
 mod expressions;
+mod keyless;
 impl ResolvedGraph {
     pub fn from_json(text: &str) -> Result<Self, Error> {
         let records = read_records(text)?;
@@ -232,7 +233,8 @@ impl ResolvedGraph {
                     }
                     let mut constraints = vec![];
                     let mut previous_end = None;
-                    for clause in sequence(&records, &details.constraints)? {
+                    let clauses = sequence(&records, &details.constraints)?;
+                    for clause in clauses {
                         let owner = declaration
                             .origin
                             .as_ref()
@@ -240,7 +242,20 @@ impl ResolvedGraph {
                         let owner = import_origin(owner, &sources)?;
                         let syntax =
                             import_syntax(&records, clause, &sources, &mut syntax_ids, &owner, 0)?;
-                        if !constraint_shape(&syntax) {
+                        if syntax.kind == "KW_KEYLESS" {
+                            if syntax.text.as_deref() != Some("keyless")
+                                || syntax.origin.start != owner.start
+                                || syntax.origin.line != owner.line
+                                || syntax.origin.column != owner.column
+                                || syntax.origin.end_line != Some(owner.line)
+                                || syntax.origin.end_column != owner.column.checked_add("keyless".len())
+                                || details.identity_paths.is_some()
+                                || details.row_type.is_none()
+                                || clauses.len() != 1
+                            {
+                                return Err(bad("invalid keyless resource marker"));
+                            }
+                        } else if !constraint_shape(&syntax) {
                             return Err(bad("expected resource constraint syntax"));
                         }
                         let start = (syntax.origin.line, syntax.origin.column);
@@ -575,13 +590,22 @@ impl ResolvedGraph {
         let mut identity_types = BTreeSet::new();
         let mut relationship_owners = BTreeSet::new();
         for node in &nodes {
-            if node.kind == Kind::BuiltinType
-                && node.name == "identity"
-                && let [Target::Declaration(resource)] = node.context.arguments.as_slice()
-                && matches!(nodes[*resource].view, View::Resource { .. })
-                && !identity_types.insert(*resource)
-            {
-                return Err(bad("duplicate applied identity type for one resource"));
+            if node.kind == Kind::BuiltinType && node.name == "identity" {
+                for arg in &node.context.arguments {
+                    if let Target::Declaration(resource) = *arg
+                        && (nodes[resource].view.is_keyless()
+                            || matches!(nodes[resource].view, View::Alias { target }
+                                if nodes[target].view.is_keyless()))
+                    {
+                        return Err(bad("identity applied to a keyless resource"));
+                    }
+                }
+                if let [Target::Declaration(resource)] = node.context.arguments.as_slice()
+                    && matches!(nodes[*resource].view, View::Resource { .. })
+                    && !identity_types.insert(*resource)
+                {
+                    return Err(bad("duplicate applied identity type for one resource"));
+                }
             }
             if let View::Type { fields } = &node.view {
                 for &field in fields {
@@ -654,6 +678,7 @@ impl ResolvedGraph {
             }
         }
         let query_sources = std::cell::OnceCell::new();
+        let has_keyless = nodes.iter().any(|n| n.view.is_keyless());
         // Record-local computed members must be attached to a record in
         // every inventory carrying them. Paths can coincide across worlds.
         let mut derived_owners = BTreeMap::new();
@@ -741,6 +766,7 @@ impl ResolvedGraph {
                     validate_derived(&nodes, record, tree, &text_keys)?;
                 }
                 let mut parameter_receivers = BTreeMap::new();
+                let mut writes = keyless::Writes::default();
                 let mut todo = vec![(&tree.root, &tree.syntax, false, false, false)];
                 while let Some((expr, syntax, projected_part, label, source_path)) = todo.pop() {
                     if syntax.kind != "path"
@@ -748,6 +774,23 @@ impl ResolvedGraph {
                         && !projected_part
                     {
                         return Err(bad("unexpected projection edge"));
+                    }
+                    if has_keyless && node.kind == Kind::Operation && is_body {
+                        if syntax.kind == "effects_block" {
+                            writes.block(
+                                &nodes,
+                                query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                                world_owners[index],
+                                index,
+                                expr,
+                                syntax,
+                            )?;
+                        }
+                        if matches!(expr.link, Link::Name(target) if nodes[target].view.is_keyless())
+                            && !writes.target(expr) && !writes.field(expr)
+                        {
+                            return Err(bad("invalid keyless operation reference"));
+                        }
                     }
                     if syntax.kind == "binding_head" {
                         continue;
@@ -836,7 +879,7 @@ impl ResolvedGraph {
                                             && field.kind == "name"))
                                 && node.facts.parameters.iter()
                                     .any(|&p| Some(nodes[p].name.as_str()) == first);
-                            if !is_body || !(node.kind == Kind::Query || operation_field) {
+                            if !is_body || !(node.kind == Kind::Query || operation_field || writes.field(expr)) {
                                 return Err(bad("projection outside supported body"));
                             }
                             projection = true;
@@ -953,7 +996,7 @@ impl ResolvedGraph {
                                 (
                                     child,
                                     part,
-                                    projection || source_path,
+                                    projection || source_path || writes.target(expr),
                                     node.kind == Kind::Query && projection_label(syntax, i),
                                     node.kind == Kind::Query
                                         && syntax.kind == "exists_expr"
@@ -1034,6 +1077,9 @@ impl ResolvedGraph {
                             return Err(bad("unexpected result type on resource read"));
                         }
                         if !aliases.is_empty() {
+                            if nodes[target].view.is_keyless() && expr.projection.is_none() {
+                                return Err(bad("keyless occurrence has no identity operand"));
+                            }
                             if expr.projection.is_some() && (expr.children.len() != syntax.children.len()
                                 || expr.children[1..expr.children.len() - 1].iter()
                                     .any(|hop| !matches!(hop.link, Link::Name(_))))
@@ -1159,6 +1205,15 @@ impl ResolvedGraph {
                     identity_paths,
                     ..
                 } => {
+                    if node.view.is_keyless() {
+                        if !row_type.is_some_and(|row| nodes[row].kind == Kind::Record
+                            && matches!(&nodes[row].view, View::Type { fields }
+                                if fields.iter().all(|&f| nodes[f].facts.relationship.as_ref().is_none_or(|r| r.inverse.is_none())))) {
+                            return Err(bad("keyless resource requires a record row"));
+                        }
+                    } else if identity_paths.as_ref().is_none_or(Vec::is_empty) {
+                        return Err(bad("missing resource identity or keyless marker"));
+                    }
                     if let Some(row) = row_type {
                         if !matches!(nodes[*row].kind, Kind::Record | Kind::BuiltinType)
                             || !matches!(nodes[*row].view, View::Type { .. })

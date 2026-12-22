@@ -395,6 +395,13 @@ struct Data {
     imported_text: Option<String>,
 }
 
+impl View {
+    fn is_keyless(&self) -> bool {
+        matches!(self, View::Resource { constraints, .. }
+            if matches!(&constraints[..], [marker] if marker.kind == "KW_KEYLESS"))
+    }
+}
+
 // Follow declared field links only; this inspects an immutable published graph
 // and never resumes name resolution. Work is bounded by the supplied path.
 fn field_path(nodes: &[Node], mut node: usize, parts: &[String]) -> Option<usize> {
@@ -843,6 +850,11 @@ impl Declaration {
             return None;
         };
         Some(constraints)
+    }
+
+    /// True only for an explicit keyless resource prefix.
+    pub fn is_keyless(&self) -> bool {
+        self.data.nodes[self.node].view.is_keyless()
     }
 
     pub fn identity_paths(&self) -> Option<&[Vec<String>]> {

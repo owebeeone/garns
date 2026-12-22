@@ -120,6 +120,16 @@ snapshot/detonation work is contradicted by inspected scheduler/manager ownershi
 by the application dependencies. PostgreSQL and Mongo are configuration choices, not proof that
 every installation runs both.
 
+## Tag membership
+
+The two keyless resources preserve the association tables declared in
+`lib/cuckoo/core/data/db_common.py` lines 46–60. Neither table declares a primary key or
+a uniqueness constraint on the pair. Both retain their nullable endpoints. Task links retain
+the source cascades. Four membership queries test existence in both directions, preserving
+the same core deployment bindings. Multiple matches leave the existence test true.
+See `machines.py` lines 185 and 293–296 and `tasking.py` lines 359–360 in the same directory.
+The translation describes reads. It does not assign link identities or execute writes.
+
 ## Validation
 
 Run from the `garns` member using the existing supported environment:
@@ -131,7 +141,7 @@ python tools/check_public_inventory.py examples/public-applications/cape --check
 
 Strict frontend admission passed with no diagnostics and no dependent obligations. The
 selected-world inventory audit passed for 205 models, 1,018 fields, and 1,319 constraints,
-including 126 recorded constraint gaps. All 42 mapped resource identities are reachable
+including 126 recorded constraint gaps. All 42 mapped resource declarations are reachable
 from the selected world. Frontend admission checks names,
 identities, types, query dependencies and declared effects; accounting checks actual targets and
 selected-world reachability. Neither proves exhaustive source fidelity or runtime enforcement.

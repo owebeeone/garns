@@ -10,12 +10,22 @@ impl<'a> Library<'a> {
         expr: &'a Value,
         params: &[(String, TermId)],
     ) {
-        let mut facts = Expression::default();
+        self.check_guard(id, env, expr, params, &mut Expression::default());
+    }
+
+    fn check_guard(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+        params: &[(String, TermId)],
+        facts: &mut Expression<'a>,
+    ) {
         let locals = params
             .iter()
             .filter_map(|(n, t)| self.runtime_operand(*t, env).map(|v| (n.as_str(), v)))
             .collect();
-        match self.runtime_type(id, env, expr, &locals, &mut facts) {
+        match self.runtime_type(id, env, expr, &locals, facts) {
             Ok(Operand::Pending) | Err((_, "pending")) => facts.pending = true,
             Ok(t) if t.symbol() == self.session.core.intrinsic("Boolean") => {}
             Ok(_) => self.fail(id, expr, "E_TYPE", "expected Boolean operation condition"),
@@ -47,9 +57,18 @@ impl<'a> Library<'a> {
         }
         if self.selected {
             let target = self.retained.runtime.entry((id, env)).or_default();
-            target.targets.extend(facts.annotations.targets);
-            target.strings.extend(facts.annotations.strings);
-            target.types.extend(facts.annotations.types);
+            // A keyless filter can retain its own row and parameters. The
+            // graph reader cannot yet validate other rows or called slots.
+            if facts.read.is_some()
+                && (!facts.sources.is_empty() || !facts.annotations.call_results.is_empty())
+            {
+                target.unsupported = Some("complex keyless filter publication");
+            }
+            let annotations = std::mem::take(&mut facts.annotations);
+            target.targets.extend(annotations.targets);
+            target.strings.extend(annotations.strings);
+            target.types.extend(annotations.types);
+            target.call_results.extend(annotations.call_results);
         }
     }
 
@@ -110,6 +129,107 @@ impl<'a> Library<'a> {
                 target: calls::key(&self.selection(resource, bound)),
                 position: references::access_position(site),
             });
+        }
+    }
+
+    pub(in crate::resolved_graph::build::library::analysis) fn filtered_mutation(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+        op: &mut Operation<'_>,
+    ) {
+        let g = self.session.core.grammar();
+        let parts = nodes(effect).collect::<Vec<_>>();
+        let (targets, condition, patch) = match parts.as_slice() {
+            [targets, condition, value]
+                if g.is(effect, "set_effect")
+                    && !crate::cst::has_token(effect, "=")
+                    && g.is(value, "object_literal") =>
+            {
+                (*targets, *condition, Some(*value))
+            }
+            [targets, condition]
+                if g.is(effect, "remove_effect")
+                    && !crate::cst::has_token(effect, "preserving") =>
+            {
+                (*targets, *condition, None)
+            }
+            _ => {
+                self.fail(
+                    id,
+                    effect,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "expected a filtered removal or update",
+                );
+                return;
+            }
+        };
+        let Some(path) = nodes(targets)
+            .next()
+            .filter(|_| nodes(targets).count() == 1)
+            .map(|n| self.default_atom(n))
+            .filter(|n| g.is(n, "path"))
+        else {
+            self.fail(id, targets, "E_TYPE", "expected one keyless resource");
+            return;
+        };
+        // The explicit filter selects all matching occurrences. No
+        // address or uniqueness proof is produced for the selected row.
+        if op
+            .params
+            .iter()
+            .any(|(name, _)| name == "row" || Some(name.as_str()) == first_text(path))
+        {
+            self.fail(
+                id,
+                path,
+                "E_TYPE",
+                "parameter conflicts with filtered mutation",
+            );
+            return;
+        }
+        let Ok((term, read)) = self.read_source(id, env, path, "row") else {
+            self.fail(id, path, "E_TYPE", "expected a keyless resource");
+            return;
+        };
+        if !self
+            .session
+            .core
+            .symbol(read.source.0)
+            .is_keyless_resource()
+        {
+            self.fail(
+                id,
+                path,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "expected a keyless resource",
+            );
+            return;
+        }
+        if self.selected {
+            if self.checked_graph_source(id, env, path, term).is_none() {
+                self.fail(id, path, "E_MEMBER", "missing keyless mutation target");
+                return;
+            }
+            self.retained
+                .references
+                .insert((id, env, std::ptr::from_ref(path) as usize), read.source);
+        }
+        self.operation_access(id, env, path, read.source, op);
+        let row = read.row;
+        let mut facts = Expression {
+            read: Some(read),
+            ..Expression::default()
+        };
+        self.check_guard(id, env, condition, op.params, &mut facts);
+        for (site, t) in facts.sources {
+            if let Some(resource) = self.row(t, env) {
+                self.operation_access(id, env, site, resource, op);
+            }
+        }
+        if let Some(value) = patch {
+            self.assign_fields(id, env, row, value, op);
         }
     }
 

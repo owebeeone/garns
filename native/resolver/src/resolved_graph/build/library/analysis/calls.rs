@@ -872,6 +872,21 @@ impl<'a> Library<'a> {
                     todo[start..].reverse();
                     continue;
                 }
+                "set_effect" | "remove_effect"
+                    if kind == Kind::Operation && crate::cst::has_token(node, "where") =>
+                {
+                    self.filtered_mutation(
+                        id,
+                        env,
+                        node,
+                        &mut Operation {
+                            params: &params,
+                            depth,
+                            walk,
+                        },
+                    );
+                    continue;
+                }
                 "set_effect" if kind == Kind::Operation => {
                     self.operation_set(
                         id,

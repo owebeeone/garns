@@ -90,6 +90,11 @@ async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Sl
             Err(Stop::Pending(_)) => deferred(),
             Err(error) => return Err(error),
         })
+    } else if decl.origin.node().is_none() && f.role == FormalRole::Tagged(ParameterKind::Target) {
+        // The intrinsic identity[R] requires the same admission as a keyed
+        // target formal, even for arguments forwarded through other families.
+        let symbol = db.core.intrinsic("resource").ok_or_else(|| malformed(db))?;
+        Some(db.intern(Term::Nominal { symbol, category: Category::Target }))
     } else {
         None
     };

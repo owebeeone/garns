@@ -136,6 +136,33 @@ fn mismatch(db: &Db<'_>) -> Stop {
     db.fail(FaultKind::Constraint, q::Site(0), Dep::default())
 }
 
+// Even an open target may promise a particular resource shape. Leave other
+// dependent constraints to normal substitution in the defining frame.
+fn keyless_target(db: &Db<'_>, actual: TermId) -> Option<bool> {
+    match db.node(actual) {
+        Term::Nominal { symbol, .. } | Term::Bound { symbol, .. }
+            if db.symbol(symbol).kind() == Kind::Target =>
+        {
+            Some(db.symbol(symbol).is_keyless_resource())
+        }
+        Term::Variable { symbol, .. } => {
+            let Entity::Formal(formal) = &db.symbol(symbol).entity else { return None };
+            let mut at = formal.constraint?;
+            while matches!(db.g().rule(at), "boolean_sequence" | "grouped" | "type_expr") {
+                at = crate::scalar::singleton(at)?;
+            }
+            if db.g().is(at, "keyless_resource_type") {
+                return Some(true);
+            }
+            let path = garns_decl::declarations::references::spine(db.g(), at).ok()??;
+            (path.steps.is_empty()
+                && db.core.lookup(path.name?, formal.constraint_scope)? == db.core.intrinsic("resource")?)
+                .then_some(false)
+        }
+        _ => None,
+    }
+}
+
 type Owner = (SymbolId, EnvironmentId);
 
 async fn owner(cx: &Cx<'_, '_>, term: TermId) -> Eval<Owner> {
@@ -274,6 +301,17 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
         };
         if !seen.insert((actual, expected, structural)) {
             continue;
+        }
+        // Use ordinary mismatch evidence. Only candidate admission may
+        // discard a captured argument that fails its resource constraint.
+        if let Term::Nominal { symbol, .. } = db.node(expected)
+            && db.symbol(symbol).kind() == Kind::ResourceKind
+            && let Some(keyless) = keyless_target(db, actual)
+        {
+            if keyless == (Some(symbol) == db.core.intrinsic("keyless resource")) {
+                continue;
+            }
+            return Err(mismatch(db));
         }
         {
             let store = db.store();

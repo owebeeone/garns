@@ -18127,7 +18127,8 @@
         "file": "persistence.garns",
         "module": "CapePersistence",
         "declaration": "machines_tagsRow",
-        "resource": "machines_tags"
+        "resource": "machines_tags",
+        "keyless": true
       },
       "fields": {
         "machine_id": {
@@ -18264,7 +18265,8 @@
         "file": "persistence.garns",
         "module": "CapePersistence",
         "declaration": "tasks_tagsRow",
-        "resource": "tasks_tags"
+        "resource": "tasks_tags",
+        "keyless": true
       },
       "fields": {
         "task_id": {

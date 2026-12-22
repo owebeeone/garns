@@ -81,8 +81,9 @@ impl<'a> Core<'a> {
             core.collect(root, scope, file, Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE }).map_err(|e| malformed(path, e))?;
             core.check_packs(root, scope, file).map_err(|e| malformed(path, e))?;
         }
-        // Internal identity for the two-token type. Keep source declaration IDs stable.
+        // Append two-token constraints after source declarations to keep their IDs stable.
         core.builtin("external resource", Kind::BuiltinType);
+        core.builtin("keyless resource", Kind::ResourceKind);
         Ok(core)
     }
 

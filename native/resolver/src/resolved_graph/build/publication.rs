@@ -28,6 +28,13 @@ impl<'a> Builder<'_, 'a> {
         node
     }
     pub(super) fn applied_builtin(&mut self, name: &str, arg: usize) -> Result<usize, Error> {
+        if name == "identity" && self.nodes[arg].view.is_keyless() {
+            return Err(error(
+                "E_GRAPH_UNSUPPORTED",
+                "keyless resource has no row identity",
+                self.nodes[arg].origin.clone(),
+            ));
+        }
         let symbol = self
             .session
             .core

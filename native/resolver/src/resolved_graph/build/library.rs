@@ -363,6 +363,46 @@ impl<'a> Library<'a> {
         Some(self.session.field_default(site, scope, env, ty))
     }
 
+    fn keyless_shape(&mut self, id: SymbolId, at: &'a Value) {
+        let g = self.session.core.grammar();
+        let body = g
+            .first(at, "resource_extent")
+            .and_then(|e| g.first(e, "resource_body"));
+        if g.first(at, "type_ref").is_none() {
+            self.fail(
+                id,
+                at,
+                "E_TYPE",
+                "keyless resource requires a declared record row",
+            );
+        } else if let Some(body) = body {
+            for clause in nodes(body) {
+                if matches!(g.rule(clause), "identity_clause" | "unique_clause") {
+                    self.fail(
+                        id,
+                        clause,
+                        "E_TYPE",
+                        "keyless resource cannot declare a key",
+                    );
+                } else {
+                    self.fail(
+                        id,
+                        clause,
+                        "E_NATIVE_REPORT_UNSUPPORTED",
+                        "unsupported keyless resource member",
+                    );
+                }
+            }
+        } else {
+            self.fail(
+                id,
+                at,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unsupported keyless resource conformance",
+            );
+        }
+    }
+
     fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize, handled: bool) {
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else { return };
@@ -592,6 +632,9 @@ impl<'a> Library<'a> {
                     "unsupported query body",
                 );
             }
+        }
+        if self.session.core.symbol(id).is_keyless_resource() {
+            self.keyless_shape(id, at);
         }
         if !self.selected {
             self.validate_library_body(id, env, depth);
@@ -837,6 +880,32 @@ impl<'a> Library<'a> {
             return;
         };
         let g = core.grammar();
+        if core.symbol(id).is_keyless_resource() {
+            if self.session.store.contains_dependent(t) && !self.selected {
+                self.obligation(id, site, "keyless row", None, fact);
+            } else if let Some((row, _)) = self.row(t, env)
+                && core.symbol(row).kind() == Kind::Record
+                && let Some(fields) = core.symbol(row).members()
+            {
+                let inverse = core.names(fields).iter().find_map(|(_, field)| {
+                    let field = core.symbol(field).origin.node()?;
+                    let modifiers = g.first(field, "field_block").unwrap_or(field);
+                    g.named(modifiers, "field_modifier")
+                        .find(|m| crate::cst::has_token(m, "inverse"))
+                });
+                if let Some(modifier) = inverse {
+                    self.fail(
+                        id,
+                        modifier,
+                        "E_INVERSE_ROLE",
+                        "keyless occurrences have no inverse identity",
+                    );
+                }
+            } else {
+                self.fail(id, site, "E_TYPE", "keyless resource requires a record row");
+            }
+            return;
+        }
         // An associated target constrains a provider. Its external resource
         // type is not a declaration of a backing row or its keys.
         if core.symbol(id).declaration().is_some_and(|d| {
@@ -1210,8 +1279,11 @@ impl<'a> Library<'a> {
         if role == "type"
             && relationship
             && category.is_some()
-            && category != Some(Category::Target)
             && self.endpoint(t, env, true).is_none()
+            && (category != Some(Category::Target)
+                || self
+                    .row(t, env)
+                    .is_some_and(|(s, _)| self.session.core.symbol(s).is_keyless_resource()))
         {
             self.fail(id, site, "E_TYPE", "expected a resource relationship");
         }

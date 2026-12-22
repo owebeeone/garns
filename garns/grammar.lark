@@ -114,7 +114,7 @@ rule_decl: [KW_FINAL] KW_RULE [KW_TIMING path] (":" expr | condition_block)
 change_handler: KW_ON event_list effects_block
 event_list: event_spec ("," event_spec)*
 event_spec: name ["(" name_list ")"]
-resource_decl: KW_RESOURCE name [KW_OF type_ref] resource_extent
+resource_decl: [KW_KEYLESS] KW_RESOURCE name [KW_OF type_ref] resource_extent
 // Read-only keyed relations. Providers and realization are host/lowering contracts.
 source_decl: KW_SOURCE name KW_OF type_ref "{" collection_key ";"? "}"
 view_decl: [KW_CONTEXTUAL] KW_VIEW name KW_OF type_ref "{" collection_key ";"? [depends_clause ";"?] (authority_section ";"?)* KW_SELECT query_block "}"
@@ -148,9 +148,10 @@ question_decl: KW_QUESTION name parameters read_body
 parameters: "(" [parameter ("," parameter)*] ")"
 parameter: name ":" type_expr [field_block] [KW_DEFAULT expr] [KW_BOUNDED NUMBER]
 template_parameters: "[" template_parameter ("," template_parameter)* "]"
-template_parameter: [KW_PUBLIC] parameter_kind name [":" type_expr] ["=" expr]
+template_parameter: [KW_PUBLIC] parameter_kind name [":" template_constraint] ["=" expr]
                   | [KW_PUBLIC] KW_MODULE name _module_parameter_tail
                   | [KW_PUBLIC] ELLIPSIS name -> pack_parameter
+?template_constraint: type_expr | KW_KEYLESS KW_RESOURCE -> keyless_resource_type
 _module_parameter_tail: template_parameters [":" type_expr] | [":" type_expr] ["=" expr]
 parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_COMPONENT | KW_VALUE | KW_RECORD | KW_ROLE | KW_PROJECTION | KW_ORDER | KW_FIELDS | KW_ASSIGNMENTS
 // Neutral expression category, kind admission belongs to the owning context.
@@ -547,6 +548,8 @@ KW_JITTER.1: /jitter(?![A-Za-z0-9_])/
 KW_JOB.1: /job(?![A-Za-z0-9_])/
 KW_KEEP.1: /keep(?![A-Za-z0-9_])/
 KW_KEY.1: /key(?![A-Za-z0-9_])/
+// Keep the existing identifier legal outside the two-word resource form.
+KW_KEYLESS.1: /keyless(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*\n)*resource(?![A-Za-z0-9_]))/
 KW_LANGUAGE.1: /language(?![A-Za-z0-9_])/
 KW_LAYOUT.1: /layout(?![A-Za-z0-9_])/
 KW_LEASE.1: /lease(?![A-Za-z0-9_])/

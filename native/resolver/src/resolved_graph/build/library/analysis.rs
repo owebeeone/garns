@@ -526,7 +526,10 @@ impl<'a> Library<'a> {
                 walk.types.push(self.selection(id, env));
             }
             if kind == Kind::Target {
-                if let Some(extent) = g.first(at, "resource_extent") {
+                // Both modes validate keyless shape in visit(). A keyless
+                // declaration must never reach the synthetic key builder.
+                let keyless = self.session.core.symbol(id).is_keyless_resource();
+                if !keyless && let Some(extent) = g.first(at, "resource_extent") {
                     if let Some(body) = g.first(extent, "resource_body") {
                         let mut identities = 0;
                         for clause in nodes(body) {
@@ -600,13 +603,14 @@ impl<'a> Library<'a> {
                         );
                     }
                 }
-                if self
-                    .session
-                    .core
-                    .symbol(id)
-                    .declaration()
-                    .and_then(|d| d.declared_type)
-                    .is_none()
+                if !keyless
+                    && self
+                        .session
+                        .core
+                        .symbol(id)
+                        .declaration()
+                        .and_then(|d| d.declared_type)
+                        .is_none()
                 {
                     self.owned_resource(id, env, &mut walk);
                 }
@@ -1053,6 +1057,7 @@ impl<'a> Library<'a> {
         };
         if let Some((owner, bound)) = self.row(target, env)
             && self.session.core.symbol(owner).kind() == Kind::Target
+            && !self.session.core.symbol(owner).is_keyless_resource()
         {
             self.schedule_relation(owner, bound, depth);
             self.retained.relationships.insert(

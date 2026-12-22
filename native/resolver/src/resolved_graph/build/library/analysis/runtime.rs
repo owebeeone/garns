@@ -787,17 +787,18 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
-        let condition = matches!(
-            sym.kind(),
-            Kind::Target
-                | Kind::Record
-                | Kind::Predicate
-                | Kind::Type
-                | Kind::Intent
-                | Kind::Query
-                | Kind::Question
-                | Kind::Derived
-        );
+        let condition = facts.read.is_some()
+            || matches!(
+                sym.kind(),
+                Kind::Target
+                    | Kind::Record
+                    | Kind::Predicate
+                    | Kind::Type
+                    | Kind::Intent
+                    | Kind::Query
+                    | Kind::Question
+                    | Kind::Derived
+            );
         if condition && g.is(at, "comparison") {
             let mut operators = crate::cst::child_tokens(at);
             if nodes(at).count() != 2

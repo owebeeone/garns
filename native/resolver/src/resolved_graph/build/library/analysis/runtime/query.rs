@@ -4,7 +4,7 @@ use super::*;
 
 pub(super) struct Read {
     pub(super) alias: String,
-    source: (SymbolId, EnvironmentId),
+    pub(super) source: (SymbolId, EnvironmentId),
     pub(super) row: (SymbolId, EnvironmentId),
 }
 
@@ -321,7 +321,7 @@ impl<'a> Library<'a> {
 
     // File creations have no world inventory. Keep the checked alias and
     // component transitions needed by this use, not the whole file scope.
-    pub(super) fn checked_graph_source(
+    pub(in crate::resolved_graph::build::library::analysis) fn checked_graph_source(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
@@ -513,6 +513,16 @@ impl<'a> Library<'a> {
         let key = (id, env, std::ptr::from_ref(at) as usize);
         let mut parts = nodes(at).skip(1);
         let Some(step) = parts.next() else {
+            // A bare row is an identity operand. Only field reads are
+            // addressable on an occurrence without an identity.
+            if self
+                .session
+                .core
+                .symbol(read.source.0)
+                .is_keyless_resource()
+            {
+                return Err((at, "E_TYPE"));
+            }
             if self.selected {
                 self.retained.references.insert(key, read.source);
             }

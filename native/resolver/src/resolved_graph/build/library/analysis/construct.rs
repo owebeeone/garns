@@ -216,6 +216,19 @@ impl<'a> Library<'a> {
             );
             return None;
         };
+        if resource
+            .is_some_and(|(symbol, _)| self.session.core.symbol(symbol).is_keyless_resource())
+        {
+            self.check_append(id, root, body);
+            if self.selected
+                && !g
+                    .first(ty, "path")
+                    .is_some_and(|path| self.checked_graph_source(id, env, path, t).is_some())
+            {
+                self.fail(id, ty, "E_MEMBER", "missing keyless append target");
+                return None;
+            }
+        }
         self.assign_fields(id, env, root, body, op);
         if self.errors.as_slice().len() != before {
             return None;
@@ -228,6 +241,65 @@ impl<'a> Library<'a> {
                 .insert((id, env, std::ptr::from_ref(path) as usize), target);
         }
         resource
+    }
+
+    // An append creates a complete occurrence. Unlike a patch, it cannot
+    // rely on previous field values, or on a generated identity.
+    fn check_append(&mut self, id: SymbolId, row: rows::Row, body: &'a Value) {
+        let g = self.session.core.grammar();
+        let mut supplied = std::collections::BTreeSet::new();
+        for binding in nodes(body) {
+            if let Some(path) = g
+                .first(binding, "binding_head")
+                .and_then(|h| g.first(h, "path"))
+                && nodes(path).count() == 1
+                && let Some(name) = first_text(path)
+            {
+                supplied.insert(name);
+            } else {
+                self.fail(
+                    id,
+                    binding,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "expected direct append fields",
+                );
+                return;
+            }
+        }
+        let Some(scope) = self.session.core.symbol(row.0).members() else {
+            self.fail(id, body, "E_TYPE", "expected append row fields");
+            return;
+        };
+        let fields = self
+            .session
+            .core
+            .names(scope)
+            .iter()
+            .filter(|(name, field)| {
+                !supplied.contains(name) && self.session.core.symbol(*field).kind() == Kind::Field
+            })
+            .map(|(name, field)| (name.to_owned(), field))
+            .collect::<Vec<_>>();
+        for (name, field) in fields {
+            let at = self.session.core.symbol(field).origin.node().unwrap();
+            let modifiers = g.first(at, "field_block").unwrap_or(at);
+            if crate::cst::has_token(modifiers, "optional")
+                || g.named(modifiers, "field_modifier")
+                    .any(|m| crate::cst::has_token(m, "default"))
+                || self
+                    .field_term(id, row, &name)
+                    .and_then(|t| self.optional_payload(t))
+                    .is_some()
+            {
+                continue;
+            }
+            self.fail(
+                id,
+                body,
+                "E_MEMBER",
+                &format!("missing append field {name}"),
+            );
+        }
     }
 
     pub(super) fn assign_fields(

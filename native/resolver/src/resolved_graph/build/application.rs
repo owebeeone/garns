@@ -536,8 +536,19 @@ impl Builder<'_, '_> {
             return Err(self.unsupported(symbol, "resource constraints are not yet published"));
         }
         let identities = grammar.named(body, "identity_clause").collect::<Vec<_>>();
-        let constraints = nodes(body)
-            .filter(|part| !grammar.is(part, "identity_clause"))
+        // Preserve the explicit prefix in the resource's ordered syntax. An
+        // ordinary resource with a missing identity never gains this marker.
+        let marker = children(at)
+            .iter()
+            .find(|part| grammar.is(part, "KW_KEYLESS"));
+        if view.is_keyless_resource() != marker.is_some()
+            || (marker.is_some() && nodes(body).next().is_some())
+        {
+            return Err(self.unsupported(symbol, "invalid keyless resource declaration"));
+        }
+        let constraints = marker
+            .into_iter()
+            .chain(nodes(body).filter(|part| !grammar.is(part, "identity_clause")))
             .map(|part| syntax(grammar, part, self.session.core.scope_file(scope)))
             .collect::<Result<Vec<_>, _>>()?;
         if identities.len() > 1 {
@@ -599,6 +610,9 @@ impl Builder<'_, '_> {
         } else {
             None
         };
+        if marker.is_some() && !row_type.is_some_and(|row| self.nodes[row].kind == Kind::Record) {
+            return Err(self.unsupported(symbol, "keyless resource requires a record row"));
+        }
         let mut identity_paths = None;
         if let Some(identity) = identities.first() {
             let listed = grammar.first(identity, "path_list").ok_or_else(|| {

@@ -230,8 +230,12 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return pattern;
     }
     let loc = db.loc(site);
-    if db.g().rule(loc.at) == "external_resource_type"
-        && let Some(id) = db.core.intrinsic("external resource")
+    let intrinsic = match db.g().rule(loc.at) {
+        "external_resource_type" => Some("external resource"),
+        "keyless_resource_type" => Some("keyless resource"),
+        _ => None,
+    };
+    if let Some(id) = intrinsic.and_then(|name| db.core.intrinsic(name))
     {
         return symbol(cx, id, db.empty(), site).await;
     }

@@ -398,7 +398,7 @@
         "cape/application.garns": "fcf2b67176d3b6c1099ec35ec5984b77b4b744bfc8ba0aecfac7a328183f58f4",
         "cape/documents.garns": "b6af9eb72218f2e90a66319b40e342eef2d9eb5d3c65e0ec12779ef6bf01d101",
         "cape/main.garns": "7f34447e4016a8ed40725a2c530c376108bc0ca7e528ec2e2c04d247b6380f8f",
-        "cape/persistence.garns": "84eb6e0d13433585c31134be613f0800f77c613ae5dac6ad9c6f25e982d99a1b"
+        "cape/persistence.garns": "d1a17d35b78016a97f2fc4b825d9b1ce0f0cab63caa7b2e9f1e104df152bc10c"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -416,9 +416,9 @@
         "selected_specializations": []
       },
       "evidence_artifacts": {
-        "cape/README.md": "7b73b8d4a8c477aeaf96fccba6b65ff047429388b7cfd1fbbf63318a6de2a096",
+        "cape/README.md": "55e0d0a177d1e037628a20e1687347b558c83dd163a7b3f74bc38cd49a636c9e",
         "cape/inventory.json": "dc3ad11219b324d2ca7b746261ed991e53758de50d16e199a9b027f5b8756c39",
-        "cape/mapping.json": "6abe7c6c7bbb0a84da04242dceee9f1414e7fdbcfc606dbca86d31b9fc9a3605"
+        "cape/mapping.json": "2b025d2d0f2866096f2df0d0086c2f64d61759e41b8a9c1b104ca05c7aaad3ad"
       },
       "inventory": {
         "path": "cape/inventory.json",

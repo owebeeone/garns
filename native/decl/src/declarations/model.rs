@@ -255,6 +255,13 @@ impl<'a> Symbol<'a> {
         }
     }
 
+    /// Only the declaration prefix opts out of row identity. Nested names,
+    /// empty bodies and absent identity clauses do not carry that meaning.
+    pub fn is_keyless_resource(&self) -> bool {
+        self.kind() == Kind::Target
+            && self.origin.node().is_some_and(|node| crate::cst::has_token(node, "keyless"))
+    }
+
     /// The symbol's member scope, if it has one.
     pub fn members(&self) -> Option<ScopeId> {
         match &self.entity {

@@ -42,7 +42,9 @@ impl<'a> Library<'a> {
             term = self.session.store.elements(arguments).next()?;
         }
         let (id, bound) = self.row(term, env)?;
-        (identity && self.session.core.symbol(id).kind() == Kind::Target).then_some((id, bound))
+        let target = self.session.core.symbol(id);
+        (identity && target.kind() == Kind::Target && !target.is_keyless_resource())
+            .then_some((id, bound))
     }
 
     fn provider_members(
@@ -239,7 +241,7 @@ impl<'a> Library<'a> {
         let mut matches = Vec::new();
         let mut seen = HashSet::new();
         for source in self.visible_resources(scope, env, site) {
-            if !seen.insert(source) {
+            if self.session.core.symbol(source.0).is_keyless_resource() || !seen.insert(source) {
                 continue;
             }
             let Some((record, frame)) = self.resource_record(source) else {

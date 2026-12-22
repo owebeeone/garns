@@ -537,6 +537,13 @@ pub(crate) async fn admit(
     let Slot::Fixed { domain, family, constraint, .. } = *slot else {
         return Ok(());
     };
+    // Resource kind markers are constraints, never actual target declarations.
+    if domain == k::Domain::only(k::Category::Target)
+        && let Term::Nominal { symbol, .. } = db.node(db.unalias(actual.term))
+        && db.symbol(symbol).kind() == k::declarations::kinds::Kind::ResourceKind
+    {
+        return Err(db.fail(FaultKind::ArgumentKind, site, actual.deps[Facet::Kind]));
+    }
     let kind = Slot::Fixed { domain, family, constraint: None, default: None };
     let admission = db.store().admit(&kind, actual.term);
     admission.map_err(|e| {

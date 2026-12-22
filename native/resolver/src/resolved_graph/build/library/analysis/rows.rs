@@ -196,7 +196,9 @@ impl<'a> Library<'a> {
             .references
             .insert((id, env, std::ptr::from_ref(path) as usize), (dep, bound));
         let source = self.session.core.symbol(dep);
-        if !matches!(source.kind(), Kind::Source | Kind::View | Kind::Target) {
+        if source.is_keyless_resource()
+            || !matches!(source.kind(), Kind::Source | Kind::View | Kind::Target)
+        {
             return None;
         }
         let at = source.origin.node()?;
