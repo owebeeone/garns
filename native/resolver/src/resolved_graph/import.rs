@@ -1983,7 +1983,14 @@ impl<'a> SourceIndex<'a> {
         let Link::Name(marker) = expr.children.last()?.link else {
             return None;
         };
+        let mut inherited_head = None;
         let detached = match expr.children.first()?.link {
+            Link::Name(component)
+                if !suffix.is_empty() && nodes[component].kind == Kind::Module =>
+            {
+                inherited_head = Some(component);
+                None
+            }
             Link::Name(alias) if nodes[alias].kind == Kind::NameAlias => {
                 if nodes[alias].path.len() != 1
                     || nodes[alias].name != first
@@ -2039,7 +2046,7 @@ impl<'a> SourceIndex<'a> {
                 scope,
                 first,
                 owner.filter(|_| suffix.is_empty()),
-                None,
+                inherited_head,
             ) {
                 if detached.is_some() {
                     return None;
@@ -2054,6 +2061,11 @@ impl<'a> SourceIndex<'a> {
             }
             scope = outer;
         };
+        if let Some(component) = inherited_head
+            && !matches!(nodes[selected?].view, View::Alias {target} if target == component)
+        {
+            return None;
+        }
         let mut external = vec![first.to_owned()];
         for (i, step) in suffix.iter().enumerate() {
             let [dot, name] = step.children.as_slice() else {

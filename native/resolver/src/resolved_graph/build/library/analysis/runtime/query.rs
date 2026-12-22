@@ -166,6 +166,11 @@ impl<'a> Library<'a> {
             && matches!(self.session.core.scope(decl.scope).role, ScopeRole::File(_))
         {
             bindings.push(SourceBinding::Alias(0, None, symbol, current));
+        } else if root.is_none()
+            && let Term::Component { instance, .. } = *self.session.store.term(current)
+        {
+            // Multiple inherited creations may expose the same spelling.
+            bindings.push(SourceBinding::Component(0, instance));
         }
         while let Some((index, part)) = parts.next() {
             let Term::Component { instance, .. } = *self.session.store.term(current) else {

@@ -382,3 +382,43 @@ fn terminal_alias_selects_between_resources_on_one_component() {
         }
     }
 }
+
+#[test]
+fn inherited_head_retains_the_selected_creation() {
+    let module = MODULE.replace(
+        "}} create M",
+        "} public resource Others of Link {identity(id) supplied}} create M",
+    );
+    let prefix = "module B {public alias m.Links as L} create B as b module C {public alias m.Others as L} create C as c module A {public create B as x} create A as a module D {public create C as x} create D as d";
+    for (bases, selected, wrong, other, alias) in [
+        (
+            "public shared inherit a shared inherit d",
+            "m.Links",
+            "m.Others",
+            "d.x.C",
+            "d.x.L",
+        ),
+        (
+            "shared inherit a public shared inherit d",
+            "m.Others",
+            "m.Links",
+            "a.x.B",
+            "a.x.L",
+        ),
+    ] {
+        let library = format!("{prefix} module E {{{bases}}} create E as t");
+        for path in ["x.L", "t.x.L"] {
+            let g = graph_using(&module, &library, "shared inherit t", path);
+            let nodes = &g["nodes"];
+            let site = source(nodes);
+            assert_eq!(
+                nodes[&site]["name_details"]["referenced_declaration"]["ref"],
+                declaration(nodes, selected)
+            );
+            let links = parts(nodes, &site);
+            reject_redirect(&g, &site, wrong);
+            reject_redirect(&g, &links[links.len() - 2], other);
+            reject_redirect(&g, links.last().unwrap(), alias);
+        }
+    }
+}
