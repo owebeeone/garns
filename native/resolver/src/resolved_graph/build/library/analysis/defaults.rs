@@ -518,13 +518,117 @@ impl<'a> Library<'a> {
 
     // A variant denotes its enum in a specific provider frame. Never
     // compare the spelling alone or erase the frame of a qualified item.
-    fn enum_destination(&self, ty: TermId) -> Option<(SymbolId, EnvironmentId)> {
+    pub(super) fn enum_destination(&self, ty: TermId) -> Option<(SymbolId, EnvironmentId)> {
         let alternatives = self.alternatives(ty, true)?;
         let [arm] = alternatives.arms.as_slice() else {
             return None;
         };
         let owner = self.row(*arm, self.session.store.empty_environment())?;
         (self.session.core.symbol(owner.0).kind() == Kind::Enum).then_some(owner)
+    }
+
+    // Admit labels only when a single object carrier determines both
+    // key and value types. Never choose between record and object arms.
+    fn object_item(&self, ty: TermId) -> Option<TermId> {
+        let store = &self.session.store;
+        let mut item = None;
+        let alternatives = self.alternatives(ty, true)?;
+        for arm in alternatives.arms {
+            if let Some((symbol, args)) = self.builtin_application(arm) {
+                if Some(symbol) == self.session.core.intrinsic("object") {
+                    let mut key = store.unalias(store.element(args, 0)?);
+                    while let Term::Declared { transparent: true, target, .. } = *store.term(key) {
+                        key = store.unalias(target);
+                    }
+                    if item.is_some()
+                        || !matches!(store.term(key), Term::Nominal { symbol, .. }
+                            if Some(*symbol) == self.session.core.intrinsic("Text"))
+                    {
+                        return None;
+                    }
+                    item = store.element(args, 1);
+                }
+            } else if !matches!(store.term(arm), Term::Nominal {symbol, ..}
+                if self.session.core.symbol(*symbol).kind() == Kind::BuiltinType)
+            {
+                return None;
+            }
+        }
+        let value = item?;
+        // A guarded recursive reference is a leaf in the term graph.
+        // Re-enter its own declaration only after descending a literal.
+        for candidate in alternatives.declared {
+            if let Term::Declared { transparent: true, reference, .. } = *store.term(candidate)
+                && reference == store.unalias(value)
+            {
+                return Some(candidate);
+            }
+        }
+        Some(value)
+    }
+
+    fn object_entries(
+        &mut self,
+        id: SymbolId,
+        atom: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+        env: EnvironmentId,
+        item: TermId,
+        fact: &Json,
+    ) {
+        let g = self.session.core.grammar();
+        let mut work = vec![(atom, item)];
+        while let Some((object, expected)) = work.pop() {
+            let mut labels = HashSet::new();
+            for entry in nodes(object) {
+                let mut parts = nodes(entry);
+                let (Some(head), Some(value), None) = (parts.next(), parts.next(), parts.next())
+                else {
+                    self.fail(id, entry, "E_TYPE", "expected a named object entry");
+                    continue;
+                };
+                let Some(label) = g
+                    .first(head, "path")
+                    .filter(|path| nodes(path).count() == 1)
+                    .and_then(first_text)
+                else {
+                    self.fail(id, head, "E_TYPE", "expected a simple object key");
+                    continue;
+                };
+                if !labels.insert(label) {
+                    self.fail(id, head, "E_DUPLICATE", "duplicate object key");
+                }
+                let nested = self.default_atom(value);
+                if g.is(nested, "object_literal") && nodes(nested).next().is_some() {
+                    if let Some(inner) = self.object_item(expected) {
+                        work.push((nested, inner));
+                    } else {
+                        self.fail(
+                            id,
+                            value,
+                            "E_CONSTRAINT",
+                            "expected a unique object carrier",
+                        );
+                    }
+                } else if matches!(g.rule(nested), "number" | "negate")
+                    && let Some(options) = self.alternatives(expected, false)
+                    && let Some(exact) = self.session.core.intrinsic("ExactNumber")
+                    && let [carrier] = options.arms.iter().copied().filter(|arm| {
+                        matches!(self.session.store.term(*arm), Term::Nominal { symbol, .. }
+                            if *symbol == exact)
+                    }).collect::<Vec<_>>().as_slice()
+                    && self.numeric_default(id, value, env, *carrier, fact)
+                {
+                    // A JSON number is represented exactly, including integer spellings.
+                } else if self
+                    .contextual_default(id, value, scope, env, expected, fact)
+                    .is_none()
+                    && let Some(Err(d)) = self.default_value(value, scope, env, expected)
+                {
+                    self.record(id, d);
+                }
+            }
+        }
     }
 
     // None delegates unrelated expressions to normal field admission.
@@ -543,6 +647,12 @@ impl<'a> Library<'a> {
         let list = g.is(atom, "list_literal");
         if (list || g.is(atom, "object_literal")) && nodes(atom).next().is_none() {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
+        }
+        if g.is(atom, "object_literal")
+            && let Some(item) = self.object_item(ty)
+        {
+            self.object_entries(id, atom, scope, env, item, fact);
+            return Some(None);
         }
         if self.numeric_default(id, site, env, ty, fact) {
             return Some(None);

@@ -255,6 +255,23 @@ impl<'a> Library<'a> {
             }
             assigned.insert(names);
             if let Some(expr) = nodes(binding).nth(1) {
+                if self.enum_destination(target).is_some() && g.is(self.default_atom(expr), "path")
+                {
+                    let note = self.session.core.note(id);
+                    if self
+                        .contextual_default(
+                            id,
+                            expr,
+                            scope,
+                            env,
+                            target,
+                            &json!({"file":note.file}),
+                        )
+                        .is_some()
+                    {
+                        continue;
+                    }
+                }
                 if let Some(Err(d)) = self.default_value(expr, scope, env, target) {
                     self.record(id, d);
                 }

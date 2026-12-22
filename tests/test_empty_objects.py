@@ -39,7 +39,7 @@ class EmptyObjects(unittest.TestCase):
     def test_wrong_shape(self):
         for ty in ("Text", "optional[Integer]", "list[Text]", "object[Integer,Text]"):
             self.both("record R {x:" + ty + " default {}}", "E_CONSTRAINT")
-        self.both("record R {x:object[Text,Integer] default {a=1}}", "E_NAME")
+        self.both("record R {x:object[Text,Integer] default {a=1}}")
 
     def test_projected_type(self):
         consumer = "module M[module S:V.Surface] {record R {x:S.J default {}}} "

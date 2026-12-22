@@ -778,6 +778,12 @@ impl<'a> Builder<'_, 'a> {
                     let ty = self.builtin(text);
                     expr.ty = Some(self.applied_builtin("set", ty)?);
                 }
+                (Link::Structural, "conditional") if expr.children.len() == 3 => {
+                    expr.ty = expr.children[1].ty;
+                    if expr.ty != expr.children[2].ty {
+                        return Err(self.unsupported(id, "different conditional branch types"));
+                    }
+                }
                 (Link::Structural, "boolean_sequence" | "grouped") if expr.children.len() == 1 => {
                     expr.ty = expr.children[0].ty;
                 }

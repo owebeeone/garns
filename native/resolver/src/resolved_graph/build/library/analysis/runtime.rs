@@ -676,6 +676,7 @@ impl<'a> Library<'a> {
                     | "grouped"
                     | "negate"
                     | "comparison"
+                    | "conditional"
                     | "boolean_sequence"
             )
         {
@@ -722,6 +723,30 @@ impl<'a> Library<'a> {
             first_text(n)
         };
         let ty = match g.rule(at) {
+            "conditional" if sym.kind() == Kind::Derived => {
+                // Composite host calls still require a typed call tree.
+                let mut work = vec![at];
+                while let Some(part) = work.pop() {
+                    if g.is(part, "path") && is_call(&self.session, part) {
+                        return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+                    }
+                    work.extend(nodes(part));
+                }
+                let mut parts = nodes(at);
+                let guard =
+                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
+                let yes =
+                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
+                let no =
+                    self.runtime_type(id, env, parts.next().ok_or((at, "E_TYPE"))?, locals, facts)?;
+                if parts.next().is_some()
+                    || !self.compatible(guard, boolean)
+                    || !self.compatible(yes, no)
+                {
+                    return Err((at, "E_TYPE"));
+                }
+                if yes == Operand::Pending { no } else { yes }
+            }
             "true" | "false" => boolean,
             "number" if first_text(at).is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) => {
                 integer

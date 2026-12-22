@@ -735,7 +735,7 @@ impl ResolvedGraph {
                     let record = *derived_owners
                         .get(&index)
                         .ok_or_else(|| bad("missing derived owner"))?;
-                    if !is_body || tree.syntax.kind != "boolean_sequence" {
+                    if !is_body || !matches!(tree.syntax.kind.as_str(), "boolean_sequence" | "conditional") {
                         return Err(bad("invalid derived body"));
                     }
                     validate_derived(&nodes, record, tree, &text_keys)?;
@@ -2586,6 +2586,19 @@ fn validate_derived(
             ("string" | "number" | "true" | "false", Link::Literal(_))
                 if expr.children.is_empty() =>
             {
+                continue;
+            }
+            ("conditional", Link::Structural)
+                if matches!(parts, [test, question, yes, colon, no]
+                    if test.kind == "boolean_sequence" && token(question, "QMARK", "?")
+                    && token(colon, "COLON", ":")
+                    && matches!(yes.kind.as_str(), "boolean_sequence" | "conditional")
+                    && matches!(no.kind.as_str(), "boolean_sequence" | "conditional"))
+                && matches!(&expr.children[..], [test, yes, no]
+                    if test.ty.is_some_and(|t| nodes[t].kind == Kind::BuiltinType && nodes[t].name == "Boolean")
+                    && yes.ty == Some(ty) && no.ty == Some(ty)) =>
+            {
+                todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
             }
             ("comparison", Link::Structural)
