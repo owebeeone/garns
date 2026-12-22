@@ -956,8 +956,14 @@ impl ResolvedGraph {
                             return Err(bad("unexpected result type on resource read"));
                         }
                         if !aliases.is_empty() {
+                            if expr.projection.is_some() && (expr.children.len() != syntax.children.len()
+                                || expr.children[1..expr.children.len() - 1].iter()
+                                    .any(|hop| !matches!(hop.link, Link::Name(_))))
+                            {
+                                return Err(bad("incomplete row projection"));
+                            }
                             if expr.projection.is_some()
-                                && syntax.children.len() == 2
+                                && syntax.children.len() >= 2
                                 && node
                                     .facts
                                     .parameters
@@ -2308,8 +2314,28 @@ fn validate_projection(
     let View::Field { declared_type } = field.view else {
         return Err(bad("expected projection field"));
     };
+    let mut current = source;
+    let middle = &expr.children[1..expr.children.len()-1];
+    if middle.iter().any(|child| !matches!(child.link, Link::Structural)) {
+        if inverse || expr.children.len() != syntax.children.len() {
+            return Err(bad("invalid projection chain"));
+        }
+        for (child, part) in middle.iter().zip(syntax.children.iter().skip(1)) {
+            let Link::Name(via) = child.link else { return Err(bad("missing projection hop")) };
+            let label = part.children.last().and_then(|s| s.children.first()).and_then(|s| s.text.as_ref());
+            if part.kind != "postfix_part"
+                || !matches!(&part.children[..], [dot, name] if dot.kind == "DOT" && dot.text.as_deref() == Some(".") && name.kind == "name")
+                || label != Some(&nodes[via].name)
+                || field_path(nodes, current, std::slice::from_ref(&nodes[via].name)) != Some(via)
+            {
+                return Err(bad("wrong projection hop"));
+            }
+            current = nodes[via].facts.relationship.as_ref().filter(|r| !r.optional)
+                .ok_or_else(|| bad("expected required projection hop"))?.target;
+        }
+    }
     if nodes[source].kind != Kind::Target
-        || field_path(nodes, source, std::slice::from_ref(&field.name)) != Some(member)
+        || field_path(nodes, current, std::slice::from_ref(&field.name)) != Some(member)
     {
         return Err(bad("foreign projection field"));
     }
@@ -2337,12 +2363,6 @@ fn validate_projection(
         }
     } else if !matches!(root.link, Link::Structural) {
         return Err(bad("unexpected projection receiver"));
-    }
-    if expr.children[1..expr.children.len() - 1]
-        .iter()
-        .any(|c| !matches!(c.link, Link::Structural))
-    {
-        return Err(bad("unexpected intermediate projection edge"));
     }
     let argument = |ty: usize, kind: &str| match nodes[ty].context.arguments.as_slice() {
         [Target::Declaration(t)]

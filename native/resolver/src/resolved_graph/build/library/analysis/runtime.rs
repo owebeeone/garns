@@ -277,16 +277,20 @@ impl<'a> Library<'a> {
     ) -> bool {
         let symbol = self.session.core.symbol(id);
         if let Some((_, depth)) = library
-            && matches!(symbol.kind(), Kind::Intent | Kind::Type)
-            && let Some(body) = symbol
-                .origin
-                .node()
-                .and_then(|at| after_token(at, "requires"))
+            && let Some(at) = symbol.origin.node()
+            && let Some(body) = (match symbol.kind() {
+                Kind::Intent | Kind::Type => after_token(at, "requires"),
+                Kind::Predicate => after_token(at, "="),
+                _ => None,
+            })
             && calls::runtime_default(&self.session, symbol.scope, body)
             && first_text(body)
                 .and_then(|name| self.session.core.lookup(name, symbol.scope))
                 .and_then(|host| self.session.core.symbol(host).origin.node())
-                .is_some_and(|decl| crate::cst::has_token(decl, "function"))
+                .is_some_and(|decl| {
+                    crate::cst::has_token(decl, "function")
+                        || crate::cst::has_token(decl, "context")
+                })
         {
             // Validate the direct host call in the same frame as selected analysis.
             self.call_sites(id, env, depth, &mut Walk::default());
@@ -862,7 +866,7 @@ impl<'a> Library<'a> {
                                 .filter(|r| name == "row" || name == r.alias)
                         })
                 {
-                    self.row_operand(id, env, at, read)?
+                    self.row_operand(id, env, at, read, &mut facts.sources)?
                 } else if record && nodes(at).count() == 1 {
                     if let Some(&payload) = locals.get(name) {
                         facts.pending |= payload == Operand::Pending;

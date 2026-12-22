@@ -1,0 +1,77 @@
+"""Application validation slots, marker inventory and checked query paths."""
+import json
+import unittest
+
+from garns import parse_document
+from garns._snapshot import snapshots
+from garns.resolved_graph import from_graph_json
+
+
+class RuntimeRepairs(unittest.TestCase):
+    def verify(self, body, error=None):
+        source = "world W {" + body + "} create W as w build mainBuild {world w}"
+        docs = snapshots({"a": parse_document(source, "a")})
+        for report in docs.analyze("a"), docs.check(), docs.check(), docs.analyze("a"):
+            codes = [d["code"] for d in report["diagnostics"]]
+            if error:
+                self.assertIn(error, codes)
+            else:
+                self.assertEqual(codes, [])
+                self.assertFalse(report["dependent_obligations"])
+        return docs
+
+    def test_context(self):
+        body = ("signature V {function test(value:Text):Boolean} requires context v:V "
+                "intent X:Text requires v.test($)")
+        report = self.verify(body).analyze("a")
+        self.assertEqual(report["exit_code"], 0)
+        self.assertEqual([e["target"]["name"] for e in report["reference_edges"]], ["test"])
+        for before, after, code in (
+            ("v.test", "v.absent", "E_MEMBER"),
+            ("Boolean", "Text", "E_TYPE"),
+            ("Boolean", "Boolean throws Text", "E_TYPE"),
+            ("value:Text", "value:Integer", "E_ARGUMENT_KIND"),
+            ("test($)", "test()", "E_ARGUMENT_KIND"),
+        ):
+            self.verify(body.replace(before, after), code)
+
+    def test_predicate(self):
+        body = "requires pure function test(x:Text):Boolean predicate X(v:Text) = test(v)"
+        report = self.verify(body).analyze("a")
+        self.assertEqual([(e["origin"]["name"], e["target"]["name"])
+                          for e in report["reference_edges"]], [("X", "test")])
+        self.verify(body.replace("v:Text", "v:Integer"), "E_ARGUMENT_KIND")
+        self.verify(body.replace("v:Text", "test:Text").replace("test(v)", "test(test)"), "E_TYPE")
+
+    def test_marker(self):
+        self.assertEqual(self.verify("trait Marker {}").analyze("a")["exit_code"], 0)
+        self.verify("trait Marker {x:Missing}", "E_NATIVE_REPORT_UNSUPPORTED")
+
+    query = ("record R {id:Text} resource Rows of R {identity(id) supplied} "
+             "record S {id:Integer parent:identity[Rows]} resource Links of S {identity(id) supplied} "
+             "query q(owner:Text) {from Links as edge where edge.parent.id==owner show edge}")
+
+    def test_projection(self):
+        for body in (self.query, self.query.replace("owner:Text", "owner:identity[Links]")
+                     .replace("==owner", "==owner.parent.id")):
+            docs = self.verify(body)
+            report = docs.analyze("a")
+            self.assertEqual(report["exit_code"], 0)
+            self.assertEqual({e["target"]["name"] for e in report["reference_edges"]}, {"Links", "Rows"})
+            wire = docs.checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+            graph = json.loads(wire)
+            parts = [n for n in graph["nodes"].values()
+                     if n.get("syntax_kind") == "postfix_part" and n.get("view") == "name"]
+            self.assertGreaterEqual(len(parts), 2)
+            for part in parts:
+                link = part.pop("name_details")
+                part["view"] = "structural"
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(graph))
+                part.update(name_details=link, view="name")
+
+    def test_projection_rejections(self):
+        self.verify(self.query.replace("parent.id", "parent.missing"), "E_MEMBER")
+        self.verify(self.query.replace("owner:Text", "owner:Integer"), "E_TYPE")
+        self.verify(self.query.replace("parent:identity", "parent:optional identity"), "E_NATIVE_REPORT_UNSUPPORTED")

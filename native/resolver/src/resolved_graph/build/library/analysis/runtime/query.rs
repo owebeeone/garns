@@ -280,6 +280,9 @@ impl<'a> Library<'a> {
             }
             return Err((at, "E_TYPE"));
         };
+        if nodes(at).count() > 2 && self.optional_payload(term).is_some() {
+            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        }
         let source = self.endpoint(term, env, false).ok_or((at, "E_TYPE"))?;
         let row = self.resource_record(source).ok_or((at, "E_TYPE"))?;
         let read = Read {
@@ -287,7 +290,7 @@ impl<'a> Library<'a> {
             source,
             row,
         };
-        let result = self.row_operand(id, env, at, &read)?;
+        let result = self.row_operand(id, env, at, &read, &mut facts.sources)?;
         let term = self.session.store.intern(Term::Bound {
             symbol: source.0,
             environment: source.1,
@@ -303,6 +306,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         at: &'a Value,
         read: &Read,
+        sources: &mut Vec<(&'a Value, TermId)>,
     ) -> Result<Operand, (&'a Value, &'static str)> {
         let g = self.session.core.grammar();
         let key = (id, env, std::ptr::from_ref(at) as usize);
@@ -313,33 +317,60 @@ impl<'a> Library<'a> {
             }
             return Ok(Operand::Row(read.source.0, read.source.1));
         };
-        if parts.next().is_some() || first_text(step) != Some(".") {
-            return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
+        let mut row = read.row;
+        let mut step = step;
+        loop {
+            if first_text(step) != Some(".") {
+                return Err((step, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+            let name = g
+                .first(step, "name")
+                .and_then(first_text)
+                .ok_or((step, "E_MEMBER"))?;
+            let members = self
+                .session
+                .core
+                .symbol(row.0)
+                .members()
+                .ok_or((step, "E_TYPE"))?;
+            let field = self
+                .session
+                .core
+                .names(members)
+                .get(name)
+                .ok_or((step, "E_MEMBER"))?;
+            let term = self.field_term(id, row, name).ok_or((step, "E_MEMBER"))?;
+            let Some(next) = parts.next() else {
+                if self.selected {
+                    self.retained.references.insert(key, read.source);
+                    self.retained.projections.insert(key, (field, false));
+                }
+                return self.runtime_operand(term, row.1).ok_or((step, "E_TYPE"));
+            };
+            // Crossing an absent relationship needs separate presence evidence.
+            let decl = self
+                .session
+                .core
+                .symbol(field)
+                .origin
+                .node()
+                .ok_or((step, "E_TYPE"))?;
+            if self.optional_payload(term).is_some()
+                || descendant_tokens(decl).any(|token| token.text == "optional")
+            {
+                return Err((step, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+            let target = self
+                .endpoint(term, row.1, g.is(decl, "relationship_decl"))
+                .ok_or((step, "E_TYPE"))?;
+            row = self.resource_record(target).ok_or((step, "E_TYPE"))?;
+            let source = self.session.store.intern(Term::Bound {
+                symbol: target.0,
+                environment: target.1,
+                category: Category::Target,
+            });
+            sources.push((step, source));
+            step = next;
         }
-        let name = g
-            .first(step, "name")
-            .and_then(first_text)
-            .ok_or((step, "E_MEMBER"))?;
-        let members = self
-            .session
-            .core
-            .symbol(read.row.0)
-            .members()
-            .ok_or((step, "E_TYPE"))?;
-        let field = self
-            .session
-            .core
-            .names(members)
-            .get(name)
-            .ok_or((step, "E_MEMBER"))?;
-        let term = self
-            .field_term(id, read.row, name)
-            .ok_or((step, "E_MEMBER"))?;
-        if self.selected {
-            self.retained.references.insert(key, read.source);
-            self.retained.projections.insert(key, (field, false));
-        }
-        self.runtime_operand(term, read.row.1)
-            .ok_or((step, "E_TYPE"))
     }
 }

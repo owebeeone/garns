@@ -863,6 +863,10 @@ impl<'a> Library<'a> {
                 );
                 continue;
             };
+            if kind == Kind::Predicate && params.iter().any(|(param, _)| param == name) {
+                self.fail(id, node, "E_TYPE", "predicate parameter is not callable");
+                continue;
+            }
             let Some(mut target) = self.session.core.lookup(name, scope) else {
                 self.fail(id, node, "E_NAME", "unknown executable reference");
                 continue;
@@ -931,6 +935,27 @@ impl<'a> Library<'a> {
                 self.fail(id, node, "E_TYPE", "expected callable");
                 continue;
             };
+            if matches!(kind, Kind::Predicate | Kind::Intent | Kind::Type)
+                && target_kind == Kind::Host
+                && !self
+                    .session
+                    .core
+                    .symbol(callable)
+                    .origin
+                    .node()
+                    .is_some_and(|at| {
+                        crate::cst::has_token(at, "function")
+                            && !crate::cst::has_token(at, "throws")
+                    })
+            {
+                self.fail(
+                    id,
+                    node,
+                    "E_TYPE",
+                    "expected a nonthrowing validation function",
+                );
+                continue;
+            }
             let expected = self.parameters(callable, bound);
             if host_body.is_some()
                 && self

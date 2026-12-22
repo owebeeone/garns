@@ -598,6 +598,11 @@ impl<'a> Library<'a> {
             if analysis::calls::host_body(&self.session, id).is_none() {
                 self.check_derived(id, env);
             }
+        } else if kind == Kind::Trait
+            && g.first(at, "record_body").is_some_and(|body| nodes(body).next().is_none())
+            && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"))
+        {
+            // An empty marker has no field declarations or guards to check.
         } else if runtime && kind == Kind::Predicate {
             // Checked above, including unused predicates.
         } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
@@ -1072,7 +1077,8 @@ impl<'a> Library<'a> {
                 && let Some(target) = self.row(t, env)
             {
                 let mut source = site;
-                while !self.session.core.grammar().is(source, "path") && nodes(source).count() == 1
+                while !matches!(self.session.core.grammar().rule(source), "path" | "postfix_part")
+                    && nodes(source).count() == 1
                 {
                     source = nodes(source).next().unwrap();
                 }

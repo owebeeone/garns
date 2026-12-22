@@ -525,9 +525,39 @@ impl<'a> Builder<'_, 'a> {
                     if let Some(&(field, inverse)) = self.retained.projections.get(&(id, env, key))
                     {
                         let name = self.session.core.symbol(field).name.clone();
-                        let member = field_path(&self.nodes, dest, &[name]).ok_or_else(|| {
-                            self.unsupported(field, "missing checked projection field")
-                        })?;
+                        let mut current = dest;
+                        for (pos, step) in nodes(at).enumerate().skip(1) {
+                            if pos + 1 == expr.children.len() {
+                                break;
+                            }
+                            let site = (id, env, std::ptr::from_ref(step) as usize);
+                            let Some(&(target, frame)) = self.retained.references.get(&site) else {
+                                continue;
+                            };
+                            let label = self
+                                .session
+                                .core
+                                .grammar()
+                                .first(step, "name")
+                                .and_then(first_text)
+                                .ok_or_else(|| self.unsupported(id, "missing path label"))?;
+                            let via = field_path(&self.nodes, current, &[label.to_owned()])
+                                .ok_or_else(|| {
+                                    self.unsupported(id, "missing intermediate field")
+                                })?;
+                            expr.children[pos].link = Link::Name(via);
+                            let provider = match self.session.store.environment_instance(frame) {
+                                Some(instance) => self.component_node(instance)?,
+                                None => owner,
+                            };
+                            current = *self.owned.get(&(target, provider)).ok_or_else(|| {
+                                self.unsupported(id, "missing intermediate target")
+                            })?;
+                        }
+                        let member =
+                            field_path(&self.nodes, current, &[name]).ok_or_else(|| {
+                                self.unsupported(field, "missing checked projection field")
+                            })?;
                         let View::Field { declared_type } = self.nodes[member].view else {
                             return Err(self.unsupported(field, "expected projection field"));
                         };
