@@ -340,6 +340,17 @@ impl<'a> Library<'a> {
                 .get(name)
                 .ok_or((step, "E_MEMBER"))?;
             let term = self.field_term(id, row, name).ok_or((step, "E_MEMBER"))?;
+            let decl = self
+                .session
+                .core
+                .symbol(field)
+                .origin
+                .node()
+                .ok_or((step, "E_TYPE"))?;
+            // A name in a deletion or inverse path is not a field modifier.
+            let modifiers = g.first(decl, "field_block").unwrap_or(decl);
+            let optional =
+                crate::cst::child_tokens(modifiers).any(|token| token.text == "optional");
             let Some(next) = parts.next() else {
                 if self.selected {
                     self.retained.references.insert(key, read.source);
@@ -352,9 +363,8 @@ impl<'a> Library<'a> {
                     .store
                     .category(self.session.store.unalias(term))
                     == Some(Category::Target)
-                    && let Some(decl) = self.session.core.symbol(field).origin.node()
                     && g.is(decl, "relationship_decl")
-                    && !descendant_tokens(decl).any(|token| token.text == "optional")
+                    && !optional
                     && let Some((target, frame)) = self.endpoint(term, row.1, true)
                 {
                     return Ok(Operand::Row(target, frame));
@@ -362,16 +372,7 @@ impl<'a> Library<'a> {
                 return self.runtime_operand(term, row.1).ok_or((step, "E_TYPE"));
             };
             // Crossing an absent relationship needs separate presence evidence.
-            let decl = self
-                .session
-                .core
-                .symbol(field)
-                .origin
-                .node()
-                .ok_or((step, "E_TYPE"))?;
-            if self.optional_payload(term).is_some()
-                || descendant_tokens(decl).any(|token| token.text == "optional")
-            {
+            if self.optional_payload(term).is_some() || optional {
                 return Err((step, "E_NATIVE_REPORT_UNSUPPORTED"));
             }
             let target = self

@@ -95,3 +95,15 @@ class RuntimeRepairs(unittest.TestCase):
                 self.assertEqual(from_graph_json(wire).to_json(), wire)
             self.verify(source.replace("owner:identity[Rows]", "owner:identity[Links]"), "E_TYPE")
             self.verify(source.replace("owner:identity[Rows]", "owner:Text"), "E_TYPE")
+
+    def test_relationship_modifier_scope(self):
+        for ty in ("Rows", "identity[Rows]"):
+            field = "identity parent:" + ty + " { deletion policy.optional }"
+            path = self.query.replace("parent:identity[Rows]", field)
+            direct = path.replace("owner:Text", "owner:identity[Rows]").replace("parent.id", "parent")
+            for source in (direct, path):
+                wire = self.verify(source).checked_graph("a").to_json()
+                self.assertEqual(from_graph_json(wire).to_json(), wire)
+            self.verify(path.replace("deletion", "optional deletion"), "E_NATIVE_REPORT_UNSUPPORTED")
+        self.verify(self.query.replace("parent:identity[Rows]", "identity parent:Rows {optional}")
+                    .replace("owner:Text", "owner:identity[Rows]").replace("parent.id", "parent"), "E_TYPE")
