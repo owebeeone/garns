@@ -127,6 +127,12 @@ class Composed(unittest.TestCase):
                 self.assertTrue(report["dependent_obligations"])
 
     def test_pending_shape(self):
+        aliases = "type L[type A]=list[A] type M[type A]=L[A] type I[type A]=A "
+        for ty in ("L[T]", "M[T]", "optional[L[T]]", "optional[I[M[T]]]", "I[list[T]]"):
+            prefix = aliases + f"record R[type T] {{x:{ty} derived d=present(x)?x:"
+            self.pending_check(prefix + "1}", False)
+            self.pending_check(prefix + "[]}")
+        self.pending_check(aliases + "record R[type T] {x:I[T] derived d=present(x)?x:1}")
         for ty in ("list[T]", "optional[list[T]]"):
             prefix = f"record R[type T] {{x:{ty} derived d=present(x)?"
             self.pending_check(prefix + "x:1}", False)
@@ -158,3 +164,19 @@ class Composed(unittest.TestCase):
         self.exercise(body % "1/0", False)
         self.exercise(body % "1+1", graph=True)
         self.exercise(body % "x+1", graph=True)
+        pair = "requires pure function f(i:Integer,j:Integer):Integer record R {x:Integer derived d=f(%s)}"
+        for args in ("1/0,x+1", "x+1,1/0"):
+            self.exercise(pair % args, False)
+            self.exercise(pair % args.replace("1/0", "1+1"), graph=True)
+
+    def test_pending_sum(self):
+        for arms in ("x:1", "1:x"):
+            for expr in ("d+z", "z+d", "d+d"):
+                body = (f"record R[type T] {{x:T z:Float64 derived d=present(x)?{arms} "
+                        f"derived c:Float64={expr}}}")
+                self.pending_check(body)
+                for ty in ("Text", "Integer", "Float64"):
+                    src = "world W {" + body + " record C {v:R[" + ty + "]}} create W as w build mainBuild {world w}"
+                    docs = snapshots({"a": parse_document(src, "a")})
+                    for result in docs.check(), docs.analyze("a"), docs.check():
+                        self.assertEqual(result["passed"], ty == "Float64", (src, result["diagnostics"]))

@@ -258,7 +258,7 @@ impl<'a> Library<'a> {
         g.is(value, "null")
     }
 
-    fn optional_operand(&self, expected: Operand, env: EnvironmentId) -> Option<Operand> {
+    fn optional_operand(&mut self, expected: Operand, env: EnvironmentId) -> Option<Operand> {
         let Operand::Applied(_, t) = expected else {
             return None;
         };
@@ -274,10 +274,17 @@ impl<'a> Library<'a> {
 
     // Only the receiving side can admit a present value. Comparisons
     // and the source operand keep their original types.
-    fn assignable(&self, actual: Operand, mut expected: Operand, env: EnvironmentId) -> bool {
+    fn assignable(&mut self, actual: Operand, mut expected: Operand, env: EnvironmentId) -> bool {
+        let mut seen = HashSet::new();
         loop {
             if self.compatible(actual, expected) {
                 return true;
+            }
+            if let Operand::Applied(_, ty) = expected
+                && !self.selected
+                && !seen.insert(ty)
+            {
+                return false;
             }
             let Some(inner) = self.optional_operand(expected, env) else {
                 return false;
@@ -1531,7 +1538,8 @@ impl<'a> Library<'a> {
                 let first = types
                     .iter()
                     .copied()
-                    .find(|t| *t != Operand::Pending)
+                    .find(|t| !matches!(t, Operand::Pending | Operand::NumericChoice))
+                    .or_else(|| types.iter().copied().find(|t| *t == Operand::NumericChoice))
                     .unwrap_or(Operand::Pending);
                 if types.is_empty() {
                     return Err((at, "E_TYPE"));
@@ -1580,6 +1588,12 @@ impl<'a> Library<'a> {
                             ) =>
                     {
                         exact
+                    }
+                    "sum"
+                        if self.session.core.symbol(id).kind() == Kind::Derived
+                            && matches!(first, Operand::NumericChoice | Operand::Pending) =>
+                    {
+                        Operand::NumericChoice
                     }
                     "sum"
                         if self.session.core.symbol(id).kind() == Kind::Derived

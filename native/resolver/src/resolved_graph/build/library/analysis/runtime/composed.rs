@@ -59,7 +59,8 @@ impl<'a> Library<'a> {
     }
 
     // Keep fixed outer constructors even when their payloads are unknown.
-    pub(super) fn composed_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+    pub(super) fn composed_operand(&mut self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+        let t = self.open_alias_target(t);
         let value = self.derived_operand(t, env)?;
         if value == Operand::Pending
             && let Some((symbol, _)) = self.builtin_application(t)
@@ -70,6 +71,80 @@ impl<'a> Library<'a> {
             return Some(Operand::Applied(symbol, t));
         }
         Some(value)
+    }
+
+    // Pending applications have no published selection. A fixed transparent
+    // type alias can still expose its outer constructor. Bind only the
+    // already admitted fixed arguments and inspect its checked target.
+    fn open_alias_target(&mut self, mut term: TermId) -> TermId {
+        let mut seen = HashSet::new();
+        while !self.selected && self.session.store.contains_dependent(term) {
+            let store = &self.session.store;
+            let t = store.unalias(term);
+            if let Term::Declared {
+                transparent: true,
+                target,
+                ..
+            } = *store.term(t)
+            {
+                term = target;
+                continue;
+            }
+            let Term::PendingApplication { family, segments } = store.term(t) else {
+                break;
+            };
+            let [crate::templates::Segment::Known(args)] = segments.as_slice() else {
+                break;
+            };
+            let Term::Family {
+                symbol,
+                environment,
+                ..
+            } = *store.term(*family)
+            else {
+                break;
+            };
+            let core = &self.session.core;
+            let owner = core.symbol(symbol);
+            if !matches!(owner.kind(),Kind::Type|Kind::NameAlias)
+                || !seen.insert(symbol)
+                || owner.formals.len()!=store.len(*args)
+                || owner.formals.iter().any(|&formal| {
+                    !matches!(&core.symbol(formal).entity, Entity::Formal(f)
+                        if f.role == FormalRole::Tagged(ParameterKind::Type) && f.constraint.is_none())
+                })
+                || core.symbols().any(|(_,s)| {
+                    s.name==owner.name && s.origin.node().is_some_and(|n|core.grammar().is(n,"specialization_decl"))
+                })
+            {
+                break;
+            }
+            let Some(site) = owner.origin.node() else {
+                break;
+            };
+            if descendant_tokens(site).any(|token| token.text == "requires") {
+                break;
+            }
+            let Some(body) = after_token(site, "=") else {
+                break;
+            };
+            let scope = owner.members().unwrap_or(owner.scope);
+            let bindings = owner
+                .formals
+                .iter()
+                .copied()
+                .zip(store.elements(*args))
+                .collect();
+            let bound = self
+                .session
+                .store
+                .owned_environment(environment, symbol, bindings);
+            let Ok(target) = self.session.resolve_scheduled(body, scope, bound) else {
+                break;
+            };
+            term = target;
+        }
+        term
     }
 
     pub(super) fn compatible_applications(&self, a: TermId, b: TermId) -> bool {
@@ -314,8 +389,17 @@ impl<'a> Library<'a> {
                 )?;
                 continue;
             }
-            let ty = expected
-                .and_then(|t| self.composed_operand(t, env))
+            let term = expected.ok_or((*arg, "E_ARGUMENT_KIND"))?;
+            // A runtime sibling does not remove constant diagnostics. Apply the
+            // same per-argument admission as for a direct host call.
+            if !self.runtime_argument(body, scope)
+                && let Some(Err(error)) = self.default_value(body, scope, env, term)
+            {
+                self.record(id, error);
+                return Err((*arg, "E_ARGUMENT_KIND"));
+            }
+            let ty = self
+                .composed_operand(term, env)
                 .ok_or((*arg, "E_ARGUMENT_KIND"))?;
             let actual = self.runtime_type(id, env, body, locals, facts)?;
             facts.pending |= self.open_operand(ty);
@@ -330,6 +414,32 @@ impl<'a> Library<'a> {
         facts.rule_calls.push((target, at, step));
         facts.annotations.call_results.insert(key, term);
         self.composed_operand(term, env).ok_or((at, "E_TYPE"))
+    }
+
+    fn runtime_argument(
+        &self,
+        body: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+    ) -> bool {
+        let core = &self.session.core;
+        let mut todo = vec![body];
+        while let Some(node) = todo.pop() {
+            if core.grammar().is(node, "path")
+                && (is_call(&self.session, node)
+                    || first_text(node)
+                        .and_then(|n| core.lookup(n, scope))
+                        .is_some_and(|s| {
+                            matches!(
+                                core.symbol(s).kind(),
+                                Kind::Derived | Kind::Field | Kind::Value
+                            )
+                        }))
+            {
+                return true;
+            }
+            todo.extend(nodes(node));
+        }
+        false
     }
 
     // Ordinary direct calls still use call_sites for admission and usage.
@@ -450,6 +560,13 @@ impl<'a> Library<'a> {
         }
         for (arg, (name, term)) in args.iter().zip(params) {
             let site = nodes(arg).last().ok_or((*arg, "E_TYPE"))?;
+            let scope = self.session.core.symbol(id).scope;
+            if !self.runtime_argument(site, scope)
+                && let Some(Err(error)) = self.default_value(site, scope, env, term)
+            {
+                self.record(id, error);
+                return Err((*arg, "E_ARGUMENT_KIND"));
+            }
             let actual = self.runtime_type(id, env, site, locals, facts)?;
             let required = self.composed_operand(term, env).ok_or((*arg, "E_TYPE"))?;
             facts.pending |= self.open_operand(required);
