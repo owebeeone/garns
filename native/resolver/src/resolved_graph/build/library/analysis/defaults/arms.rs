@@ -146,8 +146,24 @@ impl<'a> Library<'a> {
             return None;
         }
         let mut dest = ty;
-        while let Some(inner) = self.optional_payload(dest) {
-            dest = inner;
+        let mut seen = HashSet::new();
+        loop {
+            dest = self.session.store.unalias(dest);
+            if !seen.insert(dest) {
+                return None;
+            }
+            match *self.session.store.term(dest) {
+                Term::Declared {
+                    transparent: true,
+                    target,
+                    ..
+                } => dest = target,
+                Term::Declared { .. } => return None,
+                _ => match self.optional_payload(dest) {
+                    Some(inner) => dest = inner,
+                    None => break,
+                },
+            }
         }
         if text {
             let (owner, frame) = self.transparent_row(dest, env)?;
@@ -171,7 +187,16 @@ impl<'a> Library<'a> {
             let base = self.checked_term(id, decl.declaration()?.declared_type?, local, frame)?;
             let (fmt, bound) = self.transparent_row(base, frame)?;
             let format = self.session.core.symbol(fmt);
-            if format.kind() != Kind::Format {
+            // A logical length proof cannot establish encoded byte limits
+            // or other independent format restrictions.
+            if format.kind() != Kind::Format
+                || self
+                    .session
+                    .core
+                    .grammar()
+                    .named(format.origin.node()?, "format_property")
+                    .any(|prop| first_text(prop) != Some("canonical"))
+            {
                 return None;
             }
             let scalar = self.checked_term(

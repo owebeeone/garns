@@ -51,3 +51,18 @@ class DefaultArms(unittest.TestCase):
                   'record R {x:B default "' + 'x'*255 + '"}', False)
         self.both('format F:Text {} intent B:F requires length($)<=254 '
                   'record R {x:B default "' + 'x'*254 + '"}')
+
+    def test_alias_of_optional(self):
+        for start, good, bad in [
+            ("format F:Text {} intent B:F requires length($)<=2 ", '""', '"abc"'),
+            ("enum E {a} type U=ExactNumber|E intent B:U requires $==E.a or ($<1) ", "0", "1"),
+        ]:
+            for alias in ("type X=optional[B] ", "type A=B type Y=optional[A] type X=Y "):
+                self.both(start + alias + f"record R {{x:X default {good}}}")
+                self.both(start + alias + f"record R {{x:X default {bad}}}", False)
+
+    def test_format_properties(self):
+        start = 'format F:Text {max_bytes 1} intent B:F requires length($)<=2 '
+        for ty in ("B", "optional[B]"):
+            for val in ('"ab"', '"é"'):
+                self.both(start + f"record R {{x:{ty} default {val}}}", False)
