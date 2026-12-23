@@ -1599,6 +1599,10 @@ impl ResolvedGraph {
                     }
                 }
                 View::Type { fields } => {
+                    // An inline shape adds one path segment beneath its callable.
+                    // Compare components at the operation, keeping the field path
+                    // and sibling checks local to the parameter itself.
+                    let owner = parameter_owner.get(&index).copied().unwrap_or(index);
                     let owner_bindings = node
                         .context
                         .bindings
@@ -1626,16 +1630,16 @@ impl ResolvedGraph {
                         }
                         if let View::Field { declared_type } = field.view {
                             if nodes[declared_type].kind == Kind::Enum
-                                && world_owners[index] != world_owners[declared_type]
+                                && world_owners[owner] != world_owners[declared_type]
                             {
                                 return Err(bad("enum field type is outside its selected world"));
                             }
                             if nodes[declared_type].kind == Kind::Record
-                                && !record_owners.permits(index, declared_type)
+                                && !record_owners.permits(owner, declared_type)
                                 && !same_owned_component(
                                     &nodes,
                                     &world_owners,
-                                    index,
+                                    owner,
                                     declared_type,
                                 )
                             {

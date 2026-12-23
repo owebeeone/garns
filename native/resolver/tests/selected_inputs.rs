@@ -113,3 +113,64 @@ fn structural_argument_cannot_use_its_siblings_field() {
     edge["name_details"]["referenced_declaration"]["ref"] = y.into();
     assert!(ResolvedGraph::from_json(&doc.to_string()).is_err());
 }
+
+#[test]
+fn inline_types_are_proved_before_graph_publication() {
+    for body in [
+        "operation g() {} operation f(x:{field:g}) {}",
+        "operation f(x:{field:f}) {}",
+    ] {
+        verify(body, Some("E_TYPE"), false);
+    }
+    verify(
+        "record R {id:Integer} resource Rows of R {identity(id) supplied} operation f(x:{a:identity[Rows]}) {}",
+        Some("E_NATIVE_REPORT_UNSUPPORTED"),
+        false,
+    );
+    verify("record R {id:Integer} operation f(x:{a:R}) {}", None, true);
+    verify(
+        "record R {label:Text} operation f(x:{field:R}) {returns {x.field}}",
+        None,
+        true,
+    );
+    verify(
+        "enum Colour {red,blue} operation f(x:{a:Colour}) {}",
+        None,
+        true,
+    );
+}
+
+#[test]
+fn structural_record_cannot_be_redirected_to_another_instance() {
+    let parser = Parser::embedded().unwrap();
+    let source = "module A {public record R {label:Text} public operation f(x:{field:R}) {}} world W {public create A as a public create A as b} create W as w build mainBuild {world w}";
+    let files = [("main.garns".to_owned(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let graph = docs
+        .checked_graph("main.garns", 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&graph).unwrap().to_json().unwrap(),
+        graph
+    );
+    let mut doc: serde_json::Value = serde_json::from_str(&graph).unwrap();
+    let nodes = doc["nodes"].as_object_mut().unwrap();
+    let other = nodes
+        .iter()
+        .find(|(_, v)| v["path"] == serde_json::json!(["w", "b", "R"]))
+        .unwrap()
+        .0
+        .clone();
+    let field = nodes
+        .values_mut()
+        .find(|n| n["path"] == serde_json::json!(["w", "a", "f", "x", "field"]))
+        .unwrap();
+    assert!(
+        field["details"]["declared_type"]["ref"].is_string(),
+        "{field}"
+    );
+    field["details"]["declared_type"]["ref"] = other.into();
+    assert!(ResolvedGraph::from_json(&doc.to_string()).is_err());
+}

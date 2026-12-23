@@ -160,6 +160,34 @@ impl<'a> Library<'a> {
             .map(|(i, _)| self.session.core.symbol(i).name.clone())
             .unwrap_or_else(|| format!("{t:?}"))
     }
+    // The engine's fallback category is Type even for operation declarations.
+    // Verify the carrier kind too, including nested collection elements.
+    fn inline_field_type(&self, term: TermId, env: EnvironmentId) -> bool {
+        let mut todo = vec![term];
+        let mut seen = HashSet::new();
+        while let Some(t) = todo.pop() {
+            if !seen.insert(t) {
+                continue;
+            }
+            let Some(operand) = self.runtime_operand(t, env) else {
+                return false;
+            };
+            if let Some(symbol) = operand.symbol()
+                && !matches!(self.session.core.symbol(symbol).kind(),
+                    Kind::Record | Kind::Type | Kind::Intent | Kind::BuiltinType
+                    | Kind::Format | Kind::Primitive | Kind::ValueType | Kind::Enum)
+            {
+                return false;
+            }
+            if let Some((family, args)) = self.builtin_application(t)
+                && ["optional", "list", "set"].iter().any(|n| self.session.core.intrinsic(n) == Some(family))
+            {
+                todo.extend(self.session.store.elements(args));
+            }
+        }
+        true
+    }
+
     // Structural labels are local to this parameter. For operations keep
     // each resolved field in declaration order for both checking and publication.
     // Other signature kinds still use their ordinary whole-term admission
@@ -218,8 +246,14 @@ impl<'a> Library<'a> {
             if !labels.insert(label) {
                 self.fail(id, field, "E_DUPLICATE", "duplicate structural field");
             }
-            if self.runtime_operand(term, env).is_none() {
+            if !self.inline_field_type(term, env) {
                 self.fail(id, site, "E_TYPE", "expected a structural field type");
+                continue;
+            }
+            if self.query_identity_target(term).is_some() {
+                // A plain label carries no relationship declaration for import.
+                self.fail(id, site, "E_NATIVE_REPORT_UNSUPPORTED", "structural identity needs relationship evidence");
+                continue;
             }
             self.observe_ownership(id, env, "parameter", term);
             fields.push((label.to_owned(), term));

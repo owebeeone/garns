@@ -63,6 +63,7 @@ fn numeric_representation_respects_configured_depth() {
     specialize[value N:Integer] module C[N] {public type T = C[N-1].T}
     representation_catalogue Catalogue {backend storage {default representation for C[33].T=D.Physical}}";
     check(source, 8, Some("E_ALIAS_LIMIT"));
+    check_pending(source);
     for depth in [128, 65536] {
         check(source, depth, None);
     }
@@ -71,4 +72,22 @@ fn numeric_representation_respects_configured_depth() {
         128,
         Some("E_ALIAS_CYCLE"),
     );
+}
+
+#[test]
+fn finite_expansion_keeps_its_open_library_obligation() {
+    let source = "module C[value N:Integer]; specialize module C[0] {public type T = Integer} specialize[value N:Integer] module C[N] {public type T = C[N-1].T} module Need[type V:Integer] {} create Need[C[33].T] as k";
+    check_pending(source);
+}
+
+fn check_pending(source: &str) {
+    let parser = Parser::embedded().unwrap();
+    let files = [("main.garns".to_owned(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    for (strict, exit) in [(false, 0), (true, 3)] {
+        let report = docs.check(strict, 65536).unwrap();
+        assert_eq!(report["exit_code"], exit);
+        assert_eq!(report["coverage"]["pending"], 1);
+        assert_eq!(report["diagnostics"], serde_json::json!([]));
+    }
 }
