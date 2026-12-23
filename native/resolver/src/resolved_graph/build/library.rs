@@ -643,7 +643,21 @@ impl<'a> Library<'a> {
                 && nodes(selection).count() == 1
                 && let Some(expr) = nodes(selection).next()
             {
-                jobs.push((expr, scope, "selection"));
+                // A scalar parameter shadows a same-named source or view.
+                // Do not record a live dependency on that outer declaration.
+                let atom = self.default_atom(expr);
+                let shadowed = kind == Kind::Question
+                    && g.is(atom, "path")
+                    && nodes(atom).count() == 1
+                    && crate::cst::first_text(atom).is_some_and(|name| {
+                        params.iter().any(|(param, _)| param == name)
+                            && self.session.core.lookup(name, scope).is_some_and(|owner| {
+                                matches!(self.session.core.symbol(owner).kind(), Kind::Source | Kind::View)
+                            })
+                    });
+                if !shadowed {
+                    jobs.push((expr, scope, "selection"));
+                }
                 for clause in g.named(body, "depends_clause") {
                     for path in g.named(clause, "path") {
                         jobs.push((path, scope, "depends"));
@@ -841,7 +855,7 @@ impl<'a> Library<'a> {
             match result {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
-                    if role == "type" && kind == Kind::Type && self.unchanged_self_application(id, t) {
+                    if role == "type" && kind == Kind::Type && self.unchanged_self_application(id, t, site, scope) {
                         self.fail(id, site, "E_ALIAS_CYCLE", "recursive type repeats its own arguments");
                         continue;
                     }

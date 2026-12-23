@@ -75,7 +75,11 @@ fn live_questions() {
         ("question", "S", false),
         ("question", "S bounded 0", false),
         ("question", "S bounded 1.5", false),
+        ("question", "S as s bounded 1.5", false),
         ("question", "from S as s show id=s.id", false),
+        ("question", "from S as s show id=s.id bounded 1.5", false),
+        ("question", "S where true bounded 1.5", false),
+        ("question", "S where true bounded 1", true),
         ("question", "from S as s show id=s.id bounded 5", true),
         ("question", "first_of {S bounded 1; S bounded 2}", false),
         ("question", "first_of {S bounded 1; S}", false),
@@ -128,6 +132,7 @@ fn live_view() {
     for (query, ok) in [
         ("first_of {V bounded 1; V bounded 2}", false),
         ("V", false),
+        ("V where true bounded 1.5", false),
         ("V bounded 5", true),
     ] {
         verify(
@@ -162,7 +167,78 @@ fn structural_controls() {
 #[test]
 fn resources_are_not_live_sources() {
     verify(
+        "record R {id:Text} resource Rows of R {identity(id) supplied} question read() {select {from Rows as s show id=s.id bounded 1.5}}",
+        Some("E_NATIVE_REPORT_UNSUPPORTED"),
+    );
+    verify(
+        "record R {id:Text} source S of R {key(id)} query read() {select {S where true bounded 1.5}}",
+        Some("E_NATIVE_REPORT_UNSUPPORTED"),
+    );
+    verify(
         "record R {id:Text} resource Rows of R {identity(id) supplied} question read() {select {Rows}}",
         None,
     );
+}
+
+#[test]
+fn forwarded_type_packs() {
+    verify("type T[...U]=T[U...]", Some("E_ALIAS_CYCLE"));
+    verify("type T[type X,...U]=T[X,U...]", Some("E_ALIAS_CYCLE"));
+    verify_modes("type T[...U]=T[list[U]...]", None, None, 3);
+    verify_modes("type T[type X,...U]=T[list[X],U...]", None, None, 3);
+}
+
+#[test]
+fn shadowed_question_source() {
+    for (selection, other) in [
+        ("S", ""),
+        ("(S)", ""),
+        ("((S))", "query lookup() {select {S}}"),
+        ("S bounded 3", "query lookup() {select {S}}"),
+    ] {
+        let parser = Parser::embedded().unwrap();
+        let source = format!(
+            "world W {{record R {{id:Text}} source S of R {{key(id)}} question read(S:Text) {{select {{{selection}}}}} {other}}} create W as w build mainBuild {{world w}}"
+        );
+        let files = [("a".into(), source)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for report in [
+            docs.check(true, 128).unwrap(),
+            docs.analyze("a", 128).unwrap(),
+        ] {
+            assert_eq!(
+                report["diagnostics"],
+                serde_json::json!([]),
+                "{selection}: {report}"
+            );
+            let read = report["read_dependencies"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|entry| entry["read"]["name"] == "read")
+                .unwrap();
+            assert_eq!(
+                read["direct_dependencies"],
+                serde_json::json!([]),
+                "{selection}: {report}"
+            );
+            if report["mode"] == "analysis" && other.is_empty() {
+                assert_eq!(report["exit_code"], 1);
+                assert_eq!(
+                    report["reference_groups"][0]["diagnostic"]["code"],
+                    "E_REFERENCE_RELATION"
+                );
+            } else {
+                assert_eq!(report["exit_code"], 0, "{selection}: {report}");
+            }
+        }
+    }
+    for selection in ["S where true", "from S as s show id=s.id"] {
+        verify(
+            &format!(
+                "record R {{id:Text}} source S of R {{key(id)}} question read(S:Text) {{select {{{selection}}}}}"
+            ),
+            Some("E_MEMBER"),
+        );
+    }
 }

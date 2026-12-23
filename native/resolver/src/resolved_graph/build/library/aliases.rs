@@ -182,19 +182,72 @@ pub(super) fn open_alias_target(
 impl Library<'_> {
     // A pending outer application has not entered the scheduler's concrete
     // cycle check. Only an unchanged binding proves a direct self-cycle.
-    pub(super) fn unchanged_self_application(&self, id: SymbolId, term: TermId) -> bool {
+    pub(super) fn unchanged_self_application(
+        &self,
+        id: SymbolId,
+        term: TermId,
+        site: &Value,
+        scope: ScopeId,
+    ) -> bool {
+        use crate::declarations::model::FormalRole;
         let store = &self.session.store;
         let Term::PendingApplication { family, segments } = store.term(term) else {
             return false;
         };
-        let [Segment::Known(args)] = segments.as_slice() else {
+        if !matches!(store.term(*family), Term::Family { symbol, .. } if *symbol == id) {
             return false;
+        }
+        let core = &self.session.core;
+        let mut formals = core.symbol(id).formals.iter().copied();
+        for segment in segments {
+            match *segment {
+                Segment::Known(args) => {
+                    for arg in store.elements(args) {
+                        if !matches!(store.term(arg), Term::Variable { symbol, .. } if Some(*symbol) == formals.next())
+                        {
+                            return false;
+                        }
+                    }
+                }
+                Segment::Pending(expansion) => {
+                    // A pending expansion stores its syntax, not its elements.
+                    // Only a bare final spread forwards the original pack.
+                    let Some(formal) = formals.next() else {
+                        return false;
+                    };
+                    if !matches!(store.term(expansion), Term::PendingExpansion { .. })
+                        || !matches!(&core.symbol(formal).entity, Entity::Formal(f) if f.role == FormalRole::Pack)
+                        || self.forwarded_pack(site, scope, core.symbol(id).formals.len())
+                            != Some(formal)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        formals.next().is_none()
+    }
+
+    fn forwarded_pack(&self, site: &Value, scope: ScopeId, arity: usize) -> Option<SymbolId> {
+        use crate::declarations::references::{Step, spine};
+        let core = &self.session.core;
+        let g = core.grammar();
+        let path = spine(g, site).ok()??;
+        let Step::Bracket { arguments, .. } = path.steps.last()? else {
+            return None;
         };
-        let formals = &self.session.core.symbol(id).formals;
-        matches!(store.term(*family), Term::Family { symbol, .. } if *symbol == id)
-            && store.len(*args) == formals.len()
-            && store.elements(*args).zip(formals).all(|(arg, formal)| {
-                matches!(store.term(arg), Term::Variable { symbol, .. } if symbol == formal)
-            })
+        if arguments.len() != arity {
+            return None;
+        }
+        let tail = *arguments.last()?;
+        let tail = g.first(tail, "pack_expansion").unwrap_or(tail);
+        if !g.is(tail, "pack_expansion") {
+            return None;
+        }
+        let pattern = spine(g, nodes(tail).next()?).ok()??;
+        if !pattern.steps.is_empty() {
+            return None;
+        }
+        core.lookup(pattern.name?, scope)
     }
 }

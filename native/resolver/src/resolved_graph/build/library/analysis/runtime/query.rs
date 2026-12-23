@@ -31,6 +31,17 @@ impl<'a> Library<'a> {
                 "from" | "as" | "where" | "show" | "order" | "bounded"
             ) && !t.text.bytes().all(|b| b.is_ascii_digit())
         }) {
+            // A non-integral bound triggers the unsupported-token check
+            // before the ordinary read dependency can be recorded.
+            if self.session.core.symbol(id).kind() == Kind::Question
+                && crate::cst::has_token(clause, "bounded")
+                && !positive_bound(clause)
+                && self.concrete(id, env)
+                && self.live_selection(id, env, clause, params)
+            {
+                self.check_live_bound(id);
+                return;
+            }
             self.fail(
                 id,
                 clause,
@@ -905,29 +916,42 @@ impl<'a> Library<'a> {
         if !self.concrete(id, env) {
             return false;
         }
-        let scope = self.session.core.symbol(id).scope;
         for selection in g.named(composite, "query_selection") {
-            let Some(expr) = nodes(selection).next() else {
-                continue;
-            };
-            if params
-                .iter()
-                .any(|(name, _)| first_text(expr) == Some(name.as_str()))
-            {
-                continue;
-            }
-            if let Ok(term) = self.session.resolve_scheduled(expr, scope, env)
-                && let Some((source, _)) = self.row(term, env)
-                && matches!(
-                    self.session.core.symbol(source).kind(),
-                    Kind::Source | Kind::View
-                )
-            {
+            if self.live_selection(id, env, selection, params) {
                 self.check_live_bound(id);
                 return true;
             }
         }
         false
+    }
+
+    fn live_selection(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        selection: &'a Value,
+        params: &[(String, TermId)],
+    ) -> bool {
+        let Some(expr) = nodes(selection).next() else {
+            return false;
+        };
+        if params
+            .iter()
+            .any(|(name, _)| first_text(self.default_atom(expr)) == Some(name.as_str()))
+        {
+            return false;
+        }
+        let scope = self.session.core.symbol(id).scope;
+        self.session
+            .resolve_scheduled(expr, scope, env)
+            .ok()
+            .and_then(|term| self.row(term, env))
+            .is_some_and(|(source, _)| {
+                matches!(
+                    self.session.core.symbol(source).kind(),
+                    Kind::Source | Kind::View
+                )
+            })
     }
 
     pub(in crate::resolved_graph::build::library::analysis) fn check_live_bound(
@@ -958,14 +982,7 @@ impl<'a> Library<'a> {
         let selection = g
             .first(block, "query_selection")
             .or_else(|| g.first(block, "query_clauses"));
-        let positive = selection.is_some_and(|site| {
-            let mut tokens = crate::cst::child_tokens(site);
-            tokens.any(|token| token.text == "bounded")
-                && tokens.next().is_some_and(|n| {
-                    n.text.bytes().all(|b| b.is_ascii_digit()) && n.text.bytes().any(|b| b != b'0')
-                })
-        });
-        if !positive {
+        if !selection.is_some_and(positive_bound) {
             self.fail(
                 id,
                 body,
@@ -974,4 +991,12 @@ impl<'a> Library<'a> {
             );
         }
     }
+}
+
+fn positive_bound(site: &Value) -> bool {
+    let mut tokens = crate::cst::child_tokens(site);
+    tokens.any(|token| token.text == "bounded")
+        && tokens.next().is_some_and(|n| {
+            n.text.bytes().all(|b| b.is_ascii_digit()) && n.text.bytes().any(|b| b != b'0')
+        })
 }
