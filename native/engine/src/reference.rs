@@ -633,9 +633,9 @@ pub(crate) async fn complete(
     let kind = db.symbol(id).kind();
     let defined = matches!(kind, Kind::NameAlias | Kind::Type | Kind::ValueType | Kind::Intent)
         && db.symbol(id).origin.node().is_some();
-    // Whole-library validation needs the actual record owner and its
+    // Whole-library validation needs the actual record or trait owner and its
     // bindings even when no expression explicitly reads a member.
-    let select = module || defined || (kind == Kind::Record && db.checks_library() && !cx.registering());
+    let select = module || defined || (matches!(kind, Kind::Record | Kind::Trait) && db.checks_library() && !cx.registering());
     if select {
         if cx.registering() {
             return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));

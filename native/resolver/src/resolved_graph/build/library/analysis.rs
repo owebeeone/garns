@@ -499,7 +499,8 @@ impl<'a> Library<'a> {
                         || c.declaration().is_none()
                         || (!c.formals.is_empty()
                             && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType | Kind::Trait)
-                            && !(self.publish_records && c.kind() == Kind::Record))
+                            && !(self.publish_records && c.kind() == Kind::Record)
+                            && !c.origin.node().is_some_and(|at| self.simple_template_body(child, at)))
                         || matches!(
                             c.kind(),
                             Kind::Module | Kind::World | Kind::Build | Kind::Deployment

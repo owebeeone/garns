@@ -703,6 +703,11 @@ impl<'a> Builder<'_, 'a> {
                     .session
                     .published_application(term)
                     .unwrap_or((symbol, environment));
+                // A retained selection proves the trait choice, but contextual()
+                // has no applied field table. Never export an empty stand-in.
+                if self.checked && self.session.core.symbol(selected).kind() == Kind::Trait {
+                    return Err(self.unsupported(site, "applied trait fields are not yet published"));
+                }
                 let elements: Vec<_> = self.session.store.elements(arguments).collect();
                 let arguments = elements
                     .into_iter()

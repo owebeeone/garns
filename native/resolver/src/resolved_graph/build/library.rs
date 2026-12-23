@@ -406,6 +406,53 @@ impl<'a> Library<'a> {
         }
     }
 
+    // Registration checks the specialization target. The ordinary header
+    // jobs below check constraints, defaults and guards. Admit only bodies
+    // with no remaining work beyond independently collected fields.
+    fn simple_template_body(&self, id: SymbolId, at: &Value) -> bool {
+        use crate::declarations::references::{Step, spine};
+        let core = &self.session.core;
+        let symbol = core.symbol(id);
+        let kind = symbol.kind();
+        let g = self.session.core.grammar();
+        let specialized = g.is(at, "specialization_decl");
+        let body = match kind {
+            Kind::Recipe => {
+                // Registration groups read and mutate under one kind. Only
+                // admit a direct specialization of the same operation mode.
+                if specialized {
+                    let Some(path) = g.first(at, "type_ref").and_then(|n| spine(g, n).ok().flatten()) else {
+                        return false;
+                    };
+                    let primary = path.name.and_then(|name| core.lookup(name, symbol.scope))
+                        .and_then(|id| core.symbol(id).origin.node());
+                    if !matches!(path.steps.as_slice(), [Step::Bracket { .. }])
+                        || !primary.is_some_and(|node| g.is(node, "recipe_decl")
+                            && crate::cst::has_token(node, "read") == crate::cst::has_token(at, "read"))
+                    {
+                        return false;
+                    }
+                }
+                Some("operation_body")
+            }
+            Kind::Profile => None, // Profile members are direct children.
+            Kind::Trait if specialized => Some("record_body"),
+            _ => return false,
+        };
+        let head = if specialized { "type_ref" } else { "name" };
+        nodes(at).all(|node| {
+            let rule = g.rule(node);
+            rule == head || Some(rule) == body || matches!(
+                rule, "template_parameters" | "template_requires_clause" | "template_requires_all_clause"
+            )
+        }) && body.is_none_or(|rule| g.first(at, rule).is_some_and(|block| {
+            nodes(block).all(|part| {
+                // A bare field has only its name and type expression.
+                kind == Kind::Trait && g.is(part, "field_decl") && nodes(part).count() == 2
+            })
+        }))
+    }
+
     fn visit(
         &mut self,
         id: SymbolId,
@@ -486,7 +533,7 @@ impl<'a> Library<'a> {
                     // application. Dependent member references in its base
                     // still have to report pending obligations.
                     if !self.selected
-                        || kind == Kind::Trait
+                        || matches!(kind, Kind::Trait | Kind::Recipe | Kind::Profile)
                         || !s
                             .formals
                             .iter()
@@ -751,6 +798,8 @@ impl<'a> Library<'a> {
         {
             // Declaration collection checks static backend labels. Any mapping
             // or layout still requires validation and falls through to rejection.
+        } else if self.simple_template_body(id, at) {
+            // No executable recipe sections, profile members or field modifiers.
         } else if kind == Kind::Trait
             && g.first(at, "record_body").is_some_and(|body| nodes(body).all(|part| {
                 // Documentation wraps one declaration. Non-declaration
@@ -785,7 +834,7 @@ impl<'a> Library<'a> {
         } else if !(self.selected
             && matches!(
                 kind,
-                Kind::View | Kind::Operation | Kind::Predicate | Kind::Recipe | Kind::Function
+                Kind::View | Kind::Operation | Kind::Predicate | Kind::Function
             ))
             && !matches!(
                 kind,
@@ -1575,9 +1624,9 @@ impl<'a> Library<'a> {
             // completion at actual uses. Library checking keeps the open facts.
             let declaration = self.session.core.symbol(id);
             let open_definition = self.selected
-                && matches!(term, Term::PendingApplication { .. })
-                && role == "type"
-                && declaration.kind() == Kind::Type
+                && ((matches!(term, Term::PendingApplication { .. })
+                    && role == "type" && declaration.kind() == Kind::Type)
+                    || (role == "guard" && matches!(declaration.kind(), Kind::Trait | Kind::Recipe | Kind::Profile)))
                 && !declaration.formals.is_empty()
                 && declaration
                     .formals
@@ -1713,12 +1762,12 @@ impl<'a> Library<'a> {
             let Some((owner, bound)) = applied else {
                 continue;
             };
+            let kind = self.session.core.symbol(owner).kind();
             // An intermediate carrier may itself apply another validator.
             // Visit it even when it has no local requires clause.
             if (t != root || role == "parameter")
                 && !matches!(
-                    self.session.core.symbol(owner).kind(),
-                    Kind::Intent | Kind::Type | Kind::Record
+                    kind, Kind::Intent | Kind::Type | Kind::Record | Kind::Trait | Kind::Recipe | Kind::Profile
                 )
             {
                 continue;
@@ -1730,7 +1779,9 @@ impl<'a> Library<'a> {
                 self.application_result(t,owner,bound,json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role}));
             }
             if self.selected {
-                if self.publish_records && t != root && self.session.core.symbol(owner).kind() == Kind::Record {
+                if matches!(kind, Kind::Trait | Kind::Recipe | Kind::Profile)
+                    || self.publish_records && t != root && kind == Kind::Record
+                {
                     self.queue.push_back((owner, bound, depth + 1));
                 }
                 continue;
