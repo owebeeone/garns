@@ -171,11 +171,21 @@ impl<'a> Library<'a> {
         params.next().is_none().then_some(inner)
     }
 
-    fn collection_payload(&self, mut ty: TermId) -> TermId {
+    pub(in crate::resolved_graph::build::library::analysis) fn collection_payload(&self, mut ty: TermId) -> TermId {
         while let Some(inner) = self.policy_optional_payload(ty) {
             ty = inner;
         }
         ty
+    }
+
+    // Both traversals visit both arms even for a literal guard. Only the
+    // executable policy walk checks the guard and records its call edges.
+    fn policy_choice(&self, atom: &'a Value) -> Option<(&'a Value, &'a Value, &'a Value)> {
+        if !self.session.core.grammar().is(atom, "conditional") {
+            return None;
+        }
+        let mut parts = nodes(atom);
+        Some((parts.next()?, parts.next()?, parts.next()?))
     }
 
     // The declaration proof and policy worklist must agree, even when
@@ -193,6 +203,11 @@ impl<'a> Library<'a> {
         let mut work = vec![(site, ty)];
         while let Some((value, expected)) = work.pop() {
             let atom = self.default_atom(value);
+            if let Some((_, yes, no)) = self.policy_choice(atom) {
+                work.push((no, expected));
+                work.push((yes, expected));
+                continue;
+            }
             if self.proven_sibling(atom, scope, env, expected) {
                 continue;
             }
@@ -333,13 +348,9 @@ impl<'a> Library<'a> {
                 calls.push((atom, required));
                 continue;
             }
-            if g.is(atom, "conditional") {
-                let mut parts = nodes(atom);
-                let guard = parts.next().unwrap();
+            if let Some((guard, yes, no)) = self.policy_choice(atom) {
                 let boolean = Operand::Known(self.session.core.intrinsic("Boolean").unwrap());
                 calls.extend(self.policy_expression(id, env, guard, boolean, role, fact));
-                let yes = parts.next().unwrap();
-                let no = parts.next().unwrap();
                 todo.push((no, required));
                 todo.push((yes, required));
                 continue;

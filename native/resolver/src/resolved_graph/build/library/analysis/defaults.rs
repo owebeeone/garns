@@ -822,8 +822,11 @@ impl<'a> Library<'a> {
                 if matches!(g.rule(nested), "object_literal" | "list_literal")
                     && nodes(nested).next().is_some()
                 {
+                    // Nonempty literals supply a present value. Open optional
+                    // applications need the same unwrapping as top-level policies.
+                    let payload = self.collection_payload(expected);
                     if let Some(inner) =
-                        self.entry_type(id, expected, g.is(nested, "list_literal"), env)
+                        self.entry_type(id, payload, g.is(nested, "list_literal"), env)
                     {
                         work.push((nested, inner));
                     } else {

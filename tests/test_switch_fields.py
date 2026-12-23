@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from garns import parse_document
+from garns._snapshot import snapshots
 from garns.resolved_graph import GraphError, from_documents, from_graph_json, resolve_garns
 
 
@@ -442,3 +443,88 @@ class SwitchFields(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                                 from_graph_json(json.dumps(graph))
                             token["text"] = original
+
+    def test_nested_collection_policy_matrix(self):
+        def wrap(kind, value):
+            return {"list": "[" + value + "]", "set": "{" + value + "}",
+                    "object": "{a=" + value + "}"}[kind]
+
+        def carrier(kind, item):
+            return kind + "[" + ("Text," if kind == "object" else "") + item + "]"
+
+        kinds = ("list", "set", "object")
+        for outer in kinds:
+            for inner in kinds:
+                item = wrap(inner, "id")
+                whole = wrap(outer, item)
+                for payload in ["optional[" + carrier(inner, "T") + "]",
+                                carrier(inner, "optional[T]")]:
+                    ty = carrier(outer, payload)
+                    for expr in [whole, wrap(outer, wrap(inner, "true?id:id")),
+                                 wrap(outer, "true?" + item + ":" + item),
+                                 "true?" + whole + ":" + whole]:
+                        for policy in ["default " + expr, "assigned " + expr + " on insert"]:
+                            with self.subTest(ty=ty, policy=policy):
+                                self.check_nested_policy(ty, policy)
+
+    def check_nested_policy(self, ty, policy):
+        body = ("record R[type T] {id:T x:" + ty + " " + policy + "} "
+                "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                "query q(){select {Rows}}")
+        path = "/virtual/nested.garns"
+        docs = snapshots({path: parse_document("world App {" + body + "}" + ROOT, path)})
+        for report in (docs.check(), docs.analyze(path)):
+            self.assertEqual(report["exit_code"], 0, report["diagnostics"])
+            self.assertEqual(report["dependent_obligations"], [])
+        for world in graphs(body):
+            for row, expected in [(world.find(("R",)), "T"),
+                                  (world.resources()[0].row_type, "Integer")]:
+                key, field = row.fields()
+                leaf = field.declared_type
+                for _ in range(ty.count("[")):
+                    leaf = leaf.arguments[-1]
+                self.assertEqual(key.declared_type.name, expected)
+                self.assertEqual(leaf.identity, key.declared_type.identity)
+
+    def test_nested_collection_policy_controls(self):
+        ty = "object[Text,optional[list[T]]]"
+        self.check_nested_policy(ty, "default {a=[(true?id:false?id:id)]}")
+        for value, code in [
+                ("{a=[true?id:Missing]}", "E_NAME"),
+                ("{a=[false?Missing:id]}", "E_NAME"),
+                ("{a=[1?id:id]}", "E_TYPE"),
+                ('{a=[true?id:"bad"]}', "E_CONSTANT_OPERAND_TYPE"),
+                ('{a=[false?"bad":id]}', "E_CONSTANT_OPERAND_TYPE"),
+                ("{a=[id],a=[id]}", "E_DUPLICATE"),
+                ("{a=[id],b=[true?id:Missing]}", "E_NAME"),
+                ("{a=[id,1]}", "E_INCOMPLETE")]:
+            body = ("record R[type T] {id:T x:" + ty + " default " + value + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query q(){select {Rows}}")
+            with self.subTest(value=value), self.assertRaisesRegex(GraphError, code):
+                graphs(body)
+
+    def test_external_resource_use_syntax(self):
+        for ty in ["external resource", "optional external resource",
+                   "optional[external resource]", "(external resource)",
+                   "list[external resource]", "set[external resource]",
+                   "object[Text,external resource]", "external resource|Text",
+                   "optional[list[external resource]]"]:
+            body = ("record R {id:Text} resource Rows of R {identity(id) supplied use "
+                    + ty + " as x} query q(){select {Rows}}")
+            with self.subTest(ty=ty):
+                for world in graphs(body):
+                    row, = world.resources()
+                    self.assertEqual(row.fields()[0].name, "id")
+                    self.assertTrue(row.constraints())
+                path = Path("/virtual/external.garns")
+                doc = parse_document("world App {" + body + "}" + ROOT, str(path))
+                graph = json.loads(from_documents({path: doc}, path).to_json())
+                for kind in ["KW_EXTERNAL", "KW_RESOURCE"]:
+                    token, = [node for node in graph["nodes"].values() if node.get("kind") == kind]
+                    for attribute, wrong in [("kind", "NAME"), ("text", "wrong")]:
+                        original = token[attribute]
+                        token[attribute] = wrong
+                        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                            from_graph_json(json.dumps(graph))
+                        token[attribute] = original

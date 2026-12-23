@@ -1997,6 +1997,11 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                     if token(open, "LPAR", "(") && type_expr(inner, value_allowed)
                         && token(close, "RPAR", ")"))
             }
+            ("boolean_sequence", [atom]) if atom.kind == "external_resource_type" => {
+                matches!(atom.children.as_slice(), [external, resource]
+                    if token(external, "KW_EXTERNAL", "external")
+                        && token(resource, "KW_RESOURCE", "resource"))
+            }
             ("boolean_sequence", [atom]) if atom.kind == "optional_generic" => {
                 matches!(atom.children.as_slice(), [keyword, args]
                     if token(keyword, "OPTIONAL_APPLY", "optional") && arguments(args, Some("optional")))
