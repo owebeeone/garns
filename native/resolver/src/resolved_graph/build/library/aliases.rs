@@ -10,7 +10,7 @@ pub(in crate::resolved_graph::build) fn field_aliases(
     root: TermId,
 ) -> TermId {
     let limit = session.store.max_depth;
-    if !matches!(session.store.term(root), Term::PendingApplication { .. }) {
+    if !session.store.contains_dependent(root) {
         return root;
     }
     let mut done = map();
@@ -23,27 +23,56 @@ pub(in crate::resolved_graph::build) fn field_aliases(
             return root;
         }
         let store = &session.store;
-        let Term::PendingApplication { family, segments } = store.term(term) else {
-            done.insert(term, term);
-            continue;
+        // A formed union is an application even when its arm pack is open.
+        // Walk the pack as a node, preserving its boundary and source order.
+        let pack = match store.term(term) {
+            Term::Pack(pack) => *pack,
+            Term::Application {
+                family, arguments, ..
+            } if matches!(store.term(*family), Term::Family { symbol, .. }
+                    if *symbol == session.core.type_union()) =>
+            {
+                *arguments
+            }
+            Term::PendingApplication { segments, .. } => {
+                let [Segment::Known(pack)] = segments.as_slice() else {
+                    done.insert(term, term);
+                    continue;
+                };
+                *pack
+            }
+            _ => {
+                done.insert(term, term);
+                continue;
+            }
         };
-        let [Segment::Known(pack)] = segments.as_slice() else {
-            done.insert(term, term);
-            continue;
-        };
-        let family = *family;
-        let args: Vec<_> = store.elements(*pack).collect();
+        let args: Vec<_> = store.elements(pack).collect();
         if !visited {
             work.push((term, depth, true));
             work.extend(args.iter().map(|&arg| (arg, depth + 1, false)));
             continue;
         }
-        let reference = if args.iter().any(|a| done[a] != *a) {
-            let pack = session.store.pack(args.iter().map(|a| done[a]));
-            session.store.intern(Term::PendingApplication {
-                family,
-                segments: vec![Segment::Known(pack)],
-            })
+        // A nested actual uses its semantic identity. Keep the wrapper on
+        // the outer occurrence only, including separately resolved union arms.
+        let actuals: Vec<_> = args.iter().map(|a| store.unalias(done[a])).collect();
+        let reference = if actuals != args {
+            let pack = session.store.pack(actuals);
+            let rebuilt = match *session.store.term(term) {
+                Term::Pack(_) => Term::Pack(pack),
+                Term::Application {
+                    family, category, ..
+                } => Term::Application {
+                    family,
+                    arguments: pack,
+                    category,
+                },
+                Term::PendingApplication { family, .. } => Term::PendingApplication {
+                    family,
+                    segments: vec![Segment::Known(pack)],
+                },
+                _ => unreachable!(),
+            };
+            session.store.intern(rebuilt)
         } else {
             term
         };

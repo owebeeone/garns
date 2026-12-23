@@ -669,3 +669,147 @@ class SwitchFields(unittest.TestCase):
                                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                                     from_graph_json(json.dumps(graph))
                                 token[attr] = original
+
+
+class AppliedFieldAliases(unittest.TestCase):
+    declarations = ("alias Same[type U]=U alias Const[type U]=Text "
+                    "alias L[type U]=list[U] alias Other[type U]=list[U] ")
+
+    def views(self, fields, declarations=None, prefix=""):
+        for order in [fields, fields[::-1]]:
+            body = ((self.declarations if declarations is None else declarations)
+                    + "record R[type T]{id:T " + " ".join(order) + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query z(){select {Rows}}")
+            path = "/virtual/alias.garns"
+            doc = parse_document(prefix + "world App {" + body + "}" + ROOT, path)
+            docs = snapshots({path: doc})
+            for report in docs.check(True), docs.analyze(path):
+                self.assertEqual(report["exit_code"], 0, report["diagnostics"])
+                self.assertFalse(report["dependent_obligations"])
+            for world in graphs(body, prefix):
+                for row, expected in [(world.find(("R",)), "T"),
+                                      (world.resources()[0].row_type, "Integer")]:
+                    types = {f.name: f.declared_type for f in row.fields()}
+                    self.assertEqual(types["id"].name, expected)
+                    yield types
+
+    def test_declared_alias_and_unused_arguments(self):
+        for t in self.views(["x:Same[T]", "y:Const[list[T]]", "z1:Const[Text]",
+                             "a:L[T]", "b:(L[T])", "c:Other[T]", "d:L[T]"]):
+            self.assertEqual(t["x"].name, "Same")
+            self.assertEqual(t["x"].alias_target.identity, t["id"].identity)
+            self.assertEqual(t["x"].arguments[0].identity, t["id"].identity)
+            self.assertEqual(t["y"].arguments[0].name, "list")
+            self.assertEqual(t["y"].arguments[0].arguments[0].identity, t["id"].identity)
+            self.assertEqual(t["y"].alias_target.name, "Text")
+            self.assertEqual(t["y"].alias_target.identity, t["z1"].alias_target.identity)
+            self.assertNotEqual(t["y"].identity, t["z1"].identity)
+            self.assertEqual(t["a"].name, "L")
+            self.assertEqual(t["a"].identity, t["b"].identity)
+            self.assertEqual(t["a"].identity, t["d"].identity)
+            self.assertNotEqual(t["a"].identity, t["c"].identity)
+            self.assertEqual(t["a"].alias_target.identity, t["c"].alias_target.identity)
+
+    def test_transparent_actuals_share_identity(self):
+        for t in self.views(["a:Const[L[T]]", "b:Const[list[T]]",
+                             "c:Const[list[L[T]]]", "d:Const[list[list[T]]]",
+                             "e:Const[L[Integer]]", "f:Const[list[Integer]]"]):
+            for first, second in [("a", "b"), ("c", "d"), ("e", "f")]:
+                self.assertEqual(t[first].identity, t[second].identity)
+                self.assertEqual(t[first].arguments[0].name, "list")
+            self.assertEqual(t["a"].identity == t["e"].identity, t["id"].name == "Integer")
+
+    def test_union_arms_retain_aliases(self):
+        for t in self.views(["a:L[T]|Text", "b:Text|L[T]", "c:L[Integer]|Text",
+                             "d:Text|L[Integer]", "e:Const[list[T]]|Text",
+                             "f:Same[T|Text]", "g:L[T]"]):
+            for name, pos in [("a", 0), ("b", 1), ("c", 0), ("d", 1), ("e", 0)]:
+                self.assertEqual(t[name].name, "<type_union>")
+                arms, = t[name].arguments
+                self.assertEqual(len(arms), 2)
+                self.assertEqual(arms[1-pos].name, "Text")
+                alias = arms[pos]
+                self.assertEqual(alias.name, "Const" if name == "e" else "L")
+                arg, = alias.arguments
+                if name == "e":
+                    self.assertEqual(arg.arguments[0].identity, t["id"].identity)
+                else:
+                    self.assertEqual(alias.alias_target.arguments[0].identity, arg.identity)
+                    if name in ("a", "b"):
+                        self.assertEqual(alias.identity, t["g"].identity)
+                    else:
+                        self.assertEqual(arg.name, "Integer")
+            self.assertEqual(t["f"].name, "Same")
+            self.assertEqual(t["f"].alias_target.name, "<type_union>")
+
+    def test_shared_and_separate_providers(self):
+        prefix = "module P {public alias L[type U]=list[U]} "
+        for t in self.views(["a:L[T]", "b:p.L[T]", "c:q.L[T]"],
+                            "create P as p create P as q public shared inherit p ", prefix):
+            self.assertEqual(t["a"].identity, t["b"].identity)
+            self.assertNotEqual(t["a"].identity, t["c"].identity)
+
+    def test_invalid_alias_inputs(self):
+        for field in ["Const[Missing]", "Const[0]", "Const[T,T]", "L[]|Text", "L[T]|Missing"]:
+            with self.subTest(field=field), self.assertRaises(GraphError):
+                graphs(self.declarations + "record R[type T]{id:T x:" + field + "} "
+                       "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                       "query z(){select {Rows}}")
+
+    def test_import_rejects_invalid_alias_edges(self):
+        path = Path("/virtual/alias.garns")
+        source = ("world App {alias Same[type U]=U record R{id:Integer x:Same[Integer]} "
+                  "resource Rows of R {identity(id) supplied unique(id)} "
+                  "query z(){select {Rows}}}" + ROOT)
+        encoded = from_documents({path: parse_document(source, str(path))}, path).to_json()
+        self.assertEqual(from_graph_json(encoded).to_json(), encoded)
+        for edge, wrong in [("argument", "Same"), ("target", "Same"),
+                            ("target", "x"), ("target", "missing")]:
+            graph = json.loads(encoded)
+            nodes = graph["nodes"]
+            key, = [k for k, v in nodes.items() if v.get("name") == "Same" and v.get("alias_target")]
+            alias = nodes[key]
+            ref = (alias["alias_target"] if edge == "target" else
+                   nodes[alias["arguments"]["ref"]]["representation"]["items"][0])
+            ref["ref"] = key if wrong == "Same" else next(
+                (k for k, v in nodes.items() if v.get("name") == wrong), "n-0000000000000000")
+            with self.subTest(edge=edge, wrong=wrong), self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+
+    def test_binder_and_consumer_identity(self):
+        body = ("alias L[type U]=list[U] "
+                "record R[type T]{id:T x:L[T]} record S[type T]{id:T x:L[T]} "
+                "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                "resource Others of S[Integer] {identity(id) supplied unique(id)} "
+                "query z(){select {Rows}}")
+        for world in graphs(body):
+            left, right = [world.find((name,)).fields()[1].declared_type for name in ("R", "S")]
+            self.assertNotEqual(left.arguments[0].identity, right.arguments[0].identity)
+            self.assertNotEqual(left.identity, right.identity)
+            first, second = [r.row_type.fields()[1].declared_type for r in world.resources()]
+            self.assertEqual(first.identity, second.identity)
+            self.assertNotEqual(first.identity, left.identity)
+
+    def test_indirect_argument_cycle_and_dangling_union_arm(self):
+        path = Path("/virtual/indirect.garns")
+        source = ("world App {alias Const[type U]=Text record R{id:Integer x:Const[list[Integer]]|Text} "
+                  "resource Rows of R {identity(id) supplied unique(id)} "
+                  "query z(){select {Rows}}}" + ROOT)
+        encoded = from_documents({path: parse_document(source, str(path))}, path).to_json()
+        self.assertEqual(from_graph_json(encoded).to_json(), encoded)
+        graph = json.loads(encoded)
+        nodes = graph["nodes"]
+        key, = [k for k, v in nodes.items() if v.get("name") == "Const" and v.get("alias_target")]
+        actual = nodes[nodes[key]["arguments"]["ref"]]["representation"]["items"][0]["ref"]
+        item = nodes[nodes[actual]["arguments"]["ref"]]["representation"]["items"][0]
+        item["ref"] = key
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(graph))
+        graph = json.loads(encoded)
+        for node in graph["nodes"].values():
+            for item in node.get("representation", {}).get("items", []):
+                if item.get("ref") == key:
+                    item["ref"] = "n-0000000000000000"
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(graph))

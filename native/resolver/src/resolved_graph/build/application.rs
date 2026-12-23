@@ -962,9 +962,13 @@ impl Builder<'_, '_> {
                 let declared_type = if let Some(row) =
                     self.record_reference(ty, field, environment, owner, depth + 1)?
                 {
-                    row
+                    if self.checked && matches!(self.session.store.term(original), Term::Alias { .. }) {
+                        self.field_type(original, field, owner, declared, local, depth)?
+                    } else {
+                        row
+                    }
                 } else if self.checked {
-                    self.field_type(original, field, owner, declared, scope, depth)?
+                    self.field_type(original, field, owner, declared, local, depth)?
                 } else if matches!(*self.session.store.term(ty), Term::Nominal {symbol, ..}
                     if self.session.core.symbol(symbol).kind() == Kind::BuiltinType
                     && self.session.core.symbol(symbol).formals.is_empty())

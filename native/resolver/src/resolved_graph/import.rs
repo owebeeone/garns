@@ -619,6 +619,7 @@ impl ResolvedGraph {
         // different source files may use identical creation names and actuals.
         let text_keys = transparent_text_keys(&nodes);
         validate_type_cycles(&nodes, &packs, &text_keys)?;
+        validate_argument_cycles(&nodes, &packs)?;
         let actual_scopes = relationship_scopes(&nodes);
         for (field, scope) in scopes {
             if scope != actual_scopes.get(&field).copied().unwrap_or("external") {
@@ -1555,7 +1556,9 @@ impl ResolvedGraph {
                         return Err(bad("identity field requires a relationship"));
                     }
                     let typed = matches!(ty.view, View::Type { .. })
-                        || matches!(ty.view,View::Alias{target} if ty.kind==Kind::NameAlias && matches!(nodes[target].view,View::Type{..}));
+                        || matches!(ty.view,View::Alias{target} if ty.kind==Kind::NameAlias
+                            && (matches!(nodes[target].view,View::Type{..})
+                                || nodes[target].kind == Kind::Parameter));
                     if !typed && ty.kind != Kind::Parameter {
                         return Err(bad(
                             "field type must reference a published type declaration",
@@ -3626,6 +3629,27 @@ fn projection_label(syntax: &Syntax, index: usize) -> bool {
 }
 
 
+// Identity construction follows argument references, including packs.
+// Unlike type recursion, even a list cannot guard a cycle in an identity.
+// Record fields and alias targets are separate edges, checked elsewhere.
+fn validate_argument_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(), Error> {
+    let mut edges = vec![Vec::new(); nodes.len() + packs.len()];
+    let mut incoming = vec![0usize; edges.len()];
+    let arguments = nodes.iter().map(|node| &node.context.arguments).chain(packs);
+    for (index, args) in arguments.enumerate() {
+        for &arg in args {
+            let child = match arg {
+                Target::Declaration(i) => i,
+                Target::Pack(i) => nodes.len() + i,
+                Target::Value(_) => continue,
+            };
+            edges[index].push(child);
+            incoming[child] += 1;
+        }
+    }
+    reject_cycles(edges, incoming, "cyclic argument identity")
+}
+
 // The producer can link recursive declarations through list elements and
 // object values. Remove only those edges, then require the residual graph
 // to be acyclic, including components below a removed edge.
@@ -3679,7 +3703,11 @@ fn validate_type_cycles(
             }
         }
     }
-    let mut roots: Vec<_> = (0..nodes.len()).filter(|&i| incoming[i] == 0).collect();
+    reject_cycles(edges, incoming, "unguarded recursive type")
+}
+
+fn reject_cycles(edges: Vec<Vec<usize>>, mut incoming: Vec<usize>, message: &str) -> Result<(), Error> {
+    let mut roots: Vec<_> = (0..edges.len()).filter(|&i| incoming[i] == 0).collect();
     while let Some(index) = roots.pop() {
         for &child in &edges[index] {
             incoming[child] -= 1;
@@ -3689,7 +3717,7 @@ fn validate_type_cycles(
         }
     }
     if incoming.iter().any(|&n| n != 0) {
-        return Err(bad("unguarded recursive type"));
+        return Err(bad(message));
     }
     Ok(())
 }

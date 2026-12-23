@@ -2,7 +2,7 @@
 //! component walk owns these declarations, never an output consumer.
 use super::*;
 use crate::cst::{after_token, first_text};
-use crate::declarations::model::ScopeId;
+mod field_types;
 
 impl<'a> Builder<'_, 'a> {
     pub(super) fn allocate_owned(&mut self, symbol: SymbolId, owner: usize) -> usize {
@@ -178,86 +178,6 @@ impl<'a> Builder<'_, 'a> {
             _ => {}
         }
         self.publish_term(t, site)
-    }
-    pub(super) fn field_type(
-        &mut self,
-        t: TermId,
-        site: SymbolId,
-        owner: usize,
-        at: &Value,
-        scope: ScopeId,
-        depth: usize,
-    ) -> Result<usize, Error> {
-        let declared = t;
-        let t = self.session.store.unalias(t);
-        if matches!(self.session.store.term(t), Term::PendingApplication { .. } | Term::Application { .. })
-            && let Some(order) = super::library::symbolic_record_field(self.session, site, t, None)
-        {
-            for item in order {
-                if self.terms.contains_key(&item) {
-                    continue;
-                }
-                let target = if let Term::PendingApplication { family, segments } = self.session.store.term(item) {
-                    let [crate::templates::Segment::Known(pack)] = segments.as_slice() else { unreachable!() };
-                    let Term::Family { symbol, environment, .. } = *self.session.store.term(*family) else { unreachable!() };
-                    if self.session.core.symbol(symbol).kind() == Kind::Record {
-                        let bindings = self.session.core.symbol(symbol).formals.iter().copied()
-                            .zip(self.session.store.elements(*pack)).collect();
-                        let provider = self.record_provider(symbol, environment)?;
-                        let bound = self.session.store.owned_environment(environment, symbol, bindings);
-                        let row = self.owned_record_at(symbol, bound, provider, depth + 1)?;
-                        Target::Declaration(row)
-                    } else {
-                        let args = self.session.store.elements(*pack)
-                            .map(|a| self.terms[&self.session.store.unalias(a)])
-                            .collect();
-                        self.contextual(item, symbol, self.session.store.empty_environment(), "application", args, site)?
-                    }
-                } else {
-                    self.selected_target(item, site, owner)?
-                };
-                self.terms.insert(item, target);
-            }
-        }
-        let Target::Declaration(ty) = self.selected_target(t, site, owner)? else {
-            return Err(self.unsupported(site, "expected declared field type"));
-        };
-        if let Some(symbol) = first_text(at).and_then(|name| self.session.core.lookup(name, scope))
-            && self.session.core.symbol(symbol).kind() == Kind::NameAlias
-            && !self.session.core.symbol(symbol).formals.is_empty()
-        {
-            // The alias signature can differ from its target (e.g. Dict[T]
-            // expands to object[Text,T]). Preserve the actual argument pack.
-            let store = &self.session.store;
-            let args = match *store.term(declared) {
-                Term::Alias { reference, .. } => match store.term(reference) {
-                    Term::Application { arguments, .. } => Some(*arguments),
-                    Term::PendingApplication { segments, .. } => match segments.as_slice() {
-                        [crate::templates::Segment::Known(pack)] => Some(*pack),
-                        _ => None,
-                    },
-                    _ => None,
-                },
-                _ => None,
-            };
-            let arguments = if let Some(pack) = args {
-                store.elements(pack).collect::<Vec<_>>().into_iter()
-                    .map(|arg| self.selected_target(arg, site, owner))
-                    .collect::<Result<Vec<_>, _>>()?
-            } else {
-                self.nodes[ty].context.arguments.clone()
-            };
-            let node = self.append(symbol, View::Alias { target: ty });
-            self.nodes[node].context = Context {
-                role: "applied_alias",
-                identity_owner: Some(owner),
-                arguments,
-                definition: self.header(symbol),
-                ..Context::default()
-            };
-            return Ok(node);
-        }
-        Ok(ty)
     }
     pub(super) fn populate(
         &mut self,
