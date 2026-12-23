@@ -7,8 +7,8 @@ import sys
 import tempfile
 import unittest
 
-import test_frontend as fixtures
-from garns.frontend.analysis import analyze
+from garns import parse_document
+from garns._snapshot import snapshots
 
 
 class AnalysisTests(unittest.TestCase):
@@ -18,8 +18,8 @@ class AnalysisTests(unittest.TestCase):
         docs = {}
         for name, source in sources.items():
             path = Path('/virtual') / name
-            docs[path] = fixtures.syntax.parse_document(source, str(path))
-        return analyze(docs, Path('/virtual/main.garns'))
+            docs[path] = parse_document(source, str(path))
+        return snapshots(docs).analyze('/virtual/main.garns')
 
     def accepted(self, source):
         report = self.analyze(source)

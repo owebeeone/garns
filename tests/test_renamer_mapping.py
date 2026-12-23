@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from garns.frontend.analysis import analyze
-from garns.parser import parse_document
+from garns._snapshot import snapshots
+from garns import parse_document
 from garns.renamers.writer import write_proposals
 
 
@@ -12,13 +12,18 @@ SOURCE = '\nmodule Data[type Id] {\n    public record Row { id: Id value: Text }
 INITIAL = 'export renamer Names { proposal "names.proposed.garns" }'
 
 
+def mapping_documents(source, names, directory):
+    docs = {}
+    for name, text in [('main.garns', source), ('names.garns', names)]:
+        path = Path(directory)/name
+        docs[path] = parse_document(text, str(path))
+    return docs
+
+
 class RenamerMappingTests(unittest.TestCase):
     def analyze(self, source=SOURCE, names=INITIAL, directory='/virtual'):
-        docs = {}
-        for name, text in [('main.garns', source), ('names.garns', names)]:
-            path = Path(directory)/name
-            docs[path] = parse_document(text, str(path))
-        return analyze(docs, Path(directory)/'main.garns')
+        docs = mapping_documents(source, names, directory)
+        return snapshots(docs).analyze(str(Path(directory)/'main.garns'))
 
     def codes(self, report):
         return {d['code'] for d in report['diagnostics']}
@@ -215,6 +220,11 @@ class RenamerMappingTests(unittest.TestCase):
 
     def test_mapping_introspection_does_not_satisfy_usage_coverage(self):
         mapped = self.analyze()
+        self.assertEqual(mapped["coverage_status"], "blocked_by_incomplete_analysis")
+        self.assertEqual(mapped["reference_groups"], [])
+        mapped = self.analyze(names=self.accepted())
+        self.assertEqual(mapped["coverage_status"], "checked")
+        self.assertTrue(mapped["reference_groups"])
         plain = self.analyze(SOURCE.replace(' select {Names}', ''))
         self.assertEqual(mapped['reference_groups'], plain['reference_groups'])
 

@@ -7,16 +7,16 @@ import sys
 import tempfile
 import unittest
 
-import test_frontend as fixtures
-from garns.frontend.analysis import analyze
+from garns import parse_document
+from garns._snapshot import snapshots
 
 
 class ReferenceTests(unittest.TestCase):
     def analyze(self, source):
         source += ' create App as app build mainBuild {world app} '
         path = Path('/virtual/main.garns')
-        document = fixtures.syntax.parse_document(source, str(path))
-        report = analyze({path: document}, path)
+        document = parse_document(source, str(path))
+        report = snapshots({path: document}).analyze(str(path))
         self.assertEqual(report['diagnostics'], [], report['diagnostics'])
         self.assertTrue(report['complete'])
         self.assertEqual(report['coverage_status'], 'checked')
@@ -225,8 +225,8 @@ class ReferenceTests(unittest.TestCase):
                   'world App {create Data as data} create App as app '
                   'build mainBuild {world app}')
         path = Path('/virtual/main.garns')
-        document = fixtures.syntax.parse_document(source, str(path))
-        report = analyze({path:document}, path)
+        document = parse_document(source, str(path))
+        report = snapshots({path: document}).analyze(str(path))
         self.assertIn('E_NAME', [diagnostic['code'] for diagnostic in report['diagnostics']])
         self.assertFalse(report['complete'])
         self.assertEqual(report['coverage_status'], 'blocked_by_incomplete_analysis')

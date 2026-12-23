@@ -2,11 +2,11 @@
 from pathlib import Path
 import unittest
 
-import test_frontend as fixtures
+from garns import parse_document
 from garns.backends import Disposition, EngineVersion, Requirement, TargetProfile, backend
 from garns.backends.contract import (ATOMIC_MULTI_RECORD, DEFERRED_FOREIGN_KEY,
                                      FOREIGN_KEY, VIRTUAL_COLUMN)
-from garns.frontend.analysis import analyze
+from garns._snapshot import snapshots
 
 
 class BackendTests(unittest.TestCase):
@@ -91,8 +91,8 @@ class BackendTests(unittest.TestCase):
         for name, feature in probes:
             path = Path(__file__).parent / 'backend_fixtures' / name
             source = path.read_text()
-            document = fixtures.syntax.parse_document(source, str(path))
-            report = analyze({path:document}, path)
+            document = parse_document(source, str(path))
+            report = snapshots({path: document}).analyze(str(path))
             self.assertTrue(report['complete'], report['diagnostics'])
             # Explicit probe: derived values do not themselves request virtual columns,
             # and two effects do not by themselves define a future transaction mapping.

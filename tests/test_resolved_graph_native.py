@@ -81,7 +81,7 @@ class NativeGraphViewsTests(unittest.TestCase):
 
 
     def test_value_aliases_use_exact_immutable_values_on_live_and_imported_graphs(self):
-        from garns.values import IntegerValue, BooleanValue, StringValue
+        from garns.constant_types import IntegerValue, BooleanValue, StringValue
         source = 'module Data {public alias A=999999999999999999999999999999999999999; public alias B=0; public alias C=false; public alias D=""}'
         requests = [("main.garns", ("Data", name)) for name in ("A", "B", "C", "D")]
         live = resolve_sources({"main.garns": source}, requests)

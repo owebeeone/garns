@@ -83,7 +83,7 @@ class ProbeTests(unittest.TestCase):
         self.assertIn('CREATE INDEX "A_lookup" ON "public"."A" ("Id");', sql)
 
     def test_real_garns_resource_to_sql(self):
-        import test_frontend as fixtures
+        from garns import parse_document
         from pathlib import Path
         from garns.resolved_graph import from_documents
         source = ("module Data {public record Row {Id:Integer} "
@@ -91,7 +91,7 @@ class ProbeTests(unittest.TestCase):
                   "world App {public create Data as data} create App as app "
                   "build mainBuild {world app}")
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.parse_document(source, str(entry))
+        doc = parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         world = graph.world('App')
         resource, = world.resources()
@@ -133,7 +133,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(sql.count('FALSE'), 248)
 
     def test_predicate_call_retains_definition(self):
-        import test_frontend as fixtures
+        from garns import parse_document
         from pathlib import Path
         from garns.resolved_graph import from_documents, ExpressionVisitor
         source = ('module Data {public predicate IsLong(text:Text)=length(text)>3 '
@@ -143,7 +143,7 @@ class ProbeTests(unittest.TestCase):
                   'world App {public create Data as data} create App as app '
                   'build mainBuild {world app}')
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.parse_document(source, str(entry))
+        doc = parse_document(source, str(entry))
         world = from_documents({entry: doc}, entry).world('App')
         predicate = world.find(('data', 'IsLong'))
         calls = []
@@ -160,7 +160,7 @@ class ProbeTests(unittest.TestCase):
 
     def boolean_requirement(self, expression):
         from pathlib import Path
-        from garns.parser import parse_document
+        from garns import parse_document
         from garns.resolved_graph import from_documents
         source = ('module Data {public intent Flag:Boolean requires '+expression+'} '
                   'world App {public create Data as data} create App as app '
@@ -187,7 +187,7 @@ class ProbeTests(unittest.TestCase):
                     lower_expression(self.boolean_requirement(source))
 
     def test_two_worlds_keep_owned_resources_separate(self):
-        import test_frontend as fixtures
+        from garns import parse_document
         from pathlib import Path
         from garns.resolved_graph import from_documents
         source = ('module Data {public record Row {Id:Integer} '
@@ -197,7 +197,7 @@ class ProbeTests(unittest.TestCase):
                   'create First as first create Second as second '
                   'build mainBuild {world first} deployment mainDeployment {world second}')
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.parse_document(source, str(entry))
+        doc = parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         left, = graph.world('First').resources()
         right, = graph.world('Second').resources()
@@ -206,7 +206,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(right.path, ('second', 'data', 'Rows'))
 
     def test_two_worlds_share_provider_without_recreation(self):
-        import test_frontend as fixtures
+        from garns import parse_document
         from pathlib import Path
         from garns.resolved_graph import from_documents
         source = ('module Data {public record Row {Id:Integer} '
@@ -217,7 +217,7 @@ class ProbeTests(unittest.TestCase):
                   'create First as first create Second as second '
                   'build mainBuild {world first} deployment mainDeployment {world second}')
         entry = Path('/virtual/main.garns')
-        doc = fixtures.syntax.parse_document(source, str(entry))
+        doc = parse_document(source, str(entry))
         graph = from_documents({entry: doc}, entry)
         left, = graph.world('First').resources()
         right, = graph.world('Second').resources()
@@ -242,7 +242,7 @@ class ProbeTests(unittest.TestCase):
     def test_renamer_round_trip_and_explicit_path_reconciliation(self):
         from pathlib import Path
         import test_renamer_mapping as mapping
-        from garns.parser import parse_document
+        from garns import parse_document
         from garns.resolved_graph import from_documents
         helper = mapping.RenamerMappingTests()
         source = mapping.SOURCE.replace('    public create Data[Integer] as right', '')

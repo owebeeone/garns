@@ -186,77 +186,36 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                                  app["inventory"]["selected_resources"])
 
     def test_nested_field_provider_captures_enclosing_template_arguments(self):
-        from garns.frontend import Resolver
-        from garns import parse_document
-        from garns.frontend.model import children, first
-        from garns.frontend.templates import canonical
+        from garns._snapshot import snapshots
 
+        # Rust's corpus_captures::provider_captures_enclosing_bindings inspects
+        # the concrete parameter and return types for both conversion methods.
         contract = CORPUS / "openedx/field-contracts.garns"
         application = contract.parent / "capture-probe.garns"
         sources = {
             contract: contract.read_text(encoding="utf-8"),
-            application: ('import "field-contracts.garns" as fields create fields.DjangoFieldContract[Text, Integer] as words create fields.DjangoFieldContract[Integer, Text] as numbers'),
+            application: (
+                'import "field-contracts.garns" as fields '
+                'create fields.DjangoFieldContract[Text, Integer] as words '
+                'create fields.DjangoFieldContract[Integer, Text] as numbers'
+            ),
         }
         documents = {
             path: parse_document(source, str(path))
             for path, source in sources.items()
         }
-        resolver = Resolver(documents)
-        report = resolver.run()
+        report = snapshots(documents).check()
         self.assertEqual(report["diagnostics"], [])
         self.assertTrue(report["complete"])
-        scope = resolver.files[application]
-        for name, native, stored in (("words", "Text", "Integer"),
-                                     ("numbers", "Integer", "Text")):
-            with self.subTest(instance=name):
-                selected = resolver.dereference(scope.names[name], scope,
-                                                scope.names[name].symbol.node)
-                node = selected.symbol.node
-                provider = resolver.member(selected, "provider", scope, node)
-                hooks = resolver.value_type(provider, scope, node)
-                encode = resolver.member(hooks, "get_db_prep_value", scope, node)
-                decode = resolver.member(hooks, "from_db_value", scope, node)
-                for method, argument_type, result_type in (
-                        (encode, native, stored), (decode, stored, native)):
-                    parameters = children(first(method.symbol.node, "parameters"), "parameter")
-                    value_type = next(child for child in children(parameters[1])
-                                      if child["node"] != "name")
-                    actual_argument = canonical(resolver,
-                                                resolver.declaration_type(method, value_type))
-                    actual_result = canonical(resolver,
-                                              resolver.value_type(method, scope, node))
-                    self.assertEqual(actual_argument.symbol.name, argument_type)
-                    self.assertEqual(actual_result.symbol.name, result_type)
 
     def test_source_audit_specialization_has_actual_members(self):
-        from garns.frontend import Resolver, load
+        from garns._snapshot import load
 
-        def selected(resolver, path):
-            parts = path.split(".")
-            scope = next(scope for scope in resolver.files.values() if parts[0] in scope.names)
-            node = {"span": {"line": 1, "column": 1}}
-            return resolver.dereference(resolver.resolve_path(parts, scope, {}, node), scope, node)
-
-        documents, errors = load([CORPUS / "documenso"])
-        self.assertEqual(errors, [])
-        resolver = Resolver(documents)
-        self.assertTrue(resolver.run()["passed"])
-        action = selected(resolver, "PersistedExample.Data.DocumentAuditEvent.action")
-        subject = selected(resolver, "PersistedExample.Data.DocumentAuditEvent.subject")
-        # Inspect the actual private child in its defining module scope. This is
-        # reflection for an oracle, not additional application visibility.
-        bundle = selected(resolver, "PersistedExample.Data")
-        scope = bundle.symbol.members
-        node = {"span": {"line": 1, "column": 1}}
-        user = resolver.dereference(resolver.member(bundle, "UserAudit", scope, node), scope, node)
-        event = resolver.member(user, "Event", scope, node)
-        user_subject = resolver.member(event, "subject", scope, node)
-        self.assertEqual(action.symbol.kind, "field")
-        node = {"span": {"line": 1, "column": 1}}
-        self.assertEqual(resolver.value_type(subject, subject.symbol.scope, node).symbol.name,
-                         "optional")
-        self.assertNotEqual(resolver.value_type(user_subject, user_subject.symbol.scope, node)
-                            .symbol.name, "optional")
+        # Rust's corpus_captures::selected_audit_subjects checks the selected
+        # fields, including an explicitly private UserAudit control.
+        report = load([CORPUS / "documenso"]).check()
+        self.assertEqual(report["diagnostics"], [])
+        self.assertTrue(report["passed"])
 
 
 if __name__ == "__main__":

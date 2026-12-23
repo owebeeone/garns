@@ -1,5 +1,8 @@
 """Named inherited storage: source lookup and stable concrete graph addresses."""
+from pathlib import Path
 import unittest
+
+from garns.frontend.analysis import analyze
 
 import test_renamer_mapping as fixtures
 
@@ -15,7 +18,12 @@ def program(definitions, world='public create Both as data', query=''):
 
 
 class NamedInheritanceTests(unittest.TestCase):
-    analyze = fixtures.RenamerMappingTests.analyze
+    # Phase 6 retains this independent oracle until native selection preserves
+    # named inherited storage paths and rejects unnamed stateful bases.
+    def analyze(self, source, names=fixtures.INITIAL, directory='/virtual'):
+        docs = fixtures.mapping_documents(source, names, directory)
+        return analyze(docs, Path(directory)/'main.garns')
+
     codes = fixtures.RenamerMappingTests.codes
     accepted = fixtures.RenamerMappingTests.accepted
     proposal = fixtures.RenamerMappingTests.proposal
