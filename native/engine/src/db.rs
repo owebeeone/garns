@@ -66,6 +66,14 @@ pub enum Scalar {
     Text(String),
     List(Vec<TermId>),
 }
+// Non-primitive validity leaves preserve whether the operand denotes a
+// declaration or a runtime value of the given type, even inside lists.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub(crate) enum ValidityEntity {
+    Declaration(TermId),
+    ValueOf(TermId),
+}
+
 type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
@@ -83,6 +91,7 @@ struct Ids<'a> {
     names: Interner<String>,
     numbers: Interner<Scalar>,
     formed: Option<Vec<TermId>>,
+    validity_entities: Interner<ValidityEntity>,
     descriptions: Interner<(garns_values::validity::ValidType, bool)>,
     data: Interner<Rc<crate::selection::Data>>,
     trees: children::Trees,
@@ -472,6 +481,12 @@ impl<'a> Db<'a> {
     }
     pub fn pid(&self, p: q::Pack) -> k::PackId {
         *self.ids.borrow().packs.get(p.0)
+    }
+    pub(crate) fn validity_id(&self, entity: ValidityEntity) -> u32 {
+        self.ids.borrow_mut().validity_entities.intern(entity).0
+    }
+    pub(crate) fn validity_entity(&self, id: u32) -> ValidityEntity {
+        *self.ids.borrow().validity_entities.get(id)
     }
     pub(crate) fn description_id(
         &self,

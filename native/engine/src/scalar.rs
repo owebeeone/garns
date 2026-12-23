@@ -205,7 +205,14 @@ pub(crate) async fn description(cx: &Cx<'_, '_>, key: q::Description) -> q::Outc
     } else if path.is_some()
         || matches!(rule, "number" | "string" | "true" | "false")
     {
-        match cx.expr(site, env).await {
+        // A scalar operand can project away a selected receiver just as
+        // the outer supports expression can. Preserve that probe boundary.
+        let answer = if db.checks_library() && path.as_ref().is_some_and(|p| !p.steps.is_empty()) {
+            cx.probe(site, env).await
+        } else {
+            cx.expr(site, env).await
+        };
+        match answer {
             Ok(fact) => types::describe_fact(cx, fact).await,
             Err(e) => Err(e),
         }

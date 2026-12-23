@@ -1,5 +1,6 @@
 //! List values keep their applied element type even when there are no elements.
 //! The validity service can also represent partially known lists without a value.
+use crate::db::ValidityEntity;
 use super::{Cx, Db, Eval, Fact, Input, OperatorSyntax, Scalar, apply, collect, error, list_length, q, read};
 use garns_decl::cst::{first_text, nodes};
 use garns_kernel::{
@@ -56,12 +57,12 @@ fn identity(db: &Db<'_>, mut ty: TermId) -> (ValidType, TermId) {
             } else if db.core.intrinsic("Text") == Some(symbol) {
                 Leaf::Text
             } else {
-                Leaf::Entity(db.term(ty).0)
+                Leaf::Entity(db.validity_id(ValidityEntity::ValueOf(ty)))
             });
         } else if db.store().contains_dependent(ty) {
             break None;
         } else {
-            break Some(Leaf::Entity(db.term(ty).0));
+            break Some(Leaf::Entity(db.validity_id(ValidityEntity::ValueOf(ty))));
         }
     };
     (ValidType { lists, leaf }, ty)
@@ -117,7 +118,7 @@ pub(super) async fn describe_fact(cx: &Cx<'_, '_>, fact: Fact) -> Eval<Input> {
             deps[Facet::Type] = db.union(deps[Facet::Kind], declared.deps[Facet::Value]);
             (validity(db, declared.term), db.store().contains_dependent(declared.term))
         } else {
-            (ValidType { lists: 0, leaf: Some(Leaf::Entity(db.term(term).0)) }, false)
+            (ValidType { lists: 0, leaf: Some(Leaf::Entity(db.validity_id(ValidityEntity::Declaration(term)))) }, false)
         }
     };
     Ok(Input { ty, pending, deps, value: None })

@@ -355,6 +355,11 @@ async fn segment<'a>(
     let element = (key.mode == q::ReferenceMode::Form(None)).then_some(site);
     for (pos, part) in path.steps.iter().enumerate().skip(start) {
         if key.mode == q::ReferenceMode::Probe {
+            // Member and call suffixes may discard a selected application.
+            // Keep any reached body error through mandatory operand checks.
+            if db.checks_library() && let Ok(receiver) = result {
+                result = probe::selected_types(cx, site, receiver).await;
+            }
             if let Step::Runtime { at } = part && pos + 1 == path.steps.len() {
                 return probe::call(cx, key, at, result).await;
             }

@@ -172,18 +172,42 @@ fn probe_dependencies_do_not_hide_independent_failures() {
 }
 
 #[test]
-fn selected_schema_error_survives_alias_and_probe() {
+fn a_record_declaration_is_not_an_instance_of_that_record() {
+    let parser = Parser::embedded().unwrap();
+    let provider = "module P {public record R {x:Text} requires value item:R public predicate check(x:R)=true}";
+    choice(&parser, provider, "M.check(M.R)", false);
+    choice(&parser, provider, "M.check(M.item)", true);
+    choice(&parser, provider, "M.check(x=(M.R))", false);
+    choice(&parser, provider, "M.check(x=(M.item))", true);
+    let structural = "module P {public signature Shape {x:Text} public record R {x:Text} public record S {x:Integer} requires value v:R requires value wrong:S public predicate check(x:Shape)=true}";
+    choice(&parser, structural, "M.check(M.v)", true);
+    choice(&parser, structural, "M.check(M.R)", false);
+    choice(&parser, structural, "M.check(M.wrong)", false);
+}
+
+#[test]
+fn selected_schema_error_survives_alias_member_and_call_probes() {
     let parser = Parser::embedded().unwrap();
     for target in ["Broken", "Forward"] {
-        let source = format!(
-            "module Broken[type T] {{public type Item=T.Missing}} alias Forward[type T]=Broken[T]; module F[type T] {{}} specialize[type T] module F[T] requires supports({target}[T]) {{}}"
-        );
-        for report in applied(&parser, &source, "Integer") {
-            let errors = report["diagnostics"].as_array().unwrap();
-            assert!(
-                errors.iter().any(|d| d["code"] == "E_MEMBER"),
-                "{source}: {errors:?}"
+        for suffix in [
+            "",
+            ".Good",
+            ".check(1)",
+            ".check(1) and true",
+            ".flag and true",
+        ] {
+            let source = format!(
+                "module Broken[type T] {{public type Item=T.Missing public type Good=Text requires value flag:Boolean public predicate check(x:Integer)=true}} alias Forward[type T]=Broken[T]; module F[type T] {{}} specialize[type T] module F[T] requires supports({target}[T]{suffix}) {{}}"
             );
+            for report in applied(&parser, &source, "Integer") {
+                let errors = report["diagnostics"].as_array().unwrap();
+                assert!(
+                    errors.iter().any(|d| d["code"] == "E_MEMBER"
+                        && d["message"].as_str().unwrap().contains("Missing")),
+                    "{source}: {} {errors:?}",
+                    report["mode"]
+                );
+            }
         }
     }
 }

@@ -266,7 +266,14 @@ impl<'a> Library<'a> {
             return;
         }
         let Some(scope_id) = decl.members() else { return };
-        let Some(field) = self.session.core.names(scope_id).get("key") else { return };
+        let members = self.session.core.names(scope_id);
+        if members.iter().any(|(name, field)| {
+            name != "key" || self.session.core.symbol(field).kind() != Kind::Field
+        }) {
+            self.fail(id, site, "E_CONFORMANCE", "external resource supplies only the identity key");
+            return;
+        }
+        let Some(field) = members.get("key") else { return };
         let Some((optional, expected)) = self.signature_field(id, field, bound) else { return };
         let Some(actual) = self.checked_term(id, key, scope, env) else { return };
         let store = &self.session.store;

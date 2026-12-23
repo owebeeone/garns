@@ -91,3 +91,18 @@ fn finite_substitution_uses_configured_depth() {
     check(source, 128, None);
     check(source, 8, Some("E_ALIAS_LIMIT"));
 }
+
+#[test]
+fn external_identity_cannot_supply_other_signature_fields() {
+    for fields in [
+        "other:Text",
+        "key:Text;other:Text",
+        "other:Text;key:Text",
+        "key:Text optional",
+    ] {
+        let source = format!(
+            "module M {{public signature Key {{{fields}}} public extern resource R conforms Key {{identity Text}}}}"
+        );
+        check(&source, 128, Some("E_CONFORMANCE"));
+    }
+}

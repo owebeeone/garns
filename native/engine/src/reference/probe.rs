@@ -1,8 +1,10 @@
 //! Callable interfaces in supports expressions. Resolve the signature in its
 //! provider's frame and the written arguments in the caller's frame.
 use super::*;
+use crate::db::ValidityEntity;
 use garns_decl::cst::{first_text, has_token, nodes};
 use garns_syntax::Value;
+use garns_values::validity::Leaf;
 use std::collections::HashMap;
 
 fn collect<T>(db: &Db<'_>, failed: &mut Option<Stop>, result: Eval<T>) -> Option<T> {
@@ -91,7 +93,7 @@ pub(super) async fn call<'a>(
             db,
             &mut failed,
             db.through(receiver, resolved)
-                .and_then(|fact| Ok((crate::scalar::signature_type(db, fact, at)?, fact.deps))),
+                .and_then(|fact| Ok((crate::scalar::signature_type(db, fact, at)?, fact))),
         );
         if names.insert(name, slots.len()).is_some() {
             return Err(db.fail(FaultKind::Constraint, site, Dep::default()));
@@ -135,8 +137,28 @@ pub(super) async fn call<'a>(
             continue;
         }
         if let (Some((expected, formal)), Some((actual, argument))) = (*expected, actual) {
-            let proof = db.union(cause, db.union(argument[Facet::Type], formal[Facet::Value]));
-            if actual != expected {
+            let proof = db.union(
+                cause,
+                db.union(argument[Facet::Type], formal.deps[Facet::Value]),
+            );
+            if actual.lists == 0
+                && let Some(Leaf::Entity(id)) = actual.leaf
+                && let ValidityEntity::ValueOf(ty) = db.validity_entity(id)
+            {
+                // Structural compatibility is a property of the value's type,
+                // never a way to pass the declaration itself as a value.
+                let mut required = formal;
+                required.deps[Facet::Type] = db.union(cause, formal.deps[Facet::Value]);
+                let result = crate::compatible::check(
+                    cx,
+                    Fact::new(ty, argument),
+                    required,
+                    Domain::only(Category::Value),
+                    operand,
+                )
+                .await;
+                collect(db, &mut failed, result);
+            } else if actual != expected {
                 collect::<()>(
                     db,
                     &mut failed,
