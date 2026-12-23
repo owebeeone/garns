@@ -146,8 +146,8 @@ impl<'a> Input<'a> {
             return;
         };
         let kind = p.symbol(node.kind);
-        let first = self.leaves.len();
         let mut in_block = false;
+        let mut plain_text = false;
         let mut last_top = "";
         for (i, child) in node.children.iter().enumerate() {
             let at = self.leaves.len();
@@ -155,6 +155,9 @@ impl<'a> Input<'a> {
             let len = self.leaves.len();
             if at == len {
                 continue;
+            }
+            if kind == "field_decl" && i == 2 {
+                plain_text = len == at + 1 && self.leaves[at].token.text == "Text";
             }
             match child {
                 Value::Token(t) => {
@@ -194,6 +197,14 @@ impl<'a> Input<'a> {
                 }
                 Value::Tree(n) => {
                     let name = p.symbol(n.kind);
+                    if plain_text
+                        && name == "field_modifier"
+                        && len == at + 2
+                        && self.leaves[at].token.text == "default"
+                        && p.symbol(self.leaves[at + 1].token.kind) == "STRING"
+                    {
+                        self.leaves[at + 1].plain_default = true;
+                    }
                     if kind == "start" {
                         self.leaves[at].line = if name == "import_decl" && last_top == name {
                             1
@@ -209,18 +220,6 @@ impl<'a> Input<'a> {
                         self.leaves[len - 1].close = true;
                     }
                 }
-            }
-        }
-        if kind == "field_decl" {
-            let parts = &mut self.leaves[first..];
-            if parts.len() >= 5
-                && parts[1].token.text == ":"
-                && parts[2].token.text == "Text"
-                && parts[3].token.text == "default"
-                && p.symbol(parts[4].token.kind) == "STRING"
-                && matches!(&node.children[3],Value::Tree(n) if n.children.len()==2 && n.span.is_some_and(|span|span.end.offset==parts[4].token.span.end.offset))
-            {
-                parts[4].plain_default = true;
             }
         }
     }

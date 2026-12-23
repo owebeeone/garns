@@ -123,3 +123,18 @@ fn word_boundaries() {
         .collect::<String>();
     assert_eq!(restored, raw);
 }
+
+#[test]
+fn modifiers_and_leading_spaces() {
+    let words = format!("{} {}", "a".repeat(59), "b".repeat(60));
+    for field in [
+        format!("x:Text immutable default \"{words}\""),
+        format!("x:Text default \"{words}\" immutable"),
+    ] {
+        let output = fmt(&format!("module M{{record R{{{field}}}}}"));
+        assert!(output.contains(" +\n"));
+        assert!(output.lines().all(|s| s.len() <= 100));
+    }
+    let padded = format!("{}{}", " ".repeat(60), "a".repeat(60));
+    assert!(default(&padded).contains(&padded));
+}

@@ -12,8 +12,9 @@ pub(super) fn split(raw: &str, indent: usize, suffix: usize) -> Option<Vec<&str>
     }
     let mut cuts = vec![(0, 0)];
     let mut chars = 0;
+    let first_word = raw.len() - raw.trim_start().len();
     for (i, c) in raw.char_indices() {
-        if i > 0 && raw.as_bytes()[i - 1] == b' ' && c.is_ascii_graphic() && c != '\\' {
+        if i > first_word && raw.as_bytes()[i - 1] == b' ' && c.is_ascii_graphic() && c != '\\' {
             cuts.push((i, chars));
         }
         chars += 1;

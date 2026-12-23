@@ -129,3 +129,40 @@ class FormatterTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), b"module M {}\n")
         self.assertEqual(self.other.read_bytes(), b"module N{}")
         self.assertEqual(set(self.root.iterdir()), {self.path, self.other})
+
+    @unittest.skipIf(os.name == "nt", "angle brackets are invalid in Windows filenames")
+    def test_empty_name_is_not_stdin(self):
+        sentinel = self.root / "<stdin>"
+        sentinel.write_bytes(b"module M{}")
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "garns", "fmt", "--write", ""],
+            cwd=self.root, capture_output=True, timeout=20,
+            env=dict(os.environ, PYTHONPATH=str(Path(_fmt.__file__).resolve().parents[1])))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"E_FORMAT", result.stderr)
+        self.assertEqual(sentinel.read_bytes(), b"module M{}")
+
+    def test_interrupt_during_second_rename(self):
+        replace = os.replace
+        for after in (False, True):
+            with self.subTest(after=after):
+                self.path.write_bytes(b"module M{}")
+                self.other.write_bytes(b"module N{}")
+                jobs = _fmt._prepare([str(self.path), str(self.other)])
+
+                def interrupt(tmp, name):
+                    if name == str(self.other):
+                        if after:
+                            replace(tmp, name)
+                        raise KeyboardInterrupt
+                    replace(tmp, name)
+
+                with patch("garns._fmt.os.replace", side_effect=interrupt):
+                    with self.assertRaises(FormatError) as error:
+                        _fmt._write(jobs)
+                done = [str(self.path)] + ([str(self.other)] if after else [])
+                self.assertIn(f"Replaced {done!r},", str(error.exception))
+                self.assertEqual(self.path.read_bytes(), b"module M {}\n")
+                expected = b"module N {}\n" if after else b"module N{}"
+                self.assertEqual(self.other.read_bytes(), expected)
+                self.assertEqual(set(self.root.iterdir()), {self.path, self.other})

@@ -54,7 +54,7 @@ def _prepare(paths):
     seen = set()
     jobs = []
     for path in paths or [None]:
-        name = path or "<stdin>"
+        name = "<stdin>" if path is None else path
         if path is None:
             raw, info = sys.stdin.buffer.read(), None
         else:
@@ -83,7 +83,6 @@ def _remove_staged(path, identity):
 def _write(jobs):
     # Preflight all outputs, then commit one atomic replacement at a time.
     pending = [job for job in jobs if job.changed]
-    completed = []
     with ExitStack() as cleanup:
         staged = []
         for job in pending:
@@ -101,19 +100,33 @@ def _write(jobs):
                 else:
                     os.chmod(tmp, mode)
                 staged.append((tmp, _identity(os.fstat(output.fileno()))))
-        for job, (tmp, fingerprint) in zip(pending, staged):
-            try:
+        try:
+            for job, (tmp, fingerprint) in zip(pending, staged):
                 raw, info = _read(job.name)
                 if raw != job.original or _identity(info) != _identity(job.info):
                     raise FormatError(job.name, "file changed since formatting")
                 if _identity(tmp.lstat()) != fingerprint:
                     raise FormatError(job.name, "staged file changed")
                 os.replace(tmp, job.name)
-            except (OSError, FormatError) as exc:
-                untouched = [j.name for j in jobs if j.name not in completed]
-                raise FormatError(job.name, f"{exc}. Replaced {completed!r}, "
-                                  f"not replaced {untouched!r}") from exc
-            completed.append(job.name)
+        except (OSError, FormatError, KeyboardInterrupt) as exc:
+            # A signal may arrive after rename succeeded but before Python
+            # observed its return. Inspect destination identities, not a counter.
+            done, untouched, uncertain = [], [], []
+            for entry, (_, identity) in zip(pending, staged):
+                try:
+                    current = _identity(os.lstat(entry.name))
+                except OSError:
+                    uncertain.append(entry.name)
+                    continue
+                if current[:2] == identity[:2]:
+                    done.append(entry.name)
+                elif current == _identity(entry.info):
+                    untouched.append(entry.name)
+                else:
+                    uncertain.append(entry.name)
+            raise FormatError(None, f"{str(exc) or type(exc).__name__}. "
+                              f"Replaced {done!r}, not replaced {untouched!r}, "
+                              f"verify manually {uncertain!r}") from exc
 
 
 def _diff(job):
@@ -170,6 +183,9 @@ def main(argv=None):
         elif not args.check:
             sys.stdout.buffer.write(jobs[0].result.text.encode("utf-8"))
         return int((args.check or args.diff) and any(job.changed for job in jobs))
+    except KeyboardInterrupt:
+        diag.emit([diag.record("E_FORMAT", "interrupted, verify requested files")], mode)
+        return 2
     except (FormatError, OSError, NativeUnavailable) as exc:
         diag.emit([diag.record("E_FORMAT", str(exc), getattr(exc, "filename", None),
                                getattr(exc, "line", None), getattr(exc, "column", None))],
