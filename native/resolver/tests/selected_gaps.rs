@@ -82,6 +82,35 @@ fn concrete_wrapper_uses_the_selected_resource() {
     };
     let (a, b) = (applied("w.a.R.id"), applied("w.b.R.id"));
     assert_ne!(a, b);
+    let mut fixed = source
+        .replace("identity[T]", "identity[Items]")
+        .replace(
+            "public record R {",
+            "public resource Other of Row {identity(id) supplied} public record R {",
+        )
+        .replace("Ref[Items]", "Ref[Other]");
+    fixed = fixed.replace("public query l()", "public query oa() {select {a.Other}} public query ob() {select {b.Other}} public query l()");
+    graph(&fixed);
+    let text = nodes[&lookup(nodes, "w.a.Row.id")]["details"]["declared_type"].clone();
+    for bad in [serde_json::Value::Null, text] {
+        let mut altered: serde_json::Value = serde_json::from_str(&j).unwrap();
+        altered["nodes"][&a]["details"]["base_type"] = bad;
+        assert!(ResolvedGraph::from_json(&altered.to_string()).is_err());
+    }
     nodes[&a]["details"]["base_type"] = nodes[&b]["details"]["base_type"].clone();
     assert!(ResolvedGraph::from_json(&d.to_string()).is_err());
+}
+
+#[test]
+fn inverse_projections_and_external_views_retain_scope() {
+    let parser = Parser::embedded().unwrap();
+    for source in [
+        "world W {public record R {id:Text} public resource Rows of R {identity(id) supplied} public record C {id:Text parent:identity[Rows] inverse kids} public resource Children of C {identity(id) supplied} query q(){select {Rows.kids}}} create W as w build mainBuild {world w}",
+        "module A {public record R {id:Text} public resource Rows of R {identity(id) supplied} public view V of R {key(id) select {from Rows show id=row.id}}} create A as ext world W {query q() {select {ext.V}} query rows() {select {ext.Rows}}} create W as w build mainBuild {world w}",
+    ] {
+        let files = [("a".into(), source.into())];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+        assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
+    }
 }

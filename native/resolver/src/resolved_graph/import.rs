@@ -649,6 +649,40 @@ impl ResolvedGraph {
                 ));
             }
         }
+        // A generic identity[T] and a constant identity[Items] can have
+        // identical parameter lists. Recover dependence from the open body.
+        let declaration_key = |node: &Node| node.origin.as_ref().map(|o| (o.file.clone(), o.line, o.column, node.name.clone()));
+        let mut identity_formals = BTreeMap::new();
+        for intent in &nodes {
+            if intent.kind == Kind::Intent && intent.context.arguments.is_empty()
+                && let Some(base) = intent.facts.base
+                && nodes[base].kind == Kind::BuiltinType && nodes[base].name == "identity"
+                && let [Target::Declaration(formal)] = nodes[base].context.arguments.as_slice()
+                && nodes[*formal].kind == Kind::Parameter
+            {
+                let key = declaration_key(intent).ok_or_else(|| bad("missing identity intent origin"))?;
+                if identity_formals.insert(key, *formal).is_some_and(|old| old != *formal) {
+                    return Err(bad("inconsistent identity intent formal"));
+                }
+            }
+        }
+        for intent in &nodes {
+            if intent.kind != Kind::Intent || intent.context.arguments.is_empty() {
+                continue;
+            }
+            if let Some(formal) = declaration_key(intent).and_then(|key| identity_formals.get(&key)) {
+                let actual = intent.context.bindings.iter().find(|(p, _)| p == formal)
+                    .map(|&(_, actual)| actual).ok_or_else(|| bad("missing identity intent binding"))?;
+                let base = intent.facts.base.ok_or_else(|| bad("missing applied identity base"))?;
+                if nodes[base].kind != Kind::BuiltinType || nodes[base].name != "identity"
+                    || nodes[base].context.arguments != [actual]
+                    || !intent.context.arguments.contains(&actual)
+                    || !matches!(actual, Target::Declaration(r) if matches!(nodes[r].view, View::Resource { .. }))
+                {
+                    return Err(bad("identity wrapper disagrees with its resource"));
+                }
+            }
+        }
         let mut identity_types = BTreeSet::new();
         let mut relationship_owners = BTreeSet::new();
         for node in &nodes {
@@ -1307,7 +1341,7 @@ impl ResolvedGraph {
                                 return Err(bad("query operand refers to another resource"));
                             }
                         } else {
-                            if syntax.children.len() > 1 {
+                            if expr.projection.is_none() && syntax.children.len() > 1 {
                                 let inventory = query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners));
                                 if inventory.resolve_path(&nodes, world_owners[index], index, syntax, None) != Some(target) {
                                     return Err(bad("redirected qualified query selection"));
@@ -1414,18 +1448,6 @@ impl ResolvedGraph {
                     || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format | Kind::Parameter))
             {
                 return Err(bad("invalid type base"));
-            }
-            // The concrete identity wrapper carries both an argument and
-            // the applied identity type. Neither may substitute a sibling.
-            if node.kind == Kind::Intent
-                && let [Target::Declaration(resource)] = node.context.arguments.as_slice()
-                && matches!(nodes[*resource].view, View::Resource { .. })
-                && let Some(base) = node.facts.base
-                && nodes[base].kind == Kind::BuiltinType && nodes[base].name == "identity"
-                && (nodes[base].context.arguments != node.context.arguments
-                    || !node.context.bindings.iter().any(|&(_, actual)| actual == Target::Declaration(*resource)))
-            {
-                return Err(bad("identity wrapper disagrees with its resource"));
             }
             if let Some(row) = node.facts.relation_row
                 && !record_owners.permits(index, row)
@@ -2664,7 +2686,7 @@ impl<'a> SourceIndex<'a> {
             if owners[world].is_none()
                 && matches!(
                     node.kind,
-                    Kind::Instance | Kind::NameAlias | Kind::Target | Kind::Shared | Kind::Host
+                    Kind::Instance | Kind::NameAlias | Kind::Target | Kind::Shared | Kind::Host | Kind::Source | Kind::View
                 )
             {
                 index.insert(nodes, None, world);

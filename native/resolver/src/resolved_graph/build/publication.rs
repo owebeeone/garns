@@ -220,12 +220,25 @@ impl<'a> Builder<'_, 'a> {
                     // Keep the generic declaration in inventory. Its open
                     // constructor has no concrete base until application.
                     let s = self.session.core.symbol(id);
-                    let open = matches!(kind, Kind::Type | Kind::ValueType | Kind::Intent)
+                    let open = matches!(kind, Kind::Type | Kind::ValueType)
                         && !s.formals.is_empty()
                         && s.formals.iter().all(|&p| self.session.store.binding(env, p).is_none())
                         && (kind == Kind::ValueType
                             || matches!(self.session.store.term(t), Term::PendingApplication { .. }));
-                    if !open && let Target::Declaration(base) = self.selected_target(t, id, owner)? {
+                    // A proved identity constructor can retain its formal as
+                    // symbolic evidence. A fixed identity has a concrete base.
+                    if kind == Kind::Intent
+                        && let Term::PendingApplication { family, segments } = self.session.store.term(t)
+                        && let Term::Family { symbol, .. } = *self.session.store.term(*family)
+                        && Some(symbol) == self.session.core.intrinsic("identity")
+                        && let [crate::templates::Segment::Known(pack)] = segments.as_slice()
+                        && let Some(arg) = self.session.store.element(*pack, 0)
+                        && let Term::Variable { symbol, .. } = *self.session.store.term(arg)
+                        && s.formals.contains(&symbol)
+                    {
+                        let formal = self.formal(symbol);
+                        self.nodes[node].facts.base = Some(self.applied_builtin("identity", formal)?);
+                    } else if !open && let Target::Declaration(base) = self.selected_target(t, id, owner)? {
                         self.nodes[node].facts.base = Some(base);
                     }
                 }
