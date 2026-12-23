@@ -667,7 +667,7 @@ impl ResolvedGraph {
             }
         }
         for intent in &nodes {
-            if intent.kind != Kind::Intent || intent.context.arguments.is_empty() {
+            if intent.kind != Kind::Intent || (intent.context.arguments.is_empty() && intent.context.bindings.is_empty()) {
                 continue;
             }
             if let Some(formal) = declaration_key(intent).and_then(|key| identity_formals.get(&key)) {
@@ -1197,7 +1197,11 @@ impl ResolvedGraph {
                                 (
                                     child,
                                     part,
-                                    projection || source_path || writes.target(expr),
+                                    projection || source_path || writes.target(expr)
+                                        || (node.kind == Kind::Query && syntax.kind == "path"
+                                            && i > 0 && i + 1 == expr.children.len()
+                                            && matches!(expr.link, Link::Name(t) if matches!(nodes[t].kind, Kind::Source | Kind::View | Kind::Target))
+                                            && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module)),
                                     node.kind == Kind::Query && projection_label(syntax, i),
                                     (node.kind == Kind::View && (syntax.kind == "depends_clause"
                                         || syntax.kind == "authority_section" || source_path
@@ -1343,7 +1347,21 @@ impl ResolvedGraph {
                         } else {
                             if expr.projection.is_none() && syntax.children.len() > 1 {
                                 let inventory = query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners));
-                                if inventory.resolve_path(&nodes, world_owners[index], index, syntax, None) != Some(target) {
+                                // Existential sources retain additional provider markers.
+                                // Ordinary imported aliases may lack a graph-local creation
+                                // path. Only compare a declaration we can resolve here.
+                                let bindings = expr.children.last()
+                                    .filter(|last| matches!(last.link, Link::Name(_))).map(|_| expr);
+                                let resolved = inventory.resolve_path(&nodes, world_owners[index], index, syntax, bindings)
+                                    .or_else(|| bindings.is_none().then(|| inventory.imported_relation(&nodes, syntax)).flatten());
+                                let external = bindings.is_some()
+                                    && world_owners[target].is_none()
+                                    && matches!(expr.children.last().map(|e| &e.link),
+                                        Some(Link::Name(marker)) if nodes[*marker].kind == Kind::Module
+                                        && nodes[*marker].path.split_last().map(|(_, p)|p) == nodes[target].path.split_last().map(|(_,p)|p));
+                                if resolved.is_some_and(|selected| selected != target)
+                                    || resolved.is_none() && !external
+                                {
                                     return Err(bad("redirected qualified query selection"));
                                 }
                             }
@@ -2782,6 +2800,28 @@ impl<'a> SourceIndex<'a> {
             }
         }
         selected
+    }
+
+    // An import qualifier is lexical to the reader file. Detached
+    // creations are inventoried under the exported creation path alone.
+    fn imported_relation(&self, nodes: &[Node], path: &Syntax) -> Option<usize> {
+        let [_, middle @ .., last] = path.children.as_slice() else { return None; };
+        if middle.is_empty() {
+            return None;
+        }
+        let label = |s: &Syntax| {
+            let [dot, name] = s.children.as_slice() else { return None; };
+            if dot.text.as_deref() != Some(".") || name.kind != "name" {
+                return None;
+            }
+            name.children.first()?.text.clone()
+        };
+        let prefix = middle.iter().map(label).collect::<Option<Vec<_>>>()?;
+        let id = self.member(None, &prefix, &label(last)?)?;
+        match nodes[id].view {
+            View::Alias { target } => Some(target),
+            _ => Some(id),
+        }
     }
 
     fn resolve(

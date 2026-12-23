@@ -91,6 +91,9 @@ fn concrete_wrapper_uses_the_selected_resource() {
         .replace("Ref[Items]", "Ref[Other]");
     fixed = fixed.replace("public query l()", "public query oa() {select {a.Other}} public query ob() {select {b.Other}} public query l()");
     graph(&fixed);
+    let mut erased = serde_json::from_str::<serde_json::Value>(&j).unwrap();
+    erased["nodes"][&a]["arguments"] = nodes[&lookup(nodes, "w.a.Items")]["arguments"].clone();
+    assert!(ResolvedGraph::from_json(&erased.to_string()).is_err());
     let text = nodes[&lookup(nodes, "w.a.Row.id")]["details"]["declared_type"].clone();
     for bad in [serde_json::Value::Null, text] {
         let mut altered: serde_json::Value = serde_json::from_str(&j).unwrap();
@@ -113,4 +116,44 @@ fn inverse_projections_and_external_views_retain_scope() {
         let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
         assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
     }
+}
+
+#[test]
+fn qualified_reads_preserve_imports_and_shared_providers() {
+    let parser = Parser::embedded().unwrap();
+    for files in [
+ vec![("a".to_string(), "import \"f.garns\" as F world W {query q(){select {F.d.S}} query r(){select {F.e.S}}} create W as w build mainBuild {world w}".into()), ("f.garns".into(),"module M {public record R {id:Text} public source S of R {key(id)}} export create M as d export create M as e".into())],
+ vec![("a".into(),"module M {public record Link {id:Text} public resource Links of Link {identity(id) supplied}} create M as m create M as other world W {module A {public shared inherit m shared inherit other} create A as a query q() {select {a.Links}} query l() {select {m.Links}} query r() {select {other.Links}}} create W as w build mainBuild {world w}".into())]
+ ] {
+ let docs=ApplicationDocuments::parse(&parser,&files).unwrap();
+ let j=docs.checked_graph("a",128).unwrap().to_json().unwrap();
+ assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(),j);
+ if files.len()==2 {
+ let mut d:serde_json::Value=serde_json::from_str(&j).unwrap();
+ let n=d["nodes"].as_object_mut().unwrap();
+ let (a,b)=(lookup(n,"d.S"),lookup(n,"e.S"));
+ let edge=n.values_mut().find_map(|n|n.pointer_mut("/name_details/referenced_declaration/ref").filter(|v|**v==a)).unwrap();
+ *edge=b.into();
+ assert!(ResolvedGraph::from_json(&d.to_string()).is_err());
+ }
+ }
+}
+
+#[test]
+fn captured_base_does_not_add_an_extra_query_target() {
+    let s = "module Data[type T] {public record Row {id:T} public resource Rows of Row {identity(id) supplied}} module Sub inherits Data[Text] as stored {} world App {create Sub as one create Sub as two query q() {select {one.Rows}}} create App as app build mainBuild {world app}";
+    let parser = Parser::embedded().unwrap();
+    let docs = ApplicationDocuments::parse(&parser, &[("a".into(), s.into())]).unwrap();
+    let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+    assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
+    let d: serde_json::Value = serde_json::from_str(&j).unwrap();
+    assert_eq!(
+        d["nodes"]
+            .as_object()
+            .unwrap()
+            .values()
+            .filter(|n| n["view"] == "name")
+            .count(),
+        1
+    );
 }

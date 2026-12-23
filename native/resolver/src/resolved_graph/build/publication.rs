@@ -675,6 +675,20 @@ impl<'a> Builder<'_, 'a> {
                     }
                     if let Some(bindings) = self.retained.sources.get(&(id, env, key)).cloned() {
                         self.source_bindings(id, owner, provider, &mut expr, bindings)?;
+                    } else if self.nodes[node].kind == Kind::Query
+                        && matches!(self.nodes[dest].kind, Kind::Target | Kind::View | Kind::Source)
+                        && expr.children.len() > 1
+                        && !self.retained.projections.contains_key(&(id, env, key))
+                    {
+                        // The selected owner disambiguates visible shared providers.
+                        // Direct names already have an unambiguous inventory path.
+                        let path = &self.nodes[dest].path;
+                        let qualifier = nodes(at).nth(expr.children.len() - 2)
+                            .and_then(|part| crate::cst::descendant_tokens(part).last())
+                            .map(|t| t.text.as_str());
+                        if !path.iter().rev().skip(1).any(|n| Some(n.as_str()) == qualifier) {
+                            self.source_bindings(id, owner, provider, &mut expr, vec![])?;
+                        }
                     }
                     if let Some(&(field, inverse)) = self.retained.projections.get(&(id, env, key))
                     {
