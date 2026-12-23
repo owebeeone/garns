@@ -196,3 +196,61 @@ fn plain_resource_identity_wrapper_checks_its_target() {
         assert_eq!(report["exit_code"] == 0, valid, "{report}");
     }
 }
+
+fn check_override(module: &str, expected: Option<&str>) {
+    let source = format!(
+        "{module} world W {{public create Child as c public query read() {{from c.S as s show id=s.id}}}} create W as app build mainBuild {{world app}}"
+    );
+    verify(&source, expected);
+    let parser = Parser::embedded().unwrap();
+    let files = [("main.garns".into(), source.clone())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let report = docs.analyze("main.garns", 128).unwrap();
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    if let Some(code) = expected {
+        assert!(
+            diagnostics.iter().any(|d| d["code"] == code),
+            "{source} {diagnostics:?}"
+        );
+    } else {
+        assert!(diagnostics.is_empty(), "{source} {diagnostics:?}");
+    }
+}
+
+#[test]
+fn selected_collection_overrides() {
+    let base = "module Base {public record R {id:Text} public replaceable source S of R {key(id)}}";
+    let child = "{public record X {id:Integer} public override source S of X {key(id)}}";
+    for clause in ["Base as bb", "Base"] {
+        let module = format!("{base} module Child inherits {clause} {child}");
+        check_override(&module, Some("E_OVERRIDE_CONTRACT"));
+        check_override(&module.replace("id:Integer", "id:Text"), None);
+    }
+    let second =
+        "module B {public record RR {id:Integer} public replaceable source S of RR {key(id)}}";
+    for bases in ["Base as x, B as y", "B as y, Base as x"] {
+        let source = format!("{base} {second} module Child inherits {bases} {child}");
+        check_override(&source, Some("E_AMBIGUOUS"));
+        verify(
+            &format!("{source} create Child as app"),
+            Some("E_AMBIGUOUS"),
+        );
+    }
+}
+
+#[test]
+fn override_diamonds() {
+    for bases in ["L as left, R as right", "R as right, L as left"] {
+        let source = format!(
+            "module Base[type T] {{public record Data {{id:Text}} public replaceable source S of Data {{key(id)}}}} module L inherits Base[Text] as base {{}} module R inherits Base[Text] as base {{}} module Child inherits {bases} {{public record X {{id:Text}} public override source S of X {{key(id)}}}}"
+        );
+        check_override(&source, None);
+        check_override(
+            &source.replace(
+                "module R inherits Base[Text]",
+                "module R inherits Base[Integer]",
+            ),
+            Some("E_AMBIGUOUS"),
+        );
+    }
+}

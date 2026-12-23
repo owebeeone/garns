@@ -173,3 +173,71 @@ fn a_base_label_does_not_shadow_the_definition_in_its_header() {
     examine(&source, false, None);
     examine(&source, true, None);
 }
+
+#[test]
+fn nested_type_argument_resolves_before_base_labels() {
+    let source = format!(
+        "{DATA} module Types {{public type Label=Text}} module D inherits Base[Types.Label] as Types {{}} world W {{public create D as data public query read() {{select {{data.Types.Rows}}}}}} create W as app build mainBuild {{world app}}"
+    );
+    examine(&source, false, None);
+    examine(&source, true, None);
+}
+
+#[test]
+fn alias_to_resource_contributes_storage() {
+    let source = format!(
+        "{DATA} create Base[Text] as globalData module Holder {{public alias globalData.Rows as provided}} module Both inherits Holder {{}} world W {{public create Both as data}} deployment mainDeployment {{create W as app world app store main=backend(\"postgresql\",\"18\")}}"
+    );
+    examine(&source, false, Some("E_INHERITANCE_NAME"));
+    examine(&source, true, Some("E_INHERITANCE_NAME"));
+}
+
+#[test]
+fn inherited_address_is_independent_of_query_path() {
+    let parser = Parser::embedded().unwrap();
+    let mut names = "export renamer Names {proposal \"names.proposed.garns\"}".to_owned();
+    for (step, name) in ["x.first", "x.first", "y.second"].into_iter().enumerate() {
+        let source = format!(
+            "{DATA} module L inherits Base[Text] as first {{}} module R inherits Base[Text] as second {{}} module Both inherits L as x, R as y {{}} world W {{public create Both as data public query read() {{select {{data.{name}.Rows}}}}}} deployment mainDeployment {{create W as app world app store main=backend(\"postgresql\",\"18\") import \"names.garns\" as Mapping select {{Names}}}}"
+        );
+        let files = [
+            ("main.garns".into(), source),
+            ("names.garns".into(), names.clone()),
+        ];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let report = docs.analyze("main.garns", 128).unwrap();
+        let proposal = &report["renamer_proposals"][0];
+        assert_eq!(proposal["entries"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            proposal["entries"][0]["path"],
+            "mainDeployment.app.data.x.first.Rows"
+        );
+        if step == 0 {
+            names = proposal["text"]
+                .as_str()
+                .unwrap()
+                .replacen("state proposed", "state accepted", 1)
+                .replace("state unmapped", "state resolved");
+            continue;
+        }
+        assert_eq!(report["complete"], true, "{}", report["diagnostics"]);
+        assert_eq!(
+            report["reference_inventory"][0]["selection"]["path"],
+            serde_json::json!(["app", "data", "x", "first", "Rows"])
+        );
+        let live = docs.checked_graph("main.garns", 128).unwrap();
+        let graph = live.to_json().unwrap();
+        let imported = ResolvedGraph::from_json(&graph).unwrap();
+        assert_eq!(imported.to_json().unwrap(), graph);
+        for view in [live, imported] {
+            let world = view.worlds().next().unwrap();
+            let paths = world
+                .declarations()
+                .unwrap()
+                .filter(|d| d.name() == "Rows")
+                .map(|d| d.path().join("."))
+                .collect::<Vec<_>>();
+            assert_eq!(paths, ["app.data.x.first.Rows"]);
+        }
+    }
+}

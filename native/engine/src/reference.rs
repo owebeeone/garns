@@ -297,7 +297,15 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
             && let ScopeRole::Owned(owner) = db.core.scope(loc.scope).role
             && let Some(node) = db.symbol(owner).origin.node()
             && db.g().named(node, "base_spec").any(|spec| {
-                db.g().first(spec, "type_ref").is_some_and(|base| std::ptr::eq(base, loc.at))
+                let Some(base) = db.g().first(spec, "type_ref") else { return false };
+                let mut todo = vec![base];
+                while let Some(part) = todo.pop() {
+                    if std::ptr::eq(part, loc.at) {
+                        return true;
+                    }
+                    todo.extend(garns_decl::cst::nodes(part));
+                }
+                false
             })
         {
             binding = db.core.scope(loc.scope).parent.and_then(|parent| db.core.lookup(name, parent));

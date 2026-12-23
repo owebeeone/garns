@@ -1,4 +1,4 @@
-//! Library-only contracts. Keep every lookup in the owning declaration
+//! Declaration contracts. Keep every lookup in the owning declaration
 //! frame. Evidence dependencies name the provider slot, not the shape.
 use super::*;
 use crate::declarations::{
@@ -638,15 +638,20 @@ impl<'a> Library<'a> {
         ))
     }
 
-    // Intermediate bases in a symbolic frame were never instantiated.
-    // Resolve their headers with the incoming substitution. The original
-    // unbound frame would refer to a different declaration's formals.
-    fn symbolic_parents(&mut self, base: SymbolId, bound: EnvironmentId) -> Option<Vec<rows::Row>> {
+    // A symbolic or named intermediate base may not have been visited in
+    // the inherited frame. Resolve its header under that substitution.
+    fn override_parents(
+        &mut self,
+        base: SymbolId,
+        bound: EnvironmentId,
+        collection: bool,
+    ) -> Option<Vec<rows::Row>> {
         let store = &self.session.store;
-        if !store
-            .bindings(bound)
-            .iter()
-            .any(|&(_, term)| store.contains_dependent(term))
+        if !collection
+            && !store
+                .bindings(bound)
+                .iter()
+                .any(|&(_, term)| store.contains_dependent(term))
         {
             return None;
         }
@@ -658,26 +663,38 @@ impl<'a> Library<'a> {
         for clause in g.named(at, "base_spec") {
             let site = g.first(clause, "type_ref")?;
             let t = self.session.resolve_scheduled(site, scope, bound).ok()?;
-            parents.push(self.override_base(t)?);
+            let (parent, mut frame) = self.override_base(t)?;
+            if collection && let Some(instance) = self.session.store.environment_instance(bound) {
+                frame = self.inherited_environment(t, parent, frame, instance);
+            }
+            parents.push((parent, frame));
         }
         Some(parents)
     }
 
-    pub(in crate::resolved_graph::build::library) fn override_parameters(
+    pub(in crate::resolved_graph::build::library) fn override_contract(
         &mut self,
         owner: SymbolId,
         child: SymbolId,
-    ) -> bool {
+    ) -> Result<(), &'static str> {
         use crate::declarations::kinds::Visibility;
         let name = self.session.core.symbol(child).name.clone();
+        let collection = matches!(
+            self.session.core.symbol(child).kind(),
+            Kind::Source | Kind::View
+        );
         let roots = self
-            .retained
-            .bases
+            .override_bases
             .iter()
             .filter_map(|(&(declaration, frame), parents)| {
                 (declaration == owner).then(|| (frame, parents.clone()))
             })
             .collect::<Vec<_>>();
+        let missing = if collection {
+            "E_OVERRIDE_MISSING"
+        } else {
+            "E_OVERRIDE_CONTRACT"
+        };
         let mut pairs = Vec::new();
         for (frame, mut work) in roots {
             let before = pairs.len();
@@ -693,48 +710,74 @@ impl<'a> Library<'a> {
                     .and_then(|scope| core.names(scope).get(&name))
                     && core.symbol(parent).visibility != Visibility::Private
                 {
+                    if collection && pairs.len() != before {
+                        return Err("E_AMBIGUOUS");
+                    }
                     pairs.push((frame, parent, bound));
+                    if collection {
+                        // This branch stops at its nearest declaration, while
+                        // other branches can still introduce a distinct origin.
+                        continue;
+                    }
                     break;
                 }
-                if let Some(more) = self.retained.bases.get(&(base, bound)) {
+                if let Some(more) = self.override_bases.get(&(base, bound)) {
                     work.extend(more);
                 } else if seen.len() < self.limit
-                    && let Some(more) = self.symbolic_parents(base, bound)
+                    && let Some(more) = self.override_parents(base, bound, collection)
                 {
                     work.extend(more);
                 }
             }
             if pairs.len() == before {
-                return false;
+                return Err(missing);
             }
         }
         if pairs.is_empty() {
-            return false;
+            return Err(missing);
         }
         for (frame, parent, bound) in pairs {
+            if collection {
+                let core = &self.session.core;
+                let inherited = core.symbol(parent);
+                let decl = inherited.declaration().ok_or(missing)?;
+                if !decl.modifiers.contains(Modifier::Replaceable)
+                    || decl.modifiers.contains(Modifier::Final)
+                {
+                    return Err("E_OVERRIDE_FORBIDDEN");
+                }
+                if decl.kind != core.symbol(child).kind() {
+                    return Err("E_OVERRIDE_KIND");
+                }
+                let at = core.symbol(child).origin.node().ok_or(missing)?;
+                let base = inherited.origin.node().ok_or(missing)?;
+                let key = |node| core.grammar().first(node, "collection_key").map(words);
+                if key(at) != key(base)
+                    || (crate::cst::has_token(at, "contextual")
+                        && !crate::cst::has_token(base, "contextual"))
+                {
+                    return Err("E_OVERRIDE_CONTRACT");
+                }
+            }
             // Open collection rows are checked again under each creation.
-            if matches!(
-                self.session.core.symbol(child).kind(),
-                Kind::Source | Kind::View
-            ) && (!self.concrete(child, frame) || !self.concrete(parent, bound))
-            {
+            if collection && (!self.concrete(child, frame) || !self.concrete(parent, bound)) {
                 continue;
             }
             let Some(actual) = self.parameter_contract(child, frame) else {
-                return false;
+                return Err("E_OVERRIDE_CONTRACT");
             };
             let Some(required) = self.parameter_contract(parent, bound) else {
-                return false;
+                return Err("E_OVERRIDE_CONTRACT");
             };
             if actual.len() != required.len()
                 || actual.iter().zip(required).any(|((a, left), (b, right))| {
                     *a != b || !self.session.store.equivalent(*left, right)
                 })
             {
-                return false;
+                return Err("E_OVERRIDE_CONTRACT");
             }
         }
-        true
+        Ok(())
     }
 
     fn parameter_contract(

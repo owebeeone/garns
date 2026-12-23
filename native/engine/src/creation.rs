@@ -131,6 +131,22 @@ pub(crate) async fn produce(cx: &Cx<'_, '_>, key: q::Creation) -> Eval<Fact> {
             Some(key),
         )
         .map_err(failure)?;
+    // Allocate named base views in declaration order before exposing this
+    // instance to member requests. Whichever query happens to run first
+    // must not decide the canonical address of a shared diamond origin.
+    let selected = db.symbol(declaration);
+    if let Some(at) = selected.origin.node()
+        && let Some(scope) = selected.members()
+    {
+        for spec in db.g().named(at, "base_spec") {
+            let Some(name) = db.g().first(spec, "name").and_then(first_text) else { continue };
+            let Some(view) = db.core.names(scope).get(name) else { continue };
+            if db.symbol(view).origin.node().is_some_and(|node| std::ptr::eq(node, spec)) {
+                let (_, frame) = owner(db, instance);
+                request(cx, view, frame, key.site).await?;
+            }
+        }
+    }
     Ok(Fact::closed(db.intern(Term::Component { instance, definition })))
 }
 

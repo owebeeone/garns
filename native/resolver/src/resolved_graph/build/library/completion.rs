@@ -130,6 +130,18 @@ impl<'a> Library<'a> {
         let Some(instance) = store.environment_instance(env) else {
             return;
         };
+        if role == "alias"
+            && let Some((target, _)) = self.row(store.unalias(term), env)
+            && self.session.core.symbol(target).kind() == Kind::Target
+            && let ScopeRole::Owned(owner) = self
+                .session
+                .core
+                .scope(self.session.core.symbol(id).scope)
+                .role
+            && store.environment_owner(env) == Some(owner)
+        {
+            self.completion.storage.insert(env);
+        }
         if matches!(role, "create" | "shared" | "alias" | "parameter")
             && let Term::Component {
                 instance: child, ..

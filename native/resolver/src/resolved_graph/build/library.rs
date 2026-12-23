@@ -240,6 +240,9 @@ struct Library<'a> {
     query_calls: Vec<(SymbolId, EnvironmentId, &'a Value, &'a Value)>,
     observations: Vec<(String, TermId, (usize, usize))>,
     bases: Map<SymbolId, Vec<SymbolId>>,
+    // Named bases participate in override checks without publishing their
+    // members a second time in the selected graph.
+    override_bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
     errors: Diagnostics,
     pending: Vec<Json>,
     results: analysis::report::Results,
@@ -265,6 +268,7 @@ impl<'a> Library<'a> {
             query_calls: vec![],
             observations: vec![],
             bases: map(),
+            override_bases: map(),
             errors: Diagnostics::default(),
             pending: vec![],
             results: Default::default(),
@@ -1373,6 +1377,15 @@ impl<'a> Library<'a> {
             if s.kind() == Kind::NameAlias {
                 continue;
             }
+            let written = decl.modifiers.contains(Modifier::Override);
+            if written && matches!(decl.kind, Kind::Source | Kind::View) {
+                // The same declaration can be reached through two different
+                // bindings. Choose the inherited member in each actual frame.
+                if let Some(at) = s.origin.node() {
+                    contracts.push((owner, id, at));
+                }
+                continue;
+            }
             let mut todo = self.bases.get(&owner).cloned().unwrap_or_default();
             let mut seen = HashSet::new();
             let mut target = None;
@@ -1393,7 +1406,6 @@ impl<'a> Library<'a> {
                     todo.extend(more);
                 }
             }
-            let written = decl.modifiers.contains(Modifier::Override);
             let code = match target {
                 None if written => "E_OVERRIDE_MISSING",
                 Some(_) if s.origin.node().is_some_and(|n| core.grammar().is(n, "base_spec")) => "E_INHERITANCE_ALIAS",
@@ -1405,30 +1417,6 @@ impl<'a> Library<'a> {
                     "E_OVERRIDE_FORBIDDEN"
                 }
                 Some(t) if t.kind != decl.kind => "E_OVERRIDE_KIND",
-                Some(_) if matches!(decl.kind, Kind::Source | Kind::View) => {
-                    let Some(at) = s.origin.node() else { continue };
-                    let Some(parent) = inherited.and_then(|p| core.symbol(p).origin.node()) else {
-                        continue;
-                    };
-                    let key = |node| {
-                        core.grammar().first(node, "collection_key").map(|k| {
-                            descendant_tokens(k)
-                                .map(|t| t.text.clone())
-                                .collect::<Vec<_>>()
-                        })
-                    };
-                    if key(at) != key(parent)
-                        || (crate::cst::has_token(at, "contextual")
-                            && !crate::cst::has_token(parent, "contextual"))
-                    {
-                        "E_OVERRIDE_CONTRACT"
-                    } else {
-                        if !self.selected {
-                            contracts.push((owner, id, at));
-                        }
-                        continue;
-                    }
-                }
                 Some(_)
                     if !self.selected && matches!(decl.kind, Kind::Operation | Kind::Policy) =>
                 {
@@ -1465,8 +1453,8 @@ impl<'a> Library<'a> {
             }
         }
         for (owner, child, at) in contracts {
-            if !self.override_parameters(owner, child) {
-                errors.push((child, at, "E_OVERRIDE_CONTRACT"));
+            if let Err(code) = self.override_contract(owner, child) {
+                errors.push((child, at, code));
             }
         }
         for (id, at, code) in errors {
@@ -1649,13 +1637,14 @@ impl<'a> Library<'a> {
                 let derived_kind = self.session.core.symbol(id).kind();
                 if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
-                    if !self.selected
-                        && let Some((base, mut frame)) = self.override_base(t)
-                    {
+                    if let Some((base, mut frame)) = self.override_base(t) {
                         if let Some(instance) = self.session.store.environment_instance(env) {
                             frame = self.inherited_environment(t, base, frame, instance);
                         }
-                        self.retained.bases.entry((id, env)).or_default().push((base, frame));
+                        self.override_bases
+                            .entry((id, env))
+                            .or_default()
+                            .push((base, frame));
                     }
                     let mut todo = vec![symbol];
                     let mut visited = HashSet::new();

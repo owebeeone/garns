@@ -224,12 +224,12 @@ class NativeSelected(unittest.TestCase):
         self.assertEqual(report['reference_inventory'][0]['selection']['path'], ['d', 'Rows'])
         self.assertEqual(report['reference_edges'][0]['target'],
                          report['reference_inventory'][0]['selection'])
-        source = (DATA + 'module Sub inherits Data[Text] {} world App {create Sub as one '
+        source = (DATA + 'module Sub inherits Data[Text] as stored {} world App {create Sub as one '
                   'create Sub as two query q() {select {one.Rows}}}')
         report = selected(source + ROOT)
         self.assertEqual([(r['selection']['path'], r['accessed'])
                           for r in report['reference_inventory']],
-                         [(['app', 'one', 'Rows'], True), (['app', 'two', 'Rows'], False)])
+                         [(['app', 'one', 'stored', 'Rows'], True), (['app', 'two', 'stored', 'Rows'], False)])
 
     def test_call_permissions_and_named_binding(self):
         source = ('module D {requires pure function f():Boolean private predicate bad()=f()} '

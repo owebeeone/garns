@@ -176,7 +176,7 @@ class Publication(unittest.TestCase):
             list(self.views(QUERY.replace("select {Rows}", "select {Missing}")))
 
     def test_captured_bases_and_provider_selection(self):
-        source = (DATA + "module Sub inherits Data[Text] {} world App {create Sub as one "
+        source = (DATA + "module Sub inherits Data[Text] as stored {} world App {create Sub as one "
                   "create Sub as two query q() {select {one.Rows}}}" + ROOT)
         for world in self.views(source):
             one, two = world.resources()
