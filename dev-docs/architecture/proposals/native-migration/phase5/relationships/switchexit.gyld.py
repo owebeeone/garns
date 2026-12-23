@@ -1,0 +1,21 @@
+"""Phase 5 | Switch acceptance review after publication and relationship work"""
+from gyld import Component, model, use
+
+
+class Scope(Component):
+    authority = """DRAFT for final Code and State review. Owner requests the full Phase 5 review. Assess the accumulated production switch from Phase 4 c1e0141 / f75e1f3 to GARNS 3ccd1ea / GWZ 0f91821 against ../../plan.gyld.py Switch and Review. Carry forward ../result.gyld.py Authority, ../switch_checkpoint.gyld.py, reportv2verdict.gyld.py, readgateverdict.gyld.py and performancefollowup.gyld.py. No Phase 6 deletion, compiler repair, backend changes, upstream changes or database execution in this review."""
+    candidate = """The locked release wheel at native snapshot 06026a1 plus the five engine files committed as 1d7644d matches the product tree through 3ccd1ea. Use a committed archive to exclude unrelated guide edits. See grammarreuseverdict.gyld.py, corpusdiscovery.gyld.py and generatorsverdict.gyld.py for test scope. All 1372 unit, 709 native, 388 isolated installed, 26 application and 102 growth checks passed. Order replay on the final native build is separate. Performance disposition is limited to observed timings."""
+
+
+class Evidence(Component):
+    method = """For ../../phase1/routes.tsv use the clean Python 3.13 release in a disposable environment. Remove garns.frontend, garns.values and resolved_graph.adapter there and block imports including lark in the test process. Supply the same installation on PYTHONPATH for -S children. Replay the 388 installed cases and extend them as below. 442 tests passed. Route coverage does not establish all language combinations."""
+    inputs = """Scratch test copies only. In test_resolved_graph_native use garns.constant_types for the three immutable value classes. In test_postgresql_probe and test_backends use garns.parse_document for fixture parsing. In test_renamer_mapping and test_backends supply snapshots(docs).analyze(str(entry)) as analyze. One original mapping assertion failed comparing incomplete and complete analysis. Under reportv2.gyld.py Failure require blocked_by_incomplete_analysis and no reference groups during review, then require checked and the same nonempty groups as without selection after acceptance. Both conditions passed. Retain the historical Python test unchanged."""
+    syntax = """P N CLI L. test_native_parser, test_diagnostic_output, test_native_switch and test_native_reopen. In separate copies remove the installed extension package or replace it with API_VERSION = -1. Run python -IB -m garns parse, check and analyze on module M {}. All six returned 2 and indicated install or rebuild. The worker starts its own interpreter so a parent-only -S trap is insufficient."""
+    semantic = """C T V M R A F. test_native_library_entry, test_switch_goldens, test_expression_rules, test_native_selected, test_native_application_graph, test_reference_report and the installed graph and constraint regressions. D W. test_renamer_mapping and test_renamer_cli cover proposal writes, reserved names and no clobber. G B J. test_native_switch, test_graph_publication, test_resolved_graph_native, test_resolved_graph_records and test_switch_goldens exercise snapshots, live and imported views, malformed input, standalone transport and 22 pinned fixture outcomes. S O. test_postgresql_probe and test_backends exercise SQL and capability admission without drivers. X remains outside this switch."""
+    counterexample = """Use parse_document then from_documents with /virtual/a.garns containing world App {record R {id:Text value:Integer default 0} resource Rows of R {identity(id) supplied unique(id)} query q(){select {Rows}}} create App as app build mainBuild {world app}. Phase 4 Python yields id and value via world('App').resources() and fields(). Current analysis succeeds but graph publication raises E_GRAPH_UNSUPPORTED at native/resolver/src/resolved_graph/build/application.rs for selected field form. Same for a Text field defaulting to empty-length-independent literal "ok". Removing the defaulted field restores publication. The original query and self relationship with inverse and cascade controls round-trip. Verify consumer scope and any other gaps independently."""
+
+
+@model
+class SwitchExit(Component):
+    scope = use(Scope)
+    evidence = use(Evidence)
