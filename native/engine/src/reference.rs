@@ -135,7 +135,7 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
         && matches!(db.g().rule(node), "name_alias_decl" | "shared_inherit")
         && let Some(path) = db.g().first(node, "path")
     {
-        return cx.expr(db.site(path, s.scope), env).await;
+        return cx.expr(db.forwarded_site(db.site(path, s.scope), site), env).await;
     }
     // A non-generic assignment to an existing instance is a path
     // re-export too. Keep computed aliases in the effect-free body.
@@ -397,18 +397,8 @@ fn world_access(db: &Db<'_>, site: q::Site, fact: Fact) -> Eval<Fact> {
             }
         }
     };
-    if db.symbol(symbol).kind() == Kind::World {
-        let mut scope = db.loc(site).scope;
-        while let ScopeRole::Owned(owner) = db.core.scope(scope).role {
-            let parent = db.symbol(owner);
-            match parent.kind() {
-                Kind::Module | Kind::World => {
-                    return Err(db.fail(FaultKind::WorldDependency, site, Dep::default()));
-                }
-                Kind::Build | Kind::Deployment => break,
-                _ => scope = parent.scope,
-            }
-        }
+    if db.symbol(symbol).kind() == Kind::World && !db.allows_world(site) {
+        return Err(db.fail(FaultKind::WorldDependency, site, Dep::default()));
     }
     Ok(fact)
 }

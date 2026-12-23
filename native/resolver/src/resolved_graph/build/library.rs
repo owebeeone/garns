@@ -1552,6 +1552,9 @@ impl<'a> Library<'a> {
                             todo.extend(parents);
                         }
                     }
+                    if base_kind == Kind::Module {
+                        self.visit_bound_base(id, env, t, site, depth);
+                    }
                     // A plain type substitution (e.g. Base[list[U]]) has
                     // a known base. A member, pack or selection still needs proof.
                     if matches!(term, Term::PendingApplication { .. })
@@ -1669,10 +1672,25 @@ impl<'a> Library<'a> {
             let symbolic = self.selected
                 && matches!(term, Term::PendingApplication { .. })
                 && symbolic_record_field(&self.session, id, t, Some(env)).is_some();
+            // A resource's IdentityRole is a constraint constructor. Its
+            // existence follows from the target kind. The role argument is
+            // independently checked against the bound resource at each use.
+            let role_contract = role == "header"
+                && member.as_deref() == Some("IdentityRole")
+                && matches!(term, Term::Member { receiver, .. }
+                    if self.session.store.category(receiver) == Some(Category::Target)
+                        || matches!(self.session.store.term(receiver), Term::Variable { domain, .. }
+                            if *domain == crate::templates::Domain::only(Category::Target)))
+                && declaration.formals.iter().any(|&formal| {
+                    use crate::declarations::{kinds::ParameterKind, model::FormalRole};
+                    matches!(&self.session.core.symbol(formal).entity, Entity::Formal(f)
+                        if f.role == FormalRole::Tagged(ParameterKind::Role)
+                            && f.constraint.is_some_and(|at| std::ptr::eq(site, at)))
+                });
             let proved = ((!self.selected || symbolic) && role == "type"
                 || role == "alias" && declaration.kind() == Kind::NameAlias && nominal_base(&self.session, id))
                 && self.proved_declaration_type(id, env, t);
-            if !open_definition && !proved {
+            if !open_definition && !proved && !role_contract {
                 self.obligation(id, site, role, member, fact);
             }
         }

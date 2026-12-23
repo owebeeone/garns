@@ -714,7 +714,7 @@ impl<'a> Library<'a> {
                 {
                     self.schedule_relation(resource, bound, depth);
                 }
-                if role == "alias"
+                if (role == "alias" || role == "type" && kind == Kind::Type)
                     && let Term::Application {
                         family, arguments, ..
                     } = *self.session.store.term(self.session.store.unalias(t))
@@ -788,16 +788,7 @@ impl<'a> Library<'a> {
                             && !component
                             && let Some(instance) = self.session.store.environment_instance(env)
                         {
-                            if matches!(
-                                self.session.store.term(t),
-                                Term::Bound { .. } | Term::Nominal { .. }
-                            ) {
-                                bound = self.session.store.owned_environment(bound, owner, vec![]);
-                            }
-                            bound = self
-                                .session
-                                .store
-                                .component_environment(bound, owner, instance);
+                            bound = self.inherited_environment(t, owner, bound, instance);
                             inherited.insert(bound);
                             let bases = self.retained.bases.entry((id, env)).or_default();
                             if !bases.contains(&(owner, bound)) {

@@ -10,6 +10,51 @@ pub(super) struct Completion {
 }
 
 impl<'a> Library<'a> {
+    // Bases contribute declarations to the selected derived instance, while
+    // retaining their own application bindings in both validation routes.
+    pub(super) fn inherited_environment(
+        &mut self,
+        t: TermId,
+        owner: SymbolId,
+        mut bound: EnvironmentId,
+        instance: InstanceId,
+    ) -> EnvironmentId {
+        let store = &mut self.session.store;
+        if matches!(store.term(t), Term::Bound { .. } | Term::Nominal { .. }) {
+            bound = store.owned_environment(bound, owner, vec![]);
+        }
+        store.component_environment(bound, owner, instance)
+    }
+
+    pub(super) fn visit_bound_base(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        t: TermId,
+        site: &Value,
+        depth: usize,
+    ) {
+        let store = &self.session.store;
+        if self.selected || store.environment_owner(env) != Some(id) {
+            return;
+        }
+        let Some(instance) = store.environment_instance(env) else {
+            return;
+        };
+        let Some((owner, bound)) = crate::application::context(&mut self.session, t) else {
+            return;
+        };
+        let frame = self.inherited_environment(t, owner, bound, instance);
+        if self.seen.contains(&(owner, frame)) {
+            return;
+        }
+        if depth >= self.limit {
+            self.fail(id, site, "E_LIMIT", "library binding depth exceeded");
+            return;
+        }
+        self.queue.push_back((owner, frame, depth + 1));
+    }
+
     pub(super) fn observe_component(&mut self, id: SymbolId, env: EnvironmentId) {
         let store = &self.session.store;
         let Some(instance) = store.environment_instance(env) else {
@@ -59,7 +104,7 @@ impl<'a> Library<'a> {
         let Some(instance) = store.environment_instance(env) else {
             return;
         };
-        if !matches!(role, "type" | "alias" | "shared") {
+        if !matches!(role, "type" | "alias" | "shared" | "parameter") {
             return;
         }
         // The definition walk also inspects unused nested modules using the

@@ -73,3 +73,23 @@ fn generic_inverse_uses_only_the_declared_component_surface() {
         Some("E_MEMBER"),
     );
 }
+
+#[test]
+fn transparent_aliases_preserve_the_external_identity_category() {
+    let parser = Parser::embedded().unwrap();
+    for (ty, accepted) in [("Row", false), ("Text", true)] {
+        let source = format!("module M {{public record Row {{x:Text}} public type A={ty} public type B=A public extern resource R {{identity B}} public query read() {{select {{R}}}}}}
+            world W {{public create M as m}} create W as w build mainBuild {{world w}}");
+        let docs = ApplicationDocuments::parse(&parser, &[("main".into(), source)]).unwrap();
+        for report in [
+            docs.check(true, 128).unwrap(),
+            docs.analyze("main", 128).unwrap(),
+        ] {
+            if accepted {
+                assert_eq!(report["exit_code"], 0, "{report}");
+            } else {
+                assert_eq!(report["diagnostics"][0]["code"], "E_TYPE", "{report}");
+            }
+        }
+    }
+}

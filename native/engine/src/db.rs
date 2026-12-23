@@ -86,6 +86,8 @@ struct Ids<'a> {
     scopes: Interner<(ScopeId, bool)>,
     sites: Map<SiteKey<'a>, q::Site>,
     locations: Vec<Located<'a>>,
+    world_sites: Map<(q::Site, bool), q::Site>,
+    world_access: Map<q::Site, bool>,
     terms: Interner<(TermId, u32)>,
     envs: Interner<EnvironmentId>,
     names: Interner<String>,
@@ -408,6 +410,46 @@ impl<'a> Db<'a> {
         ids.sites.insert(key, id);
         id
     }
+    // Reflection and forwarded aliases keep their original lexical lookup
+    // scope, but the consumer's world permission is part of query identity.
+    fn world_site(&self, site: q::Site, allowed: bool) -> q::Site {
+        let mut ids = self.ids.borrow_mut();
+        if let Some(&id) = ids.world_sites.get(&(site, allowed)) {
+            return id;
+        }
+        let location = ids.locations[site.0 as usize - 1];
+        ids.locations.push(location);
+        let id = q::Site(ids.locations.len() as u32);
+        ids.world_sites.insert((site, allowed), id);
+        ids.world_access.insert(id, allowed);
+        id
+    }
+
+    pub(crate) fn allows_world(&self, site: q::Site) -> bool {
+        use k::declarations::model::ScopeRole;
+        if let Some(&allowed) = self.ids.borrow().world_access.get(&site) {
+            return allowed;
+        }
+        let mut scope = self.loc(site).scope;
+        while let ScopeRole::Owned(owner) = self.core.scope(scope).role {
+            let parent = self.symbol(owner);
+            match parent.kind() {
+                Kind::Module | Kind::World => return false,
+                Kind::Build | Kind::Deployment => return true,
+                _ => scope = parent.scope,
+            }
+        }
+        true
+    }
+
+    pub(crate) fn forwarded_site(&self, source: q::Site, consumer: q::Site) -> q::Site {
+        if self.allows_world(source) && !self.allows_world(consumer) {
+            self.world_site(source, false)
+        } else {
+            source
+        }
+    }
+
     pub fn loc(&self, id: q::Site) -> Located<'a> {
         self.ids.borrow().locations[id.0 as usize - 1]
     }
@@ -583,6 +625,9 @@ impl<'a> Db<'a> {
         publication::selection(&mut self.ids.borrow_mut(), &self.runtime.borrow(), t).map(|choice| choice.0)
     }
     pub fn resolve(&self, site: q::Site) -> Result<TermId, (FaultKind, q::Site)> {
+        // Direct library inspection uses the supplied scope for lookup and
+        // visibility only. Authored declaration checks use resolve_in.
+        let site = if self.checks_library() { self.world_site(site, true) } else { site };
         self.resolve_in(site, self.empty()).map_err(|(kind, at, _)| (kind, at))
     }
     /// Check registrations even when the library has no executable references.

@@ -4,7 +4,7 @@ use garns_syntax::Parser;
 fn check(source: &str, expected: &[&str]) {
     let parser = Parser::embedded().unwrap();
     let docs = ApplicationDocuments::parse(&parser, &[("main".into(), source.into())]).unwrap();
-    let report = docs.check(false, 128).unwrap();
+    let report = docs.check(true, 128).unwrap();
     let diagnostics = &report["diagnostics"];
     let codes: Vec<_> = diagnostics
         .as_array()
@@ -101,4 +101,31 @@ fn unguarded_creations_still_cycle() {
         "module F[component C] {} create F[b] as a create F[a] as b",
         &["E_INSTANCE_CYCLE"],
     );
+}
+
+#[test]
+fn identity_role_header_is_proven_but_actual_field_is_still_checked() {
+    let parser = Parser::embedded().unwrap();
+    for (header, args) in [
+        ("role O:resource.IdentityRole", ""),
+        ("target T:resource, role O:T.IdentityRole", "a.R,"),
+    ] {
+        for (field, accepted) in [("owner", true), ("id", false)] {
+            let source = format!("module D {{public record S {{id:Text;owner:identity[R]}} public resource R of S {{identity(id) supplied}}}}
+                create D as a module Need[{header}] {{}}
+                world Root {{public create Need[{args}a.R.{field}] as n}}
+                create Root as root build mainBuild {{world root}}");
+            let docs = ApplicationDocuments::parse(&parser, &[("main".into(), source)]).unwrap();
+            for report in [
+                docs.check(true, 128).unwrap(),
+                docs.analyze("main", 128).unwrap(),
+            ] {
+                if accepted {
+                    assert_eq!(report["exit_code"], 0, "{header}: {report}");
+                } else {
+                    assert_eq!(report["diagnostics"][0]["code"], "E_CONSTRAINT", "{report}");
+                }
+            }
+        }
+    }
 }

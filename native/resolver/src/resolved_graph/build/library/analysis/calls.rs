@@ -206,6 +206,7 @@ impl<'a> Library<'a> {
                             self.record(id, d);
                         }
                     }
+                    self.observe_ownership(id, env, "parameter", t);
                     result.push((name.to_owned(), t));
                 }
             }

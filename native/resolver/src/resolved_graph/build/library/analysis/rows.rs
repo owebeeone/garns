@@ -260,8 +260,13 @@ impl<'a> Library<'a> {
     ) {
         let scope = self.session.core.symbol(id).scope;
         let Some(actual) = self.checked_term(id, key, scope, env) else { return };
-        if !self.session.store.contains_dependent(actual)
-            && !matches!(self.session.store.category(actual), Some(Category::Type | Category::Intent))
+        let store = &self.session.store;
+        let mut base = actual;
+        while let Term::Declared { transparent: true, target, .. } = store.term(base) {
+            base = store.unalias(*target);
+        }
+        if !store.contains_dependent(base)
+            && !matches!(store.category(base), Some(Category::Type | Category::Intent))
         {
             self.fail(id, key, "E_TYPE", "expected a scalar identity type");
             return;
