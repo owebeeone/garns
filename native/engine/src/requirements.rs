@@ -105,7 +105,21 @@ async fn condition(
         )
         .await?
     } else {
-        cx.expr(site, env).await?
+        match cx.expr(site, env).await {
+            // A runtime call may be inspected by supports, but it cannot
+            // supply a compile-time Boolean. Preserve earlier lookup errors.
+            Err(Stop::Failed(f))
+                if db.diagnostic(&f.reported) == (FaultKind::SchedulerUnsupported, site, Detail::RuntimeCall) =>
+            {
+                return Err(db.fail_with(
+                    FaultKind::ConstantUnsupported,
+                    site,
+                    Dep::default(),
+                    Detail::Text("evaluate cannot execute a runtime call. Use supports to check its signature."),
+                ));
+            }
+            result => result?,
+        }
     };
     boolean(db, site, formed, invert)
 }

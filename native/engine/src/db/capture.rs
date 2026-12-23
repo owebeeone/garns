@@ -131,7 +131,7 @@ impl Db<'_> {
         Detail::Captured(self.ids.borrow_mut().captures.traces.intern(trace).0)
     }
 
-    fn actual_symbol(&self, mut term: TermId) -> Option<SymbolId> {
+    pub(super) fn actual_symbol(&self, mut term: TermId) -> Option<SymbolId> {
         loop {
             match self.node(term) {
                 Term::Component { instance, .. } => {

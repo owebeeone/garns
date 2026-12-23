@@ -8,6 +8,7 @@ use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
     kinds::Kind,
     model::{Diagnostics, Id, ScopeId, ScopeRole},
+    references::plain_path,
 };
 use crate::templates::Category;
 use serde_json::{Value as Json, json};
@@ -223,6 +224,7 @@ enum KeyRole {
 
 enum KeyState {
     Valid,
+    MissingField(usize),
     Invalid,
     Pending,
 }
@@ -240,6 +242,7 @@ struct Library<'a> {
     query_calls: Vec<(SymbolId, EnvironmentId, &'a Value, &'a Value)>,
     observations: Vec<(String, TermId, (usize, usize))>,
     bases: Map<SymbolId, Vec<SymbolId>>,
+    shared_bases: Map<SymbolId, HashSet<SymbolId>>,
     // Named bases participate in override checks without publishing their
     // members a second time in the selected graph.
     override_bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
@@ -268,6 +271,7 @@ impl<'a> Library<'a> {
             query_calls: vec![],
             observations: vec![],
             bases: map(),
+            shared_bases: map(),
             override_bases: map(),
             errors: Diagnostics::default(),
             pending: vec![],
@@ -553,7 +557,9 @@ impl<'a> Library<'a> {
                 "build_property" | "deployment_property"
                     if crate::cst::first_text(node) == Some("world") =>
                 {
-                    if let Some(world) = g.first(node, "path") {
+                    if let Some(world) = g.first(node, "path")
+                        && plain_path(g, world)
+                    {
                         jobs.push((world, scope, "world"));
                     }
                 }
@@ -591,11 +597,30 @@ impl<'a> Library<'a> {
                 jobs.push((expr, scope, "guard"));
             }
         } else if kind == Kind::NameAlias {
-            if let Some(expr) = after_token(at, "=").or_else(|| g.first(at, "path")) {
+            if let Some(expr) = after_token(at, "=")
+                .or_else(|| g.first(at, "path").filter(|path| plain_path(g, path)))
+            {
                 jobs.push((expr, scope, "alias"));
             }
         } else if let Some(ty) = decl.declared_type {
             jobs.push((ty, scope, "type"));
+        }
+        if kind == Kind::Deployment {
+            // Two local names may select the same exported symbol.
+            let ambiguous = {
+                let mut selected = self.session.core.names(scope).iter()
+                    .map(|(_, child)| child)
+                    .filter(|&child| self.session.core.symbol(child).kind() == Kind::Renamer);
+                selected.next().is_some_and(|first| selected.any(|other| other != first))
+            };
+            if ambiguous {
+                self.fail(
+                    id,
+                    at,
+                    "E_RENAMER_AMBIGUOUS",
+                    "deployment contains multiple distinct renamers",
+                );
+            }
         }
         if matches!(
             kind,
@@ -605,7 +630,9 @@ impl<'a> Library<'a> {
             // Neither an unaliased shared base nor an adoption creates a
             // declaration. Check these clauses at their owning environment.
             for shared in g.named(body, "shared_inherit") {
-                if let Some(path) = g.first(shared, "path") {
+                if let Some(path) = g.first(shared, "path")
+                    && plain_path(g, path)
+                {
                     jobs.push((path, scope, "shared"));
                 }
             }
@@ -765,7 +792,7 @@ impl<'a> Library<'a> {
                     jobs.push((expr, scope, "selection"));
                 }
                 for clause in g.named(body, "depends_clause") {
-                    for path in g.named(clause, "path") {
+                    for path in g.named(clause, "path").filter(|path| plain_path(g, path)) {
                         jobs.push((path, scope, "depends"));
                     }
                 }
@@ -939,6 +966,9 @@ impl<'a> Library<'a> {
         for (site, scope, formal) in defaults {
             match self.session.default_argument(site, scope, env, formal) {
                 Ok(t) => self.observe(id, site, "default", t, env, depth, &mut fact),
+                Err(d) if matches!(d.code, "E_CONSTANT_OPERAND_TYPE" | "E_CONSTANT_INVALID_VALUE") => {
+                    self.record(formal, d);
+                }
                 Err(d) => self.record(id, d),
             }
         }
@@ -965,12 +995,16 @@ impl<'a> Library<'a> {
                 continue;
             }
             let result = if role == "guard" {
-                self.session.condition(site, scope, env)
+                self.session.condition(site, scope, env).map_err(|d| vec![d])
             } else {
-                self.session.resolve_scheduled(site, scope, env)
+                self.session.resolve_diagnostics(site, scope, env)
             };
             match result {
-                Err(d) => self.record(id, d),
+                Err(errors) => {
+                    for d in errors {
+                        self.record_expression(id, site, scope, role, d);
+                    }
+                }
                 Ok(t) => {
                     if role == "type" && kind == Kind::Type && self.unchanged_self_application(id, t, site, scope) {
                         self.fail(id, site, "E_ALIAS_CYCLE", "recursive type repeats its own arguments");
@@ -1179,6 +1213,11 @@ impl<'a> Library<'a> {
         for (paths, role) in clauses {
             let mut unique = HashSet::new();
             for path in nodes(paths) {
+                // A malformed collection key still violates its separate
+                // key contract. A resource path cannot reach member lookup.
+                if !source && !plain_path(g, path) {
+                    continue;
+                }
                 let parts: Vec<_> = descendant_tokens(path)
                     .filter(|v| v.text != ".")
                     .map(|v| v.text.as_str())
@@ -1190,6 +1229,13 @@ impl<'a> Library<'a> {
                 };
                 if matches!(state, KeyState::Pending) {
                     self.obligation(id, path, "key", None, fact);
+                } else if let KeyState::MissingField(index) = state {
+                    self.fail(
+                        id,
+                        nodes(path).nth(index).unwrap_or(path),
+                        "E_COLLECTION_KEY",
+                        &format!("unknown stored field '{}' in collection key", parts[index]),
+                    );
                 } else if matches!(state, KeyState::Invalid) {
                     self.fail(
                         id,
@@ -1277,7 +1323,7 @@ impl<'a> Library<'a> {
         role: KeyRole,
     ) -> KeyState {
         let source = role == KeyRole::Collection;
-        for &part in parts {
+        for (index, &part) in parts.iter().enumerate() {
             let Some((row, bound)) = self.row(ty, env) else {
                 return if self.session.store.contains_dependent(ty) {
                     KeyState::Pending
@@ -1290,7 +1336,11 @@ impl<'a> Library<'a> {
                 return KeyState::Invalid;
             };
             let Some(field) = core.names(scope).get(part) else {
-                return KeyState::Invalid;
+                return if source {
+                    KeyState::MissingField(index)
+                } else {
+                    KeyState::Invalid
+                };
             };
             let view = core.symbol(field);
             if role == KeyRole::Unique && parts.len() == 1 && view.kind() == Kind::Derived {
@@ -1412,6 +1462,13 @@ impl<'a> Library<'a> {
                 }
             }
             let code = match target {
+                None if written && self.shared_bases.get(&owner).is_some_and(|bases| {
+                    bases.iter().any(|&base| {
+                        core.symbol(base).members()
+                            .and_then(|scope| core.names(scope).get(&s.name))
+                            .is_some_and(|item| core.symbol(item).visibility != Visibility::Private)
+                    })
+                }) => "E_SHARED_OVERRIDE",
                 None if written => "E_OVERRIDE_MISSING",
                 Some(_) if s.origin.node().is_some_and(|n| core.grammar().is(n, "base_spec")) => "E_INHERITANCE_ALIAS",
                 Some(_) if !written => "E_OVERRIDE_REQUIRED",
@@ -1463,7 +1520,12 @@ impl<'a> Library<'a> {
             }
         }
         for (id, at, code) in errors {
-            self.fail(id, at, code, "invalid inherited member override");
+            let message = match code {
+                "E_INHERITANCE_ALIAS" => "inheritance alias collides with an inherited member",
+                "E_SHARED_OVERRIDE" => "cannot override a member inherited from a shared instance",
+                _ => "invalid inherited member override",
+            };
+            self.fail(id, at, code, message);
         }
     }
 
@@ -1614,6 +1676,8 @@ impl<'a> Library<'a> {
                     "E_SHARED_INSTANCE",
                     "shared inheritance requires a selected component",
                 );
+            } else if let Some((base, _)) = self.override_base(t) {
+                self.shared_bases.entry(id).or_default().insert(base);
             }
             return;
         }
@@ -1652,16 +1716,36 @@ impl<'a> Library<'a> {
                             .push((base, frame));
                     }
                     let mut todo = vec![symbol];
-                    let mut visited = HashSet::new();
+                    let mut previous = map();
                     while let Some(next) = todo.pop() {
                         if next == id {
-                            self.fail(id, site, "E_INHERITANCE_CYCLE", "cyclic inheritance");
+                            let mut cursor = id;
+                            let mut related = vec![self.session.core.note(id)];
+                            while cursor != symbol {
+                                cursor = previous[&cursor];
+                                related.push(self.session.core.note(cursor));
+                            }
+                            related[1..].reverse();
+                            let (line, column) = position(site);
+                            self.errors.record(Diagnostic {
+                                code: "E_INHERITANCE_CYCLE",
+                                message: "cyclic inheritance".into(),
+                                file: self.session.core.note(id).file,
+                                line,
+                                column,
+                                related,
+                                source_node: None,
+                                cycle_origin: None,
+                            });
                             break;
                         }
-                        if visited.insert(next)
-                            && let Some(parents) = self.bases.get(&next)
-                        {
-                            todo.extend(parents);
+                        if let Some(parents) = self.bases.get(&next) {
+                            for &parent in parents {
+                                if parent != symbol && !previous.contains_key(&parent) {
+                                    previous.insert(parent, next);
+                                    todo.push(parent);
+                                }
+                            }
                         }
                     }
                     if role == "base" && base_kind == Kind::Module {

@@ -6,6 +6,7 @@ mod publication;
 pub use messages::explanation;
 pub(crate) mod capture;
 mod diagnostics;
+mod arguments;
 pub use diagnostics::{Detail, Diagnostic};
 mod view;
 mod children;
@@ -103,6 +104,7 @@ struct Ids<'a> {
     signatures: Interner<k::SignatureId>,
     slots: Interner<k::Slot>,
     faults: Interner<(Diagnostic, bool)>,
+    argument_groups: Interner<Vec<Diagnostic>>,
     lineages: lineage::Lineages,
     captures: capture::Captures,
 }

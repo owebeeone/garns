@@ -156,6 +156,9 @@ async fn drive(
             }
         }
         errors.sort_by_key(|(index, _)| *index);
+        if inputs.iter().all(|i| matches!(i.kind, BindInput::Written)) {
+            db.group_argument_errors(&mut errors);
+        }
         if let Some(error) = errors.drain(..).map(|(_, error)| error).reduce(|a, b| db.merge(a, b)) {
             return Err(error);
         }
@@ -384,6 +387,13 @@ impl Frame {
                                 source,
                                 self.site,
                             );
+                            let detail = match db.diagnostic(&report.reported).2 {
+                                Detail::RequiredMember(member) if source.is_none() => {
+                                    db.missing_input(member, formal.symbol, actual, primary).unwrap_or(detail)
+                                }
+                                Detail::FamilyMember(member) => Detail::FamilyMember(member),
+                                _ => detail,
+                            };
                             db.reposition(report, primary, detail);
                         }
                     }

@@ -67,7 +67,7 @@ impl<'a> Library<'a> {
             Term::Nominal {symbol, ..} if Some(*symbol) == self.session.core.intrinsic(name))
     }
 
-    pub(super) fn predicate(&mut self, id: SymbolId, expr: &Value, rows: &Rows<'_>) {
+    pub(super) fn predicate(&mut self, id: SymbolId, expr: &'a Value, rows: &Rows<'_>) {
         let words = descendant_tokens(expr)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
@@ -98,6 +98,23 @@ impl<'a> Library<'a> {
             })
         });
         if !valid {
+            if let Some((site, message)) = self.view_call_issue(id, expr, Some(rows)) {
+                self.fail(id, site, "E_COLLECTION_CALL", &message);
+                return;
+            }
+            if let [alias, ".", field] = words.as_slice()
+                && let Some(&(row, _)) = rows.get(alias)
+                && let Some(scope) = self.session.core.symbol(row).members()
+                && self.session.core.names(scope).get(field).is_none()
+            {
+                self.fail(
+                    id,
+                    expr,
+                    "E_MEMBER",
+                    &format!("unknown row field '{field}'"),
+                );
+                return;
+            }
             self.fail(
                 id,
                 expr,
@@ -245,11 +262,17 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         join: &'a Value,
         rows: &mut Rows<'a>,
-    ) -> Option<Join<'a>> {
+    ) -> Result<Join<'a>, (&'a Value, &'static str)> {
+        let invalid = (
+            join,
+            "expected a typed equality join covering a unique right key",
+        );
         let g = self.session.core.grammar();
-        let path = g.first(join, "path")?;
-        let t = self.checked_term(id, path, self.session.core.symbol(id).scope, env)?;
-        let (dep, bound) = self.row(t, env)?;
+        let path = g.first(join, "path").ok_or(invalid)?;
+        let t = self
+            .checked_term(id, path, self.session.core.symbol(id).scope, env)
+            .ok_or(invalid)?;
+        let (dep, bound) = self.row(t, env).ok_or(invalid)?;
         self.retained
             .references
             .insert((id, env, std::ptr::from_ref(path) as usize), (dep, bound));
@@ -257,39 +280,59 @@ impl<'a> Library<'a> {
         if source.is_keyless_resource()
             || !matches!(source.kind(), Kind::Source | Kind::View | Kind::Target)
         {
-            return None;
+            return Err(invalid);
         }
-        let at = source.origin.node()?;
-        let ty = source.declaration()?.declared_type?;
-        let row = self.checked_term(id, ty, source.scope, bound)?;
-        let alias = g.first(join, "name").and_then(first_text)?;
+        let at = source.origin.node().ok_or(invalid)?;
+        let ty = source
+            .declaration()
+            .ok_or(invalid)?
+            .declared_type
+            .ok_or(invalid)?;
+        let row = self
+            .checked_term(id, ty, source.scope, bound)
+            .ok_or(invalid)?;
+        let label = g.first(join, "name").ok_or(invalid)?;
+        let alias = first_text(label).ok_or(invalid)?;
         if rows.contains_key(alias) {
-            return None;
+            return Err((label, "duplicate relation alias in join"));
         }
-        rows.insert(alias, self.row(row, bound)?);
-        let words = descendant_tokens(after_token(join, "on")?)
+        rows.insert(alias, self.row(row, bound).ok_or(invalid)?);
+        let condition = after_token(join, "on").ok_or(invalid)?;
+        let words = descendant_tokens(condition)
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
         let mut right = HashSet::new();
         let mut left_columns = HashSet::new();
         for pair in words.split(|v| *v == "and") {
-            let eq = pair.iter().position(|v| *v == "==")?;
+            let eq = pair.iter().position(|v| *v == "==").ok_or(invalid)?;
             let (mut a, mut b) = (&pair[..eq], &pair[eq + 1..]);
             if a.first() == Some(&alias) {
                 std::mem::swap(&mut a, &mut b);
             }
-            let [other, ".", field] = b else { return None };
-            let [left, steps @ ..] = a else { return None };
+            let [other, ".", field] = b else {
+                return Err(invalid);
+            };
+            let [left, steps @ ..] = a else {
+                return Err(invalid);
+            };
             if left == other || *other != alias || !right.insert(*field) {
-                return None;
+                return Err(invalid);
             }
-            let (l, le) = self.join_field(id, *rows.get(left)?, steps)?;
-            let (r, re) = self.join_field(id, *rows.get(other)?, &b[1..])?;
+            let (l, le) = self
+                .join_field(id, *rows.get(left).ok_or(invalid)?, steps)
+                .ok_or(invalid)?;
+            let (r, re) = self
+                .join_field(id, *rows.get(other).ok_or(invalid)?, &b[1..])
+                .ok_or(invalid)?;
             if !self.session.store.equivalent(l, r) {
-                let target = self.identity_carrier(l, le)?;
-                let other_target = self.identity_carrier(r, re)?;
+                let mismatch = (
+                    condition,
+                    "join keys have incompatible nominal types or selected resource identities",
+                );
+                let target = self.identity_carrier(l, le).ok_or(mismatch)?;
+                let other_target = self.identity_carrier(r, re).ok_or(mismatch)?;
                 if !self.session.store.equivalent(target, other_target) {
-                    return None;
+                    return Err(mismatch);
                 }
             }
             if let [".", name] = steps {
@@ -315,11 +358,16 @@ impl<'a> Library<'a> {
                     })
                 })
         });
-        unique.then_some(Join {
-            relation: (dep, bound),
-            alias,
-            left_columns,
-        })
+        unique
+            .then_some(Join {
+                relation: (dep, bound),
+                alias,
+                left_columns,
+            })
+            .ok_or((
+                condition,
+                "join equality must cover a complete unconditional right key",
+            ))
     }
 }
 

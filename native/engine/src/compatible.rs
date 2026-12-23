@@ -5,6 +5,7 @@ use crate::{
     db::{Cx, Db, Eval, Fact, Stop},
 };
 use garns_decl::cst::descendant_tokens;
+use crate::db::Detail;
 use garns_kernel::{
     Category, Domain, EnvironmentId, FaultKind, Term, TermId,
     declarations::{
@@ -115,7 +116,11 @@ pub(crate) async fn check(
                 fault = FaultKind::ConstantOperandType;
             }
             let facet = fault.admission_failure_facet(context);
-            Err(db.fail(fault, site, db.union(actual.deps[facet], expected.deps[facet])))
+            let detail = match db.diagnostic(&report.reported).2 {
+                d @ (Detail::RequiredMember(_) | Detail::FamilyMember(_)) => d,
+                _ => Detail::Plain,
+            };
+            Err(db.fail_with(fault, site, db.union(actual.deps[facet], expected.deps[facet]), detail))
         }
     }
 }
@@ -316,6 +321,10 @@ async fn bind_member(cx: &Cx<'_, '_>, supplied: Owner, required: Owner) -> Eval<
                 return Err(db.fail(kind, q::Site(0), Dep::default()));
             }
             if source == at && kind.structural_constraint_non_match() {
+                if matches!(&decl.entity, Entity::Formal(f) if matches!(f.role, garns_kernel::declarations::model::FormalRole::Family { .. }))
+                    && matches!(db.node(db.unalias(actual)), Term::Component { .. }) {
+                    return Err(db.fail_with(FaultKind::Constraint, q::Site(0), Dep::default(), Detail::FamilyMember(id)));
+                }
                 return Err(mismatch(db));
             }
         }
@@ -355,7 +364,7 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
             }
             Obligation::Members { actual, mut required, mut pairs } => {
                 let Some((a, e)) = pairs.pop() else { continue };
-                let a = a.ok_or_else(|| mismatch(db))?;
+                let a = a.ok_or_else(|| db.fail_with(FaultKind::Constraint, q::Site(0), Dep::default(), Detail::RequiredMember(e)))?;
                 if matches!(db.symbol(e).entity, Entity::Formal(_)) {
                     required = bind_member(cx, (a, actual), (e, required)).await?;
                     pending.push(Obligation::Members { actual, required, pairs });

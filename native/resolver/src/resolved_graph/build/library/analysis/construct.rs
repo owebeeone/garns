@@ -325,13 +325,12 @@ impl<'a> Library<'a> {
                 );
                 continue;
             };
+            if !plain_path(g, path) {
+                continue;
+            }
             let names = descendant_tokens(path)
                 .map(|t| t.text.as_str())
                 .collect::<Vec<_>>();
-            if names.len() % 2 == 0 || names.iter().skip(1).step_by(2).any(|part| *part != ".") {
-                self.fail(id, path, "E_MEMBER", "expected a static field path");
-                continue;
-            }
             let mut row = Some(root);
             let mut target = None;
             for &name in names.iter().step_by(2) {

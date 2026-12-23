@@ -135,7 +135,14 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
         && matches!(db.g().rule(node), "name_alias_decl" | "shared_inherit")
         && let Some(path) = db.g().first(node, "path")
     {
-        return cx.expr(db.forwarded_site(db.site(path, s.scope), site), env).await;
+        let source = db.site(path, s.scope);
+        if !garns_decl::declarations::references::plain_path(db.g(), path) {
+            // Forwarding cannot revive an alias rejected by static admission.
+            // Retain its original site so consumers share that diagnosis.
+            let detail = crate::db::Detail::StaticPath(db.name(db.g().rule(node)));
+            return Err(db.fail_with(FaultKind::Name, source, Dep::default(), detail));
+        }
+        return cx.expr(db.forwarded_site(source, site), env).await;
     }
     // A non-generic assignment to an existing instance is a path
     // re-export too. Keep computed aliases in the effect-free body.
@@ -566,6 +573,12 @@ async fn segment<'a>(
                 let applied = crate::concepts::consume(db, t, key.mode, applied);
                 db.through(receiver, applied).map(|f| db.applied(receiver, f))
             }
+            Step::Runtime { at } if garns_decl::cst::has_token(at, "(") => Err(db.fail_with(
+                FaultKind::SchedulerUnsupported,
+                site,
+                Dep::default(),
+                crate::db::Detail::RuntimeCall,
+            )),
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
         result = result.and_then(|f| world_access(db, site, f));

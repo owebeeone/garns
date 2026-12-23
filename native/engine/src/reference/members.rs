@@ -16,7 +16,7 @@ use garns_kernel::{
 
 const REQUESTER: q::Site = q::Site(0);
 
-fn declaration(db: &Db<'_>, mut base: TermId) -> Option<SymbolId> {
+pub(super) fn declaration(db: &Db<'_>, mut base: TermId) -> Option<SymbolId> {
     loop {
         base = match db.node(db.unalias(base)) {
             Term::Component { definition, .. } => definition,
@@ -96,7 +96,12 @@ fn bases<'a>(
         let alias = g.first(s, "name").and_then(garns_decl::cst::first_text);
         g.first(s, "type_ref").map(|at| (at, None, alias))
     });
-    let shared = g.named(body, "shared_inherit").filter_map(move |s| g.first(s, "path").map(|at| (at, Some(s), None)));
+    let shared = g.named(body, "shared_inherit").filter_map(move |s| {
+        let at = g.first(s, "path")?;
+        // An invalid sharing edge cannot supply members. A failed lookup
+        // elsewhere must still report its own unresolved name.
+        garns_decl::declarations::references::plain_path(g, at).then_some((at, Some(s), None))
+    });
     direct.chain(shared)
 }
 
@@ -351,11 +356,14 @@ pub(super) async fn inherited(
             continue;
         }
         if found.is_some() {
-            if alias.is_some() {
-                let detail = crate::db::Detail::InheritedAmbiguity(key.name);
-                return Some(Err(db.fail_with(FaultKind::Member, site, Dep::default(), detail)));
-            }
-            return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
+            // Shared-instance lookup has a public E_MEMBER contract. Distinguish
+            // conflicting providers from an absent member in the message.
+            let detail = if clause.is_some() && alias.is_none() {
+                crate::db::Detail::Text("ambiguous inherited member from distinct shared providers")
+            } else {
+                crate::db::Detail::InheritedAmbiguity(key.name)
+            };
+            return Some(Err(db.fail_with(FaultKind::Member, site, Dep::default(), detail)));
         }
         if result.is_ok()
             && let Some(parent) = parent_key

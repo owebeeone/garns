@@ -161,3 +161,9 @@ pub(super) fn static_names<'a>(g: Grammar<'a>, value: &'a Value) -> Result<Optio
     }
     Ok(plain.then_some(names))
 }
+
+/// Use the same path shape as declaration admission before scheduling a
+/// lookup in a static-only role. Admission owns the structural diagnostic.
+pub fn plain_path(g: Grammar<'_>, path: &Value) -> bool {
+    matches!(static_names(g, path), Ok(Some(_)))
+}

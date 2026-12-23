@@ -300,6 +300,9 @@ impl<'a> Library<'a> {
         required.insert(target);
         for clause in g.named(at, "depends_clause") {
             for path in g.named(clause, "path") {
+                if !plain_path(g, path) {
+                    return Err("E_DEPENDS_ROOT");
+                }
                 let t = self
                     .checked_term(id, path, scope, env)
                     .ok_or("E_DEPENDS_ROOT")?;

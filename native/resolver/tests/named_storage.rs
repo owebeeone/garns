@@ -241,3 +241,90 @@ fn inherited_address_is_independent_of_query_path() {
         }
     }
 }
+
+#[test]
+fn deployment_renamers_compare_selected_symbols_before_store_validation() {
+    let parser = Parser::embedded().unwrap();
+    for (selection, ambiguous) in [
+        ("A as First, A as Second", false),
+        ("A, B", true),
+        ("B, A", true),
+    ] {
+        for store in ["", "store main=backend(\"postgresql\",\"18\")"] {
+            let files = [
+                (
+                    "main.garns".into(),
+                    format!(
+                        "world App {{}} create App as app deployment mainDeployment {{ world app {store} import \"names.garns\" as Mapping select {{{selection}}} }}"
+                    ),
+                ),
+                (
+                    "names.garns".into(),
+                    "export renamer A {proposal \"a.out\"} export renamer B {proposal \"b.out\"}"
+                        .to_owned(),
+                ),
+            ];
+            let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+            let report = docs.analyze("main.garns", 128).unwrap();
+            let errors = report["diagnostics"].as_array().unwrap();
+            let proposals = report["renamer_proposals"].as_array().unwrap();
+            if ambiguous {
+                assert_eq!(errors.len(), 1, "{report}");
+                assert_eq!(errors[0]["code"], "E_RENAMER_AMBIGUOUS");
+                assert!(proposals.is_empty());
+            } else if store.is_empty() {
+                assert_eq!(errors[0]["code"], "E_RENAMER_BACKEND");
+            } else {
+                assert!(errors.is_empty(), "{report}");
+                assert_eq!(proposals.len(), 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_mapping_inputs_do_not_cascade_through_collision_checks() {
+    let parser = Parser::embedded().unwrap();
+    let source = format!(
+        "{DATA} world W {{public create Base[Text] as data}} deployment mainDeployment {{create W as app world app store main=backend(\"postgresql\",\"18\") import \"names.garns\" as Mapping select {{Names}}}}"
+    );
+    let run = |names: &str| {
+        let files = [
+            ("main.garns".into(), source.clone()),
+            ("names.garns".into(), names.to_string()),
+        ];
+        ApplicationDocuments::parse(&parser, &files)
+            .unwrap()
+            .analyze("main.garns", 128)
+            .unwrap()
+    };
+    let report = run("export renamer Names {proposal \"names.out\"}");
+    let names = report["renamer_proposals"][0]["text"]
+        .as_str()
+        .unwrap()
+        .replacen("state proposed", "state accepted", 1)
+        .replace("state unmapped", "state resolved");
+    let first = names.find("    rename ").unwrap();
+    let end = first + names[first..].find("    }").unwrap() + 5;
+    let mut duplicate = names.to_string();
+    duplicate.insert_str(first, &names[first..end]);
+    for (text, code) in [
+        (duplicate, "E_RENAMER_DUPLICATE"),
+        (
+            names.replace("backend postgresql", "backend sqlite"),
+            "E_RENAMER_BACKEND",
+        ),
+    ] {
+        let result = run(&text);
+        let ds = result["diagnostics"].as_array().unwrap();
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        assert_eq!(ds[0]["code"], code);
+        assert!(
+            result["renamer_proposals"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|p| p["writable"] == false && p["naming_valid"] == false)
+        );
+    }
+}

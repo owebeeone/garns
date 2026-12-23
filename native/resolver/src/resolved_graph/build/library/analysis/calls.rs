@@ -180,6 +180,29 @@ impl<'a> Library<'a> {
                 if !names.insert(name) {
                     self.fail(id, p, "E_DUPLICATE", "duplicate parameter name");
                 }
+                // Structural field labels are not references. Check field types
+                // individually before generic expression resolution sees them.
+                if !self.selected
+                    && matches!(self.session.core.symbol(id).kind(),
+                        Kind::Operation | Kind::Query | Kind::Question | Kind::Workflow)
+                    && let Some(ty) = after_token(p, ":")
+                    && g.is(self.default_atom(ty), "structural_type")
+                {
+                    let mut prohibited = false;
+                    for field in g.named(self.default_atom(ty), "field_decl") {
+                        if let Some(site) = after_token(field, ":")
+                            && let Some(term) = self.checked_term(id, site, scope, env)
+                            && self.host_evidence(term, env)
+                        {
+                            self.fail(id, field, "E_HOST_EVIDENCE_INPUT",
+                                "host evidence cannot be ordinary input");
+                            prohibited = true;
+                        }
+                    }
+                    if prohibited {
+                        continue;
+                    }
+                }
                 if let Some(ty) = after_token(p, ":")
                     && let Some(t) = self.checked_term(id, ty, scope, env)
                 {
@@ -637,6 +660,196 @@ impl<'a> Library<'a> {
         self.validate_calls(id, env, depth, walk, Some((site, expected)));
     }
 
+    // Explain calls only after the ordinary view checker rejected the
+    // expression. A correct arity alone does not admit a new expression form.
+    pub(super) fn view_call_issue(
+        &self,
+        id: SymbolId,
+        expr: &'a Value,
+        rows: Option<&super::rows::Rows<'_>>,
+    ) -> Option<(&'a Value, String)> {
+        let core = &self.session.core;
+        if core.symbol(id).kind() != Kind::View {
+            return None;
+        }
+        let g = core.grammar();
+        let path = spine(g, expr).ok()??;
+        let name = path.name?;
+        if rows.is_some_and(|rows| rows.contains_key(name)) {
+            return None;
+        }
+        let target = core.lookup(name, core.symbol(id).scope)?;
+        let symbol = core.symbol(target);
+        let parameters = symbol
+            .origin
+            .node()
+            .and_then(|at| g.first(at, "parameters"));
+        if path.steps.is_empty()
+            && matches!(
+                symbol.kind(),
+                Kind::Policy | Kind::Host | Kind::Predicate | Kind::Function
+            )
+            && parameters.is_some_and(|ps| g.first(ps, "parameter").is_some())
+        {
+            return Some((
+                expr,
+                format!("parameterized helper '{name}' requires explicit arguments"),
+            ));
+        }
+        let [Step::Runtime { at }] = path.steps.as_slice() else {
+            return None;
+        };
+        let args = g.named(at, "argument").collect::<Vec<_>>();
+        if let Some(arg) = args.iter().find(|arg| crate::cst::has_token(arg, "=")) {
+            return Some((
+                arg,
+                format!("view calls to '{name}' require positional arguments"),
+            ));
+        }
+        if symbol.kind() == Kind::BuiltinFunction {
+            let arity = match name {
+                "matches" => 2,
+                "present" | "absent" | "length" | "trim" => 1,
+                _ => return Some((expr, format!("builtin '{name}' has no pure view contract"))),
+            };
+            if args.len() != arity {
+                let count = if arity == 1 {
+                    "one argument"
+                } else {
+                    "two arguments"
+                };
+                return Some((
+                    expr,
+                    format!("view builtin '{name}' expects {count}, got {}", args.len()),
+                ));
+            }
+            if matches!(name, "trim" | "matches") {
+                for arg in args {
+                    let value = self.default_atom(nodes(arg).last()?);
+                    if matches!(
+                        g.rule(value),
+                        "true"
+                            | "false"
+                            | "number"
+                            | "null"
+                            | "list_literal"
+                            | "set_literal"
+                            | "object_literal"
+                    ) {
+                        return Some((
+                            arg,
+                            format!("view builtin '{name}' requires Text arguments"),
+                        ));
+                    }
+                }
+            }
+            return None;
+        }
+        // Follow direct contextual helper calls in their declaration scope.
+        // A local parameter can shadow an outer operation of the same name.
+        let mut callee = target;
+        let mut seen = HashSet::new();
+        while seen.insert(callee) {
+            let decl = core.symbol(callee);
+            match decl.kind() {
+                Kind::Operation => {
+                    return Some((
+                        expr,
+                        format!(
+                            "view calls must be pure, but '{name}' invokes operation '{}'",
+                            decl.name
+                        ),
+                    ));
+                }
+                Kind::Function => {
+                    let body = decl.origin.node()?;
+                    let call = spine(g, after_token(body, "=")?).ok()??;
+                    let next = call.name?;
+                    if !matches!(call.steps.as_slice(), [Step::Runtime { .. }])
+                        || g.first(body, "parameters").is_some_and(|ps| {
+                            g.named(ps, "parameter")
+                                .any(|p| first_text(p) == Some(next))
+                        })
+                    {
+                        return None;
+                    }
+                    callee = core.lookup(next, decl.scope)?;
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    // Mutation syntax binds only the targets before the filter or payload.
+    // Parameters shadow module names, including aliases of a collection.
+    fn read_only_mutation(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        effect: &'a Value,
+        params: &[(String, TermId)],
+    ) -> bool {
+        let g = self.session.core.grammar();
+        let Some(head) = nodes(effect).next() else {
+            return false;
+        };
+        let targets = match g.rule(effect) {
+            "set_effect" | "remove_effect" => nodes(head).collect::<Vec<_>>(),
+            "upsert_effect" | "patch_effect" => vec![head],
+            _ => return false,
+        };
+        let scope = self.session.core.symbol(id).scope;
+        let mut rejected = false;
+        let mut unresolved = vec![];
+        for target in targets {
+            let path = self.default_atom(target);
+            let Ok(Some(reference)) = spine(g, path) else {
+                continue;
+            };
+            let Some(name) = reference.name else { continue };
+            if params.iter().any(|(n, _)| n == name)
+                || !reference
+                    .steps
+                    .iter()
+                    .all(|s| matches!(s, Step::Member { .. }))
+            {
+                continue;
+            }
+            let term = match self.session.resolve_scheduled(path, scope, env) {
+                Ok(term) => term,
+                Err(d) => {
+                    if matches!(d.code, "E_NAME" | "E_MEMBER") {
+                        unresolved.push(d);
+                    }
+                    continue;
+                }
+            };
+            if let Some((relation, _)) = self.row(term, env)
+                && matches!(
+                    self.session.core.symbol(relation).kind(),
+                    Kind::Source | Kind::View
+                )
+            {
+                self.fail(
+                    id,
+                    path,
+                    "E_COLLECTION_READ_ONLY",
+                    "sources and views are read-only and cannot be mutation targets",
+                );
+                rejected = true;
+            }
+        }
+        // When an effect has no read-only targets its normal checker owns
+        // the diagnostic. Otherwise keep unrelated failures on sibling targets.
+        if rejected {
+            for diagnostic in unresolved {
+                self.record(id, diagnostic);
+            }
+        }
+        rejected
+    }
+
     fn validate_calls(
         &mut self,
         id: SymbolId,
@@ -671,11 +884,25 @@ impl<'a> Library<'a> {
                     .ok_or("E_NATIVE_REPORT_UNSUPPORTED")
                     .and_then(|path| self.dependencies(id, env, at, path))
                 {
+                    for authority in g.named(at, "authority_section") {
+                        if let Some(block) = g.first(authority, "condition_block") {
+                            for expr in nodes(block) {
+                                if let Some((site, message)) = self.view_call_issue(id, expr, None)
+                                {
+                                    self.fail(id, site, "E_COLLECTION_CALL", &message);
+                                }
+                            }
+                        }
+                    }
                     self.fail(
                         id,
                         at,
                         code,
-                        "unchecked view dependency or authority clause",
+                        if code == "E_VIEW_CONTEXT" {
+                            "authority and dependency clauses require a contextual view"
+                        } else {
+                            "unchecked view dependency or authority clause"
+                        },
                     );
                     return;
                 }
@@ -684,7 +911,7 @@ impl<'a> Library<'a> {
                 .first(at, "query_block")
                 .and_then(|b| g.first(b, "query_clauses"))
             else {
-                self.fail(id, at, "E_NATIVE_REPORT_UNSUPPORTED", "unsupported view");
+                self.fail(id, at, "E_COLLECTION_QUERY", "a view requires a from query in its select block");
                 return;
             };
             if let Some(path) = g.first(clauses, "path")
@@ -770,34 +997,31 @@ impl<'a> Library<'a> {
                         }
                     }
                     for join in g.named(clauses, "join_clause") {
-                        if let Some(proof) = self.join_row(id, env, join, &mut rows) {
-                            let (other, frame) = proof.relation;
-                            relations.insert(proof.alias, proof.relation);
-                            // A unique right lookup never duplicates a left row. The
-                            // reverse requires coverage of the entire left key too.
-                            if self.session.core.symbol(other).kind() == Kind::Target
-                                && let Some(name) = alias
-                                && !source_keys.is_empty()
-                                && source_keys.iter().all(|field| {
-                                    proof.left_columns.contains(&(name, field.as_str()))
-                                })
-                            {
-                                unique_resources.insert(proof.alias);
+                        let proof = match self.join_row(id, env, join, &mut rows) {
+                            Ok(proof) => proof,
+                            Err((site, message)) => {
+                                self.fail(id, site, "E_COLLECTION_JOIN", message);
+                                return;
                             }
-                            self.schedule_relation(other, frame, depth);
-                            self.view_input(&origin, other, frame);
-                            walk.calls
-                                .views
-                                .push((key(&origin), key(&self.selection(other, frame))));
-                        } else {
-                            self.fail(
-                                id,
-                                join,
-                                "E_COLLECTION_JOIN",
-                                "expected a typed equality join covering a unique right key",
-                            );
-                            return;
+                        };
+                        let (other, frame) = proof.relation;
+                        relations.insert(proof.alias, proof.relation);
+                        // A unique right lookup never duplicates a left row. The
+                        // reverse requires coverage of the entire left key too.
+                        if self.session.core.symbol(other).kind() == Kind::Target
+                            && let Some(name) = alias
+                            && !source_keys.is_empty()
+                            && source_keys.iter().all(|field| {
+                                proof.left_columns.contains(&(name, field.as_str()))
+                            })
+                        {
+                            unique_resources.insert(proof.alias);
                         }
+                        self.schedule_relation(other, frame, depth);
+                        self.view_input(&origin, other, frame);
+                        walk.calls
+                            .views
+                            .push((key(&origin), key(&self.selection(other, frame))));
                     }
                     if let Some(expr) = after_token(clauses, "where") {
                         self.predicate(id, expr, &rows);
@@ -865,6 +1089,13 @@ impl<'a> Library<'a> {
                         };
                         projected.insert(*target, origin);
                         if !valid {
+                            if let Some((site, message)) = nodes(item)
+                                .last()
+                                .and_then(|rhs| self.view_call_issue(id, rhs, Some(&rows)))
+                            {
+                                self.fail(id, site, "E_COLLECTION_CALL", &message);
+                                continue;
+                            }
                             self.fail(
                                 id,
                                 item,
@@ -975,6 +1206,9 @@ impl<'a> Library<'a> {
         let mut nested = assignment.into_iter().collect::<Vec<_>>();
         let field_type = self.session.core.symbol(id).declaration().and_then(|d| d.declared_type);
         while let Some((node, required_input)) = todo.pop().map(|n| (n, None)).or_else(|| nested.pop()) {
+            if kind == Kind::Operation && self.read_only_mutation(id, env, node, &params) {
+                continue;
+            }
             let mut path = vec![];
             let mut call = node;
             match g.rule(node) {
@@ -1625,5 +1859,65 @@ impl<'a> Library<'a> {
                 position: site,
             });
         }
+    }
+}
+
+impl<'a> Library<'a> {
+    // Only refine a failed call at this use. Keep failures from resolving
+    // a provider or other operands at their original locations.
+    pub(in crate::resolved_graph::build::library) fn record_expression(
+        &mut self,
+        id: SymbolId,
+        site: &'a Value,
+        scope: ScopeId,
+        role: &str,
+        d: Diagnostic,
+    ) {
+        let core = &self.session.core;
+        let g = core.grammar();
+        if matches!(role, "type" | "expression")
+            && d.code == "E_SCHEDULER_UNSUPPORTED"
+            && let Some(origin) = d.source_node
+        {
+            let mut todo = vec![site];
+            while let Some(node) = todo.pop() {
+                if std::ptr::from_ref(node) as usize != origin {
+                    todo.extend(nodes(node));
+                    continue;
+                }
+                let Some(path) = spine(g, node).ok().flatten() else { break };
+                let Some(Step::Runtime { at }) = path.steps.last() else { break };
+                if !crate::cst::has_token(at, "(") {
+                    break;
+                }
+                if role == "type" && is_call(&self.session, site) {
+                    self.fail(id, node, "E_CONSTRAINT_FORM", "a runtime call cannot be used as a type");
+                    return;
+                }
+                if role == "expression"
+                    && matches!(core.symbol(id).kind(), Kind::Intent | Kind::Type)
+                    && core.lookup("value", scope).is_none()
+                    && core.symbol(id).origin.node().and_then(|decl| after_token(decl, "requires"))
+                        .is_some_and(|body| std::ptr::eq(body, site))
+                {
+                    for arg in g.named(at, "argument") {
+                        let Some(rhs) = nodes(arg).last() else { continue };
+                        if let Some(input) = spine(g, rhs).ok().flatten()
+                            && input.name == Some("value")
+                        {
+                            self.fail(
+                                id,
+                                input.root,
+                                "E_NAME",
+                                "unresolved identifier value, use $ for the validation input",
+                            );
+                            return;
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        self.record(id, d);
     }
 }

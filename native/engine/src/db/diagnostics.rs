@@ -4,11 +4,17 @@ use super::{Db, Dep, FaultKind, Stop, SymbolId, q};
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Detail {
     Plain,
+    RuntimeCall,
+    Arguments(u32),
+    FamilyMember(SymbolId),
+    RequiredMember(SymbolId),
+    MissingInput { member: SymbolId, parameter: SymbolId, actual: SymbolId, forwarded: q::Site },
     Captured(u32),
     Name(q::Name),
     Explanation(q::Name),
     Member(SymbolId, q::Name),
     InheritedAmbiguity(q::Name),
+    StaticPath(q::Name),
     NoMatch(SymbolId),
     Requirement { symbol: SymbolId, entry: bool },
     Text(&'static str),

@@ -248,7 +248,13 @@ impl Frame {
             let expected = db.project(Ok(Fact::new(actual.term, slot_uses)), &self.data.uses)?;
             admission.deps[Facet::Type] = db.union(actual.deps[Facet::Type], expected.deps[Facet::Value]);
         }
-        if let Err(error) = binding::admit(cx, &slot, admission, self.prefix, at).await {
+        // A default is also checked at its declaration. Use its own
+        // expression site in both paths so a single mismatch is reported once.
+        let admission_site = match (&db.symbol(id).entity, captured) {
+            (Entity::Formal(f), None) => f.default.map_or(at, |value| db.site(value, f.constraint_scope)),
+            _ => at,
+        };
+        if let Err(error) = binding::admit(cx, &slot, admission, self.prefix, admission_site).await {
             if let Stop::Failed(report) = &error
                 && captured.is_some()
                 && db.fault(&report.reported).captured_admission_rejects()

@@ -70,7 +70,7 @@ fn malformed(db: &Db<'_>) -> Stop {
     db.fail(FaultKind::Internal, q::Site(0), Default::default())
 }
 
-// A type or role constraint through a creation needs the actual owning
+// A type, role or target constraint through a creation needs the actual owning
 // instance. Defer it until ordinary admission, never create during a header.
 fn instance_constraint(db: &Db<'_>, site: q::Site, issue: &q::Issue) -> bool {
     use garns_kernel::declarations::{kinds::Kind, references::Step};
@@ -151,7 +151,7 @@ async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Sl
                 Err(Stop::Failed(error))
                     if matches!(
                         f.role,
-                        FormalRole::Tagged(ParameterKind::Type | ParameterKind::Role)
+                        FormalRole::Tagged(ParameterKind::Type | ParameterKind::Role | ParameterKind::Target)
                     ) && instance_constraint(db, at, &error.reported) =>
                 {
                     deferred()

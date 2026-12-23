@@ -554,7 +554,15 @@ impl<'a> Library<'a> {
                 }
             }
             Ok(_) => self.fail(id, body, "E_TYPE", "expected Boolean predicate"),
-            Err((at, code)) => self.fail(id, at, code, "invalid runtime predicate expression"),
+            Err((at, code)) => {
+                let message = match code {
+                    "E_WORLD_DEPENDENCY" => "a module predicate cannot depend on a world",
+                    "E_HOST_CONSTRUCTION" => "interfaces and contexts require a supplied binding",
+                    "E_VALIDATION_INPUT" => "$ requires a validation input",
+                    _ => "invalid runtime predicate expression",
+                };
+                self.fail(id, at, code, message);
+            }
         }
         true
     }
@@ -581,12 +589,29 @@ impl<'a> Library<'a> {
         } else {
             vec![expr]
         };
+        let mut missing = None;
         let valid = bodies.into_iter().all(|body| {
             let result = self.runtime_type(id, env, body, &locals, &mut facts);
+            if let Err((site, "E_NAME" | "E_MEMBER")) = result
+                && self.session.core.grammar().is(site, "path")
+                && std::ptr::eq(self.default_atom(body), site)
+                && nodes(site).count() == 1
+                && let Some(name) = first_text(site)
+                && self.session.core.lookup(name, self.session.core.symbol(id).scope).is_none()
+            {
+                missing = Some((site, name));
+            }
             matches!(result, Ok(Operand::Known(s)) if Some(s) == self.session.core.intrinsic("Boolean"))
                 || matches!(result, Ok(Operand::Pending))
         });
-        if valid && facts.pending && !self.selected {
+        if let Some((site, name)) = missing {
+            self.fail(
+                id,
+                site,
+                "E_NAME",
+                &format!("unknown record rule identifier '{name}'"),
+            );
+        } else if valid && facts.pending && !self.selected {
             let note = self.session.core.note(id);
             self.obligation(id, expr, "record rule", None, &json!({"file": note.file}));
         } else if !valid || facts.pending {
@@ -1064,7 +1089,7 @@ impl<'a> Library<'a> {
                 }
                 self.runtime_operand(receiver, env).ok_or((at, "E_TYPE"))?
             }
-            "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
+            "validation_input" => *locals.get("$").ok_or((at, "E_VALIDATION_INPUT"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
                 if !self.selected
@@ -1298,7 +1323,17 @@ impl<'a> Library<'a> {
                     }
                     if let Some(step) = g.first(at, "postfix_part") {
                         if first_text(step) != Some("(") || nodes(at).count() != 2 {
+                            if s.kind() == Kind::Instance && sym.kind() == Kind::Predicate
+                                && let Some(root) = nodes(at).next()
+                                && let Err(error) = self.session.resolve_scheduled(root, scope, env)
+                                && error.code == "E_WORLD_DEPENDENCY"
+                            {
+                                return Err((root, error.code));
+                            }
                             return Err((at, "E_TYPE"));
+                        }
+                        if matches!(s.kind(), Kind::Signature | Kind::Context) {
+                            return Err((at, "E_HOST_CONSTRUCTION"));
                         }
                         let args = g.named(step, "argument").collect::<Vec<_>>();
                         let (params, out) = if s.kind() == Kind::BuiltinFunction && name == "length"

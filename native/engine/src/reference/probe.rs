@@ -62,6 +62,13 @@ pub(super) async fn call<'a>(
             ..
         } => (symbol, environment),
         Term::Member { .. } => return Err(failed.unwrap_or_else(|| db.pending())),
+        // An open alias has no selected body yet. Check its signature when
+        // rebound, keeping any independent failures in the written operands.
+        Term::PendingApplication { family, .. }
+            if members::declaration(db, family).is_some_and(|id| db.symbol(id).kind() == Kind::NameAlias) =>
+        {
+            return Err(failed.unwrap_or_else(|| db.pending()));
+        }
         _ => {
             return Err(failed.unwrap_or_else(|| {
                 db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Kind])

@@ -97,6 +97,25 @@ impl<'a> Session<'a> {
         self.query(|db| db.resolve_in(db.site(at, scope), env))
     }
 
+    pub(crate) fn resolve_diagnostics(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, Vec<Diagnostic>> {
+        let mut others = Vec::new();
+        self.query(|db| {
+            db.resolve_in(db.site(at, scope), env).map_err(|error| {
+                let (primary, rest) = db.argument_diagnostics(error, env);
+                others.extend(rest.into_iter().map(|d| report(db, d)));
+                primary
+            })
+        }).map_err(|primary| {
+            others.insert(0, primary);
+            others
+        })
+    }
+
     pub(crate) fn executable_member(
         &mut self,
         receiver: TermId,
@@ -207,7 +226,8 @@ impl<'a> Session<'a> {
 fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
     let site = db.loc(at);
     let (line, column) = position(site.at);
-    let (message, related) = db.capture_diagnostic(at, detail).unwrap_or_else(|| {
+    let notes = db.argument_notes(at, detail).or_else(|| db.capture_diagnostic(at, detail));
+    let (message, related) = notes.unwrap_or_else(|| {
         let related = match detail {
             Detail::Duplicate(symbols) => symbols.into_iter().map(|s| db.core.note(s)).collect(),
             _ => Vec::new(),
@@ -223,6 +243,7 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
                 db.store().max_depth
             ),
             Detail::Explanation(id) => db.text(id),
+            Detail::StaticPath(rule) => format!("{} requires a plain dotted name path", db.text(rule).replace('_', " ")),
             Detail::Name(name) => format!("unresolved name {}", db.text(name)),
             Detail::InheritedAmbiguity(name) => format!("ambiguous inherited member {}", db.text(name)),
             Detail::Member(owner, name) => {
@@ -239,7 +260,9 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
         (message, related)
     });
     Diagnostic {
-        code: if matches!(detail, Detail::InheritedAmbiguity(_)) {
+        code: if matches!(detail, Detail::StaticPath(_)) {
+            "E_STATIC_PATH"
+        } else if matches!(detail, Detail::InheritedAmbiguity(_)) {
             "E_AMBIGUOUS"
         } else if detail == Detail::ConceptLimit {
             "E_CONCEPT_LIMIT"

@@ -143,13 +143,8 @@ impl<'a> Library<'a> {
                 self.fail(id, join, "E_COLLECTION_ALIAS", "conflicting join binding");
                 return;
             }
-            if self.join_row(id, env, join, &mut rows).is_none() {
-                self.fail(
-                    id,
-                    join,
-                    "E_COLLECTION_JOIN",
-                    "expected a typed equality join covering a unique right key",
-                );
+            if let Err((site, message)) = self.join_row(id, env, join, &mut rows) {
+                self.fail(id, site, "E_COLLECTION_JOIN", message);
                 return;
             }
             let Ok((term, joined)) = self.clause_source(id, env, path, name, true) else {
@@ -348,6 +343,9 @@ impl<'a> Library<'a> {
             }
             Ok(_) => {}
             Err((_, "pending")) => retained.pending = true,
+            Err((site, "E_TYPE")) if self.session.core.grammar().is(site, "comparison") => {
+                self.fail(id, site, "E_TYPE", "query comparison requires compatible operand types, including nominal types and selected component identities");
+            }
             Err((site, code)) => self.fail(id, site, code, "invalid query expression"),
         }
     }

@@ -225,6 +225,18 @@ pub(super) async fn list(
     }
     let Some(element_type) = element_type else {
         debug_assert_eq!(list_length(db, site), Some(0));
+        // With a known scalar expectation the problem is the list
+        // constructor itself, independent of the missing element type.
+        if context.is_some_and(|ty| {
+            matches!(validity(db, ty).leaf, Some(Leaf::Integer | Leaf::Text | Leaf::Boolean))
+        }) {
+            return Err(db.fail_with(
+                FaultKind::ConstantInvalidValue,
+                site,
+                Dep::default(),
+                crate::db::Detail::Text("a list literal requires a list type, but a scalar was expected"),
+            ));
+        }
         return Err(db.fail(FaultKind::ConstantInvalidValue, site, Dep::default()));
     };
     let (identity, leaf) = identity(db, element_type);

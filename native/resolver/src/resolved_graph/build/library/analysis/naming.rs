@@ -314,7 +314,8 @@ impl Library<'_> {
                     "E_RENAMER_BACKEND",
                     "mapping does not match deployment",
                 );
-                fatal = true;
+                // Property and collision rules depend on this backend.
+                return None;
             }
             accepted = g.first(at, "renamer_file_state").and_then(first_text) == Some("accepted");
             header["namespace"] = literal(property("namespace"));
@@ -439,6 +440,7 @@ impl Library<'_> {
             if !used.insert(key.clone()) {
                 self.fail(id, node, "E_RENAMER_DUPLICATE", "duplicate mapping");
                 fatal = true;
+                continue;
             }
             if let Some(anchor) = entry["object"].as_str()
                 && (anchor.is_empty() || !anchors.insert(anchor.to_owned()))
