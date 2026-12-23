@@ -368,7 +368,9 @@ impl ResolvedGraph {
                             | Kind::Primitive
                             | Kind::Signature
                             | Kind::Trait
-                    ) || (!matches!(kind, Kind::Record | Kind::Trait) && !fields.is_empty())
+                            | Kind::Parameter
+                    ) || (!matches!(kind, Kind::Record | Kind::Trait | Kind::Parameter) && !fields.is_empty())
+                        || kind == Kind::Parameter && (facts.base.is_some() || !facts.requires.is_empty())
                         || (matches!(kind, Kind::Signature | Kind::Trait | Kind::Primitive)
                             && (facts.base.is_some() || !facts.requires.is_empty()))
                     {
@@ -798,6 +800,11 @@ impl ResolvedGraph {
         // Validate linked categories only after every identity exists. This
         // avoids recursive graph reconstruction and preserves shared links.
         for (index, node) in nodes.iter().enumerate() {
+            if node.kind == Kind::Parameter && matches!(node.view, View::Type { .. })
+                && !parameter_owner.get(&index).is_some_and(|&owner| nodes[owner].kind == Kind::Operation)
+            {
+                return Err(bad("structural parameter outside operation"));
+            }
             for &(formal, _) in &node.context.bindings {
                 if nodes[formal].kind != Kind::Parameter {
                     return Err(bad("binding formal must be a parameter declaration"));
@@ -1033,7 +1040,8 @@ impl ResolvedGraph {
                             }
                         }
                         if is_body
-                            && node.kind == Kind::Predicate
+                            && matches!(node.kind, Kind::Predicate | Kind::Operation)
+                            && !projection
                             && syntax
                                 .children
                                 .get(1)
@@ -1049,14 +1057,19 @@ impl ResolvedGraph {
                             let [root, suffix] = expr.children.as_slice() else {
                                 return Err(bad("invalid predicate projection"));
                             };
-                            let Some(row) = root.ty else {
-                                return Err(bad("missing predicate receiver"));
+                            let row = if node.kind == Kind::Operation {
+                                if root.ty.is_some() || !matches!(nodes[param].view, View::Type { .. }) {
+                                    return Err(bad("missing structural input"));
+                                }
+                                param
+                            } else {
+                                root.ty.ok_or_else(|| bad("missing predicate receiver"))?
                             };
                             let Link::Name(member) = suffix.link else {
                                 return Err(bad("missing predicate field"));
                             };
                             let part = &syntax.children[1];
-                            if nodes[row].kind != Kind::Record
+                            if (node.kind == Kind::Predicate && nodes[row].kind != Kind::Record)
                                 || !matches!(expr.link, Link::Name(p) if p == param)
                                 || !matches!(root.link, Link::Name(p) if p == param)
                                 || part.kind != "postfix_part"

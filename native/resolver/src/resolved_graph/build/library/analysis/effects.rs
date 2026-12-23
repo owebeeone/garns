@@ -251,7 +251,16 @@ impl<'a> Library<'a> {
         };
         if first_text(first) == Some("returns") && tail.is_empty() {
             let expr = result(first)?;
-            if descendant_tokens(expr).count() == 1 && g.is(self.default_atom(expr), "path") {
+            let path = self.default_atom(expr);
+            if g.is(path, "path")
+                && let Some(field) = self.inline_input_field(id, env, path)
+            {
+                if let Err((site, code)) = field {
+                    self.fail(id, site, code, "invalid structural input field");
+                }
+                return Some(Ok(()));
+            }
+            if descendant_tokens(expr).count() == 1 && g.is(path, "path") {
                 return Some(argument(params, first_text(expr)?).map(|_| ()));
             }
             return None;
@@ -283,7 +292,7 @@ impl<'a> Library<'a> {
                 let enqueue = g.first(binding, "enqueue_effect")?;
                 let receipt = g.first(binding, "name").and_then(first_text)?;
                 let expr = result(tail[0])?;
-                if argument(params, receipt).is_ok() {
+                if argument(params, receipt).is_ok() || self.inline_inputs.contains_key(&(id, env, receipt)) {
                     return Some(Err("E_DUPLICATE"));
                 }
                 if words(expr) != [receipt] {

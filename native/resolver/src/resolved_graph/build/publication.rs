@@ -278,6 +278,30 @@ impl<'a> Builder<'_, 'a> {
                             identity_owner: Some(node),
                             ..Context::default()
                         };
+                        // The anonymous shape belongs to this argument, never to the
+                        // enclosing module's declaration namespace.
+                        let site = (id, env, std::ptr::from_ref(p) as usize);
+                        if let Some(shape) = self.retained.inline_fields.get(&site).cloned() {
+                            let mut fields = Vec::with_capacity(shape.len());
+                            for (label, term) in shape {
+                                let Target::Declaration(declared_type) = self.selected_target(term, id, owner)? else {
+                                    return Err(self.unsupported(id, "missing structural input field type"));
+                                };
+                                let field = self.append(id, View::Field { declared_type });
+                                self.nodes[field].name = label.clone();
+                                self.nodes[field].kind = Kind::Field;
+                                self.nodes[field].path = self.nodes[param].path.clone();
+                                self.nodes[field].path.push(label);
+                                self.nodes[field].origin = self.nodes[param].origin.clone();
+                                self.nodes[field].context = Context {
+                                    role: "field",
+                                    identity_owner: Some(param),
+                                    ..Context::default()
+                                };
+                                fields.push(field);
+                            }
+                            self.nodes[param].view = View::Type { fields };
+                        }
                         self.nodes[node].facts.parameters.push(param);
                     }
                 }
@@ -753,7 +777,19 @@ impl<'a> Builder<'_, 'a> {
                     .find(|&&n| self.nodes[n].name == name)
                 {
                     expr.link = Link::Name(param);
-                    if let Some(&(row, frame, field)) = self
+                    if matches!(self.nodes[param].view, View::Type { .. }) && nodes(at).count() > 1 {
+                        let member = nodes(at).nth(1)
+                            .and_then(|step| g.first(step, "name"))
+                            .and_then(first_text)
+                            .and_then(|label| field_path(&self.nodes, param, &[label.to_owned()]))
+                            .ok_or_else(|| self.unsupported(id, "unknown structural input field"))?;
+                        let View::Field { declared_type } = self.nodes[member].view else {
+                            return Err(self.unsupported(id, "missing structural input field"));
+                        };
+                        expr.children[0].link = Link::Name(param);
+                        expr.children[1].link = Link::Name(member);
+                        expr.ty = Some(declared_type);
+                    } else if let Some(&(row, frame, field)) = self
                         .retained
                         .runtime
                         .get(&(id, env))

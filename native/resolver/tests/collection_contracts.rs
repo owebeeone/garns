@@ -172,12 +172,35 @@ fn field_rules_survive_collection_graph_transport() {
             .unwrap()
             .to_json()
             .unwrap();
-        assert!(graph.contains("rule_decl"));
-        assert!(graph.contains(&format!("\"text\": \"{condition}\"")));
-        assert_eq!(
-            ResolvedGraph::from_json(&graph).unwrap().to_json().unwrap(),
-            graph
-        );
+        let restored = ResolvedGraph::from_json(&graph).unwrap().to_json().unwrap();
+        assert_eq!(restored, graph);
+        let document: serde_json::Value = serde_json::from_str(&restored).unwrap();
+        let nodes = &document["nodes"];
+        let source = nodes
+            .as_object()
+            .unwrap()
+            .values()
+            .find(|n| n["path"] == serde_json::json!(["app", "m", "S"]))
+            .unwrap();
+        let row = &nodes[source["details"]["row_type"]["ref"].as_str().unwrap()];
+        assert_eq!(row["path"], serde_json::json!(["app", "m", "R"]));
+        let rules = &nodes[row["details"]["rules"]["ref"].as_str().unwrap()];
+        let items = rules["representation"]["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        let rule = &nodes[items[0]["ref"].as_str().unwrap()];
+        assert_eq!(rule["syntax_kind"], "rule_decl");
+        let mut pending = vec![&rule["syntax"]];
+        let mut booleans = Vec::new();
+        while let Some(site) = pending.pop() {
+            let syntax = &nodes[site["ref"].as_str().unwrap()];
+            if let Some(text @ ("true" | "false")) = syntax["text"].as_str() {
+                booleans.push(text);
+            }
+            if let Some(id) = syntax["children"]["ref"].as_str() {
+                pending.extend(nodes[id]["representation"]["items"].as_array().unwrap());
+            }
+        }
+        assert_eq!(booleans, [condition]);
         encoded.push(graph);
     }
     assert_ne!(encoded[0], encoded[1]);

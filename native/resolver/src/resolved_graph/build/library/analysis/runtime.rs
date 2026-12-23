@@ -195,7 +195,7 @@ impl<'a> Library<'a> {
         self.runtime_operand(term, env)
     }
 
-    fn runtime_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+    pub(super) fn runtime_operand(&self, t: TermId, env: EnvironmentId) -> Option<Operand> {
         let store = &self.session.store;
         // Compare the carrier, as row() does for publication, but retain
         // the complete applied term even through multiple declared wrappers.
@@ -1121,6 +1121,8 @@ impl<'a> Library<'a> {
                         &mut facts.sources,
                         &mut facts.query_paths,
                     )?
+                } else if let Some(field) = self.inline_input_field(id, env, at) {
+                    self.runtime_operand(field?, env).ok_or((at, "E_TYPE"))?
                 } else if sym.kind() == Kind::Field && calls::runtime_default(&self.session, scope, at) {
                     self.policy_call_operand(id, env, at, facts)?
                 } else if sym.kind() == Kind::Field && nodes(at).count() == 1 {
@@ -1199,8 +1201,7 @@ impl<'a> Library<'a> {
                             facts.query_paths.insert(key, (*t, env));
                         }
                         local
-                    } else if !self.selected
-                        && sym.kind() == Kind::Predicate
+                    } else if sym.kind() == Kind::Predicate
                         && nodes(at)
                             .nth(1)
                             .is_some_and(|step| g.first(step, "bracket_arguments").is_some())

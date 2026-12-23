@@ -3,6 +3,30 @@
 use super::*;
 
 impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library::analysis) fn inline_input_field(
+        &self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+    ) -> Option<Result<TermId, (&'a Value, &'static str)>> {
+        let param = *self.inline_inputs.get(&(id, env, first_text(path)?))?;
+        let fields = &self.retained.inline_fields[&(id, env, param)];
+        let mut parts = nodes(path).skip(1);
+        let Some(step) = parts.next() else {
+            return Some(Err((path, "E_TYPE")));
+        };
+        if first_text(step) != Some(".") || parts.next().is_some() {
+            return Some(Err((step, "E_NATIVE_REPORT_UNSUPPORTED")));
+        }
+        let field = nodes(step).next().and_then(first_text);
+        Some(
+            fields
+                .iter()
+                .find_map(|(label, ty)| (field == Some(label.as_str())).then_some(*ty))
+                .ok_or((step, "E_MEMBER")),
+        )
+    }
+
     pub(in crate::resolved_graph::build::library::analysis) fn operation_guard(
         &mut self,
         id: SymbolId,
@@ -194,7 +218,9 @@ impl<'a> Library<'a> {
             );
             return;
         }
-        if op.params.iter().any(|(name, _)| name == "row") {
+        if op.params.iter().any(|(name, _)| name == "row")
+            || self.inline_inputs.contains_key(&(id, env, "row"))
+        {
             self.fail(
                 id,
                 path,
@@ -329,7 +355,15 @@ impl<'a> Library<'a> {
         let Some(name) = first_text(path) else {
             return false;
         };
-        let actual = if let Some(&(_, ty)) = op.params.iter().find(|(n, _)| n == name) {
+        let actual = if let Some(field) = self.inline_input_field(id, env, path) {
+            match field {
+                Ok(term) => term,
+                Err((site, code)) => {
+                    self.fail(id, site, code, "invalid structural input field");
+                    return true;
+                }
+            }
+        } else if let Some(&(_, ty)) = op.params.iter().find(|(n, _)| n == name) {
             if nodes(path).count() == 1 {
                 ty
             } else if let Some(t) = self.operation_projection(id, env, path, ty, op) {

@@ -160,6 +160,78 @@ impl<'a> Library<'a> {
             .map(|(i, _)| self.session.core.symbol(i).name.clone())
             .unwrap_or_else(|| format!("{t:?}"))
     }
+    // Structural labels are local to this parameter. For operations keep
+    // each resolved field in declaration order for both checking and publication.
+    // Other signature kinds still use their ordinary whole-term admission
+    // after the existing checks for unresolved types and host evidence.
+    fn check_inline_input(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        param: &'a Value,
+        name: &'a str,
+        record: &'a Value,
+    ) -> bool {
+        let symbol = self.session.core.symbol(id);
+        let scope = symbol.scope;
+        let operation = symbol.kind() == Kind::Operation;
+        if operation && (nodes(param).count() != 2 || crate::cst::has_token(param, "bounded")) {
+            self.fail(
+                id,
+                param,
+                "E_NATIVE_REPORT_UNSUPPORTED",
+                "unchecked structural parameter modifier",
+            );
+        }
+        let mut invalid = false;
+        let mut fields = vec![];
+        let mut labels = HashSet::new();
+        for field in self.session.core.grammar().named(record, "field_decl") {
+            let Some(site) = after_token(field, ":") else {
+                self.fail(id, field, "E_TYPE", "missing field type");
+                invalid = true;
+                continue;
+            };
+            let Some(term) = self.checked_term(id, site, scope, env) else {
+                invalid = true;
+                continue;
+            };
+            if self.host_evidence(term, env) {
+                self.fail(id, field, "E_HOST_EVIDENCE_INPUT", "host evidence cannot be ordinary input");
+                invalid = true;
+                continue;
+            }
+            if !operation {
+                continue;
+            }
+            if nodes(field).count() != 2
+                || !crate::cst::child_tokens(field).map(|t| t.text.as_str()).eq([":"])
+            {
+                self.fail(
+                    id,
+                    field,
+                    "E_NATIVE_REPORT_UNSUPPORTED",
+                    "unchecked structural field modifier",
+                );
+            }
+            let label = first_text(field).unwrap();
+            if !labels.insert(label) {
+                self.fail(id, field, "E_DUPLICATE", "duplicate structural field");
+            }
+            if self.runtime_operand(term, env).is_none() {
+                self.fail(id, site, "E_TYPE", "expected a structural field type");
+            }
+            self.observe_ownership(id, env, "parameter", term);
+            fields.push((label.to_owned(), term));
+        }
+        if operation {
+            let key = std::ptr::from_ref(param) as usize;
+            self.inline_inputs.insert((id, env, name), key);
+            self.retained.inline_fields.insert((id, env, key), fields);
+        }
+        operation || invalid
+    }
+
     pub(in crate::resolved_graph::build::library) fn parameters(
         &mut self,
         id: SymbolId,
@@ -169,6 +241,7 @@ impl<'a> Library<'a> {
         let g = self.session.core.grammar();
         let mut result = vec![];
         let scope = symbol.scope;
+        let kind = symbol.kind();
         if let Some(params) = symbol
             .origin
             .node()
@@ -180,30 +253,14 @@ impl<'a> Library<'a> {
                 if !names.insert(name) {
                     self.fail(id, p, "E_DUPLICATE", "duplicate parameter name");
                 }
-                // Structural field labels are not references. Check field types
-                // individually before generic expression resolution sees them.
-                if !self.selected
-                    && matches!(self.session.core.symbol(id).kind(),
-                        Kind::Operation | Kind::Query | Kind::Question | Kind::Workflow)
-                    && let Some(ty) = after_token(p, ":")
+                if let Some(ty) = after_token(p, ":")
                     && g.is(self.default_atom(ty), "structural_type")
+                    && (kind == Kind::Operation
+                        || !self.selected
+                            && matches!(kind, Kind::Query | Kind::Question | Kind::Workflow))
+                    && self.check_inline_input(id, env, p, name, self.default_atom(ty))
                 {
-                    let mut invalid = false;
-                    for field in g.named(self.default_atom(ty), "field_decl") {
-                        let Some(site) = after_token(field, ":") else { continue };
-                        let Some(term) = self.checked_term(id, site, scope, env) else {
-                            invalid = true;
-                            continue;
-                        };
-                        if self.host_evidence(term, env) {
-                            self.fail(id, field, "E_HOST_EVIDENCE_INPUT",
-                                "host evidence cannot be ordinary input");
-                            invalid = true;
-                        }
-                    }
-                    if invalid {
-                        continue;
-                    }
+                    continue;
                 }
                 if let Some(ty) = after_token(p, ":")
                     && let Some(t) = self.checked_term(id, ty, scope, env)
@@ -833,6 +890,11 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
+            if self.inline_inputs.contains_key(&(id, env, name)) {
+                self.fail(id, path, "E_TYPE", "expected an identity parameter");
+                rejected = true;
+                continue;
+            }
             if let Some((_, ty)) = params.iter().find(|(n, _)| n == name) {
                 parameters.push((path, *ty));
                 continue;
@@ -1210,9 +1272,11 @@ impl<'a> Library<'a> {
             walk.calls.roots.insert(key(&origin));
         }
         let params = self.parameters(id, env);
-        if !self.selected
-            && kind == Kind::Operation
+        if kind == Kind::Operation
             && let Some(body) = g.first(at, "operation_body")
+            && (!self.selected || nodes(body).all(|section| {
+                g.is(section, "authority_section") || first_text(section) == Some("returns")
+            }))
             && let Some(result) = self.extra_effects(id, env, body, &params)
         {
             if let Err(code) = result {
@@ -1455,7 +1519,10 @@ impl<'a> Library<'a> {
                 self.fail(id, node, "E_NAME", "unknown executable reference");
                 continue;
             };
-            if kind == Kind::Operation && params.iter().any(|(n, _)| n == name) {
+            if kind == Kind::Operation
+                && (params.iter().any(|(n, _)| n == name)
+                    || self.inline_inputs.contains_key(&(id, env, name)))
+            {
                 self.fail(id, node, "E_TYPE", "parameter is not callable");
                 continue;
             }
