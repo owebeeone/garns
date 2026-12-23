@@ -189,30 +189,38 @@ fn concrete_applications_still_check_the_actual_provider() {
 
 #[test]
 fn direct_host_reads_retain_the_provider_in_its_own_instance() {
-    let report = strict(
-        "module M[type T] {
-            public signature Lookup {function lookup(key:Text):Text}
-            requires context service:Lookup
-            public query read(key:Text) {show service.lookup(key)}
-        } create M[Text] as a create M[Text] as b",
-    );
-    assert_eq!(report["diagnostics"], serde_json::json!([]));
-    let reads = report["read_dependencies"].as_array().unwrap();
-    assert_eq!(reads.len(), 3);
-    let mut providers = std::collections::BTreeSet::new();
-    let mut bound = 0;
-    for read in reads {
-        let direct = read["direct_dependencies"].as_array().unwrap();
-        assert_eq!(direct.len(), 1);
-        assert_eq!(direct[0]["name"], "service");
-        assert_eq!(direct[0]["instance"], read["read"]["instance"]);
-        let closure = read["dependency_closure"].as_array().unwrap();
-        assert_eq!(closure.len(), 1);
-        assert_eq!(closure[0]["reference_id"], direct[0]["reference_id"]);
-        assert!(providers.insert(direct[0]["reference_id"].as_str().unwrap()));
-        let concrete = !read["read"]["instance"].as_array().unwrap().is_empty();
-        assert_eq!(read["fully_instantiated"], concrete);
-        bound += usize::from(concrete);
+    let source = "module M[type T] {
+        public signature Lookup {function lookup(key:Text):Text}
+        requires context service:Lookup
+        public query read(key:Text) {show service.lookup(key)}
     }
-    assert_eq!(bound, 2);
+    world W {create M[Text] as a create M[Text] as b}
+    create W as w build mainBuild {world w}";
+    let parser = Parser::embedded().unwrap();
+    let files = [("main.garns".to_string(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    for (report, count) in [
+        (docs.check(true, 128).unwrap(), 5),
+        (docs.analyze("main.garns", 128).unwrap(), 2),
+    ] {
+        assert_eq!(report["diagnostics"], serde_json::json!([]));
+        let reads = report["read_dependencies"].as_array().unwrap();
+        assert_eq!(reads.len(), count);
+        let mut providers = std::collections::BTreeSet::new();
+        let mut bound = 0;
+        for read in reads {
+            let direct = read["direct_dependencies"].as_array().unwrap();
+            assert_eq!(direct.len(), 1);
+            assert_eq!(direct[0]["name"], "service");
+            assert_eq!(direct[0]["instance"], read["read"]["instance"]);
+            let closure = read["dependency_closure"].as_array().unwrap();
+            assert_eq!(closure.len(), 1);
+            assert_eq!(closure[0]["reference_id"], direct[0]["reference_id"]);
+            assert!(providers.insert(direct[0]["reference_id"].as_str().unwrap()));
+            let concrete = !read["read"]["instance"].as_array().unwrap().is_empty();
+            assert_eq!(read["fully_instantiated"], concrete);
+            bound += usize::from(concrete);
+        }
+        assert_eq!(bound, if count == 5 { 4 } else { 2 });
+    }
 }

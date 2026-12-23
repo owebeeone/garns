@@ -1202,6 +1202,8 @@ impl<'a> Library<'a> {
                     continue;
                 };
                 if kind == Kind::Query && target_kind == Kind::Host {
+                    // Selected traversal can visit the call before the read body.
+                    self.start_read(id, env);
                     self.dependency(id, env, (target, provider_env), "provider");
                 }
                 if kind == Kind::Derived {
