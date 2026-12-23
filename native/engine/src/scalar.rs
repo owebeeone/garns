@@ -16,10 +16,33 @@ use garns_kernel::{
     declarations::references::spine,
     dependence::{ConditionKind, Dep, Fault},
 };
-use garns_syntax::Value;
-use garns_values::{Constant, ErrorCode, EvalError, Evaluator, Host, validity::ValidType};
+use garns_syntax::{Parser, Value};
+use garns_values::{Constant, ErrorCode, EvalError, Evaluator, Host, validity::{ValidType, Validity}};
 use operations::{Input, apply, error};
 use operator::OperatorSyntax;
+use std::cell::OnceCell;
+
+/// Retain grammar dispatch only. The values service gives each evaluation
+/// and probe a fresh result cache, host and counters, even for local views.
+pub(crate) struct Evaluators<'a> {
+    pub(crate) parser: &'a Parser,
+    value: OnceCell<Evaluator<'a>>,
+    validity: OnceCell<Validity<'a>>,
+}
+
+impl<'a> Evaluators<'a> {
+    pub(crate) fn new(parser: &'a Parser) -> Self {
+        Self { parser, value: OnceCell::new(), validity: OnceCell::new() }
+    }
+
+    pub(crate) fn value(&self) -> &Evaluator<'a> {
+        self.value.get_or_init(|| Evaluator::new(self.parser))
+    }
+
+    fn validity(&self) -> &Validity<'a> {
+        self.validity.get_or_init(|| Validity::new(self.parser))
+    }
+}
 
 impl Db<'_> {
     // Both value queries keep the child proof handle as part of the answer.
@@ -132,7 +155,7 @@ pub(crate) async fn value(cx: &Cx<'_, '_>, key: q::Value) -> Eval<Fact> {
         "boolean_sequence" | "argument_boolean" => sequence(cx, site, env, None).await,
         "evaluate_expr" | "supports_expr" => requirement(cx, site, env, &db.owner(env)).await,
         "number" | "string" | "true" | "false" => {
-            let result = Evaluator::new(db.g().parser())
+            let result = db.evaluators().value()
                 .evaluate(at, &mut Literal, None)
                 .map_err(|e| error(db, site, e, Dep::default()))?;
             Input::literal(result).finish(db, site, env)

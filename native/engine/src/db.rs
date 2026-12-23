@@ -69,6 +69,7 @@ pub enum Scalar {
 type SiteKey<'a> = (ScopeId, &'a str, usize, usize);
 #[derive(Default)]
 struct Ids<'a> {
+    evaluators: Option<Rc<crate::scalar::Evaluators<'a>>>,
     library: bool,
     member_aliases: Map<q::Member, SymbolId>,
     receivers: Map<(usize, EnvironmentId), TermId>,
@@ -282,6 +283,18 @@ impl<'a> Db<'a> {
             ids: RefCell::default(),
             runtime: RefCell::default(),
         })
+    }
+    pub(crate) fn evaluators(&self) -> Rc<crate::scalar::Evaluators<'a>> {
+        let parser = self.g().parser();
+        let mut ids = self.ids.borrow_mut();
+        if let Some(current) = &ids.evaluators
+            && std::ptr::eq(current.parser, parser)
+        {
+            return Rc::clone(current);
+        }
+        let current = Rc::new(crate::scalar::Evaluators::new(parser));
+        ids.evaluators = Some(Rc::clone(&current));
+        current
     }
     pub fn metrics(&self) -> (k::StoreMetrics, k::execution::Metrics, [u64; 7]) {
         let c = self.core.counters();

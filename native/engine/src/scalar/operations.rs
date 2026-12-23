@@ -116,7 +116,7 @@ pub(super) fn apply(
     describe: bool,
 ) -> Eval<Input> {
     let node = db.loc(site).at;
-    let parser = db.g().parser();
+    let evaluators = db.evaluators();
     let mut proofs = Proofs::default();
     let slots: Vec<_> = inputs.iter().map(|v| v.slot(&mut proofs)).collect();
     let mut join = |left, right| proofs.join(db, left, right);
@@ -125,14 +125,14 @@ pub(super) fn apply(
     let mut value = None;
     let list = matches!(syntax, OperatorSyntax::List);
     let description = if describe || inputs.iter().any(|v| v.value.is_none()) {
-        let (result, _) = validate_operator(parser, node, syntax, &slots, &mut join).map_err(malformed)?;
+        let (result, _) = validate_operator(&evaluators, node, syntax, &slots, &mut join).map_err(malformed)?;
         for input in inputs {
             deps[Value] = db.union(deps[Value], input.deps[Value]);
         }
         result
     } else {
         let result =
-            combine_operator(parser, node, syntax, &slots, None, |_| true, &mut join).map_err(malformed)?;
+            combine_operator(&evaluators, node, syntax, &slots, None, |_| true, &mut join).map_err(malformed)?;
         debug_assert_eq!(result.work.view_nodes, inputs.len() as u64 + 1);
         debug_assert!(result.work.view_tokens >= inputs.len() as u64);
         let computation = result.value;

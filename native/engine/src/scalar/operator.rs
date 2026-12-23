@@ -1,9 +1,10 @@
 //! Apply one authored scalar operation to formed immediate operands. The
 //! shallow view keeps original tokens/spans but cannot revisit operand syntax.
 //! Arithmetic and noncomputing validity remain owned by garns_values.
+use super::Evaluators;
 use garns_syntax::{Node, Parser, Span, Token, Value};
-use garns_values::validity::{Description, Validity, ValidityHost};
-use garns_values::{Constant, ConstantType, Dependence, ErrorCode, EvalError, Evaluator, Host};
+use garns_values::validity::{Description, ValidityHost};
+use garns_values::{Constant, ConstantType, Dependence, ErrorCode, EvalError, Host};
 
 pub(super) struct OperatorOperand {
     pub value: Result<Constant, EvalError>,
@@ -229,13 +230,13 @@ fn make_view(
 /// Probe one shallow operation without computing its operands. In particular,
 /// supports checks declared runtime fields using their types, not their values.
 pub(super) fn validate_operator(
-    parser: &Parser,
+    evaluators: &Evaluators<'_>,
     authored: &Value,
     syntax: OperatorSyntax<'_>,
     operands: &[OperatorOperand],
     join_proof: impl FnMut(Option<u32>, Option<u32>) -> Option<u32>,
 ) -> Result<(Result<Description, EvalError>, OperatorWork), Box<EvalError>> {
-    let (view, arity, view_tokens) = make_view(parser, authored, syntax)?;
+    let (view, arity, view_tokens) = make_view(evaluators.parser, authored, syntax)?;
     if operands.len() != arity {
         return Err(invalid("formed validity operand count mismatch"));
     }
@@ -246,13 +247,13 @@ pub(super) fn validate_operator(
         join: join_proof,
         work: OperatorWork { view_nodes: arity as u64 + 1, view_tokens, ..Default::default() },
     };
-    let (result, nodes) = Validity::new(parser).probe_measured(&view, &mut host);
+    let (result, nodes) = evaluators.validity().probe_measured(&view, &mut host);
     host.work.validity_nodes = nodes;
     Ok((result, host.work))
 }
 
 pub(super) fn combine_operator(
-    parser: &Parser,
+    evaluators: &Evaluators<'_>,
     authored: &Value,
     syntax: OperatorSyntax<'_>,
     operands: &[OperatorOperand],
@@ -260,7 +261,7 @@ pub(super) fn combine_operator(
     can_defer: impl Fn(&Dependence) -> bool,
     join_proof: impl FnMut(Option<u32>, Option<u32>) -> Option<u32>,
 ) -> Result<OperatorResult, Box<EvalError>> {
-    let (view, arity, view_tokens) = make_view(parser, authored, syntax)?;
+    let (view, arity, view_tokens) = make_view(evaluators.parser, authored, syntax)?;
     if operands.len() != arity {
         return Err(invalid("formed operator operand count mismatch"));
     }
@@ -273,7 +274,7 @@ pub(super) fn combine_operator(
     };
     // Both evaluators borrow the local view only for this synchronous call. No
     // synthetic node or reference can escape into the Session's source lifetime.
-    let (value, count) = Evaluator::new(parser).evaluate_measured(&view, &mut host, expected);
+    let (value, count) = evaluators.value().evaluate_measured(&view, &mut host, expected);
     host.work.frames = count.frames;
     host.work.computations = count.computations;
     let check = value.is_ok()
@@ -283,7 +284,7 @@ pub(super) fn combine_operator(
                     && dependent.as_ref().is_some_and(|d| (host.can_defer)(d)))
         });
     let description = if check {
-        let (result, count) = Validity::new(parser).probe_measured(&view, &mut host);
+        let (result, count) = evaluators.validity().probe_measured(&view, &mut host);
         host.work.validity_nodes = count;
         Some(result)
     } else {
@@ -302,7 +303,7 @@ pub(super) fn combine_operator(
 mod tests {
     use super::{
         Constant, Dependence, Description, ErrorCode, EvalError, OperatorOperand, OperatorResult,
-        OperatorSyntax, Parser, Value, combine_operator, span,
+        Evaluators, OperatorSyntax, Parser, Value, combine_operator, span,
     };
     use garns_values::{ConstantType, validity::ValidType};
 
@@ -348,9 +349,9 @@ mod tests {
         OperatorOperand { value: Err(error.clone()), description: Err(error), dependent, value_proof: None }
     }
 
-    fn run(parser: &Parser, at: &Value, operands: &[OperatorOperand]) -> OperatorResult {
+    fn run(evaluators: &Evaluators<'_>, at: &Value, operands: &[OperatorOperand]) -> OperatorResult {
         combine_operator(
-            parser,
+            evaluators,
             at,
             pair(at),
             operands,
@@ -365,6 +366,59 @@ mod tests {
     }
 
     #[test]
+    fn session_reuses_dispatch_until_the_borrowed_parser_changes() {
+        use crate::db::Db;
+        use garns_decl::declarations::Core;
+        use std::rc::Rc;
+
+        let parser = Parser::embedded().unwrap();
+        let mut other = Parser::embedded().unwrap();
+        let symbols = &mut other.table.symbols;
+        let yes = symbols.iter().position(|s| s == "true").unwrap();
+        let no = symbols.iter().position(|s| s == "false").unwrap();
+        symbols.swap(yes, no);
+
+        let (root, _) = parser.parse("module Test { public alias X = true }")
+            .unwrap_or_else(|_| panic!("synthetic source parses"));
+        let at = find(&parser, &root, "true");
+        let db = Db::new(Core::new(&parser, &[]).unwrap(), 64).unwrap();
+        let first = db.evaluators();
+        let mut db = db.suspend().resume();
+        let resumed = db.evaluators();
+        assert!(Rc::ptr_eq(&first, &resumed));
+        assert!(std::ptr::eq(first.value(), resumed.value()));
+        assert!(std::ptr::eq(first.validity(), resumed.validity()));
+
+        db.core = Core::new(&other, &[]).unwrap();
+        let second = db.evaluators();
+        assert!(!Rc::ptr_eq(&first, &second));
+        for (handles, expected) in [(&first, true), (&second, false), (&first, true)] {
+            let value = handles.value().evaluate(at, &mut crate::scalar::Literal, None);
+            assert_eq!(value.unwrap(), Constant::Boolean(expected));
+        }
+    }
+
+    #[test]
+    fn shared_dispatch_keeps_local_operand_values_and_proofs_per_call() {
+        let parser = Parser::embedded().unwrap();
+        let (root, _) = parser.parse("module Test { public alias X = A + B }")
+            .unwrap_or_else(|_| panic!("synthetic source parses"));
+        let at = find(&parser, &root, "sum");
+        let evaluators = Evaluators::new(&parser);
+        for n in [1, 2, 4] {
+            let slots = [
+                concrete(Constant::Integer(n.into()), Some(n)),
+                concrete(Constant::Integer(1.into()), None),
+            ];
+            let result = run(&evaluators, at, &slots);
+            assert_eq!(result.value.unwrap(), Constant::Integer((n + 1).into()));
+            assert_eq!(result.value_proof, Some(n));
+            assert_eq!((result.work.lookups, result.work.computations), (2, 3));
+            assert_eq!((result.work.descriptions, result.work.validity_nodes), (2, 3));
+        }
+    }
+
+    #[test]
     fn prefix_error_and_reversed_hard_operand_do_not_visit_later_syntax() {
         let parser = Parser::embedded().unwrap();
         let (root, _) = parser
@@ -372,7 +426,7 @@ mod tests {
             .unwrap_or_else(|_| panic!("synthetic source parses"));
         let at = find(&parser, &root, "sum");
         let result = run(
-            &parser,
+            &Evaluators::new(&parser),
             at,
             &[concrete(Constant::Integer(1.into()), None), concrete(Constant::text("x").unwrap(), None)],
         );
@@ -386,7 +440,7 @@ mod tests {
             .parse("module Test { public alias X = Loop + 1 + \"x\" }")
             .unwrap_or_else(|_| panic!("synthetic source parses"));
         let result = run(
-            &parser,
+            &Evaluators::new(&parser),
             find(&parser, &root, "sum"),
             &[
                 failed(ErrorCode::Unsupported, "formed hard child", Dependence::new()),
@@ -405,7 +459,7 @@ mod tests {
             .unwrap_or_else(|_| panic!("synthetic source parses"));
         let at = find(&parser, &root, "sum");
         let result = run(
-            &parser,
+            &Evaluators::new(&parser),
             at,
             &[
                 failed(ErrorCode::Dependent, "pending", [7].into_iter().collect()),
@@ -423,7 +477,7 @@ mod tests {
             type_proof: Some(1),
             validity_proof: Some(1),
         });
-        let result = run(&parser, at, &[pending, concrete(Constant::Boolean(true), None)]);
+        let result = run(&Evaluators::new(&parser), at, &[pending, concrete(Constant::Boolean(true), None)]);
         assert!(matches!(result.value, Err(EvalError { code: ErrorCode::Dependent, .. })));
         let error = result.description.unwrap().unwrap_err();
         assert!(matches!(error, EvalError { code: ErrorCode::OperandType, .. }));
@@ -439,7 +493,7 @@ mod tests {
             .parse("module Test { public alias X = 12 + 3 }")
             .unwrap_or_else(|_| panic!("synthetic source parses"));
         let result = run(
-            &parser,
+            &Evaluators::new(&parser),
             find(&parser, &root, "sum"),
             &[
                 concrete(Constant::Integer(12.into()), Some(1)),
@@ -464,7 +518,7 @@ mod tests {
         let Value::Tree(node) = at else { panic!("operator tree required") };
         let operand = node.children.iter().find(|v| matches!(v, Value::Tree(_))).unwrap();
         let result = combine_operator(
-            &parser,
+            &Evaluators::new(&parser),
             at,
             OperatorSyntax::Unary { operand },
             &[concrete(Constant::Integer(12.into()), None)],
