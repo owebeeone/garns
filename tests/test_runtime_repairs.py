@@ -97,6 +97,27 @@ class RuntimeRepairs(unittest.TestCase):
                 self.verify(body.replace('"b"', 'Missing'), "E_NAME")
                 self.verify(body.replace('"c"', '1'), "E_CONSTANT_OPERAND_TYPE")
 
+    def test_field_policy_callback_coverage(self):
+        body = ("signature Clock {function next(id:Text):Text function make():Text} "
+                "requires context clock:Clock record R {id:Text x:Text EXPR} "
+                "resource Rows of R {identity(id) supplied unique(id)} query q(){select {Rows}}")
+        for expr in ('default clock.next(clock.make())',
+                     'assigned clock.make() ++ clock.next(id) on insert',
+                     'default true?clock.next(id):clock.make()'):
+            docs = self.verify(body.replace("EXPR", expr))
+            report = docs.analyze("a")
+            self.assertEqual(report["exit_code"], 0)
+            self.assertEqual(sorted(e["target"]["name"] for e in report["reference_edges"]),
+                             ["Rows", "make", "next"])
+            wire = docs.checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+        for expr, code in [('assigned clock.missing(id) ++ "x" on insert', "E_MEMBER"),
+                           ('default clock.next(Missing) ++ "x"', "E_NAME"),
+                           ('assigned clock.next(id) ++ 1 on insert', "E_TYPE")]:
+            self.verify(body.replace("EXPR", expr), code)
+        self.verify(body.replace("EXPR", "default clock.next(id)").replace("next(id:Text)", "next(id:Integer)"),
+                    "E_ARGUMENT_KIND")
+
     query = ("record R {id:Text} resource Rows of R {identity(id) supplied} "
              "record S {id:Integer parent:identity[Rows]} resource Links of S {identity(id) supplied} "
              "query q(owner:Text) {from Links as edge where edge.parent.id==owner show edge}")

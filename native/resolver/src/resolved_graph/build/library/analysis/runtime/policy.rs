@@ -1,6 +1,7 @@
 //! Field modifiers share a declaration frame, including the modifiers
 //! nested in relationship and use blocks.
 use super::*;
+use crate::declarations::references::{Step, spine};
 
 impl<'a> Library<'a> {
     pub(super) fn policy_input(
@@ -57,6 +58,99 @@ impl<'a> Library<'a> {
             .ok_or((at, "E_TYPE"))
     }
 
+    // Read the result in the signature frame to type the enclosing
+    // expression. The executable worklist checks the arguments and retains
+    // the call exactly once, including any calls inside its arguments.
+    pub(super) fn policy_call_operand(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        facts: &mut Expression<'a>,
+    ) -> Result<Operand, (&'a Value, &'static str)> {
+        let core = &self.session.core;
+        let path = spine(core.grammar(), at)
+            .ok()
+            .flatten()
+            .ok_or((at, "E_MEMBER"))?;
+        let host = path
+            .name
+            .and_then(|name| core.lookup(name, core.symbol(id).scope))
+            .ok_or((at, "E_NAME"))?;
+        let source = core.symbol(host);
+        if source.kind() != Kind::Host {
+            return Err((at, "E_TYPE"));
+        }
+        let context = source
+            .origin
+            .node()
+            .is_some_and(|n| crate::cst::has_token(n, "context"));
+        let (callable, bound) = match path.steps.as_slice() {
+            [Step::Runtime { .. }] if !context => (host, env),
+            [Step::Member { name, .. }, Step::Runtime { .. }] if context => {
+                let ty = source
+                    .declaration()
+                    .and_then(|d| d.declared_type)
+                    .ok_or((at, "E_MEMBER"))?;
+                let (owner, bound) = self
+                    .checked_term(id, ty, source.scope, env)
+                    .and_then(|t| self.row(t, env))
+                    .ok_or((at, "E_MEMBER"))?;
+                let core = &self.session.core;
+                let signature = core.symbol(owner);
+                if signature.kind() != Kind::Signature {
+                    return Err((at, "E_MEMBER"));
+                }
+                let member = signature
+                    .members()
+                    .and_then(|m| core.names(m).get(name))
+                    .ok_or((at, "E_MEMBER"))?;
+                (member, bound)
+            }
+            _ => return Err((at, "E_MEMBER")),
+        };
+        let method = self.session.core.symbol(callable);
+        let site = method
+            .declaration()
+            .and_then(|d| d.declared_type)
+            .ok_or((at, "E_TYPE"))?;
+        let actual = self
+            .checked_term(id, site, method.scope, bound)
+            .ok_or((at, "E_TYPE"))?;
+        facts.policy_calls.push((at, Some(actual)));
+        self.rule_operand(id, actual, bound)
+            .or_else(|| self.runtime_operand(actual, bound))
+            .ok_or((at, "E_TYPE"))
+    }
+
+    // Leave constant collections on their existing contextual path. A row
+    // input or executable slot needs element-by-element runtime admission.
+    fn policy_inputs(&self, scope: ScopeId, root: &'a Value) -> (bool, bool) {
+        let core = &self.session.core;
+        let g = core.grammar();
+        let mut todo = vec![root];
+        let mut dynamic = false;
+        while let Some(part) = todo.pop() {
+            if g.is(part, "path") {
+                if calls::runtime_default(&self.session, scope, part) {
+                    return (true, true);
+                }
+                dynamic |= first_text(part)
+                    .and_then(|n| core.lookup(n, scope))
+                    .is_none_or(|s| {
+                        matches!(
+                            core.symbol(s).kind(),
+                            Kind::Field | Kind::Host | Kind::Value
+                        )
+                    });
+            } else if g.is(part, "conditional") {
+                dynamic = true;
+            }
+            todo.extend(nodes(part));
+        }
+        (dynamic, false)
+    }
+
     fn policy_expression(
         &mut self,
         id: SymbolId,
@@ -65,7 +159,7 @@ impl<'a> Library<'a> {
         expected: Operand,
         role: &str,
         fact: &Json,
-    ) {
+    ) -> Vec<(&'a Value, Option<TermId>)> {
         let mut facts = Expression::default();
         match self.runtime_type(id, env, site, &BTreeMap::new(), &mut facts) {
             Err((at, code)) => self.fail(id, at, code, "invalid field policy expression"),
@@ -82,6 +176,7 @@ impl<'a> Library<'a> {
             }
             Ok(_) => {}
         }
+        facts.policy_calls
     }
 
     pub(in crate::resolved_graph::build::library) fn field_policy(
@@ -126,7 +221,7 @@ impl<'a> Library<'a> {
                 let mut parts = nodes(atom);
                 let guard = parts.next().unwrap();
                 let boolean = Operand::Known(self.session.core.intrinsic("Boolean").unwrap());
-                self.policy_expression(id, env, guard, boolean, role, fact);
+                calls.extend(self.policy_expression(id, env, guard, boolean, role, fact));
                 let yes = parts.next().unwrap();
                 let no = parts.next().unwrap();
                 todo.push((no, required));
@@ -134,12 +229,39 @@ impl<'a> Library<'a> {
                 continue;
             }
             if let Some(mut ty) = required {
-                if g.is(atom, "set_literal") {
+                // An open assignment between sibling fields of the same
+                // formal type is valid under every substitution. Require the
+                // same term, since two unknown operands need not be equal.
+                if role == "field assignment"
+                    && self.session.store.contains_dependent(ty)
+                    && g.is(atom, "path")
+                    && nodes(atom).count() == 1
+                    && let Some(name) = first_text(atom)
+                    && let Some(source) = self.session.core.names(scope).get(name)
+                    && self.session.core.symbol(source).kind() == Kind::Field
+                    && let Some(declared) = self
+                        .session
+                        .core
+                        .symbol(source)
+                        .declaration()
+                        .and_then(|d| d.declared_type)
+                    && let Some(actual) = self.checked_term(id, declared, scope, env)
+                    && actual == self.session.store.unalias(ty)
+                {
+                    continue;
+                }
+                let (dynamic, embedded_call) = self.policy_inputs(scope, atom);
+                if g.is(atom, "set_literal") || (g.is(atom, "list_literal") && dynamic) {
+                    let constructor = if g.is(atom, "list_literal") {
+                        "list"
+                    } else {
+                        "set"
+                    };
                     while let Some(inner) = self.optional_payload(ty) {
                         ty = inner;
                     }
                     if let Some((family, args)) = self.builtin_application(ty)
-                        && Some(family) == self.session.core.intrinsic("set")
+                        && Some(family) == self.session.core.intrinsic(constructor)
                         && let Some(item) = self.session.store.element(args, 0)
                     {
                         let start = todo.len();
@@ -148,7 +270,23 @@ impl<'a> Library<'a> {
                     } else if self.session.store.contains_dependent(ty) {
                         self.obligation(id, site, role, None, fact);
                     } else {
-                        self.fail(id, site, "E_TYPE", "set literal requires a set destination");
+                        self.fail(
+                            id,
+                            site,
+                            "E_TYPE",
+                            "collection literal requires a matching destination",
+                        );
+                    }
+                    continue;
+                }
+                if embedded_call {
+                    if let Some(expected) = self
+                        .rule_operand(id, ty, env)
+                        .or_else(|| self.runtime_operand(ty, env))
+                    {
+                        calls.extend(self.policy_expression(id, env, site, expected, role, fact));
+                    } else {
+                        self.fail(id, site, "E_TYPE", "invalid field policy result type");
                     }
                     continue;
                 }
@@ -199,7 +337,7 @@ impl<'a> Library<'a> {
                             self.record(id, d);
                             continue;
                         };
-                        self.policy_expression(id, env, site, expected, role, fact);
+                        calls.extend(self.policy_expression(id, env, site, expected, role, fact));
                     }
                     Err(d) => self.record(id, d),
                 }

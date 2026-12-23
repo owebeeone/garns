@@ -600,17 +600,26 @@ impl<'a> Library<'a> {
         self.validate_calls(id, env, depth, walk, None);
     }
 
-    // Policies can read sibling fields and invoke runtime slots. Validate
-    // them in the field frame without adding a default call to the read graph.
-    pub(in crate::resolved_graph::build::library) fn assignment_call(
+    // A selected policy contributes executable edges to its consumer.
+    // Library admission validates the same call without a coverage walk.
+    pub(in crate::resolved_graph::build::library) fn policy_call(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
         depth: usize,
         site: &'a Value,
         expected: Option<TermId>,
+        walk: Option<&mut Walk>,
     ) {
-        self.validate_calls(id, env, depth, &mut Walk::default(), Some((site, expected)));
+        let mut library;
+        let walk = match walk {
+            Some(walk) => walk,
+            None => {
+                library = Walk::default();
+                &mut library
+            }
+        };
+        self.validate_calls(id, env, depth, walk, Some((site, expected)));
     }
 
     fn validate_calls(
@@ -1378,7 +1387,7 @@ impl<'a> Library<'a> {
                         continue;
                     }
                 }
-                let value = if assignment.is_some() {
+                let value = if kind == Kind::Field {
                     self.default_atom(value)
                 } else {
                     value
@@ -1392,7 +1401,7 @@ impl<'a> Library<'a> {
                             params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
                         }
                         [name]
-                            if (assignment.is_some() || matches!(kind, Kind::Type | Kind::Intent | Kind::Predicate))
+                            if matches!(kind, Kind::Field | Kind::Type | Kind::Intent | Kind::Predicate)
                                 && target_kind == Kind::Host
                                 && let Some(input) = self.session.core.lookup(name, scope)
                                 && let source = self.session.core.symbol(input)
@@ -1429,7 +1438,7 @@ impl<'a> Library<'a> {
                             Some(actual)
                         }
                         [name]
-                            if (kind == Kind::Derived || assignment.is_some())
+                            if matches!(kind, Kind::Derived | Kind::Field)
                                 && self.session.core.names(scope).get(name).is_some_and(
                                     |field| self.session.core.symbol(field).kind() == Kind::Field,
                                 ) =>
@@ -1471,7 +1480,7 @@ impl<'a> Library<'a> {
                         _ => None,
                     };
                 if let Some(actual) = local {
-                    if (host_body.is_some() || assignment.is_some() && actual != *ty)
+                    if (host_body.is_some() || kind == Kind::Field && actual != *ty)
                         && !self.selected
                         && (self.session.store.contains_dependent(actual)
                             || self.session.store.contains_dependent(*ty))
@@ -1491,36 +1500,20 @@ impl<'a> Library<'a> {
                                 .node()
                                 .is_some_and(|n| crate::cst::has_token(n, "pure"))
                             && self.outward_scalar(id, (actual, env), (*ty, bound)))
-                        && !((host_body.is_some() || assignment.is_some())
+                        && !((host_body.is_some() || kind == Kind::Field)
                             && self.host_input_matches(id, env, actual, bound, *ty))
                     {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
                     }
-                } else if assignment.is_some() {
+                } else if kind == Kind::Field {
                     let note = self.session.core.note(id);
                     nested.extend(self.field_policy(
                         id, env, depth, value, "callback argument", Some(*ty),
                         &mut json!({"file":note.file}),
                     ));
                 } else if let Some(result) = self.default_value(value, scope, env, *ty) {
-                    match result {
-                        Err(d) => self.record(id, d),
-                        Ok(t)
-                            if !self.selected
-                                && kind == Kind::Field
-                                && target_kind == Kind::Host
-                                && self.session.store.contains_dependent(t) =>
-                        {
-                            let note = self.session.core.note(id);
-                            self.obligation(
-                                id,
-                                value,
-                                "callback argument",
-                                None,
-                                &json!({"file":note.file}),
-                            );
-                        }
-                        _ => {}
+                    if let Err(d) = result {
+                        self.record(id, d);
                     }
                 }
             }

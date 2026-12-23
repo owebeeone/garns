@@ -52,6 +52,7 @@ struct Expression<'a> {
     pending: bool,
     input: Option<TermId>,
     rule_calls: Vec<Usage<'a>>,
+    policy_calls: Vec<(&'a Value, Option<TermId>)>,
     lists: BTreeMap<usize, Option<TermId>>,
 }
 
@@ -1059,6 +1060,8 @@ impl<'a> Library<'a> {
                         &mut facts.sources,
                         &mut facts.query_paths,
                     )?
+                } else if sym.kind() == Kind::Field && calls::runtime_default(&self.session, scope, at) {
+                    self.policy_call_operand(id, env, at, facts)?
                 } else if sym.kind() == Kind::Field && nodes(at).count() == 1 {
                     self.policy_input(id, env, at, name)?
                 } else if record && nodes(at).count() == 1 {

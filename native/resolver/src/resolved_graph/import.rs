@@ -1957,7 +1957,8 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         n.kind == "boolean_sequence" && n.children.len() % 2 == 1
             && n.children.iter().enumerate().all(|(i, part)| {
                 if i % 2 == 1 {
-                    return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and") || token(op, "KW_OR", "or"));
+                    return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and")
+                        || token(op, "KW_OR", "or") || token(op, "KW_IMPLIES", "implies"));
                 }
                 condition(part)
             })
@@ -1975,15 +1976,24 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         token(item, "VBAR", "|")
                     }
                 }),
-            ("boolean_sequence", [atom]) => type_path(atom)
-                || (value_allowed && matches!(atom.kind.as_str(), "sum" | "product" | "negate" | "concatenation" | "true" | "false" | "number" | "null" | "string") && value_atom(atom))
-                || matches!(atom.children.as_slice(), [open, inner, close]
-                    if atom.kind == "grouped" && token(open, "LPAR", "(")
-                        && type_expr(inner, value_allowed) && token(close, "RPAR", ")"))
-                || matches!(atom.children.as_slice(), [keyword, args]
-                    if atom.kind == "optional_generic" && token(keyword, "OPTIONAL_APPLY", "optional")
-                        && arguments(args, Some("optional"))),
-            _ => false,
+            ("prefix_optional", [keyword, inner]) => {
+                token(keyword, "KW_OPTIONAL", "optional") && type_expr(inner, false)
+            }
+            ("boolean_sequence", [atom]) if atom.kind == "grouped" => {
+                matches!(atom.children.as_slice(), [open, inner, close]
+                    if token(open, "LPAR", "(") && type_expr(inner, value_allowed)
+                        && token(close, "RPAR", ")"))
+            }
+            ("boolean_sequence", [atom]) if atom.kind == "optional_generic" => {
+                matches!(atom.children.as_slice(), [keyword, args]
+                    if token(keyword, "OPTIONAL_APPLY", "optional") && arguments(args, Some("optional")))
+            }
+            ("boolean_sequence", [atom]) if atom.kind == "path" => {
+                type_path(atom) || (value_allowed && operand(atom))
+            }
+            // User parameters can take values. Share the initializer grammar
+            // without admitting values in intrinsic type-only slots.
+            _ => value_allowed && initializer(s),
         }
     }
     fn arguments(args: &Syntax, family: Option<&str>) -> bool {
@@ -2092,7 +2102,20 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         if i % 2 == 0 { initializer(item) } else { token(item, "COMMA", ",") }
                     })
             }
-            ("object_literal", [open, close]) => token(open, "LBRACE", "{") && token(close, "RBRACE", "}"),
+            ("object_literal", [open, bindings @ .., close]) => {
+                token(open, "LBRACE", "{") && token(close, "RBRACE", "}")
+                    && (bindings.is_empty() || bindings.len() % 2 == 1)
+                    && bindings.iter().enumerate().all(|(i, binding)| {
+                        if i % 2 == 1 {
+                            return token(binding, "COMMA", ",");
+                        }
+                        let [head, value] = binding.children.as_slice() else { return false };
+                        binding.kind == "binding" && head.kind == "binding_head"
+                            && matches!(head.children.as_slice(), [label, equal]
+                                if path(label) && token(equal, "EQUAL", "="))
+                            && initializer(value)
+                    })
+            }
             _ => operand(n),
         }
     }

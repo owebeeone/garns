@@ -31,7 +31,7 @@ struct Access {
 }
 
 #[derive(Default)]
-struct Walk {
+pub(super) struct Walk {
     worlds: Vec<Json>,
     world_terms: Vec<TermId>,
     components: Vec<Json>,
@@ -679,7 +679,7 @@ impl<'a> Library<'a> {
                 self.call_sites(id, env, depth, &mut walk);
             }
             self.observations.clear();
-            self.visit(id, env, depth, handled);
+            self.visit(id, env, depth, handled, Some(&mut walk));
             for (host, bound, site, call) in std::mem::take(&mut self.query_calls) {
                 self.bound_rule_call(id, env, (host, bound), site, call, &mut walk);
             }

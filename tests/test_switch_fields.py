@@ -192,9 +192,18 @@ class SwitchFields(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "E_MEMBER"):
             graphs(body.replace("clock.next", "clock.missing"))
 
+    def test_invalid_resource_object_bindings(self):
+        for value, code in (("a=Missing", "E_NAME"), ('a="wrong"', "E_CONSTANT_OPERAND_TYPE"),
+                            ("a=1,a=2", "E_DUPLICATE")):
+            with self.assertRaisesRegex(GraphError, code):
+                graphs("record R {id:Text} resource Rows of R {identity(id) supplied "
+                       "use object[Text,Integer] as x {default {" + value + "}}}")
+
     def test_resource_use_token_kinds(self):
         for member, kind in [('Text as x {optional; immutable}', 'SEMICOLON'),
                              ('Integer as x {assigned 0 on insert}', 'KW_ON'),
+                             ('optional Text as x', 'KW_OPTIONAL'),
+                             ('object[Text,Integer] as x {default {a=1}}', 'EQUAL'),
                              ('Text as x requires evaluate(true)', 'KW_EVALUATE')]:
             source = ("world App {record R {id:Text} resource Rows of R {identity(id) supplied use "
                       + member + "}}" + ROOT)
@@ -230,6 +239,23 @@ class SwitchFields(unittest.TestCase):
             with self.assertRaisesRegex(GraphError, code):
                 graphs(body.replace("m.Box[T]", "m.Box[" + bad + "]"), prefix)
 
+    def test_symbolic_assignment_and_explicit_defaulted_argument(self):
+        body = ("record Box[type U=Text] {v:U} "
+                "record R[type T] {id:T x:T assigned id on insert box:Box[T] fallback:Box[]} "
+                "resource Rows of R[Integer] {identity(id) supplied}")
+        for world in graphs(body):
+            for row, expected in [(world.find(("R",)), "T"),
+                                  (world.resources()[0].row_type, "Integer")]:
+                key, sibling, box, fallback = [f.declared_type for f in row.fields()]
+                self.assertEqual(fallback.arguments[0].name, "Text")
+                self.assertNotEqual(fallback.identity, box.identity)
+                self.assertEqual(key.name, expected)
+                self.assertEqual(key.identity, sibling.identity)
+                self.assertEqual(box.arguments[0].identity, key.identity)
+                self.assertEqual(box.fields()[0].declared_type.identity, key.identity)
+        with self.assertRaisesRegex(GraphError, "E_NAME"):
+            graphs(body.replace("assigned id", "assigned Missing"))
+
     def test_nested_open_applications(self):
         for ty in ("list[Box[T]]", "Box[list[T]]", "Box[T]|Text", "Outer[T]"):
             body = ("record Box[type U] {v:U} record Outer[type V] {inner:Box[V]} "
@@ -249,6 +275,10 @@ class SwitchFields(unittest.TestCase):
             ('Integer as x {assigned true?1:2 on insert}', 'QMARK', '!'),
             ('set[Text] as x {default {"a","b"}}', 'COMMA', ';'),
             ('E as x {default E.a}', 'NAME', '!'),
+            ('optional Text as x', 'KW_OPTIONAL', 'required'),
+            ('optional optional list[Text] as x', 'KW_OPTIONAL', 'required'),
+            ('object[Text,Integer] as x {default {a=1}}', 'EQUAL', ':'),
+            ('object[Text,list[Integer]] as x {default {a=[1,2],b=[3]}}', 'EQUAL', '=='),
         ]:
             body = (header + 'enum E {a} record R {id:Text} resource Rows of R {identity(id) supplied use '
                     + member + '}')
@@ -267,6 +297,11 @@ class SwitchFields(unittest.TestCase):
     def test_identity_arguments(self):
         for decl, ty, changed, wrong in [
                 ("", "list[Text|Integer]", "VBAR", ","),
+                ("alias Id[value n:Boolean]=Text ", "Id[1==1]", "__ANON_0", "="),
+                ("alias Id[value n:Boolean]=Text ", "Id[(not false)]", "KW_NOT", "!"),
+                ("alias Id[value n:Boolean]=Text ", "Id[true and true]", "KW_AND", "or"),
+                ("alias Id[value n:Boolean]=Text ", "Id[true implies false]", "KW_IMPLIES", "if"),
+                ('alias Id[value n:list[Text]]=Text ', 'Id[["a"]]', 'RSQB', '}'),
                 ("", "list[(Text)]", "RPAR", "]"),
                 ("alias Id[value n:Integer]=Text ", "Id[-1]", "MINUS", "+"),
                 ("alias Id[value n:Integer]=Text ", "Id[1+1]", "PLUS", "*"),

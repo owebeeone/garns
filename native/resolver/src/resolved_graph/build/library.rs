@@ -180,7 +180,7 @@ impl<'a> ApplicationDocuments<'a> {
         }
         while let Some((id, env, depth)) = check.queue.pop_front() {
             if check.seen.insert((id, env)) {
-                check.visit(id, env, depth, false);
+                check.visit(id, env, depth, false, None);
             }
         }
         check.library_cycles();
@@ -406,7 +406,14 @@ impl<'a> Library<'a> {
         }
     }
 
-    fn visit(&mut self, id: SymbolId, env: EnvironmentId, depth: usize, handled: bool) {
+    fn visit(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        depth: usize,
+        handled: bool,
+        mut walk: Option<&mut analysis::Walk>,
+    ) {
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else { return };
         let Some(decl) = s.declaration() else { return };
@@ -791,7 +798,7 @@ impl<'a> Library<'a> {
             }
             if matches!(role, "field default" | "field assignment") {
                 for (call, required) in self.field_policy(id, env, depth, site, role, field_type, &mut fact) {
-                    self.assignment_call(id, env, depth, call, required);
+                    self.policy_call(id, env, depth, call, required, walk.as_deref_mut());
                 }
                 continue;
             }
@@ -1726,7 +1733,8 @@ pub(super) fn open_record_constructor(session: &Session<'_>, symbol: SymbolId, a
         && record.formals.iter().all(|&formal| {
             matches!(&session.core.symbol(formal).entity, Entity::Formal(f)
                 if f.role == FormalRole::Tagged(ParameterKind::Type)
-                    && f.constraint.is_none() && f.default.is_none())
+                    // Full arity above means no default is consumed.
+                    && f.constraint.is_none())
         })
 }
 

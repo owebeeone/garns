@@ -412,3 +412,63 @@ fn each_field_form_checks_runtime_inputs_both_branches_and_all_set_items() {
         }
     }
 }
+
+#[test]
+fn field_callbacks_contribute_selected_edges_in_the_declaring_frame() {
+    let parser = Parser::embedded().unwrap();
+    for (field, calls) in [
+        (r#"x:Text default clock.next("a")"#, 1),
+        (r#"x:Text assigned clock.next("a") on insert"#, 1),
+        (r#"x:Text default true?clock.next("a"):"x""#, 1),
+        (r#"x:Text assigned clock.next(id) ++ "x" on insert"#, 1),
+        ("x:Text default clock.next(id)", 1),
+        ("x:Text assigned clock.next(id) on insert", 1),
+        ("x:list[Text] assigned [clock.next(id),id] on insert", 1),
+        // Coverage records a single edge per origin and target.
+        ("x:Text default clock.next(clock.next(id))", 1),
+    ] {
+        let body = format!(
+            "signature Clock {{function next(id:Text):Text}} requires context clock:Clock record R {{id:Text {field}}} resource Rows of R {{identity(id) supplied unique(id)}} query q(){{select {{Rows}}}}"
+        );
+        let docs = documents(&parser, &body);
+        checked(&docs);
+        let report = docs.analyze("main", 128).unwrap();
+        assert_eq!(report["exit_code"], 0, "{field}: {}", report["diagnostics"]);
+        let edges = report["reference_edges"].as_array().unwrap();
+        for (name, count) in [("Rows", 1), ("next", calls)] {
+            assert_eq!(
+                edges.iter().filter(|e| e["target"]["name"] == name).count(),
+                count,
+                "{field}: {edges:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn runtime_list_items_use_the_element_type() {
+    let parser = Parser::embedded().unwrap();
+    for (field, error) in [
+        ("x:list[Text] assigned [id] on insert", None),
+        ("x:list[list[Text]] default [[id]]", None),
+        ("x:list[Text] default [id, Missing]", Some("E_NAME")),
+        (
+            "x:list[Text] assigned [id,1] on insert",
+            Some("E_CONSTANT_OPERAND_TYPE"),
+        ),
+        (
+            "x:list[Text] assigned [id,Missing] on insert",
+            Some("E_NAME"),
+        ),
+    ] {
+        let body = format!(
+            "record R {{id:Text {field}}} resource Rows of R {{identity(id) supplied unique(id)}} query q(){{select {{Rows}}}}"
+        );
+        let docs = documents(&parser, &body);
+        if let Some(code) = error {
+            invalid(&docs, &body, code);
+        } else {
+            checked(&docs);
+        }
+    }
+}
