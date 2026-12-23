@@ -43,7 +43,7 @@ class OperationEffects(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, code):
                     d.checked_graph("a")
             elif not wire:
-                # Signatures, tasks and enums are independently unsupported by publication.
+                # Signatures and tasks are independently unsupported by publication.
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
                     d.checked_graph("a")
             else:
@@ -108,7 +108,7 @@ class OperationEffects(unittest.TestCase):
 
     def test_enum_target(self):
         base = "enum State {ready,paused} " + ROWS.replace("stamp:optional Text", "stamp:optional State")
-        self.verify("effects {set r.stamp=State.ready}", prefix=base, targets=["Rows"], wire=False)
+        self.verify("effects {set r.stamp=State.ready}", prefix=base, targets=["Rows"])
         self.verify("effects {set r.stamp=title}", prefix=base, code="E_TYPE")
 
     def test_wrong_identity(self):

@@ -793,6 +793,8 @@ pub struct TypeDetails {
     pub base_type: Option<NodeRef>,
     pub requires: NodeRef,
     pub fields: NodeRef,
+    pub rules: Option<NodeRef>,
+    pub variants: Option<NodeRef>,
 }
 impl TypeDetails {
     pub const MAX_DEPTH: usize = 32;
@@ -802,6 +804,8 @@ impl TypeDetails {
             (1, match &self.base_type { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (2, self.requires.to_cbor()),
             (3, self.fields.to_cbor()),
+            (4, match &self.rules { Some(v) => v.to_cbor(), None => Cbor::Null }),
+            (5, match &self.variants { Some(v) => v.to_cbor(), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -809,6 +813,8 @@ impl TypeDetails {
             base_type: { let v = c.try_get(1)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
             requires: NodeRef::from_cbor(c.try_get(2)?)?,
             fields: NodeRef::from_cbor(c.try_get(3)?)?,
+            rules: { let v = c.try_get(4)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
+            variants: { let v = c.try_get(5)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -2135,7 +2141,7 @@ pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::v
 impl TypeDetails {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "b2997f2e42bde3732a4a8ff16cf84710d023550e4ff1da3d5c15d67c3a0c33b4";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "f792261547ca14f8753b533c2ef9a42f57bb825f376c0eac4630f61b74ddb6a0";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_TypeDetails.descriptor()
 }
@@ -2922,12 +2928,16 @@ pub static BINDING_TypeDetails: &SchemaBinding<TypeDetails> = &SchemaBinding::ne
 FieldDescriptor::new("base_type", Some("base_type"), 1, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("requires", Some("requires"), 2, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
 FieldDescriptor::new("fields", Some("fields"), 3, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("rules", Some("rules"), 4, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
+FieldDescriptor::new("variants", Some("variants"), 5, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
 ], &[
-], &[], &[], &[], Some(4), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[], &[], &[], Some(6), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(value.base_type.is_some(), None),
 1 => FieldState::new(true, None),
 2 => FieldState::new(true, None),
+3 => FieldState::new(value.rules.is_some(), None),
+4 => FieldState::new(value.variants.is_some(), None),
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {
@@ -2941,6 +2951,16 @@ if !visitor.record(&NodeRef::taut_binding().bind(&value.requires)) { return fals
 }
 if index == 2 {
 if !visitor.record(&NodeRef::taut_binding().bind(&value.fields)) { return false; }
+}
+if index == 3 {
+if let Some(child) = &value.rules {
+if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
+}
+}
+if index == 4 {
+if let Some(child) = &value.variants {
+if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
+}
 }
 true });
 pub static BINDING_RelationshipDetails: &SchemaBinding<RelationshipDetails> = &SchemaBinding::new(MessageDescriptor::new("RelationshipDetails", "garns.resolved_graph.v1.RelationshipDetails", 1, &[

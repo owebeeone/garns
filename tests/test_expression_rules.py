@@ -72,8 +72,23 @@ class ExpressionRules(unittest.TestCase):
         self.both("enum E {a,b} enum F {a} " + prefix.replace("E.a", "F.a"), False)
         context = "requires context actor:Text " + prefix.replace("optional[E]", "Text").replace("E.a", "actor")
         docs = self.both(context)
-        with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
-            docs.checked_graph("a")
+        from garns.resolved_graph import Callable, NameExpression
+
+        live = docs.checked_graph("a")
+        for graph in (live, from_graph_json(live.to_json())):
+            world, = graph.worlds()
+            actor = world.find(("actor",))
+            self.assertNotIsInstance(actor, Callable)
+            self.assertEqual(actor.declared_type.name, "Text")
+            todo = [world.find(("q",)).body]
+            reads = []
+            while todo:
+                expr = todo.pop()
+                todo.extend(expr.children)
+                if (isinstance(expr, NameExpression)
+                        and expr.referenced_declaration.identity == actor.identity):
+                    reads.append(expr.result_type.identity)
+            self.assertEqual(reads, [actor.declared_type.identity])
         self.both(context.replace("actor:Text", "actor:Integer"), False)
         self.both(context.replace("q()", "q(actor:Integer)"), False)
         self.both(context.replace("requires context actor:Text", ""), False)

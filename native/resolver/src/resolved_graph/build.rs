@@ -287,12 +287,14 @@ enum SourceBinding {
 
 #[derive(Default)]
 struct Retained {
+    data_contexts: Map<(SymbolId, EnvironmentId), TermId>,
     relationships: Map<(SymbolId, EnvironmentId), CheckedRelationship>,
     relationship_fields: Vec<(usize, usize, SymbolId, CheckedRelationship)>,
     providers: Vec<InstanceId>,
     bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
     calls: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
     projections: Map<(SymbolId, EnvironmentId, usize), (SymbolId, bool)>,
+    enum_values: Map<(SymbolId, EnvironmentId, usize), (SymbolId, SymbolId, EnvironmentId)>,
     references: Map<(SymbolId, EnvironmentId, usize), (SymbolId, EnvironmentId)>,
     // Existential source sites, including any file alias outside the world inventory.
     sources: Map<(SymbolId, EnvironmentId, usize), Vec<SourceBinding>>,
@@ -622,6 +624,13 @@ impl<'a> Builder<'_, 'a> {
                     };
                     Target::Declaration(self.insert(symbol, view))
                 }
+            }
+            Term::Bound { symbol, environment, .. }
+                if self.checked && self.session.core.symbol(symbol).kind() == Kind::Enum
+                    && let Some(instance) = self.session.store.environment_instance(environment) =>
+            {
+                let provider = self.component_node(instance)?;
+                Target::Declaration(self.allocate_owned(symbol, provider))
             }
             Term::Family {
                 symbol,

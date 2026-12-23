@@ -292,6 +292,7 @@ fn index_inverses(nodes: &mut [Node], roots: &[Root], imported: bool) -> Result<
 
 #[derive(Debug, Default)]
 struct Facts {
+    variants: Vec<usize>,
     inverse_fields: Vec<usize>,
     relationship: Option<Relationship>,
     relation_row: Option<usize>,
@@ -299,6 +300,7 @@ struct Facts {
 
     body: Option<Expression>,
     parameters: Vec<usize>,
+    rules: Vec<Expression>,
     requires: Vec<Expression>,
     requirements: Vec<(&'static str, Origin, Expression)>,
     value: Option<usize>,
@@ -581,8 +583,11 @@ impl Declaration {
         self.data.nodes[self.node].origin.as_ref()
     }
 
-    /// Resolved alias target, preserving shared declaration identity.
+    /// A host declaration can describe a typed data slot or a callable.
     pub fn is_callable(&self) -> bool {
+        if matches!(self.data.nodes[self.node].view, View::Field { .. }) {
+            return false;
+        }
         matches!(
             self.kind(),
             Kind::BuiltinFunction
@@ -628,6 +633,9 @@ impl Declaration {
             .parameters
             .iter()
             .map(|&i| self.related(i))
+    }
+    pub fn rules(&self) -> &[Expression] {
+        &self.data.nodes[self.node].facts.rules
     }
     pub fn requires(&self) -> &[Expression] {
         &self.data.nodes[self.node].facts.requires
@@ -722,6 +730,15 @@ impl Declaration {
             data: self.data.clone(),
             index: value,
         })
+    }
+
+    /// Ordered member declarations of a nominal enum.
+    pub fn variants(&self) -> Option<impl ExactSizeIterator<Item = Declaration> + '_> {
+        let owner = &self.data.nodes[self.node];
+        (owner.kind == Kind::Enum).then(|| owner.facts.variants.iter().map(|&node| Declaration {
+            data: self.data.clone(),
+            node,
+        }))
     }
 
     /// Type-view fields; None means this declaration does not expose a type view.

@@ -234,6 +234,11 @@ impl ResolvedGraph {
                         id
                     };
                     declaration["type_details"] = json!({"base_type":node.facts.base.map(|id|reference(&declarations[id])),"requires":reference(&empty),"fields":reference(&fields_id)});
+                    if node.kind == Kind::Enum {
+                        let members = node.facts.variants.iter().map(|&v| reference(&declarations[v])).collect();
+                        let sequence = emit_sequence(&mut ids, &mut nodes, members)?;
+                        declaration["type_details"]["variants"] = reference(&sequence);
+                    }
                 }
                 View::ValueAlias { value } => {
                     declaration["view"] = json!("declaration");
@@ -440,6 +445,10 @@ impl Writer<'_> {
         if let Some(value) = f.value {
             record["constant_value"] = json!({"node_id":self.values[value]});
         }
+        if !f.rules.is_empty() {
+            let items = f.rules.iter().map(|e| self.tree(index, e)).collect::<Result<Vec<_>, _>>()?;
+            record["type_details"]["rules"] = self.sequence(items)?;
+        }
         if !f.requires.is_empty() {
             let items = f
                 .requires
@@ -469,7 +478,7 @@ impl Writer<'_> {
             };
             record["view"] = json!("concept");
             record["concept"] = json!({"condition":self.tree(index,tree)?});
-        } else if matches!(
+        } else if !matches!(node.view, View::Field { .. }) && matches!(
             node.kind,
             Kind::Derived
                 | Kind::Predicate

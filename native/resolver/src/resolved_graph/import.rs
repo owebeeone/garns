@@ -8,7 +8,11 @@ use super::records as r;
 use super::*;
 
 mod expressions;
+mod enums;
 mod keyless;
+mod predicate;
+mod rules;
+pub(super) use rules::record_rule;
 impl ResolvedGraph {
     pub fn from_json(text: &str) -> Result<Self, Error> {
         let records = read_records(text)?;
@@ -320,6 +324,7 @@ impl ResolvedGraph {
                                     Kind::Record,
                                     Kind::BuiltinType,
                                     Kind::Type,
+                                    Kind::Enum,
                                     Kind::Intent,
                                     Kind::ValueType,
                                     Kind::Parameter,
@@ -327,6 +332,15 @@ impl ResolvedGraph {
                             )
                         })
                         .transpose()?;
+                    if let Some(list) = &details.rules {
+                        let clauses = sequence(&records, list)?;
+                        if kind != Kind::Record || clauses.is_empty() {
+                            return Err(bad("unexpected record rules"));
+                        }
+                        for r in clauses {
+                            facts.rules.push(reader.tree(r, &mut syntax_ids, Some(nodes.len()))?);
+                        }
+                    }
                     for r in sequence(&records, &details.requires)? {
                         facts
                             .requires
@@ -341,11 +355,22 @@ impl ResolvedGraph {
                         Kind::Record
                             | Kind::BuiltinType
                             | Kind::Type
+                            | Kind::Enum
                             | Kind::Intent
                             | Kind::ValueType
                     ) || (kind == Kind::BuiltinType && !fields.is_empty())
                     {
                         return Err(bad("unsupported type declaration"));
+                    }
+                    if let Some(variants) = &details.variants {
+                        if kind != Kind::Enum || !fields.is_empty() || facts.base.is_some()
+                            || !facts.requires.is_empty() || details.rules.is_some()
+                        {
+                            return Err(bad("invalid enum details"));
+                        }
+                        for member in sequence(&records, variants)? {
+                            facts.variants.push(reader.decl(member, &[Kind::EnumVariant])?);
+                        }
                     }
                     View::Type { fields }
                 }
@@ -481,7 +506,7 @@ impl ResolvedGraph {
                     }
                 }
                 r::DeclarationView::Field => {
-                    if kind != Kind::Field {
+                    if !matches!(kind, Kind::Field | Kind::Host) {
                         return Err(bad("field view has the wrong declaration kind"));
                     }
                     let field = declaration
@@ -525,6 +550,7 @@ impl ResolvedGraph {
                             | Kind::World
                             | Kind::Build
                             | Kind::Deployment
+                            | Kind::EnumVariant
                             | Kind::Parameter
                     ) =>
                 {
@@ -677,6 +703,7 @@ impl ResolvedGraph {
                 }
             }
         }
+        let enum_owners = enums::owners(&nodes, &world_owners)?;
         let query_sources = std::cell::OnceCell::new();
         let has_keyless = nodes.iter().any(|n| n.view.is_keyless());
         // Record-local computed members must be attached to a record in
@@ -748,6 +775,7 @@ impl ResolvedGraph {
                 .body
                 .iter()
                 .map(|tree| (tree, true))
+                .chain(node.facts.rules.iter().map(|tree| (tree, false)))
                 .chain(node.facts.requires.iter().map(|tree| (tree, false)))
                 .chain(
                     node.facts
@@ -767,13 +795,56 @@ impl ResolvedGraph {
                 }
                 let mut parameter_receivers = BTreeMap::new();
                 let mut writes = keyless::Writes::default();
-                let mut todo = vec![(&tree.root, &tree.syntax, false, false, false)];
-                while let Some((expr, syntax, projected_part, label, source_path)) = todo.pop() {
+                let predicate = is_body && node.kind == Kind::Predicate;
+                let mut todo = vec![(&tree.root, &tree.syntax, false, false, false, BTreeMap::new(), Vec::new())];
+                while let Some((expr, syntax, projected_part, label, source_path, mut aliases, locals)) = todo.pop() {
+                    let binder = if predicate && syntax.kind == "every_expr" {
+                        Some(predicate::every(&nodes, index, syntax, &locals, &aliases)?)
+                    } else {
+                        None
+                    };
+                    if syntax.kind != "path" && matches!(expr.link, Link::Name(id) if nodes[id].kind == Kind::EnumVariant) {
+                        return Err(bad("variant binding outside a path"));
+                    }
+                    if !enum_owners.is_empty() && !label && syntax.kind == "path"
+                        && (node.kind != Kind::Query || !is_body)
+                    {
+                        enums::validate(
+                            &nodes, &enum_owners,
+                            query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                            world_owners[index], index, expr, syntax,
+                        )?;
+                    }
+                    if predicate && syntax.kind == "exists_expr" {
+                        predicate::bind(
+                            &nodes,
+                            query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                            world_owners[index],
+                            index,
+                            expr,
+                            syntax,
+                            &mut aliases,
+                        )?;
+                    }
                     if syntax.kind != "path"
                         && matches!(expr.link, Link::Name(_) | Link::Value(_))
                         && !projected_part
                     {
                         return Err(bad("unexpected projection edge"));
+                    }
+                    if let Link::Call(callee, _) = expr.link
+                        && matches!(nodes[callee].view, View::Field { .. })
+                    {
+                        return Err(bad("data context is not callable"));
+                    }
+                    if let Link::Name(slot) = expr.link
+                        && nodes[slot].kind == Kind::Host
+                    {
+                        validate_context_read(
+                            &nodes, &world_owners,
+                            query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                            index, slot, expr, syntax,
+                        )?;
                     }
                     if has_keyless && node.kind == Kind::Operation && is_body {
                         if syntax.kind == "effects_block" {
@@ -866,6 +937,29 @@ impl ResolvedGraph {
                             .first()
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
+                        let predicate_row = predicate && !source_path
+                            && predicate::operand(&nodes, expr, syntax, first, &aliases)?;
+                        if predicate && !source_path && !predicate_row && syntax.children.len() == 1
+                            && matches!(expr.link, Link::Structural) != first.is_some_and(|name| locals.contains(&name))
+                        {
+                            return Err(bad("unbound predicate element"));
+                        }
+                        // A host argument in a predicate or type guard also
+                        // needs the edge when its spelling selects local data.
+                        if (predicate || matches!(node.kind, Kind::Type | Kind::Intent))
+                            && !source_path && !predicate_row && syntax.children.len() == 1
+                            && let Some(name) = first
+                            && !node.facts.parameters.iter().any(|&p| nodes[p].name == name)
+                            && let Some((_, scope)) = node.path.split_last()
+                            && let Some(slot) = query_sources
+                                .get_or_init(|| SourceIndex::new(&nodes, &world_owners))
+                                .member(world_owners[index], scope, name)
+                            && nodes[slot].kind == Kind::Host
+                            && matches!(nodes[slot].view, View::Field { .. })
+                            && !matches!(expr.link, Link::Name(t) if t == slot)
+                        {
+                            return Err(bad("missing data context read"));
+                        }
                         if let Some((receiver, inverse)) = expr.projection {
                             // The only operation projections are direct, forward
                             // field references rooted at a callable parameter.
@@ -879,7 +973,7 @@ impl ResolvedGraph {
                                             && field.kind == "name"))
                                 && node.facts.parameters.iter()
                                     .any(|&p| Some(nodes[p].name.as_str()) == first);
-                            if !is_body || !(node.kind == Kind::Query || operation_field || writes.field(expr)) {
+                            if !is_body || !(node.kind == Kind::Query || predicate_row || operation_field || writes.field(expr)) {
                                 return Err(bad("projection outside supported body"));
                             }
                             projection = true;
@@ -998,10 +1092,18 @@ impl ResolvedGraph {
                                     part,
                                     projection || source_path || writes.target(expr),
                                     node.kind == Kind::Query && projection_label(syntax, i),
-                                    node.kind == Kind::Query
+                                    (node.kind == Kind::Query || predicate)
                                         && syntax.kind == "exists_expr"
                                         && i == 0
                                         && part.kind == "path",
+                                    aliases.clone(),
+                                    {
+                                        let mut child_scope = locals.clone();
+                                        if part.kind == "condition_block" && let Some(name) = binder {
+                                            child_scope.push(name);
+                                        }
+                                        child_scope
+                                    },
                                 )
                             }),
                     );
@@ -1024,9 +1126,9 @@ impl ResolvedGraph {
                     .children
                     .iter()
                     .any(|part| part.text.as_deref() == Some("show"));
-                let mut todo = vec![(&body.root, &body.syntax, false, BTreeMap::new())];
+                let mut todo = vec![(&body.root, &body.syntax, false, BTreeMap::new(), false)];
                 let mut selections = 0;
-                while let Some((expr, syntax, label, aliases)) = todo.pop() {
+                while let Some((expr, syntax, label, aliases, authority)) = todo.pop() {
                     if syntax.kind == "path" {
                         if label {
                             if !matches!(expr.link, Link::Structural) || expr.ty.is_some() {
@@ -1039,6 +1141,13 @@ impl ResolvedGraph {
                             .first()
                             .and_then(|n| n.children.first())
                             .and_then(|n| n.text.as_deref());
+                        if !enum_owners.is_empty() && !first.is_some_and(|name| aliases.contains_key(name)) {
+                            enums::validate(
+                                &nodes, &enum_owners,
+                                query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                                world_owners[index], index, expr, syntax,
+                            )?;
+                        }
                         if show && let Link::Call(host, args) = &expr.link {
                             if !valid_host_arguments(&nodes, *host, args)
                                 || first != Some(&nodes[*host].name)
@@ -1051,14 +1160,28 @@ impl ResolvedGraph {
                                 expr.children
                                     .iter()
                                     .zip(syntax.children.iter().filter(|c| c.text.is_none()))
-                                    .map(|(e, s)| (e, s, false, aliases.clone())),
+                                    .map(|(e, s)| (e, s, false, aliases.clone(), authority)),
                             );
                             continue;
                         }
                         let Link::Name(target) = expr.link else {
                             return Err(bad("missing query relation edge"));
                         };
-                        if (show || !aliases.is_empty()) && node.facts.parameters.contains(&target)
+                        if nodes[target].kind == Kind::EnumVariant {
+                            if first.is_some_and(|name| aliases.contains_key(name)) {
+                                return Err(bad("query alias shadows enum"));
+                            }
+                            continue;
+                        }
+                        if nodes[target].kind == Kind::Host {
+                            if !show && !authority && aliases.is_empty()
+                                || aliases.contains_key(nodes[target].name.as_str())
+                            {
+                                return Err(bad("context outside its lexical scope"));
+                            }
+                            continue;
+                        }
+                        if (show || authority || !aliases.is_empty()) && node.facts.parameters.contains(&target)
                         {
                             if syntax.children.len() != 1 {
                                 return Err(bad("invalid query parameter path"));
@@ -1076,7 +1199,10 @@ impl ResolvedGraph {
                         if expr.projection.is_none() && expr.ty.is_some() {
                             return Err(bad("unexpected result type on resource read"));
                         }
-                        if !aliases.is_empty() {
+                        if authority && expr.projection.is_none() {
+                            return Err(bad("unexpected relation in query authority"));
+                        }
+                        if authority || !aliases.is_empty() {
                             if nodes[target].view.is_keyless() && expr.projection.is_none() {
                                 return Err(bad("keyless occurrence has no identity operand"));
                             }
@@ -1175,12 +1301,17 @@ impl ResolvedGraph {
                                 } else {
                                     scope.clone()
                                 };
-                                (child, part, label, active)
+                                (child, part, label, active, authority || part.kind == "authority_section")
                             }),
                     );
                 }
                 if selections == 0 {
                     return Err(bad("query has no selected relation"));
+                }
+            }
+            for tree in &node.facts.rules {
+                if !record_rule(&nodes, index, tree) {
+                    return Err(bad("invalid record rule binding"));
                 }
             }
             if matches!(node.kind, Kind::Record | Kind::BuiltinType)
@@ -1264,6 +1395,7 @@ impl ResolvedGraph {
                                     | Kind::View
                                     | Kind::Shared
                                     | Kind::Type
+                                    | Kind::Enum
                                     | Kind::Intent
                                     | Kind::ValueType
                                     | Kind::Derived
@@ -1343,6 +1475,7 @@ impl ResolvedGraph {
                             Kind::BuiltinType
                                 | Kind::Module
                                 | Kind::Type
+                                | Kind::Enum
                                 | Kind::Intent
                                 | Kind::Record
                                 | Kind::ValueType
@@ -1356,7 +1489,14 @@ impl ResolvedGraph {
                 View::Field { declared_type } => {
                     let ty = &nodes[*declared_type];
                     let identity = ty.kind == Kind::BuiltinType && ty.name == "identity";
-                    if let Some(edge) = &node.facts.relationship {
+                    if node.kind == Kind::Host {
+                        if !matches!(ty.view, View::Type { .. })
+                            || !node.context.arguments.is_empty()
+                            || node.origin.is_none()
+                        {
+                            return Err(bad("invalid data context declaration"));
+                        }
+                    } else if let Some(edge) = &node.facts.relationship {
                         if !relationship_owners.contains(&index)
                             || !identity
                             || !matches!(nodes[edge.target].view, View::Resource { .. })
@@ -1405,6 +1545,11 @@ impl ResolvedGraph {
                             return Err(bad("field bindings disagree with their owning record"));
                         }
                         if let View::Field { declared_type } = field.view {
+                            if nodes[declared_type].kind == Kind::Enum
+                                && world_owners[index] != world_owners[declared_type]
+                            {
+                                return Err(bad("enum field type is outside its selected world"));
+                            }
                             if nodes[declared_type].kind == Kind::Record
                                 && !same_owned_component(
                                     &nodes,
@@ -2118,7 +2263,7 @@ impl<'a> SourceIndex<'a> {
             if owners[world].is_none()
                 && matches!(
                     node.kind,
-                    Kind::Instance | Kind::NameAlias | Kind::Target | Kind::Shared
+                    Kind::Instance | Kind::NameAlias | Kind::Target | Kind::Shared | Kind::Host
                 )
             {
                 index.insert(nodes, None, world);
@@ -2237,7 +2382,21 @@ impl<'a> SourceIndex<'a> {
         path: &Syntax,
         bindings: Option<&Expr>,
     ) -> Option<usize> {
-        let (head, suffix) = path.children.split_first()?;
+        self.resolve_parts(nodes, world, query, path, &path.children, bindings)
+    }
+
+    // Source bindings use the entire path. A variant lookup passes the
+    // prefix before its final member to verify the selected enum independently.
+    fn resolve_parts(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        query: usize,
+        path: &Syntax,
+        parts: &[Syntax],
+        bindings: Option<&Expr>,
+    ) -> Option<usize> {
+        let (head, suffix) = parts.split_first()?;
         if head.kind != "name"
             || head.children.len() != 1
             || bindings.is_some_and(|expr| expr.children.len() != path.children.len())
@@ -2473,6 +2632,8 @@ impl<'a> SourceIndex<'a> {
         let member = selected?;
         let target = match nodes[member].view {
             View::Resource { .. } => member,
+            View::Type { .. }
+                if nodes[member].kind == Kind::Enum && parts.len() < path.children.len() => member,
             View::Alias { target } if nodes[member].kind == Kind::NameAlias => target,
             _ => return None,
         };
@@ -2481,6 +2642,38 @@ impl<'a> SourceIndex<'a> {
         }
         Some(target)
     }
+}
+
+// Data contexts share the host declaration kind with functions. Only a
+// typed slot can supply a bare read in its own selected lexical component.
+fn validate_context_read(
+    nodes: &[Node],
+    owners: &[Option<usize>],
+    inventory: &SourceIndex<'_>,
+    reader: usize,
+    slot: usize,
+    expr: &Expr,
+    syntax: &Syntax,
+) -> Result<(), Error> {
+    let View::Field { declared_type } = nodes[slot].view else {
+        return Err(bad("callable used as a data context"));
+    };
+    let (_, scope) = nodes[reader].path.split_last().ok_or_else(|| bad("missing context scope"))?;
+    let world = owners[reader];
+    if syntax.kind != "path"
+        || !matches!(&syntax.children[..], [name] if name.kind == "name"
+            && matches!(&name.children[..], [token] if matches!(token.kind.as_str(), "NAME" | "FIELD_NAME" | "KW_VALUE")
+                && token.text.as_ref() == Some(&nodes[slot].name)))
+        || !matches!(&expr.children[..], [name] if matches!(name.link, Link::Structural) && name.ty.is_none())
+        || expr.ty != Some(declared_type)
+        || (world.is_none() && !inventory.components.contains(scope))
+        || inventory.member(world, scope, &nodes[slot].name) != Some(slot)
+        || !same_owned_component(nodes, owners, reader, slot)
+        || !same_bindings(&nodes[reader].context, &nodes[slot].context)
+    {
+        return Err(bad("invalid data context reference or type"));
+    }
+    Ok(())
 }
 
 // Owned record/resource paths end with their declaration name; the prefix

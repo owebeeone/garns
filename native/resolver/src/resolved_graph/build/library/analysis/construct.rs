@@ -377,10 +377,12 @@ impl<'a> Library<'a> {
         let g = self.session.core.grammar();
         if self.enum_destination(target).is_some() && g.is(self.default_atom(expr), "path") {
             let note = self.session.core.note(id);
-            if self
-                .contextual_default(id, expr, scope, env, target, &json!({"file":note.file}))
-                .is_some()
-            {
+            if let Some(value) = self.contextual_default(
+                id, expr, scope, env, target, &json!({"file":note.file}),
+            ) {
+                if let Some(actual) = value {
+                    self.retain_variant(id, env, self.default_atom(expr), actual);
+                }
                 return;
             }
         }

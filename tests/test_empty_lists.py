@@ -46,9 +46,11 @@ class EmptyLists(unittest.TestCase):
             prefix = ("module V {public type J=" + ty + "} "
                       "module M[module S:V.Surface] {record R {x:S.J default []}} ")
             session = docs(prefix)
-            for report, status in ((session.check(), 0), (session.check(True), 3), (session.check(), 0)):
+            for report, status in ((session.check(), 0), (session.check(True), 3 if error else 0),
+                                   (session.check(), 0)):
                 self.assertEqual(report["exit_code"], status)
-                self.assertIn("field default", [p["role"] for p in report["dependent_obligations"]])
+                roles = [p["role"] for p in report["dependent_obligations"]]
+                self.assertEqual("field default" in roles, bool(error))
             self.both("create M[V] as store", error, prefix)
 
     def test_dependent(self):

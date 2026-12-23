@@ -296,6 +296,26 @@ impl<'a> Library<'a> {
         }
     }
 
+    // A direct equality on two resolved local row paths can be proved
+    // symbolically without choosing an instance for the enclosing module.
+    fn proved_open_equality(&mut self, at: &'a Value, facts: &Expression<'a>) -> bool {
+        let mut paths = nodes(at).map(|part| {
+            facts.query_paths.get(&(std::ptr::from_ref(self.default_atom(part)) as usize)).copied()
+        });
+        let (Some(Some(a)), Some(Some(b)), None) = (paths.next(), paths.next(), paths.next()) else {
+            return false;
+        };
+        for ((ty, frame), (other, bound)) in [(a, b), (b, a)] {
+            if let Some(Operand::Known(carrier)) = self.declared_rule_carrier(ty, frame)
+                && ((ty == other && frame == bound)
+                    || self.runtime_operand(other, bound) == Some(Operand::Known(carrier)))
+            {
+                return true;
+            }
+        }
+        false
+    }
+
     fn query_scalar_pair(&mut self, id: SymbolId, at: &'a Value, facts: &Expression<'a>) -> bool {
         let mut terms = nodes(at).map(|part| {
             facts
@@ -678,6 +698,24 @@ impl<'a> Library<'a> {
 
     // Intent fields still have their declared identity for equality. For
     // scalar operations follow the carrier in its own selected environment.
+    // Only a direct, public intent with a closed scalar carrier can prove
+    // operations such as length or ordering against literals. compare_fields
+    // still compares the original terms, including their distinct owners.
+    fn declared_rule_carrier(&mut self, t: TermId, env: EnvironmentId) -> Option<Operand> {
+        let member = self.public_constraint_member(self.session.store.unalias(t), env)?;
+        let s = self.session.core.symbol(member);
+        if s.kind() != Kind::Intent || !s.formals.is_empty() {
+            return None;
+        }
+        let base = s.declaration()?.declared_type?;
+        let scalar = self.session.resolve_scheduled(base, s.members().unwrap_or(s.scope), env).ok()?;
+        let (symbol, _) = self.row(scalar, env)?;
+        if !["Text", "Integer"].iter().any(|name| self.session.core.intrinsic(name) == Some(symbol)) {
+            return None;
+        }
+        Some(Operand::Known(symbol))
+    }
+
     pub(super) fn rule_operand(
         &mut self,
         id: SymbolId,
@@ -1026,7 +1064,14 @@ impl<'a> Library<'a> {
                     let t = self
                         .field_term(id, facts.resource_row.unwrap_or((id, env)), name)
                         .ok_or((at, "E_MEMBER"))?;
-                    self.rule_operand(id, t, facts.resource_row.map_or(env, |row| row.1)).ok_or((at, "E_TYPE"))?
+                    let frame = facts.resource_row.map_or(env, |row| row.1);
+                    if !self.selected && facts.resource_row.is_none()
+                        && let Some(known) = self.declared_rule_carrier(t, frame)
+                    {
+                        known
+                    } else {
+                        self.rule_operand(id, t, frame).ok_or((at, "E_TYPE"))?
+                    }
                 } else if (sym.kind() == Kind::Derived
                     || (name == "present"
                         && !locals.contains_key(name)
@@ -1151,12 +1196,11 @@ impl<'a> Library<'a> {
                         if core.symbol(child).kind() != Kind::EnumVariant {
                             return Err((at, "E_MEMBER"));
                         }
-                        facts.annotations.targets.insert(key, child);
                         let term = self
                             .checked_term(id, at, scope, env)
                             .ok_or((at, "E_MEMBER"))?;
                         let (symbol, environment) =
-                            self.enum_identity(term).ok_or((at, "E_TYPE"))?;
+                            self.retain_variant(id, env, at, term).ok_or((at, "E_TYPE"))?;
                         if environment == self.session.store.empty_environment() {
                             Operand::Known(symbol)
                         } else {
@@ -1474,6 +1518,7 @@ impl<'a> Library<'a> {
                 }
                 let mut types = vec![];
                 let mut decimal = false;
+                let already_pending = facts.pending;
                 for part in nodes(at).filter(|x| !g.is(x, "boolean_operator")) {
                     if condition
                         && matches!(g.rule(at), "comparison" | "product")
@@ -1509,6 +1554,15 @@ impl<'a> Library<'a> {
                     } else {
                         types.push(self.runtime_type(id, env, part, locals, facts)?);
                     }
+                }
+                if !self.selected && !already_pending && facts.pending
+                    && self.session.core.symbol(id).kind() == Kind::Query
+                    && g.is(at, "comparison")
+                    && (crate::cst::has_token(at, "==") || crate::cst::has_token(at, "!="))
+                    && self.proved_open_equality(at, facts)
+                {
+                    facts.pending = false;
+                    return Ok(boolean);
                 }
                 if !record
                     && self.session.core.symbol(id).kind() != Kind::Derived

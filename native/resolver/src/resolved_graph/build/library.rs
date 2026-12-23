@@ -1,6 +1,7 @@
 //! Whole-document validation is independent of graph root publication.
 use super::*;
 mod analysis;
+mod proofs;
 use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
     kinds::Kind,
@@ -1472,7 +1473,10 @@ impl<'a> Library<'a> {
                     .formals
                     .iter()
                     .all(|&p| self.session.store.binding(env, p).is_none());
-            if !open_definition {
+            // Proving admission does not replace the symbolic term. Actual
+            // applications still bind and check it in their own frames.
+            let proved = !self.selected && role == "type" && self.proved_declaration_type(id, env, t);
+            if !open_definition && !proved {
                 self.obligation(id, site, role, member, fact);
             }
         }

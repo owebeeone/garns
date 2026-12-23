@@ -42,6 +42,25 @@ impl<'a> Library<'a> {
         Some((ty, row.1))
     }
 
+    // Keep the exact checked member and provider frame. Two creations
+    // can select the same enum symbol with identical template arguments.
+    pub(in crate::resolved_graph::build::library::analysis) fn retain_variant(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        actual: TermId,
+    ) -> Option<(SymbolId, EnvironmentId)> {
+        let owner = self.enum_identity(actual)?;
+        let Term::Bound { symbol, .. } = *self.session.store.term(self.session.store.unalias(actual))
+        else {
+            return None;
+        };
+        let key = std::ptr::from_ref(path) as usize;
+        self.retained.enum_values.insert((id, env, key), (symbol, owner.0, owner.1));
+        Some(owner)
+    }
+
     // For ($ == E.only) or rhs the right side excludes E precisely when
     // the checked argument has two arms, one the singleton E and one exact.
     pub(in crate::resolved_graph::build::library::analysis) fn guarded_exact(
@@ -76,7 +95,11 @@ impl<'a> Library<'a> {
         let sym = self.session.core.symbol(id);
         let scope = sym.members().unwrap_or(sym.scope);
         let term = self.session.resolve_scheduled(variant, scope, env).ok()?;
-        self.exact_complement(input, term, env).then_some(rhs)
+        if !self.exact_complement(input, term, env) {
+            return None;
+        }
+        self.retain_variant(id, env, variant, term)?;
+        Some(rhs)
     }
 
     pub(in crate::resolved_graph::build::library::analysis) fn number_token(

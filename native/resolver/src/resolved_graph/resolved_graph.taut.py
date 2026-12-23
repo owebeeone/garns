@@ -148,7 +148,9 @@ SCHEMA = schema(
         base_type=F(1, Ref.NodeRef, optional=True),
         requires=F(2, Ref.NodeRef),
         fields=F(3, Ref.NodeRef),
-        next_id=4,
+        rules=F(4, Ref.NodeRef, optional=True),
+        variants=F(5, Ref.NodeRef, optional=True),
+        next_id=6,
     ),
     RelationshipDetails=Msg(
         declared_type=F(1, Ref.NodeRef),

@@ -66,7 +66,13 @@ impl<'a> Library<'a> {
         let (term, read) = match self.clause_source(id, env, path, alias, true) {
             Ok(source) => source,
             Err((_, "pending")) => {
-                self.obligation(id, path, "selection", None, fact);
+                if self.selected
+                    || self
+                        .prove_selection(id, env, clause, path, alias, params)
+                        .is_none()
+                {
+                    self.obligation(id, path, "selection", None, fact);
+                }
                 return;
             }
             Err((site, code)) => {
@@ -154,12 +160,7 @@ impl<'a> Library<'a> {
         if let Some(show) = g.first(clause, "projections") {
             let mut labels = HashSet::new();
             for item in g.named(show, "projection_item") {
-                if (source_query || rows.len() > 1)
-                    && !g.first(item, "path").is_some_and(|label| {
-                        nodes(label).count() == 1
-                            && first_text(label).is_some_and(|name| labels.insert(name))
-                    })
-                {
+                if (source_query || rows.len() > 1) && !self.unique_query_label(item, &mut labels) {
                     self.fail(
                         id,
                         item,
@@ -305,7 +306,18 @@ impl<'a> Library<'a> {
         locals: &BTreeMap<&str, Operand>,
         retained: &mut Expression<'a>,
     ) {
+        let already_pending = retained.pending;
         match self.runtime_type(id, env, expr, locals, retained) {
+            Ok(Operand::Pending) if !self.selected && !already_pending && !condition => {
+                let key = std::ptr::from_ref(self.default_atom(expr)) as usize;
+                if let Some(&(term, frame)) = retained.query_paths.get(&key)
+                    && self.public_identity_member(term, frame).is_some()
+                {
+                    // Direct projection of a declared identity needs no choice
+                    // of actual provider. A computed expression still does.
+                    retained.pending = false;
+                }
+            }
             Ok(t)
                 if condition
                     && t != Operand::Pending
@@ -599,5 +611,275 @@ impl<'a> Library<'a> {
             sources.push((step, source));
             step = next;
         }
+    }
+}
+
+impl<'a> Library<'a> {
+    fn unique_query_label(&self, item: &'a Value, labels: &mut HashSet<&'a str>) -> bool {
+        self.session
+            .core
+            .grammar()
+            .first(item, "path")
+            .is_some_and(|label| {
+                nodes(label).count() == 1
+                    && first_text(label).is_some_and(|name| labels.insert(name))
+            })
+    }
+
+    // A promised identity is well formed only for a keyed public resource.
+    // Keep its symbolic receiver: two formals can have the same contract.
+    pub(in crate::resolved_graph::build::library::analysis) fn public_identity_member(
+        &mut self,
+        term: TermId,
+        env: EnvironmentId,
+    ) -> Option<(TermId, SymbolId)> {
+        let member = self.query_identity_target(term)?;
+        let Term::Member { receiver, .. } = *self.session.store.term(member) else {
+            return None;
+        };
+        let id = self.public_constraint_member(member, env)?;
+        let target = self.session.core.symbol(id);
+        (target.kind() == Kind::Target
+            && !target.is_keyless_resource()
+            && target.formals.is_empty())
+        .then_some((receiver, id))
+    }
+
+    fn query_identity_target(&self, term: TermId) -> Option<TermId> {
+        let (family, args) = self.builtin_application(term)?;
+        if Some(family) != self.session.core.intrinsic("identity")
+            || self.session.store.len(args) != 1
+        {
+            return None;
+        }
+        self.session.store.element(args, 0)
+    }
+
+    // Resolve a member of the formal's contract for inspection only. A
+    // concrete public creation has its own selected frame. The caller must
+    // still compare the symbolic receivers before comparing two resources.
+    fn query_contract_relation(
+        &mut self,
+        term: TermId,
+        env: EnvironmentId,
+    ) -> Option<(TermId, rows::Row)> {
+        let store = &self.session.store;
+        let Term::Member { receiver, name } = *store.term(term) else {
+            return None;
+        };
+        let member = store.name_text(name).to_owned();
+        let (root, creation) = match *store.term(receiver) {
+            Term::Member { receiver, name } => (receiver, Some(store.name_text(name).to_owned())),
+            _ => (receiver, None),
+        };
+        let Term::Variable { symbol, .. } = *store.term(root) else {
+            return None;
+        };
+        let Entity::Formal(formal) = &self.session.core.symbol(symbol).entity else {
+            return None;
+        };
+        let (site, scope) = (formal.constraint?, formal.constraint_scope);
+        let contract = self.session.resolve_scheduled(site, scope, env).ok()?;
+        let contract = self.session.store.unalias(contract);
+        let nominal = match *self.session.store.term(contract) {
+            Term::Surface(inner) if creation.is_some() => inner,
+            _ => contract,
+        };
+        let Term::Nominal { symbol, .. } = *self.session.store.term(nominal) else {
+            return None;
+        };
+        let module = self.session.core.symbol(symbol);
+        if module.kind() != Kind::Module
+            || !module.formals.is_empty()
+            || !matches!(
+                self.session.core.scope(module.scope).role,
+                ScopeRole::File(_)
+            )
+        {
+            return None;
+        }
+        let empty = self.session.store.empty_environment();
+        let (target, frame) = if let Some(name) = creation {
+            let instance = self.public_constraint_member(receiver, env)?;
+            if self.session.core.symbol(instance).kind() != Kind::Instance {
+                return None;
+            }
+            let component = self
+                .session
+                .executable_member(contract, site, scope, env, &name)
+                .ok()?;
+            if !matches!(self.session.store.term(component), Term::Component { .. }) {
+                return None;
+            }
+            let resource = self
+                .session
+                .executable_member(component, site, scope, env, &member)
+                .ok()?;
+            if self.session.store.contains_dependent(resource) {
+                return None;
+            }
+            self.row(resource, empty)?
+        } else {
+            (self.public_constraint_member(term, env)?, empty)
+        };
+        let decl = self.session.core.symbol(target);
+        if !matches!(decl.kind(), Kind::Target | Kind::Source)
+            || decl.visibility != crate::declarations::kinds::Visibility::Public
+            || !decl.formals.is_empty()
+        {
+            return None;
+        }
+        Some((receiver, (target, frame)))
+    }
+
+    // Restrict the proof to direct paths and equalities. Reuse row_operand for
+    // relationship and optional handling. Unsupported shapes stay pending.
+    fn contract_operand(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        read: &Read,
+    ) -> Option<Operand> {
+        let path = self.default_atom(path);
+        if !self.session.core.grammar().is(path, "path")
+            || first_text(path)? != read.alias
+            || nodes(path).count() > 2
+            || (nodes(path).count() == 1
+                && self.session.core.symbol(read.source.0).kind() == Kind::Source)
+        {
+            return None;
+        }
+        let operand = self
+            .row_operand(id, env, path, read, &mut Vec::new(), &mut BTreeMap::new())
+            .ok()?;
+        (!self.open_operand(operand)).then_some(operand)
+    }
+
+    fn prove_selection(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        clause: &'a Value,
+        path: &'a Value,
+        alias: &str,
+        params: &[(String, TermId)],
+    ) -> Option<()> {
+        let query = self.session.core.symbol(id);
+        let scope = query.scope;
+        let g = self.session.core.grammar();
+        if !g.is(clause, "query_clauses")
+            || g.first(clause, "join_clause").is_some()
+            || g.first(
+                g.first(query.origin.node()?, "read_body")?,
+                "authority_section",
+            )
+            .is_some()
+            || params.iter().any(|(n, _)| n == alias || n == "row")
+        {
+            return None;
+        }
+        let source = self.session.resolve_scheduled(path, scope, env).ok()?;
+        let (receiver, source) = self.query_contract_relation(source, env)?;
+        let row = self.resource_record(source)?;
+        if self.session.core.symbol(row.0).kind() != Kind::Record {
+            return None;
+        }
+        let read = Read {
+            alias: alias.into(),
+            source,
+            row,
+        };
+        enum Input {
+            Identity(Read),
+            Scalar(Operand),
+        }
+        let mut inputs = BTreeMap::new();
+        for (name, ty) in params {
+            let input = if self.session.store.contains_dependent(*ty) {
+                let member = self.query_identity_target(*ty)?;
+                let (owner, source) = self.query_contract_relation(member, env)?;
+                let resource = self.session.core.symbol(source.0);
+                if owner != receiver
+                    || resource.kind() != Kind::Target
+                    || resource.is_keyless_resource()
+                {
+                    return None;
+                }
+                let row = self.resource_record(source)?;
+                if self.session.core.symbol(row.0).kind() != Kind::Record {
+                    return None;
+                }
+                Input::Identity(Read {
+                    alias: name.clone(),
+                    source,
+                    row,
+                })
+            } else {
+                let operand = self.runtime_operand(*ty, env)?;
+                let Operand::Known(s) = operand else {
+                    return None;
+                };
+                if self.session.core.symbol(s).kind() != Kind::BuiltinType {
+                    return None;
+                }
+                Input::Scalar(operand)
+            };
+            if inputs.insert(name.as_str(), input).is_some() {
+                return None;
+            }
+        }
+        if let Some(condition) = after_token(clause, "where") {
+            if !g.is(condition, "boolean_sequence") {
+                return None;
+            }
+            for cmp in nodes(condition) {
+                if g.is(cmp, "boolean_operator") && first_text(cmp) == Some("and") {
+                    continue;
+                }
+                if !g.is(cmp, "comparison")
+                    || !crate::cst::child_tokens(cmp)
+                        .map(|t| t.text.as_str())
+                        .eq(["=="])
+                {
+                    return None;
+                }
+                let mut sides = nodes(cmp);
+                let actual = self.contract_operand(id, env, sides.next()?, &read)?;
+                let rhs = self.default_atom(sides.next()?);
+                if sides.next().is_some() || !g.is(rhs, "path") {
+                    return None;
+                }
+                let expected = match inputs.get(first_text(rhs)?)? {
+                    Input::Identity(other) => self.contract_operand(id, env, rhs, other)?,
+                    Input::Scalar(value) if nodes(rhs).count() == 1 => *value,
+                    _ => return None,
+                };
+                if !self.compatible(actual, expected) {
+                    return None;
+                }
+            }
+        }
+        let source_query = self.session.core.symbol(source.0).kind() == Kind::Source;
+        let mut labels = HashSet::new();
+        for (section, item) in [
+            ("projections", "projection_item"),
+            ("ordering", "ordered_expr"),
+        ] {
+            if let Some(body) = g.first(clause, section) {
+                for site in g.named(body, item) {
+                    let value = if section == "ordering" {
+                        nodes(site).next()?
+                    } else {
+                        if source_query && !self.unique_query_label(site, &mut labels) {
+                            return None;
+                        }
+                        nodes(site).last()?
+                    };
+                    self.contract_operand(id, env, value, &read)?;
+                }
+            }
+        }
+        Some(())
     }
 }

@@ -209,6 +209,20 @@ impl NativeGraphType {
     }
 
     #[getter]
+    fn rules<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        PyTuple::new(
+            py,
+            parent
+                .inner
+                .rules()
+                .iter()
+                .map(|tree| expression(py, &parent.inner, tree))
+                .collect::<PyResult<Vec<_>>>()?,
+        )
+    }
+
+    #[getter]
     fn requires<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
         let parent = this.into_super();
         PyTuple::new(
@@ -220,6 +234,14 @@ impl NativeGraphType {
                 .map(|tree| expression(py, &parent.inner, tree))
                 .collect::<PyResult<Vec<_>>>()?,
         )
+    }
+
+    fn variants<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let parent = this.into_super();
+        let values = parent.inner.variants().into_iter().flatten()
+            .map(|variant| declaration(py, variant))
+            .collect::<PyResult<Vec<_>>>()?;
+        PyTuple::new(py, values)
     }
 
     fn fields<'py>(this: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {

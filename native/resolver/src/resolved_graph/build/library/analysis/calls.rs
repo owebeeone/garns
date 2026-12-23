@@ -348,11 +348,15 @@ impl<'a> Library<'a> {
                     })
                     .collect();
             }
-            // Data contexts have no callable slots. Their type is checked in visit().
+            // Keep the checked type in the data slot's own frame. Signature
+            // contexts above continue to publish their callable methods.
             if matches!(
                 self.session.store.category(t),
                 Some(Category::Record | Category::Type | Category::Intent)
             ) {
+                if self.selected {
+                    self.retained.data_contexts.insert((id, env), t);
+                }
                 return vec![];
             }
             self.fail(
@@ -1241,6 +1245,15 @@ impl<'a> Library<'a> {
                     .map(|(a, b)| self.host_result_constraint(id, env, a, b));
                 match (actual, constraint) {
                     (Some(a), Some(b)) if self.session.store.equivalent(a, b) => {}
+                    // A pending optional has a fixed constructor. Its symbolic
+                    // payload must be exactly this result in the same provider.
+                    (Some(a), Some(b)) if !self.selected
+                        && self.session.store.contains_dependent(b)
+                        && let Some((family, args)) = self.builtin_application(b)
+                        && Some(family) == self.session.core.intrinsic("optional")
+                        && let Some(inner) = self.session.store.element(args, 0)
+                        && self.session.store.unalias(inner) == self.session.store.unalias(a)
+                        && self.proved_declaration_type(id, env, b) => {}
                     (Some(a), Some(b))
                         if !self.selected
                             && (self.session.store.contains_dependent(a)
@@ -1418,6 +1431,8 @@ impl<'a> Library<'a> {
                         && !self.selected
                         && (self.session.store.contains_dependent(actual)
                             || self.session.store.contains_dependent(*ty))
+                        && !(kind == Kind::Query && actual == *ty
+                            && self.public_identity_member(actual, env).is_some())
                     {
                         let note = self.session.core.note(id);
                         self.obligation(id, arg, "host argument", None, &json!({"file":note.file}));

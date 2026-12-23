@@ -138,6 +138,11 @@ class Field(Declaration):
 
 class Type(Declaration):
     @property
+    def rules(self):
+        """Ordered record rule clauses with checked field references."""
+        return ()
+
+    @property
     @abstractmethod
     def base_type(self):
         """Declared underlying type, or None; nominal identity is retained."""
@@ -146,6 +151,10 @@ class Type(Declaration):
     @abstractmethod
     def requires(self):
         """Tuple of authored requires expression trees."""
+
+    def variants(self):
+        """Nominal enum variants in declaration order, empty for other types."""
+        return ()
 
     @abstractmethod
     def fields(self):

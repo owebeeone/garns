@@ -125,6 +125,13 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                         .filter(|value| !value.is_null())
                         .ok_or_else(|| bad("missing declaration details"))?
                 };
+                if arm == "type_details" {
+                    for key in ["rules", "variants"] {
+                        if details[key].is_null() {
+                            details.as_object_mut().unwrap().remove(key);
+                        }
+                    }
+                }
                 if arm == "relationship" && details["inverse_order"].is_null() {
                     details.as_object_mut().unwrap().remove("inverse_order");
                 }
@@ -360,7 +367,7 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     "type" => (
                         "type_view",
                         "type_details",
-                        &["base_type", "requires", "fields"],
+                        &["base_type", "requires", "fields", "rules", "variants"],
                     ),
                     "relation" => ("relation", "relation", &["row_type", "body", "keys"]),
                     "callable" => (
@@ -403,6 +410,17 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                         .as_object_mut()
                         .ok_or_else(|| bad("missing relationship details"))?
                         .insert("inverse_order".into(), Value::Null);
+                }
+                if arm == "type_details" {
+                    let details = payload["details"]
+                        .as_object_mut()
+                        .ok_or_else(|| bad("missing type details"))?;
+                    for key in ["rules", "variants"] {
+                        if details.get(key).is_some_and(Value::is_null) {
+                            return Err(bad("missing type sequence"));
+                        }
+                        details.entry(key).or_insert(Value::Null);
+                    }
                 }
                 exact(&payload["details"], keys)?;
                 let map = payload.as_object_mut().unwrap();

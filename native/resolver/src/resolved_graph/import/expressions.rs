@@ -99,6 +99,7 @@ impl<'a> Reader<'a> {
                     &[
                         Kind::BuiltinType,
                         Kind::Type,
+                        Kind::Enum,
                         Kind::Intent,
                         Kind::Record,
                         Kind::ValueType,

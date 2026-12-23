@@ -86,7 +86,11 @@ def _expand(document):
             _exact(node, ["tag", "view", "kind", "name", "path", "origin", "bindings", "arguments", "template_requirements", "target_scopes", "alias_target", "constant_value", "details"])
             view = node["view"]
             if view == "type":
-                _exact(node["details"], ["base_type", "requires", "fields"])
+                for key in ("rules", "variants"):
+                    if key in node["details"] and node["details"][key] is None:
+                        raise ValueError("Missing type sequence")
+                    node["details"].setdefault(key, None)
+                _exact(node["details"], ["base_type", "requires", "fields", "rules", "variants"])
                 node["view"] = "type_view"
                 node["type_details"] = node.pop("details")
             elif view == "declaration":
@@ -176,6 +180,10 @@ def _flatten(document):
                     raise ValueError("Mismatched declaration details")
             if view == "resource" and details["identity_paths"] is not None:
                 details["identity_paths"] = [p["components"] for p in details["identity_paths"]]
+            if view == "type_view":
+                for key in ("rules", "variants"):
+                    if details[key] is None:
+                        del details[key]
             if view == "relationship" and details["inverse_order"] is None:
                 del details["inverse_order"]
             payload["details"] = details

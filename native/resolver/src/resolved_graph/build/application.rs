@@ -94,8 +94,28 @@ impl Builder<'_, '_> {
             }
         }
         self.link_relationships()?;
+        // Populate the declaration once, including forward context reads.
+        // Its selected type is also the result type at every reading site.
+        for &(symbol, bound, owner, node) in &delayed {
+            if let Some(&term) = self.retained.data_contexts.get(&(symbol, bound)) {
+                let Target::Declaration(declared_type) = self.selected_target(term, symbol, owner)?
+                else {
+                    return Err(self.unsupported(symbol, "missing data context type"));
+                };
+                self.nodes[node].view = View::Field { declared_type };
+            }
+        }
         for (symbol, bound, owner, node) in delayed {
             self.populate(symbol, bound, owner, node)?;
+        }
+        if checked {
+            let mut records = self.owned_records.iter()
+                .map(|(&(symbol, env), &node)| (node, symbol, env))
+                .collect::<Vec<_>>();
+            records.sort_by_key(|entry| entry.0);
+            for (node, symbol, env) in records {
+                self.record_rules(symbol, env, node)?;
+            }
         }
         self.finish(roots)
     }
@@ -292,6 +312,7 @@ impl Builder<'_, '_> {
                         Kind::Source
                             | Kind::View
                             | Kind::Type
+                            | Kind::Enum
                             | Kind::Intent
                             | Kind::ValueType
                             | Kind::Predicate
@@ -309,7 +330,7 @@ impl Builder<'_, '_> {
                         // Nested constructor arguments go through publish_term.
                         // Register the same instance before following any edge.
                         let decl = self.session.core.symbol(symbol);
-                        if matches!(decl.kind(), Kind::Type | Kind::ValueType)
+                        if matches!(decl.kind(), Kind::Enum | Kind::Type | Kind::ValueType)
                             && decl.formals.is_empty() && bound == environment
                         {
                             let term = self.session.store.intern(Term::Bound {
@@ -734,7 +755,7 @@ impl Builder<'_, '_> {
                 nodes(body).any(|part| {
                     !grammar.is(part, "field_decl")
                         && !(self.checked
-                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl"))
+                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl" | "rule_decl"))
                 })
             })
         {

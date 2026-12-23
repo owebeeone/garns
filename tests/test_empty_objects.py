@@ -46,8 +46,9 @@ class EmptyObjects(unittest.TestCase):
         for ty, error in (("Text|object[Text,J]", None), ("Text", "E_CONSTRAINT")):
             prefix = "module V {public type J=" + ty + "} " + consumer
             report = docs(prefix).check(True)
-            self.assertEqual(report["exit_code"], 3)
-            self.assertIn("field default", [p["role"] for p in report["dependent_obligations"]])
+            self.assertEqual(report["exit_code"], 3 if error else 0)
+            roles = [p["role"] for p in report["dependent_obligations"]]
+            self.assertEqual("field default" in roles, bool(error))
             self.both("create M[V] as store", error, prefix)
 
     def test_parameters(self):

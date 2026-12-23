@@ -168,6 +168,8 @@ class _Type(_Declaration, Type):
     def requires(self):
         runtime = after_token(self._ref.symbol.node, 'requires')
         return (_expression_view(self._graph, self._ref, runtime),) if runtime is not None else ()
+    def variants(self):
+        return self._graph._members(self._ref, 'enum_variant') if self.kind == 'enum' else ()
     def fields(self):
         return self._graph._fields(self._ref)
 
@@ -260,12 +262,14 @@ class _Graph(ResolvedGraph):
             _Callable if ref.symbol.kind in CALLABLE_KINDS else _Declaration)
         return cls(self, ref)
     def _fields(self, ref):
+        return self._members(ref, 'field')
+    def _members(self, ref, kind):
         scope = ref.symbol.members
         if not scope:
             return ()
         with frames(self._resolver, ref):
             return tuple(self._view(self._resolver.member(ref, name, scope, value.symbol.node))
-                         for name, value in scope.names.items() if value.symbol.kind == 'field')
+                         for name, value in scope.names.items() if value.symbol.kind == kind)
 
 
 class _Callable(_Declaration, Callable):

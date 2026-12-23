@@ -1,6 +1,7 @@
 //! Stored field defaults in their owning declaration frame.
 mod arms;
 mod numeric;
+mod projected;
 use super::*;
 
 enum EntryType {
@@ -344,6 +345,14 @@ impl<'a> Library<'a> {
                     } else if list {
                         if Some(symbol) == self.session.core.intrinsic("list") {
                             if store.contains_dependent(arm) {
+                                // There are no elements to convert. The public
+                                // contract still has to establish their type.
+                                if !self.selected
+                                    && self.session.core.symbol(id).kind() == Kind::Field
+                                    && self.proved_declaration_type(id, frame_env, arm)
+                                {
+                                    return Some(None);
+                                }
                                 pending = true;
                             } else {
                                 // Evaluate in the literal's frame with the resolved
@@ -843,6 +852,9 @@ impl<'a> Library<'a> {
         let atom = self.default_atom(site);
         let g = self.session.core.grammar();
         let list = g.is(atom, "list_literal");
+        if self.projected_literal(id, site, env, ty) {
+            return Some(None);
+        }
         if (list || g.is(atom, "object_literal")) && nodes(atom).next().is_none() {
             return self.empty_collection(id, site, scope, env, ty, fact, list);
         }

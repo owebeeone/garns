@@ -1,0 +1,16 @@
+"""Phase 5 | Generic declaration type proofs"""
+from gyld import Component, model, use
+
+
+class Ledger(Component):
+    authority = """First pass under ../../plan.gyld.py Library, current/capture/requirements/application.gyld.py D-32 and reportv2.gyld.py. Preserve the distinction between an obligation and a symbolic input. Follow optionalassignmentverdict.gyld.py for open generic aliases and keylessdispatch.gyld.py for identity eligibility. The change concerns type roles in native library checking only. No report schema, application, dependency or selected analysis change."""
+    observation = """Six strict public library checks retained 2,290 obligations after keyless resource support. 1,540 concerned type formation. In synthetic paired checks the Python reference accepted an optional signature payload over a type formal and a public type reached through a constrained module. Native admitted both but recorded pending type obligations. Both retained obligations for unknown members of unconstrained modules. Reference behavior is evidence only."""
+    proof = """For fields and method results, check the domain of each open operand against the required kind of a fixed intrinsic constructor. A relationship requires a keyed target. Inspect a public member through its formal's declared constraint and lexical scope. Use the scheduler's surface check before inspecting a bare family. Follow a public constrained module formal on the next hop. Permit a plain local type name for a public member. Keep the original symbolic term, provider dependency and concrete rechecks. No equality of providers, binding, default value, or rule follows from a type proof."""
+    boundaries = """Preserve unknown and private members, user applications awaiting selection, generic alias bodies, and payload-dependent checks on open type parameters with defaults. An invalid or unproved member shape cannot complete by this route. The first pass left four type obligations in KoBo for public records of a module applied to an open module parameter."""
+    fixed_family = """A subsequent proof handles F[M].R with one required module parameter. The engine signature must require the exact same resolved closed surface that M guarantees. No parameter defaults, guards, base modules, specializations or unresolved member selection. The scheduler must confirm that the module has a surface and its direct public record must be non-generic. Preserve application identity. Private and missing records, different surfaces and guarded or specialized families stay open."""
+    evidence = """native/resolver/tests/generic_proofs.rs checks strict completion, symbolic facts, application rechecking and rejection controls. A direct Rust reader of all six application directories reported successful semantic check and selected analyze. The type pass reduced the count by 1,536. Of 754 remaining, 4 were type, 326 selection, 66 host argument, 127 field default and 231 record rule. These are observations before independent expression changes. A later scan after the fixed-family proof and concurrent expression changes showed no type obligations and 16 pending selections. All six passed semantic check and selected analyze. No phase exit or independent review claimed."""
+
+
+@model
+class GenericProofs(Component):
+    ledger = use(Ledger)

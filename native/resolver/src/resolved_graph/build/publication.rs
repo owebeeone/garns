@@ -10,7 +10,7 @@ impl<'a> Builder<'_, 'a> {
             return node;
         }
         let view = match self.session.core.symbol(symbol).kind() {
-            Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
+            Kind::Enum | Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
             _ => View::Base,
         };
         let node = self.append(symbol, view);
@@ -25,6 +25,24 @@ impl<'a> Builder<'_, 'a> {
             ..Context::default()
         };
         self.owned.insert((symbol, owner), node);
+        let decl = self.session.core.symbol(symbol);
+        if decl.kind() == Kind::Enum && let Some(scope) = decl.members() {
+            let members: Vec<_> = self.session.core.names(scope).iter().map(|(_, id)| id).collect();
+            for member in members {
+                let variant = self.append(member, View::Base);
+                let mut path = self.nodes[node].path.clone();
+                path.push(self.nodes[variant].name.clone());
+                self.nodes[variant].path = path;
+                self.nodes[variant].context = Context {
+                    role: "owned_member",
+                    identity_owner: Some(node),
+                    definition: self.header(member),
+                    ..Context::default()
+                };
+                self.owned.insert((member, node), variant);
+                self.nodes[node].facts.variants.push(variant);
+            }
+        }
         node
     }
     pub(super) fn applied_builtin(&mut self, name: &str, arg: usize) -> Result<usize, Error> {
@@ -73,7 +91,7 @@ impl<'a> Builder<'_, 'a> {
         self.value_ids.insert(value, n);
         n
     }
-    fn selected_target(
+    pub(super) fn selected_target(
         &mut self,
         t: TermId,
         site: SymbolId,
@@ -104,6 +122,12 @@ impl<'a> Builder<'_, 'a> {
                     .get(&(symbol, provider))
                     .ok_or_else(|| self.unsupported(site, "missing checked resource provider"))?;
                 return Ok(Target::Declaration(*resource));
+            }
+            Term::Bound { symbol, environment, .. }
+                if self.session.core.symbol(symbol).kind() == Kind::Enum
+                    && self.session.store.environment_instance(environment).is_some() =>
+            {
+                return self.publish_term(t, site);
             }
             Term::Bound { symbol, .. } | Term::Nominal { symbol, .. } => {
                 if let Some(&node) = self.owned.get(&(symbol, owner)) {
@@ -449,6 +473,29 @@ impl<'a> Builder<'_, 'a> {
         Ok(())
     }
 
+    pub(super) fn record_rules(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        node: usize,
+    ) -> Result<(), Error> {
+        let g = self.session.core.grammar();
+        let at = self.session.core.symbol(id).origin.node().unwrap();
+        let extent = g.first(at, "record_extent").unwrap_or(at);
+        let Some(body) = g.first(extent, "record_body") else {
+            return Ok(());
+        };
+        let owner = self.nodes[node].context.identity_owner.unwrap_or(node);
+        for clause in nodes(body).filter(|c| g.is(c, "rule_decl")) {
+            let tree = self.expression(id, env, owner, node, clause)?;
+            if !super::super::import::record_rule(&self.nodes, node, &tree) {
+                return Err(self.unsupported(id, "unpublished record rule binding"));
+            }
+            self.nodes[node].facts.rules.push(tree);
+        }
+        Ok(())
+    }
+
     fn expression(
         &mut self,
         id: SymbolId,
@@ -480,8 +527,13 @@ impl<'a> Builder<'_, 'a> {
         let scope = sym.members().unwrap_or(sym.scope);
         let key = std::ptr::from_ref(at) as usize;
         let kind = g.rule(at);
-        if kind == "exists_expr" && sym.kind() == Kind::Predicate {
-            return Err(self.unsupported(id, "predicate relation aliases require graph binding support"));
+        if kind == "exists_expr" && sym.kind() == Kind::Predicate
+            && !g.first(at, "path").is_some_and(|path| {
+                let site = (id, env, std::ptr::from_ref(path) as usize);
+                self.retained.references.contains_key(&site) && self.retained.sources.contains_key(&site)
+            })
+        {
+            return Err(self.unsupported(id, "missing checked predicate source"));
         }
         let raw = raw || kind == "binding_head";
         let mut expr = Expr::default();
@@ -491,6 +543,19 @@ impl<'a> Builder<'_, 'a> {
                 .push(self.expr(id, env, owner, node, child, raw || label)?);
         }
         if raw {
+            return Ok(expr);
+        }
+        if let Some(&(variant, enumeration, frame)) = self.retained.enum_values.get(&(id, env, key)) {
+            let provider = match self.session.store.environment_instance(frame) {
+                Some(instance) => self.component_node(instance)?,
+                None => owner,
+            };
+            let ty = *self.owned.get(&(enumeration, provider))
+                .ok_or_else(|| self.unsupported(id, "missing checked enum owner"))?;
+            let member = *self.owned.get(&(variant, ty))
+                .ok_or_else(|| self.unsupported(id, "missing checked enum variant"))?;
+            expr.link = Link::Name(member);
+            expr.ty = Some(ty);
             return Ok(expr);
         }
         if let Some(ty) = self
@@ -527,7 +592,18 @@ impl<'a> Builder<'_, 'a> {
             }
             "path" => {
                 let name = first_text(at).unwrap_or("");
-                if let Some(&(target, bound)) = self.retained.references.get(&(id, env, key)) {
+                if self.session.core.symbol(id).kind() == Kind::Record && nodes(at).count() == 1 {
+                    // A lexical every binder has no declaration node. Validate
+                    // structural paths against their scope in record_rule.
+                    let Some(field) = field_path(&self.nodes, node, &[name.to_owned()]) else {
+                        return Ok(expr);
+                    };
+                    let View::Field { declared_type } = self.nodes[field].view else {
+                        return Err(self.unsupported(id, "missing rule field type"));
+                    };
+                    expr.link = Link::Name(field);
+                    expr.ty = Some(declared_type);
+                } else if let Some(&(target, bound)) = self.retained.references.get(&(id, env, key)) {
                     let provider = match self.session.store.environment_instance(bound) {
                         Some(instance) => self.component_node(instance)?,
                         None => owner,
@@ -718,23 +794,22 @@ impl<'a> Builder<'_, 'a> {
                     .or_else(|| self.session.core.lookup(name, scope))
                 {
                     let view = self.session.core.symbol(target);
-                    // A context read has no call arguments. The current wire
-                    // cannot distinguish a context slot from a zero-arity host.
-                    if self.session.core.symbol(id).kind() == Kind::Query
-                        && view.kind() == Kind::Host
+                    if view.kind() == Kind::Host
                         && nodes(at).count() == 1
-                        && view.origin.node().is_some_and(|n| {
-                            crate::cst::descendant_tokens(n)
-                                .nth(1)
-                                .is_some_and(|t| t.text == "context")
-                        })
+                        && view
+                            .origin
+                            .node()
+                            .is_some_and(|n| crate::cst::has_token(n, "context"))
                     {
-                        return Err(self.unsupported(
-                            id,
-                            "query context reads require typed context publication",
-                        ));
-                    }
-                    if let Some(t) = self.session.store.binding(env, target) {
+                        let Some(&dest) = self.owned.get(&(target, owner)) else {
+                            return Err(self.unsupported(id, "missing lexical context declaration"));
+                        };
+                        let View::Field { declared_type } = self.nodes[dest].view else {
+                            return Err(self.unsupported(id, "missing typed data context"));
+                        };
+                        expr.link = Link::Name(dest);
+                        expr.ty = Some(declared_type);
+                    } else if let Some(t) = self.session.store.binding(env, target) {
                         match self.selected_target(t, id, owner)? {
                             Target::Value(value) => expr.link = Link::Value(value),
                             Target::Declaration(d) if nodes(at).count() == 1 => {
