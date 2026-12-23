@@ -174,3 +174,31 @@ fn structural_record_cannot_be_redirected_to_another_instance() {
     field["details"]["declared_type"]["ref"] = other.into();
     assert!(ResolvedGraph::from_json(&doc.to_string()).is_err());
 }
+
+#[test]
+fn structural_type_arguments_are_checked_through_all_union_arms() {
+    for ty in [
+        "f | Text",
+        "Text | g",
+        "list[f | Text]",
+        "object[Text,g]",
+        "object[f,Text]",
+    ] {
+        verify(
+            &format!("operation g() {{}} operation f(x:{{field:{ty}}}) {{returns {{x.field}}}}"),
+            Some("E_TYPE"),
+            false,
+        );
+    }
+    for ty in [
+        "Text | Boolean",
+        "object[Text,Boolean]",
+        "list[Text | Integer]",
+    ] {
+        verify(
+            &format!("operation f(x:{{field:{ty}}}) {{returns {{x.field}}}}"),
+            None,
+            true,
+        );
+    }
+}

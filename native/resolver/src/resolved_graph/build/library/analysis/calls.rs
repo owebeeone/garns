@@ -169,6 +169,10 @@ impl<'a> Library<'a> {
             if !seen.insert(t) {
                 continue;
             }
+            if let Term::Pack(arms) = *self.session.store.term(t) {
+                todo.extend(self.session.store.elements(arms));
+                continue;
+            }
             let Some(operand) = self.runtime_operand(t, env) else {
                 return false;
             };
@@ -179,8 +183,11 @@ impl<'a> Library<'a> {
             {
                 return false;
             }
+            // Inspect every type argument, including object keys, values and
+            // union arms. Identity and Patch take target and fields arguments.
             if let Some((family, args)) = self.builtin_application(t)
-                && ["optional", "list", "set"].iter().any(|n| self.session.core.intrinsic(n) == Some(family))
+                && self.session.core.intrinsic("identity") != Some(family)
+                && self.session.core.intrinsic("Patch") != Some(family)
             {
                 todo.extend(self.session.store.elements(args));
             }
