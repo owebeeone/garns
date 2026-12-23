@@ -331,3 +331,63 @@ class SwitchFields(unittest.TestCase):
             self.assertEqual(world.resources()[0].fields()[0].name, "id")
         with self.assertRaisesRegex(GraphError, "E_CONSTRAINT"):
             graphs(body.replace("x:1}", "x:10}"))
+
+    def test_dynamic_object_policies(self):
+        for field in ["x:object[Text,Text] assigned {a=id} on insert",
+                      "x:object[Text,Text] default {a=id}",
+                      "x:object[Text,list[Text]] default {a=[id]}"]:
+            for world in graphs(rows(field)):
+                self.assertEqual(world.resources()[0].fields()[1].name, "x")
+        for field, code in [
+                ("x:object[Text,Text] assigned {a=Missing} on insert", "E_NAME"),
+                ("x:object[Text,Text] default {a=id,a=id}", "E_DUPLICATE"),
+                ("x:object[Text,Integer] default {a=id}", "E_TYPE")]:
+            with self.assertRaisesRegex(GraphError, code):
+                graphs(rows(field))
+
+    def test_symbolic_field_policies(self):
+        for policy in ["T default id", "optional[T] assigned id on insert",
+                       "optional[T] default id"]:
+            body = ("record R[type T] {id:T x:" + policy + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query q(){select {Rows}}")
+            for world in graphs(body):
+                self.assertEqual(world.resources()[0].fields()[1].name, "x")
+            with self.assertRaises(GraphError):
+                graphs(body.replace(" id on", " Missing on").replace("default id", "default Missing"))
+        with self.assertRaises(GraphError):
+            graphs(rows("a:optional[Text] x:Text default a"))
+
+    def test_resource_comparison_and_supports(self):
+        for slot in ["identity Id[V]", "identity(id) supplied use Boolean as x {default V}",
+                     "identity(id) supplied use Text as x requires V"]:
+            for expr, kind in [("1<2<3", "LESSTHAN"), ("supports(1==1)", "KW_SUPPORTS"),
+                               ("supports(1==1)", "RPAR")]:
+                body = ("alias Id[value n:Boolean]=Text record R {id:Text} resource Rows of R {"
+                        + slot.replace("V", expr) + "}")
+                for world in graphs(body):
+                    self.assertEqual(world.resources()[0].fields()[0].name, "id")
+                p = Path("/virtual/a.garns")
+                source = "world App {" + body + "}" + ROOT
+                graph = json.loads(from_documents({p: parse_document(source, str(p))}, p).to_json())
+                tokens = [node for node in graph["nodes"].values() if node.get("kind") == kind]
+                tokens[-1]["text"] = "?"
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(graph))
+
+    def test_product_cannot_contain_ungrouped_sum(self):
+        body = ("alias Id[value n:Integer]=Text record R {id:Text} "
+                "resource Rows of R {identity Id[1+2*3]}")
+        graphs(body)
+        graphs(body.replace("1+2*3", "1*(2+3)"))
+        p = Path("/virtual/a.garns")
+        source = "world App {" + body + "}" + ROOT
+        graph = json.loads(from_documents({p: parse_document(source, str(p))}, p).to_json())
+        for node in graph["nodes"].values():
+            kind = node.get("kind")
+            if kind in ("sum", "product"):
+                node["kind"] = "sum" if kind == "product" else "product"
+            if kind in ("PLUS", "STAR"):
+                node["kind"], node["text"] = ("STAR", "*") if kind == "PLUS" else ("PLUS", "+")
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(graph))

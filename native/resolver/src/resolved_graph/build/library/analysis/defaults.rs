@@ -746,6 +746,27 @@ impl<'a> Library<'a> {
         record.map(EntryType::Record)
     }
 
+    pub(super) fn policy_object(
+        &mut self,
+        id: SymbolId,
+        atom: &'a Value,
+        scope: crate::declarations::model::ScopeId,
+        env: EnvironmentId,
+        ty: TermId,
+        fact: &Json,
+        todo: &mut Vec<(&'a Value, Option<TermId>)>,
+    ) -> bool {
+        let Some(item) = self.entry_type(id, ty, false, env) else {
+            return false;
+        };
+        if !self.projected_literal(id, atom, env, ty) {
+            let start = todo.len();
+            self.object_entries(id, atom, scope, env, item, fact, Some(todo));
+            todo[start..].reverse();
+        }
+        true
+    }
+
     fn object_entries(
         &mut self,
         id: SymbolId,
@@ -754,6 +775,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         item: EntryType,
         fact: &Json,
+        mut policies: Option<&mut Vec<(&'a Value, Option<TermId>)>>,
     ) {
         let g = self.session.core.grammar();
         let mut work = vec![(atom, item)];
@@ -812,6 +834,11 @@ impl<'a> Library<'a> {
                             "expected a unique collection carrier",
                         );
                     }
+                } else if let Some(todo) = policies.as_deref_mut()
+                    && self.policy_inputs(scope, nested).0
+                {
+                    // Queue values only. Labels and record coverage are checked here.
+                    todo.push((value, Some(expected)));
                 } else if matches!(g.rule(nested), "number" | "negate")
                     && let Some(carrier) = self.exact_object_number(expected)
                     && self.numeric_default(id, value, env, carrier, fact)
@@ -861,7 +888,7 @@ impl<'a> Library<'a> {
         if g.is(atom, "object_literal")
             && let Some(item) = self.entry_type(id, ty, false, env)
         {
-            self.object_entries(id, atom, scope, env, item, fact);
+            self.object_entries(id, atom, scope, env, item, fact, None);
             return Some(None);
         }
         if let Some(result) = self.proven_default(id, site, scope, env, ty) {

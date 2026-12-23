@@ -15,7 +15,7 @@ enum Expected {
     Target,
 }
 
-impl Library<'_> {
+impl<'a> Library<'a> {
     pub(super) fn proved_declaration_type(
         &mut self,
         id: SymbolId,
@@ -28,12 +28,13 @@ impl Library<'_> {
         };
         let g = self.session.core.grammar();
         let has_default = match decl.kind() {
-            Kind::Field if g.is(node, "field_decl") => g
-                .named(node, "field_modifier")
-                .any(|m| after_token(m, "default").is_some()),
-            Kind::Field if g.is(node, "use_field") => g.first(node, "field_block").is_some_and(|block| {
-                g.named(block, "field_modifier").any(|m| after_token(m, "default").is_some())
-            }),
+            Kind::Field if matches!(g.rule(node), "field_decl" | "use_field") => {
+                let scope = decl.scope;
+                let modifiers = g.first(node, "field_block").unwrap_or(node);
+                g.named(modifiers, "field_modifier")
+                    .filter_map(|m| after_token(m, "default"))
+                    .any(|site| !self.proven_sibling(self.default_atom(site), scope, env, ty))
+            }
             Kind::Field if g.is(node, "relationship_decl") => false,
             Kind::Method if g.is(node, "signature_member") => false,
             Kind::Type

@@ -1940,15 +1940,26 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                     && predicate(inner) && token(close, "RPAR", ")")
             }
             ("not_expr", [op, nested]) => token(op, "KW_NOT", "not") && condition(nested),
-            ("comparison", [a, op, b]) => {
-                value_atom(a)
-                    && value_atom(b)
-                    && (token(op, "__ANON_0", "==")
-                        || token(op, "__ANON_1", "!=")
-                        || token(op, "__ANON_2", "<=")
-                        || token(op, "__ANON_3", ">=")
-                        || token(op, "LESSTHAN", "<")
-                        || token(op, "MORETHAN", ">"))
+            ("supports_expr", [kw, open, inner, close]) => {
+                token(kw, "KW_SUPPORTS", "supports") && token(open, "LPAR", "(")
+                    && initializer(inner) && token(close, "RPAR", ")")
+            }
+            ("comparison", [first, tail @ ..]) => {
+                !tail.is_empty() && tail.len() % 2 == 0 && tighter(first, 0)
+                    && tail.chunks_exact(2).all(|pair| {
+                        let [op, rhs] = [&pair[0], &pair[1]];
+                        if token(op, "KW_IS", "is") {
+                            return token(rhs, "KW_IMMUTABLE", "immutable");
+                        }
+                        (token(op, "__ANON_0", "==")
+                            || token(op, "__ANON_1", "!=")
+                            || token(op, "__ANON_2", "<=")
+                            || token(op, "__ANON_3", ">=")
+                            || token(op, "LESSTHAN", "<")
+                            || token(op, "MORETHAN", ">")
+                            || token(op, "KW_IN", "in"))
+                            && tighter(rhs, 0)
+                    })
             }
             _ => operand(n) && (!literal(n) || matches!(n.kind.as_str(), "true" | "false")),
         }
@@ -2048,6 +2059,20 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             _ => predicate(n),
         }
     }
+    // Grammar rules comparison through unary flatten equal-precedence chains.
+    // A grouped expression starts a new expression at any precedence.
+    fn precedence(n: &Syntax) -> u8 {
+        match n.kind.as_str() {
+            "not_expr" | "comparison" => 0,
+            "concatenation" => 1,
+            "sum" => 2,
+            "product" => 3,
+            _ => 4,
+        }
+    }
+    fn tighter(n: &Syntax, parent: u8) -> bool {
+        precedence(n) > parent && value_atom(n)
+    }
     fn value_atom(n: &Syntax) -> bool {
         match (n.kind.as_str(), n.children.as_slice()) {
             ("grouped", [a, inner, b]) => {
@@ -2074,12 +2099,12 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                 };
                 digits(whole) && (whole == "0" || !whole.starts_with('0'))
             }),
-            ("negate", [minus, atom]) => token(minus, "MINUS", "-") && value_atom(atom),
+            ("negate", [minus, atom]) => token(minus, "MINUS", "-") && tighter(atom, 3),
             ("sum" | "product" | "concatenation", items) => {
                 items.len() >= 3 && items.len() % 2 == 1
                     && items.iter().enumerate().all(|(i, item)| {
                         if i % 2 == 0 {
-                            return value_atom(item);
+                            return tighter(item, precedence(n));
                         }
                         match n.kind.as_str() {
                             "sum" => token(item, "PLUS", "+") || token(item, "MINUS", "-"),
@@ -2089,7 +2114,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         }
                     })
             }
-            ("comparison" | "not_expr" | "evaluate_expr", _) => condition(n),
+            ("comparison" | "not_expr" | "evaluate_expr" | "supports_expr", _) => condition(n),
             ("list_literal" | "set_literal", [open, elements @ .., close]) => {
                 let delimiters = if n.kind == "set_literal" {
                     !elements.is_empty() && token(open, "LBRACE", "{") && token(close, "RBRACE", "}")

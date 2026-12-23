@@ -125,7 +125,7 @@ impl<'a> Library<'a> {
 
     // Leave constant collections on their existing contextual path. A row
     // input or executable slot needs element-by-element runtime admission.
-    fn policy_inputs(&self, scope: ScopeId, root: &'a Value) -> (bool, bool) {
+    pub(in crate::resolved_graph::build::library::analysis) fn policy_inputs(&self, scope: ScopeId, root: &'a Value) -> (bool, bool) {
         let core = &self.session.core;
         let g = core.grammar();
         let mut todo = vec![root];
@@ -149,6 +149,57 @@ impl<'a> Library<'a> {
             todo.extend(nodes(part));
         }
         (dynamic, false)
+    }
+
+    // In an open family optional[T] can still be a pending application.
+    // Only a known singleton argument proves the promotion. Do not strip
+    // constraints from the destination or infer equality of unknown terms.
+    fn symbolic_optional_of(&self, ty: TermId, actual: TermId) -> bool {
+        let store = &self.session.store;
+        if !matches!(
+            store.term(store.unalias(ty)),
+            Term::Application { .. } | Term::PendingApplication { .. }
+        ) {
+            return false;
+        }
+        let Some((family, args)) = self.builtin_application(ty) else {
+            return false;
+        };
+        Some(family) == self.session.core.intrinsic("optional")
+            && store.elements(args).eq([actual])
+    }
+
+    // The declaration proof and policy worklist must agree, even when
+    // publication visits the uninstantiated family before a concrete row.
+    pub(in crate::resolved_graph::build::library) fn proven_sibling(
+        &mut self,
+        atom: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        ty: TermId,
+    ) -> bool {
+        let core = &self.session.core;
+        if !self.session.store.contains_dependent(ty)
+            || !core.grammar().is(atom, "path")
+            || nodes(atom).count() != 1
+        {
+            return false;
+        }
+        let Some(source) = first_text(atom).and_then(|name| core.names(scope).get(name)) else {
+            return false;
+        };
+        let field = core.symbol(source);
+        if field.kind() != Kind::Field {
+            return false;
+        }
+        let Some(site) = field.declaration().and_then(|d| d.declared_type) else {
+            return false;
+        };
+        let Ok(term) = self.session.resolve_scheduled(site, scope, env) else {
+            return false;
+        };
+        let actual = self.session.store.unalias(term);
+        actual == self.session.store.unalias(ty) || self.symbolic_optional_of(ty, actual)
     }
 
     fn policy_expression(
@@ -229,28 +280,15 @@ impl<'a> Library<'a> {
                 continue;
             }
             if let Some(mut ty) = required {
-                // An open assignment between sibling fields of the same
-                // formal type is valid under every substitution. Require the
-                // same term, since two unknown operands need not be equal.
-                if role == "field assignment"
-                    && self.session.store.contains_dependent(ty)
-                    && g.is(atom, "path")
-                    && nodes(atom).count() == 1
-                    && let Some(name) = first_text(atom)
-                    && let Some(source) = self.session.core.names(scope).get(name)
-                    && self.session.core.symbol(source).kind() == Kind::Field
-                    && let Some(declared) = self
-                        .session
-                        .core
-                        .symbol(source)
-                        .declaration()
-                        .and_then(|d| d.declared_type)
-                    && let Some(actual) = self.checked_term(id, declared, scope, env)
-                    && actual == self.session.store.unalias(ty)
-                {
+                if self.proven_sibling(atom, scope, env, ty) {
                     continue;
                 }
                 let (dynamic, embedded_call) = self.policy_inputs(scope, atom);
+                if dynamic && g.is(atom, "object_literal")
+                    && self.policy_object(id, atom, scope, env, ty, fact, &mut todo)
+                {
+                    continue;
+                }
                 if g.is(atom, "set_literal") || (g.is(atom, "list_literal") && dynamic) {
                     let constructor = if g.is(atom, "list_literal") {
                         "list"
