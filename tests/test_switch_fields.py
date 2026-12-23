@@ -711,6 +711,42 @@ class AppliedFieldAliases(unittest.TestCase):
             self.assertNotEqual(t["a"].identity, t["c"].identity)
             self.assertEqual(t["a"].alias_target.identity, t["c"].alias_target.identity)
 
+    def test_alias_formals_follow_argument_order(self):
+        for t in self.views(["x:Same[T]", "y:Flip[T,Text]"],
+                            self.declarations + "alias Flip[type V,type W]=W "):
+            for name, formals in [("x", ["U"]), ("y", ["V", "W"])]:
+                alias = t[name]
+                self.assertEqual([p.name for p, _ in alias.bindings], formals)
+                self.assertEqual([a.identity for _, a in alias.bindings],
+                                 [a.identity for a in alias.arguments])
+                self.assertEqual(alias.arguments[0].identity, t["id"].identity)
+
+    def test_unused_record_actuals(self):
+        for field in ["Const[Box[T]]", "Const[list[Box[T]]]", "Const[Box[T]]|Integer"]:
+            with self.subTest(field=field):
+                for t in self.views([f"x:{field}"],
+                                    "record Box[type V]{v:V} alias Const[type U]=Text "):
+                    alias = t["x"].arguments[0][0] if "|" in field else t["x"]
+                    arg, = alias.arguments
+                    box = arg.arguments[0] if "list" in field else arg
+                    self.assertEqual(box.name, "Box")
+                    self.assertEqual(box.fields()[0].declared_type.identity, t["id"].identity)
+
+    def test_plain_alias_declaration(self):
+        for target in ["Text", "list[Integer]"]:
+            body = (f"alias A={target} "
+                    "record R[type T]{id:T x:A y:(A) z:A|Text} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query z(){select {Rows}}")
+            for world in graphs(body):
+                alias = world.find(("A",))
+                for row in world.find(("R",)), world.resources()[0].row_type:
+                    _, x, y, z = row.fields()
+                    for ty in x.declared_type, y.declared_type, z.declared_type.arguments[0][0]:
+                        self.assertEqual(ty.name, "A")
+                        self.assertEqual(ty.identity, alias.identity)
+                        self.assertEqual(ty.alias_target.identity, alias.alias_target.identity)
+
     def test_transparent_actuals_share_identity(self):
         for t in self.views(["a:Const[L[T]]", "b:Const[list[T]]",
                              "c:Const[list[L[T]]]", "d:Const[list[list[T]]]",
@@ -764,6 +800,12 @@ class AppliedFieldAliases(unittest.TestCase):
                   "query z(){select {Rows}}}" + ROOT)
         encoded = from_documents({path: parse_document(source, str(path))}, path).to_json()
         self.assertEqual(from_graph_json(encoded).to_json(), encoded)
+        graph = json.loads(encoded)
+        applied, = [v for v in graph["nodes"].values()
+                    if v.get("name") == "Same" and v.get("alias_target")]
+        applied["bindings"] = applied["target_scopes"]
+        with self.assertRaisesRegex(ValueError, "applied alias bindings"):
+            from_graph_json(json.dumps(graph))
         for edge, wrong in [("argument", "Same"), ("target", "Same"),
                             ("target", "x"), ("target", "missing")]:
             graph = json.loads(encoded)
@@ -805,6 +847,14 @@ class AppliedFieldAliases(unittest.TestCase):
         item = nodes[nodes[actual]["arguments"]["ref"]]["representation"]["items"][0]
         item["ref"] = key
         with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(graph))
+        field, = [k for k, v in nodes.items() if v.get("name") == "x"]
+        graph = json.loads(encoded)
+        for node in graph["nodes"].values():
+            for item in node.get("representation", {}).get("items", []):
+                if item.get("ref") == key:
+                    item["ref"] = field
+        with self.assertRaisesRegex(ValueError, "union alternative"):
             from_graph_json(json.dumps(graph))
         graph = json.loads(encoded)
         for node in graph["nodes"].values():

@@ -1497,6 +1497,13 @@ impl ResolvedGraph {
                 View::Base => {}
                 View::ValueAlias { .. } => {}
                 View::Alias { target } => {
+                    if node.kind == Kind::NameAlias
+                        && !node.context.arguments.is_empty()
+                        && node.context.bindings.iter().map(|(_, actual)| actual)
+                            .ne(&node.context.arguments)
+                    {
+                        return Err(bad("applied alias bindings disagree with arguments"));
+                    }
                     let supported = if node.kind == Kind::Shared {
                         nodes[*target].kind == Kind::Module
                             && nodes[*target].path.len() >= 2
@@ -1555,11 +1562,7 @@ impl ResolvedGraph {
                     {
                         return Err(bad("identity field requires a relationship"));
                     }
-                    let typed = matches!(ty.view, View::Type { .. })
-                        || matches!(ty.view,View::Alias{target} if ty.kind==Kind::NameAlias
-                            && (matches!(nodes[target].view,View::Type{..})
-                                || nodes[target].kind == Kind::Parameter));
-                    if !typed && ty.kind != Kind::Parameter {
+                    if !published_type(ty, &nodes) {
                         return Err(bad(
                             "field type must reference a published type declaration",
                         ));
@@ -3650,6 +3653,14 @@ fn validate_argument_cycles(nodes: &[Node], packs: &[Vec<Target>]) -> Result<(),
     reject_cycles(edges, incoming, "cyclic argument identity")
 }
 
+fn published_type(ty: &Node, nodes: &[Node]) -> bool {
+    ty.kind == Kind::Parameter
+        || matches!(ty.view, View::Type { .. })
+        || matches!(ty.view, View::Alias { target } if ty.kind == Kind::NameAlias
+            && (matches!(nodes[target].view, View::Type { .. })
+                || nodes[target].kind == Kind::Parameter))
+}
+
 // The producer can link recursive declarations through list elements and
 // object values. Remove only those edges, then require the residual graph
 // to be acyclic, including components below a removed edge.
@@ -3688,6 +3699,9 @@ fn validate_type_cycles(
                     let Target::Declaration(child) = *arg else {
                         return Err(bad("union alternative must be a declaration"));
                     };
+                    if !published_type(&nodes[child], nodes) {
+                        return Err(bad("union alternative must reference a published type"));
+                    }
                     link(child);
                 }
             }

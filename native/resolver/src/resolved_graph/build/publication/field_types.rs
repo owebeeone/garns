@@ -103,6 +103,24 @@ impl<'a> Builder<'_, 'a> {
                 };
                 (*family, *pack)
             }
+            Term::Bound { symbol, .. } | Term::Nominal { symbol, .. }
+                if self.session.core.symbol(*symbol).kind() == Kind::NameAlias =>
+            {
+                let symbol = *symbol;
+                let instance = match *store.term(reference) {
+                    Term::Bound { environment, .. } => store.environment_instance(environment),
+                    _ => None,
+                };
+                let provider = instance
+                    .map(|i| self.component_node(i))
+                    .transpose()?
+                    .unwrap_or(owner);
+                let node = self.allocate_owned(symbol, provider);
+                if matches!(self.nodes[node].view, View::Base) {
+                    self.nodes[node].view = View::Alias { target: ty };
+                }
+                return Ok(node);
+            }
             _ => return Ok(ty),
         };
         let Term::Family {
@@ -136,10 +154,20 @@ impl<'a> Builder<'_, 'a> {
             }
             return Ok(node);
         }
+        let formals = self.session.core.symbol(symbol).formals.clone();
+        if formals.len() != arguments.len() {
+            return Err(self.unsupported(site, "alias argument count disagrees with formals"));
+        }
+        let bindings = formals
+            .into_iter()
+            .zip(arguments.iter().copied())
+            .map(|(formal, actual)| (self.formal(formal), actual))
+            .collect();
         let node = self.append(symbol, View::Alias { target: ty });
         self.nodes[node].context = Context {
             role: "applied_alias",
             identity_owner: provider,
+            bindings,
             arguments,
             definition: self.header(selected),
             ..Context::default()

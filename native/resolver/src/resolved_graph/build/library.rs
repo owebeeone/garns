@@ -843,6 +843,25 @@ impl<'a> Library<'a> {
                     if role == "type" && kind == Kind::Field {
                         let target = self.session.store.unalias(t);
                         field_type = Some(target);
+                        // Concrete union formation can discard alias references.
+                        // Retain records reachable only through their actuals.
+                        if self.publish_records && crate::cst::has_token(site, "|")
+                            && let Term::Application { family, .. } = *self.session.store.term(t)
+                            && matches!(self.session.store.term(family), Term::Family { symbol, .. }
+                                if *symbol == self.session.core.type_union())
+                        {
+                            for arm in nodes(site) {
+                                match self.session.resolve_scheduled(arm, scope, env) {
+                                    Ok(term) => {
+                                        let arm_type = field_aliases(&mut self.session, term);
+                                        if matches!(self.session.store.term(arm_type), Term::Alias { .. }) {
+                                            self.observe_applications(id, arm, role, arm_type, depth, &fact);
+                                        }
+                                    }
+                                    Err(d) => self.record(id, d),
+                                }
+                            }
+                        }
                         if !self.selected {
                             self.check_inverse(id, env, target, site, &fact);
                         }
@@ -1561,7 +1580,8 @@ impl<'a> Library<'a> {
             self.checked_relation(id, env, t);
         }
         self.receivers(id, env, site);
-        self.observe_applications(id, site, role, t, depth, fact);
+        let root = if self.publish_records && role == "type" { declared } else { t };
+        self.observe_applications(id, site, role, root, depth, fact);
     }
 
     fn observe_applications(
@@ -1578,7 +1598,7 @@ impl<'a> Library<'a> {
         // that exact application, never infer a frame from the carrier.
         if !matches!(
             self.session.store.term(root),
-            Term::Declared { .. }
+            Term::Alias { .. } | Term::Declared { .. }
                 | Term::Application { .. }
                 | Term::Component { .. }
                 | Term::PendingApplication { .. }
@@ -1589,6 +1609,14 @@ impl<'a> Library<'a> {
         let mut todo = vec![root];
         let mut visited = HashSet::new();
         while let Some(t) = todo.pop() {
+            // An unused argument may be the only route to a record's fields.
+            if self.publish_records && let Term::Alias { reference, target } = *self.session.store.term(t) {
+                if visited.insert(t) {
+                    todo.push(reference);
+                    todo.push(target);
+                }
+                continue;
+            }
             let t = self.session.store.unalias(t);
             if !visited.insert(t) {
                 continue;
