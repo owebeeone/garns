@@ -15,7 +15,6 @@ def main(app):
     mapping = json.loads((directory / "mapping.json").read_text())
     sources = {model["id"]: model for model in inventory["models"]}
     application = "TacticalApplication" if app == "tacticalrmm" else "CapeApplication"
-    world = "TacticalApplication" if app == "tacticalrmm" else "CapeWorld"
     instance = "fleet" if app == "tacticalrmm" else "analysis"
     stores = {"core": [], "web": [], "distributed": []}
     for mapped in mapping["models"]:
@@ -27,7 +26,7 @@ def main(app):
                     "instance": None, "resource": None}
         if resource:
             path = application + "." + instance + "." + resource
-            selected.update(status="default", assembly=application, world=world,
+            selected.update(status="default", assembly=application, world=application,
                             instance=application + "." + instance, resource=path)
             store = "core"
             if app == "cape":
@@ -65,9 +64,10 @@ def main(app):
         lines = [
             'import "analysis.garns" as Analysis', "",
             "// The selected inherited family shares logical identities across behavior and rows.",
-            "assembly CapeApplication { instance analysis = Analysis.CapeAnalysis }",
-            "world CapeWorld {", "    assembly CapeApplication", "    durability durable",
+            "world CapeWorld {", f"    public create Analysis.CapeAnalysis as {instance}",
+            "    durability durable",
             "    writers governed", "    publication local_atomic", "}", "",
+            f"export create CapeWorld as {application}", "",
             "representation_catalogue CapeSQLProviders {",
             "    backend SQLite {}", "    backend PostgreSQL {}", "}", "",
             "// web/web/settings.py keeps web auth in siteauth.sqlite independently of core DSN.",
@@ -76,7 +76,7 @@ def main(app):
         for name, core, distributed in [
                 ("CapeSQLite", "SQLite", "SQLite"),
                 ("CapePostgreSQL", "PostgreSQL", "PostgreSQL")]:
-            lines += ["deployment " + name + " {", "    world CapeWorld",
+            lines += ["deployment " + name + " {", f"    world {application}",
                       '    store core = backend(' + json.dumps(core) + ', "source-unspecified")',
                       '    store web = backend("SQLite", "source-unspecified")',
                       '    store distributed = backend(' + json.dumps(distributed) + ', "source-unspecified")']

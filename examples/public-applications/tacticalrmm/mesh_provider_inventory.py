@@ -48,11 +48,11 @@ def main():
         module = "Mesh" + provider
         output += ["", "export module " + module + " {", "    public primitive SqlTime {}",
                    "    public value Json = null | Boolean | ExactNumber | Text",
-                   "        | list<Json> | object<Text, Json>"]
+                   "        | list[Json] | object[Text, Json]"]
         if provider != "SQLite":
             for width in [32, 64, 255, 256]:
                 output.append("    public intent StoredText" + str(width)
-                              + ": Text requires length(value) <= " + str(width))
+                              + ": Text requires length($) <= " + str(width))
         resources = []
         for offset, (table, fields) in enumerate(columns.items()):
             line = start + offset
@@ -88,7 +88,7 @@ def main():
                     field_type = "StoredText" + str(length)
                 relation = table == "eventids" and field == "fkid"
                 if relation:
-                    field_type = "identity<Rows_events>"
+                    field_type = "identity[Rows_events]"
                 if nullable and kind != "json":
                     field_type = "optional " + field_type
                 output.append("        " + ("identity " if relation else "") + field + ": "
