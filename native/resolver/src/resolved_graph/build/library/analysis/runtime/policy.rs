@@ -154,24 +154,89 @@ impl<'a> Library<'a> {
     // In an open family optional[T] can still be a pending application.
     // Only a known singleton argument proves the promotion. Do not strip
     // constraints from the destination or infer equality of unknown terms.
-    fn symbolic_optional_of(&self, ty: TermId, actual: TermId) -> bool {
+    fn policy_optional_payload(&self, ty: TermId) -> Option<TermId> {
         let store = &self.session.store;
         if !matches!(
             store.term(store.unalias(ty)),
             Term::Application { .. } | Term::PendingApplication { .. }
         ) {
-            return false;
+            return None;
         }
-        let Some((family, args)) = self.builtin_application(ty) else {
-            return false;
-        };
-        Some(family) == self.session.core.intrinsic("optional")
-            && store.elements(args).eq([actual])
+        let (family, args) = self.builtin_application(ty)?;
+        if Some(family) != self.session.core.intrinsic("optional") {
+            return None;
+        }
+        let mut params = store.elements(args);
+        let inner = params.next()?;
+        params.next().is_none().then_some(inner)
+    }
+
+    fn collection_payload(&self, mut ty: TermId) -> TermId {
+        while let Some(inner) = self.policy_optional_payload(ty) {
+            ty = inner;
+        }
+        ty
     }
 
     // The declaration proof and policy worklist must agree, even when
     // publication visits the uninstantiated family before a concrete row.
-    pub(in crate::resolved_graph::build::library) fn proven_sibling(
+    pub(in crate::resolved_graph::build::library) fn proven_policy_inputs(
+        &mut self,
+        site: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+        ty: TermId,
+    ) -> bool {
+        // Prove only payload independence here. The field worklist still
+        // validates object labels, duplicate keys and every concrete use.
+        let g = self.session.core.grammar();
+        let mut work = vec![(site, ty)];
+        while let Some((value, expected)) = work.pop() {
+            let atom = self.default_atom(value);
+            if self.proven_sibling(atom, scope, env, expected) {
+                continue;
+            }
+            let core = &self.session.core;
+            let constructor = match g.rule(atom) {
+                "list_literal" => "list",
+                "set_literal" => "set",
+                "object_literal" => "object",
+                _ => return false,
+            };
+            let store = &self.session.store;
+            let Some((family, args)) = self.builtin_application(self.collection_payload(expected)) else {
+                return false;
+            };
+            if Some(family) != core.intrinsic(constructor) || nodes(atom).next().is_none() {
+                return false;
+            }
+            let object = constructor == "object";
+            let mut params = store.elements(args);
+            if object && !params.next().is_some_and(|key| {
+                matches!(store.term(store.unalias(key)), Term::Nominal { symbol, .. }
+                    if Some(*symbol) == core.intrinsic("Text"))
+            }) {
+                return false;
+            }
+            let (Some(item), None) = (params.next(), params.next()) else {
+                return false;
+            };
+            for entry in nodes(atom) {
+                let element = if object {
+                    let Some(value) = nodes(entry).nth(1) else {
+                        return false;
+                    };
+                    value
+                } else {
+                    entry
+                };
+                work.push((element, item));
+            }
+        }
+        true
+    }
+
+    fn proven_sibling(
         &mut self,
         atom: &'a Value,
         scope: ScopeId,
@@ -199,7 +264,7 @@ impl<'a> Library<'a> {
             return false;
         };
         let actual = self.session.store.unalias(term);
-        actual == self.session.store.unalias(ty) || self.symbolic_optional_of(ty, actual)
+        actual == self.session.store.unalias(ty) || self.policy_optional_payload(ty) == Some(actual)
     }
 
     fn policy_expression(
@@ -284,6 +349,11 @@ impl<'a> Library<'a> {
                     continue;
                 }
                 let (dynamic, embedded_call) = self.policy_inputs(scope, atom);
+                if g.is(atom, "set_literal")
+                    || (dynamic && matches!(g.rule(atom), "list_literal" | "object_literal"))
+                {
+                    ty = self.collection_payload(ty);
+                }
                 if dynamic && g.is(atom, "object_literal")
                     && self.policy_object(id, atom, scope, env, ty, fact, &mut todo)
                 {
@@ -295,9 +365,6 @@ impl<'a> Library<'a> {
                     } else {
                         "set"
                     };
-                    while let Some(inner) = self.optional_payload(ty) {
-                        ty = inner;
-                    }
                     if let Some((family, args)) = self.builtin_application(ty)
                         && Some(family) == self.session.core.intrinsic(constructor)
                         && let Some(item) = self.session.store.element(args, 0)

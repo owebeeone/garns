@@ -391,3 +391,54 @@ class SwitchFields(unittest.TestCase):
                 node["kind"], node["text"] = ("STAR", "*") if kind == "PLUS" else ("PLUS", "+")
         with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
             from_graph_json(json.dumps(graph))
+
+    def test_symbolic_collection_defaults(self):
+        for ty, value in [("list[T]", "[id,id]"), ("set[T]", "{id}"),
+                          ("object[Text,T]", "{a=id,b=id}"),
+                          ("list[object[Text,T]]", "[{a=id}]"),
+                          ("object[Text,list[T]]", "{a=[id]}"),
+                          ("optional[list[T]]", "[id]"),
+                          ("optional[object[Text,T]]", "{a=id}"),
+                          ("list[optional[T]]", "[id]")]:
+            body = ("record R[type T] {id:T x:" + ty + " default " + value + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query q(){select {Rows}}")
+            with self.subTest(ty=ty):
+                for world in graphs(body):
+                    for row, expected in [(world.find(("R",)), "T"),
+                                          (world.resources()[0].row_type, "Integer")]:
+                        key, field = row.fields()
+                        leaf = field.declared_type
+                        for _ in range(ty.count("[")):
+                            leaf = leaf.arguments[-1]
+                        self.assertEqual(key.declared_type.name, expected)
+                        self.assertEqual(leaf.identity, key.declared_type.identity)
+                for bad in ["Missing", '"wrong"']:
+                    with self.assertRaises(GraphError):
+                        graphs(body.replace("default " + value,
+                                            "default " + value.replace("id", bad, 1)))
+
+    def test_applied_supports_operands(self):
+        for slot in ["identity Id[V]", "identity(id) supplied use Boolean as x {default V}",
+                     "identity(id) supplied use Text as x requires V"]:
+            for arg in ["list[Integer]", "Id[1==1]", "list[list[Integer]]"]:
+                body = ("alias Id[value n:Boolean]=Text record R {id:Text} resource Rows of R {"
+                        + slot.replace("V", "supports(" + arg + ")") + "}")
+                with self.subTest(slot=slot, arg=arg):
+                    for world in graphs(body):
+                        resource, = world.resources()
+                        self.assertEqual(resource.fields()[0].name, "id")
+                        self.assertTrue(resource.constraints())
+                    path = Path("/virtual/a.garns")
+                    source = "world App {" + body + "}" + ROOT
+                    graph = json.loads(from_documents(
+                        {path: parse_document(source, str(path))}, path).to_json())
+                    for kind in ["LSQB", "RSQB"]:
+                        tokens = [n for n in graph["nodes"].values() if n.get("kind") == kind]
+                        self.assertTrue(tokens)
+                        for token in tokens:
+                            original = token["text"]
+                            token["text"] = "?"
+                            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                                from_graph_json(json.dumps(graph))
+                            token["text"] = original

@@ -1895,7 +1895,9 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         }
     }
     fn operand(n: &Syntax) -> bool {
-        if path(n) || literal(n) {
+        // Expression paths may apply a family. Labels and inverse names
+        // still use the narrower dotted path grammar.
+        if type_path(n) || literal(n) {
             return true;
         }
         match (n.kind.as_str(), &n.children[..]) {
@@ -2000,7 +2002,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                     if token(keyword, "OPTIONAL_APPLY", "optional") && arguments(args, Some("optional")))
             }
             ("boolean_sequence", [atom]) if atom.kind == "path" => {
-                type_path(atom) || (value_allowed && operand(atom))
+                if value_allowed { operand(atom) } else { type_path(atom) }
             }
             // User parameters can take values. Share the initializer grammar
             // without admitting values in intrinsic type-only slots.

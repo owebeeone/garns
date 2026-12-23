@@ -33,7 +33,7 @@ impl<'a> Library<'a> {
                 let modifiers = g.first(node, "field_block").unwrap_or(node);
                 g.named(modifiers, "field_modifier")
                     .filter_map(|m| after_token(m, "default"))
-                    .any(|site| !self.proven_sibling(self.default_atom(site), scope, env, ty))
+                    .any(|site| !self.proven_policy_inputs(site, scope, env, ty))
             }
             Kind::Field if g.is(node, "relationship_decl") => false,
             Kind::Method if g.is(node, "signature_member") => false,
