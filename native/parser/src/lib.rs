@@ -2,10 +2,10 @@
 use garns_syntax::*;
 mod prototype;
 mod resolved_graph;
-use std::time::Instant;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule, PyString};
+use std::time::Instant;
 pyo3::create_exception!(_garns_native, NativeSyntaxError, PyValueError);
 pyo3::create_exception!(_garns_native, NativeLimitError, PyValueError);
 use sha2::{Digest, Sha256};
@@ -79,6 +79,21 @@ impl NativeParser {
         Ok(d)
     }
 }
+fn parse_error(source: &str, failure: Failure) -> PyErr {
+    match failure {
+        Failure::Internal(message) => PyRuntimeError::new_err(message),
+        Failure::Limit => {
+            NativeLimitError::new_err(("syntax tree exceeds 128-node depth limit", 0, 1, 1))
+        }
+        Failure::Syntax { message, byte } => {
+            let Some(&position) = Parser::positions(source).get(byte) else {
+                return PyRuntimeError::new_err(message);
+            };
+            NativeSyntaxError::new_err((message, position.offset, position.line, position.column))
+        }
+    }
+}
+
 #[pymethods]
 impl NativeParser {
     #[new]
@@ -118,6 +133,18 @@ impl NativeParser {
     fn grammar_sha256(&self) -> &str {
         &self.engine.table.grammar_sha256
     }
+    fn format_source(
+        &self,
+        py: Python<'_>,
+        source: &str,
+    ) -> PyResult<(String, Vec<(usize, usize)>, usize)> {
+        let engine = &self.engine;
+        let result = py
+            .detach(|| engine.format_source(source))
+            .map_err(|failure| parse_error(source, failure))?;
+        Ok((result.text, result.overflow, result.replacements))
+    }
+
     fn parse_document(
         &self,
         py: Python<'_>,
@@ -126,26 +153,9 @@ impl NativeParser {
     ) -> PyResult<(Py<PyDict>, Py<PyDict>)> {
         let tick = Instant::now();
         let engine = &self.engine;
-        let (tree, stats) =
-            py.detach(|| engine.parse(source))
-                .map_err(|failure| match failure {
-                    Failure::Internal(message) => PyRuntimeError::new_err(message),
-                    Failure::Limit => NativeLimitError::new_err((
-                        "syntax tree exceeds 128-node depth limit",
-                        0,
-                        1,
-                        1,
-                    )),
-                    Failure::Syntax { message, byte } => {
-                        let position = Parser::positions(source)[byte];
-                        NativeSyntaxError::new_err((
-                            message,
-                            position.offset,
-                            position.line,
-                            position.column,
-                        ))
-                    }
-                })?;
+        let (tree, stats) = py
+            .detach(|| engine.parse(source))
+            .map_err(|failure| parse_error(source, failure))?;
         let parse_ms = tick.elapsed().as_secs_f64() * 1000.;
         let tick = Instant::now();
         let document = PyDict::new(py);

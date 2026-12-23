@@ -1,0 +1,131 @@
+"""Formatter entry points and disposable file replacement tests."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from garns import _fmt, parse_document
+from garns._snapshot import snapshots
+from garns.formatter import FormatError, NativeUnavailable, format_source
+
+
+class FormatterTests(unittest.TestCase):
+    def cli(self, *args, data=b""):
+        return subprocess.run([sys.executable, "-B", "-m", "garns", "fmt", *args],
+                              capture_output=True, input=data, timeout=20)
+
+    def test_stdin_and_api(self):
+        source = 'module M{alias A=1++2} // ++\r\n'
+        parse_document(source, "legacy")
+        expected = 'module M {\r\n    alias A = 1 + 2\r\n} // ++\r\n'
+        result = format_source(source)
+        self.assertEqual(result.text, expected)
+        self.assertEqual(result.replacements, 1)
+        args = self.cli("--diagnostic-format=jsonl", data=source.encode())
+        self.assertEqual(args.returncode, 0)
+        self.assertEqual(args.stdout, expected.encode())
+        self.assertEqual(json.loads(args.stderr)["code"], "W_FORMAT_PLUS")
+        self.assertEqual(self.cli("--check", data=args.stdout).returncode, 0)
+
+    def test_text_default_and_values(self):
+        left = "x" * 58 + "  "
+        right = "y" * 60
+        source = ('world W {record R {x:Text default "' + left + right +
+                  '"}} create W as w build mainBuild {world w}')
+        formatted = format_source(source).text
+        self.assertIn('"' + left + '" +\n', formatted)
+        self.assertIn('"' + right + '"', formatted)
+        for src in (source, formatted):
+            docs = snapshots({"a": parse_document(src, "a")})
+            for report in (docs.check(), docs.analyze("a")):
+                self.assertEqual(report["diagnostics"], [])
+        restricted = source.replace("x:Text", "x:Label")
+        self.assertIn(left + right, format_source(restricted).text)
+
+    def test_errors(self):
+        for args, data in [(("--write",), b""), (("--check", "--diff"), b""),
+                           ((), b"\xff"), ((), b"module Incomplete {")]:
+            result = self.cli("--diagnostic-format=jsonl", *args, data=data)
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(result.stdout)
+            self.assertEqual(json.loads(result.stderr)["severity"], "error")
+        with patch("garns.formatter.load_native", return_value=(object(), object())):
+            with self.assertRaises(NativeUnavailable):
+                format_source("")
+        with self.assertRaises(FormatError) as error:
+            format_source("// a\n// b\r")
+        self.assertEqual(error.exception.line, 2)
+
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.root = Path(root.name)
+        self.path = self.root / "fmt"
+        self.path.write_bytes(b"module M{}")
+        self.other = self.root / "other.garns"
+
+    def test_modes(self):
+        self.path.chmod(0o640)
+        mode = self.path.stat().st_mode
+        self.assertEqual(self.cli("--check", self.path).returncode, 1)
+        diff = self.cli("--diff", self.path)
+        self.assertEqual(diff.returncode, 1)
+        self.assertIn(b"+module M {}", diff.stdout)
+        self.assertEqual(self.path.read_bytes(), b"module M{}")
+        written = self.cli("--write", self.path)
+        self.assertEqual(written.returncode, 0, written.stderr)
+        self.assertEqual(self.path.read_bytes(), b"module M {}\n")
+        stat = self.path.stat()
+        self.assertEqual(stat.st_mode, mode)
+        self.assertEqual(self.cli("--write", self.path).returncode, 0)
+        self.assertEqual(self.path.stat().st_ino, stat.st_ino)
+
+    def test_batch_validation(self):
+        for raw in [b"module X{", b"// a\n// b\r"]:
+            self.other.write_bytes(raw)
+            for mode in ("--write", "--diff", "--check"):
+                result = self.cli(mode, self.path, self.other)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                self.assertEqual(self.path.read_bytes(), b"module M{}")
+                self.assertEqual(self.other.read_bytes(), raw)
+        for path in [self.path, self.root]:
+            self.assertEqual(self.cli("--write", self.path, path).returncode, 2)
+
+    def test_link_and_race(self):
+        jobs = _fmt._prepare([self.path])
+        self.path.write_bytes(b"module X {}")
+        with self.assertRaises(FormatError):
+            _fmt._write(jobs)
+        self.assertEqual(self.path.read_bytes(), b"module X {}")
+        jobs = _fmt._prepare([self.path])
+        self.path.rename(self.other)
+        try:
+            self.path.symlink_to(self.other)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        with self.assertRaises(FormatError):
+            _fmt._write(jobs)
+        self.assertTrue(self.path.is_symlink())
+        self.assertEqual(self.other.read_bytes(), b"module X {}")
+
+    def test_partial_failure(self):
+        self.other.write_bytes(b"module N{}")
+        jobs = _fmt._prepare([self.path, self.other])
+        replace = os.replace
+
+        def interrupted(tmp, name):
+            if name == self.other:
+                raise PermissionError("test")
+            replace(tmp, name)
+
+        with patch("garns._fmt.os.replace", side_effect=interrupted):
+            with self.assertRaisesRegex(FormatError, "not replaced"):
+                _fmt._write(jobs)
+        self.assertEqual(self.path.read_bytes(), b"module M {}\n")
+        self.assertEqual(self.other.read_bytes(), b"module N{}")
+        self.assertEqual(set(self.root.iterdir()), {self.path, self.other})

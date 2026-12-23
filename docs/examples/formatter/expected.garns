@@ -1,0 +1,5 @@
+module Client[value Retries: Integer] {
+    public alias Limit = Retries
+}
+
+create Client[3] as Production
