@@ -74,7 +74,10 @@ keywords and long unbreakable strings. Allow only M4 operator edits, WordWrap sp
 and their required grouping beyond layout. Preserve comment payload. After raw byte reconstruction only,
 treat a terminal CR in DOC or ordinary comments immediately before LF as
 part of CRLF for printing and comparison. Verify mixed LF and CRLF normalize
-to LF and uniform CRLF stays CRLF with identical attachment on two passes."""
+to LF and uniform CRLF stays CRLF with identical attachment on two passes.
+If a comment payload ends in CR and output LF would absorb that character
+(including a bare CR at EOF), give a located refusal before emitting or writing
+anything. Verify CLI status 2 and byte-identical files across the entire batch."""
 
 
 class WordWrap(Component):
