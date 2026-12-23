@@ -620,7 +620,7 @@ impl<'a> Library<'a> {
             }
             if kind == Kind::Deployment {
                 if let Some(path) = after_token(at, "extends") {
-                    match self.session.resolve_scheduled(path, scope, env) {
+                    match self.session.resolve_checked(path, scope, env) {
                         Err(d) => self.record(id, d),
                         Ok(t) => {
                             let t = self.session.store.unalias(t);
@@ -894,7 +894,7 @@ impl<'a> Library<'a> {
             );
             return;
         };
-        match self.session.resolve_scheduled(ty, scope, env) {
+        match self.session.resolve_checked(ty, scope, env) {
             Err(d) => self.record(id, d),
             Ok(t) => {
                 if !matches!(
@@ -1077,7 +1077,7 @@ impl<'a> Library<'a> {
             let Some(ty) = field.declaration().and_then(|d| d.declared_type) else {
                 continue;
             };
-            match self.session.resolve_scheduled(ty,field.members().unwrap_or(field.scope),bound){
+            match self.session.resolve_checked(ty,field.members().unwrap_or(field.scope),bound){
                 Err(d)=>self.record(child,d),
                 Ok(value)=>fields.push(json!({"name":self.session.core.symbol(child).name,"value_type":self.describe(value,0,&mut HashSet::new()),"selection":self.selection(child,bound)}))
             }

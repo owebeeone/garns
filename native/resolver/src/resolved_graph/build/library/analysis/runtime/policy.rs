@@ -526,7 +526,7 @@ impl<'a> Library<'a> {
                 }
             } else if !g.is(atom, "null") {
                 // Keep independent name diagnostics after a missing field type.
-                if let Err(d) = self.session.resolve_scheduled(site, scope, env) {
+                if let Err(d) = self.session.resolve_checked(site, scope, env) {
                     self.record(id, d);
                 }
             }

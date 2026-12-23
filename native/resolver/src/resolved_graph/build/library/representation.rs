@@ -86,9 +86,9 @@ impl<'a> Library<'a> {
             .members()
             .unwrap_or(self.session.core.symbol(id).scope);
         let result = (|| {
-            let wanted = self.session.resolve_scheduled(logical, scope, env)?;
-            let term = self.session.resolve_scheduled(implementation, scope, env)?;
-            Ok::<_, Diagnostic>((wanted, self.session.store.unalias(term)))
+            let wanted = self.session.resolve_checked(logical, scope, env)?;
+            let term = self.session.resolve_checked(implementation, scope, env)?;
+            Ok::<_, QueryDiagnostics>((wanted, self.session.store.unalias(term)))
         })();
         let (wanted, mut offered) = match result {
             Ok(pair) => pair,
@@ -138,7 +138,7 @@ impl<'a> Library<'a> {
                     env,
                     "backend_name",
                 )?;
-                Ok::<_, Diagnostic>((promised, carrier, field))
+                Ok::<_, QueryDiagnostics>((promised, carrier, field))
             })();
             let (promised, carrier, field) = match support {
                 Ok(parts) => parts,

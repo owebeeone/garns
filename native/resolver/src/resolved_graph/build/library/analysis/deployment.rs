@@ -77,7 +77,7 @@ impl<'a> Library<'a> {
             _ => return,
         }
         for (path, store, wildcard) in refs {
-            match self.session.resolve_scheduled(path, scope, env) {
+            match self.session.resolve_checked(path, scope, env) {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
                     let term = self.session.store.unalias(t);

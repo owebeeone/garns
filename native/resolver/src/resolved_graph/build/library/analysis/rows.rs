@@ -430,7 +430,7 @@ impl<'a> Library<'a> {
         // This probe only owns resolved signatures. Trait applications
         // and other unresolved conformances retain their existing handling.
         let scope = self.session.core.symbol(id).scope;
-        let term = match self.session.resolve_scheduled(site, scope, env) {
+        let term = match self.session.resolve_checked(site, scope, env) {
             Ok(term) => term,
             Err(error) => {
                 self.record(id, error);

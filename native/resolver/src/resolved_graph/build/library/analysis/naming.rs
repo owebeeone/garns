@@ -127,7 +127,7 @@ impl Library<'_> {
                     };
                     let resolved = self
                         .session
-                        .resolve_scheduled(ty, scope, env)
+                        .resolve_checked(ty, scope, env)
                         .and_then(|t| {
                             let t = self.session.store.unalias(t);
                             if matches!(self.session.store.term(t), Term::Family { .. }) {

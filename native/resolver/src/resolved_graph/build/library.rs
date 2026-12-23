@@ -10,7 +10,7 @@ use crate::declarations::{
     model::{Diagnostics, Id, ScopeId, ScopeRole},
     references::plain_path,
 };
-use crate::templates::Category;
+use crate::templates::{Category, QueryDiagnostics};
 use serde_json::{Value as Json, json};
 use std::collections::{HashSet, VecDeque};
 
@@ -283,7 +283,13 @@ impl<'a> Library<'a> {
             limit,
         }
     }
-    fn record(&mut self, id: SymbolId, mut d: Diagnostic) {
+    fn record(&mut self, id: SymbolId, errors: impl Into<QueryDiagnostics>) {
+        for diagnostic in errors.into().diagnostics() {
+            self.record_one(id, diagnostic);
+        }
+    }
+
+    fn record_one(&mut self, id: SymbolId, mut d: Diagnostic) {
         // D-23 diagnostics arrive in presentation order with the owners
         // of the original argument, independent of the requesting alias.
         if matches!(
@@ -353,7 +359,7 @@ impl<'a> Library<'a> {
         scope: crate::declarations::model::ScopeId,
         env: EnvironmentId,
         mut ty: TermId,
-    ) -> Option<Result<TermId, Diagnostic>> {
+    ) -> Option<Result<TermId, QueryDiagnostics>> {
         let store = &self.session.store;
         while let Term::Application {
             family, arguments, ..
@@ -644,7 +650,7 @@ impl<'a> Library<'a> {
             for requirement in g.named(body, "module_requirement") {
                 let mut operands = Vec::new();
                 for path in g.named(requirement, "path") {
-                    match self.session.resolve_scheduled(path, scope, env) {
+                    match self.session.resolve_checked(path, scope, env) {
                         Ok(t) => operands.push(self.session.store.unalias(t)),
                         Err(d) => self.record(id, d),
                     }
@@ -994,10 +1000,14 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
-            let result = self.session.resolve_diagnostics(site, scope, env, role == "guard");
+            let result = if role == "guard" {
+                self.session.condition(site, scope, env)
+            } else {
+                self.session.resolve_checked(site, scope, env)
+            };
             match result {
                 Err(errors) => {
-                    for d in errors {
+                    for d in errors.diagnostics() {
                         self.record_expression(id, site, scope, role, d);
                     }
                 }
@@ -1042,7 +1052,7 @@ impl<'a> Library<'a> {
                                 if *symbol == self.session.core.type_union())
                         {
                             for arm in nodes(site) {
-                                match self.session.resolve_scheduled(arm, scope, env) {
+                                match self.session.resolve_checked(arm, scope, env) {
                                     Ok(term) => {
                                         let arm_type = field_aliases(&mut self.session, term);
                                         if matches!(self.session.store.term(arm_type), Term::Alias { .. }) {
@@ -1102,7 +1112,7 @@ impl<'a> Library<'a> {
     }
 
     fn identity_type(&mut self, id: SymbolId, ty: &'a Value, scope: ScopeId, env: EnvironmentId) {
-        match self.session.resolve_scheduled(ty, scope, env) {
+        match self.session.resolve_checked(ty, scope, env) {
             Err(d) => self.record(id, d),
             Ok(t)
                 if !matches!(

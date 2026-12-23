@@ -90,7 +90,7 @@ fn target(
     authored: SymbolId,
     expected: Kind,
 ) -> Result<Selection, Diagnostic> {
-    let (term, symbol, environment) = consumer(session, authored, expected)?;
+    let (term, symbol, environment) = consumer(session, authored, expected).map_err(crate::templates::QueryDiagnostics::into_primary)?;
     let selected = session.core.symbol(symbol);
     let at = selected.origin.node().ok_or_else(|| {
         diagnostic(
@@ -251,7 +251,7 @@ pub(crate) fn consumer(
     session: &mut Session<'_>,
     authored: SymbolId,
     expected: Kind,
-) -> Result<(TermId, SymbolId, EnvironmentId), Diagnostic> {
+) -> Result<(TermId, SymbolId, EnvironmentId), crate::templates::QueryDiagnostics> {
     let view = session.core.symbol(authored);
     let at = view.origin.node().ok_or_else(|| {
         diagnostic(
@@ -271,7 +271,7 @@ pub(crate) fn consumer(
     })?;
     let authored_scope = view.scope;
     let term =
-        session.resolve_scheduled(name, authored_scope, session.store.empty_environment())?;
+        session.resolve_checked(name, authored_scope, session.store.empty_environment())?;
     let mut term = session.store.unalias(term);
     if declaration_kind(session, term) != Some(expected) {
         return Err(diagnostic(
@@ -279,7 +279,7 @@ pub(crate) fn consumer(
             authored,
             "E_ANALYZE_TARGET_KIND",
             "conventional target has the wrong declaration kind",
-        ));
+        ).into());
     }
     if matches!(
         session.store.term(term),
@@ -306,7 +306,7 @@ pub(crate) fn consumer(
             authored,
             "E_ANALYZE_TARGET_KIND",
             "conventional target has the wrong declaration kind",
-        ));
+        ).into());
     }
     Ok((term, symbol, environment))
 }

@@ -218,3 +218,59 @@ create F[Source] as two"
         }
     }
 }
+
+#[test]
+fn declaration_consumers_expand_each_argument_once() {
+    let parser = Parser::embedded().unwrap();
+    for body in [
+        "module F[type T=object[Missing,Absent]] {}",
+        "module F {public operation f(x:object[Missing,Absent]) {}}",
+        "module F {public predicate p(x:object[Missing,Absent])=true}",
+        "module F {public record Row {value:object[Missing,Absent]}}",
+        "module F {public signature S {function f(x:object[Missing,Absent]):Text}}",
+        "module F {public record Row {id:Text} public resource Rows of Row {identity(id) supplied} public query q(x:object[Missing,Absent]) {select {Rows}}}",
+    ] {
+        for (tail, selected) in [
+            ("", false),
+            (" create F as f", false),
+            (
+                " world Test {public create F as f} create Test as app build mainBuild {world app}",
+                true,
+            ),
+        ] {
+            for invalid in [true, false] {
+                let mut text = format!("{body}{tail}");
+                if !invalid {
+                    text = text.replace("Missing,Absent", "Text,Integer");
+                }
+                let docs =
+                    ApplicationDocuments::parse(&parser, &[("main.garns".into(), text.clone())])
+                        .unwrap();
+                let mut reports = vec![
+                    docs.check(false, 128).unwrap(),
+                    docs.check(true, 128).unwrap(),
+                ];
+                if selected {
+                    reports.push(docs.analyze("main.garns", 128).unwrap());
+                }
+                for report in reports {
+                    let errors = report["diagnostics"].as_array().unwrap();
+                    if !invalid {
+                        assert_eq!(report["exit_code"], 0, "{text} {report}");
+                        continue;
+                    }
+                    assert_eq!(errors.len(), 2, "{text} {errors:?}");
+                    for (error, name) in errors.iter().zip(["Missing", "Absent"]) {
+                        assert_eq!(error["code"], "E_NAME");
+                        assert_eq!(error["message"], format!("unresolved name {name}"));
+                        assert_eq!(error["column"], text.find(name).unwrap() + 1);
+                        assert!(
+                            !error["related"].as_array().unwrap().is_empty(),
+                            "{text} {error}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

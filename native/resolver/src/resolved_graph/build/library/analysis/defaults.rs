@@ -926,7 +926,7 @@ impl<'a> Library<'a> {
             && nodes(atom).all(|child| g.is(self.default_atom(child), "path"))
         {
             for child in nodes(atom) {
-                match self.session.resolve_scheduled(child, scope, env) {
+                match self.session.resolve_checked(child, scope, env) {
                     Ok(actual) if self.enum_identity(actual) == Some(owner) => {}
                     Ok(_) => self.fail(
                         id,
@@ -1001,7 +1001,7 @@ impl<'a> Library<'a> {
         });
         match g.rule(atom) {
             "path" => {
-                let actual = match self.session.resolve_scheduled(site, scope, env) {
+                let actual = match self.session.resolve_checked(site, scope, env) {
                     Ok(term) => term,
                     Err(d) => {
                         self.record(id, d);

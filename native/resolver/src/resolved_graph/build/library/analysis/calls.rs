@@ -147,7 +147,7 @@ impl<'a> Library<'a> {
         scope: ScopeId,
         env: EnvironmentId,
     ) -> Option<TermId> {
-        match self.session.resolve_scheduled(at, scope, env) {
+        match self.session.resolve_checked(at, scope, env) {
             Ok(t) => Some(self.session.store.unalias(t)),
             Err(d) => {
                 self.record(id, d);
@@ -837,7 +837,7 @@ impl<'a> Library<'a> {
                 parameters.push((path, *ty));
                 continue;
             }
-            let term = match self.session.resolve_scheduled(path, scope, env) {
+            let term = match self.session.resolve_checked(path, scope, env) {
                 Ok(term) => term,
                 Err(d) => {
                     if matches!(d.code, "E_NAME" | "E_MEMBER") {

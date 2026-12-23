@@ -32,6 +32,46 @@ pub struct Failure {
     pub message: String,
 }
 
+// Carry one query's complete report to its recording boundary. Consumers
+// that inspect the deciding fault still see its code and source position.
+#[derive(Debug)]
+pub(crate) struct QueryDiagnostics {
+    primary: Diagnostic,
+    siblings: Vec<Diagnostic>,
+}
+
+impl QueryDiagnostics {
+    fn from_query(db: &Db<'_>, error: db::Diagnostic, env: EnvironmentId) -> Self {
+        let (primary, rest) = db.argument_diagnostics(error, env);
+        Self {
+            primary: report(db, primary),
+            siblings: rest.into_iter().map(|d| report(db, d)).collect(),
+        }
+    }
+
+    pub(crate) fn into_primary(self) -> Diagnostic {
+        self.primary
+    }
+
+    pub(crate) fn diagnostics(self) -> impl Iterator<Item = Diagnostic> {
+        std::iter::once(self.primary).chain(self.siblings)
+    }
+}
+
+impl From<Diagnostic> for QueryDiagnostics {
+    fn from(primary: Diagnostic) -> Self {
+        Self { primary, siblings: Vec::new() }
+    }
+}
+
+impl Deref for QueryDiagnostics {
+    type Target = Diagnostic;
+
+    fn deref(&self) -> &Diagnostic {
+        &self.primary
+    }
+}
+
 pub struct Session<'a> {
     frame: Option<Frame<'a>>,
     pub route_audit: RouteAudit,
@@ -94,33 +134,25 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         env: EnvironmentId,
     ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.resolve_in(db.site(at, scope), env))
+        self.resolve_checked(at, scope, env).map_err(QueryDiagnostics::into_primary)
     }
 
-    pub(crate) fn resolve_diagnostics(
+    pub(crate) fn resolve_checked(
         &mut self,
         at: &'a Value,
         scope: ScopeId,
         env: EnvironmentId,
-        guard: bool,
-    ) -> Result<TermId, Vec<Diagnostic>> {
-        let mut others = Vec::new();
-        self.query(|db| {
-            let site = db.site(at, scope);
-            let result = if guard {
-                db.condition_in(site, env)
-            } else {
-                db.resolve_in(site, env)
-            };
-            result.map_err(|error| {
-                let (primary, rest) = db.argument_diagnostics(error, env);
-                others.extend(rest.into_iter().map(|d| report(db, d)));
-                primary
-            })
-        }).map_err(|primary| {
-            others.insert(0, primary);
-            others
-        })
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.resolve_in(db.site(at, scope), env))
+    }
+
+    pub(crate) fn condition(
+        &mut self,
+        at: &'a Value,
+        scope: ScopeId,
+        env: EnvironmentId,
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.condition_in(db.site(at, scope), env))
     }
 
     pub(crate) fn executable_member(
@@ -130,8 +162,8 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         name: &str,
-    ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.member_in(receiver, db.site(at, scope), env, name))
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.member_in(receiver, db.site(at, scope), env, name))
     }
 
     pub(crate) fn source_member(
@@ -141,9 +173,9 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         name: &str,
-    ) -> Result<(TermId, Option<SymbolId>), Diagnostic> {
+    ) -> Result<(TermId, Option<SymbolId>), QueryDiagnostics> {
         let mut alias = None;
-        let term = self.query(|db| {
+        let term = self.query(env, |db| {
             let (term, selected) = db.member_with_alias(receiver, db.site(at, scope), env, name)?;
             alias = selected;
             Ok(term)
@@ -156,7 +188,7 @@ impl<'a> Session<'a> {
         let issues = db
             .validate_headers()
             .into_iter()
-            .map(|d| report(&db, d))
+            .flat_map(|d| QueryDiagnostics::from_query(&db, d, db.empty()).diagnostics())
             .collect();
         self.frame = Some(db.suspend());
         issues
@@ -168,8 +200,8 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         ty: TermId,
-    ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.field_default(db.site(at, scope), env, ty))
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.field_default(db.site(at, scope), env, ty))
     }
 
     pub(crate) fn default_argument(
@@ -178,8 +210,8 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         formal: garns_decl::declarations::model::SymbolId,
-    ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.default_argument(db.site(at, scope), env, formal))
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.default_argument(db.site(at, scope), env, formal))
     }
 
     pub(crate) fn apply_scheduled(
@@ -188,8 +220,8 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
         env: EnvironmentId,
-    ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.apply_in(receiver, db.site(at, scope), env))
+    ) -> Result<TermId, QueryDiagnostics> {
+        self.query(env, |db| db.apply_in(receiver, db.site(at, scope), env))
     }
 
     fn resume(&mut self) -> Db<'a> {
@@ -206,12 +238,13 @@ impl<'a> Session<'a> {
 
     fn query(
         &mut self,
+        env: EnvironmentId,
         execute: impl FnOnce(&Db<'a>) -> Result<TermId, db::Diagnostic>,
-    ) -> Result<TermId, Diagnostic> {
+    ) -> Result<TermId, QueryDiagnostics> {
         let db = self.resume();
         let before = db.metrics().1.unique_tasks;
         db.track_constants();
-        let result = execute(&db).map_err(|error| report(&db, error));
+        let result = execute(&db).map_err(|error| QueryDiagnostics::from_query(&db, error, env));
         if db.metrics().1.unique_tasks != before {
             *self.route_audit.scheduler.entry("entry").or_default() += 1;
         }
