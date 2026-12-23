@@ -18,7 +18,7 @@ TASK = "requires task notify(key:Integer) "
 
 
 class OperationEffects(unittest.TestCase):
-    def verify(self, section, *, extra="", code=None, targets=(), wire=True, prefix=ROWS):
+    def verify(self, section, *, extra="", code=None, targets=(), prefix=ROWS):
         body = prefix + extra + "operation write(r:identity[Rows], title:Text) {" + section + "}"
         source = "world W {" + body + "} create W as w build mainBuild {world w}"
         for selected_first in (False, True):
@@ -41,10 +41,6 @@ class OperationEffects(unittest.TestCase):
                                  if e["origin"]["name"] == "write"], targets)
             if code:
                 with self.assertRaisesRegex(ValueError, code):
-                    d.checked_graph("a")
-            elif not wire:
-                # Signatures and tasks are independently unsupported by publication.
-                with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
                     d.checked_graph("a")
             else:
                 raw = d.checked_graph("a").to_json()
@@ -70,13 +66,13 @@ class OperationEffects(unittest.TestCase):
 
     def test_clock(self):
         body = "effects {new Rows {id=1,title=title,stamp=clock.now()}}"
-        self.verify(body, extra=CLOCK, targets=["Rows", "now"], wire=False)
+        self.verify(body, extra=CLOCK, targets=["Rows", "now"])
         self.verify(body.replace("now()", "absent()"), extra=CLOCK, code="E_MEMBER")
         self.verify(body.replace("now()", "now(1)"), extra=CLOCK, code="E_ARGUMENT_KIND")
         self.verify(body, extra=CLOCK.replace("now():Text","now():Integer"), code="E_TYPE")
 
     def test_host_call(self):
-        self.verify("effects {clock.mark(title)}", extra=CLOCK, targets=["mark"], wire=False)
+        self.verify("effects {clock.mark(title)}", extra=CLOCK, targets=["mark"])
         for call, error in (("missing(title)", "E_MEMBER"), ("mark(r)", "E_ARGUMENT_KIND"),
                             ("mark()", "E_ARGUMENT_KIND"), ("mark(unknown)", "E_NAME")):
             self.verify("effects {clock." + call + "}", extra=CLOCK, code=error)
@@ -84,7 +80,7 @@ class OperationEffects(unittest.TestCase):
     def test_enqueue(self):
         for arg in ("1", "r.id"):
             self.verify("after_commit {enqueue notify {key=" + arg + "}}", extra=TASK,
-                        targets=["notify"] if arg == "1" else ["Rows", "notify"], wire=False)
+                        targets=["notify"] if arg == "1" else ["Rows", "notify"])
         for payload, error in (("key=r.absent", "E_MEMBER"), ("key=r.title", "E_ARGUMENT_KIND"),
                                ("key=title", "E_ARGUMENT_KIND"), ("missing=1", "E_NAME"),
                                ("key=unknown.id", "E_NAME"), ("", "E_ARGUMENT_KIND")):

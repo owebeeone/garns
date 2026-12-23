@@ -229,6 +229,7 @@ struct Library<'a> {
     retained: Retained,
     session: Session<'a>,
     selected: bool,
+    publish_records: bool,
     library_views: analysis::calls::Calls,
     references: analysis::references::Sources,
     predicate_reads: Vec<(&'a Value, TermId)>,
@@ -250,6 +251,7 @@ impl<'a> Library<'a> {
         Self {
             session,
             selected,
+            publish_records: false,
             derived: Default::default(),
             retained: Retained::default(),
             library_views: Default::default(),
@@ -1560,6 +1562,14 @@ impl<'a> Library<'a> {
                     todo.push(reference);
                     continue;
                 }
+                // A record inside a constructor argument is also a selected
+                // type. Retain its checked fields before graph publication.
+                Term::Bound { symbol, environment, .. }
+                    if self.publish_records && self.session.core.symbol(symbol).kind() == Kind::Record =>
+                {
+                    self.queue.push_back((symbol, environment, depth + 1));
+                    continue;
+                }
                 Term::Application { arguments, .. } => {
                     todo.extend(self.session.store.elements(arguments).rev());
                     self.session.published_application(t)
@@ -1598,6 +1608,9 @@ impl<'a> Library<'a> {
                 self.application_result(t,owner,bound,json!({"file":fact["file"],"line":line,"column":column,"owner":id.index(),"role":role}));
             }
             if self.selected {
+                if self.publish_records && t != root && self.session.core.symbol(owner).kind() == Kind::Record {
+                    self.queue.push_back((owner, bound, depth + 1));
+                }
                 continue;
             }
             if self.seen.contains(&(owner, bound)) {

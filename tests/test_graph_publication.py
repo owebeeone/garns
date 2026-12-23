@@ -484,15 +484,17 @@ class Publication(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
 
-    def test_relationship_alias_and_unsupported_modifiers(self):
+    def test_relationship_alias_and_checked_modifiers(self):
         source = ('world App {' + ROWS + 'alias Parent=identity[Rows] '
                   'record Child {parent:Parent inverse children}}' + ROOT)
         for world in self.views(source):
             parent = world.find(("Child", "parent"))
             self.assertEqual(parent.declared_type.identity, world.find(("Parent",)).alias_target.identity)
             self.assertEqual(parent.relationship_target.identity, world.find(("Rows",)).identity)
-        with self.assertRaisesRegex(ValueError, "E_GRAPH_UNSUPPORTED"):
-            list(self.views(source.replace("inverse children", "inverse children immutable")))
+        for world in self.views(source.replace("inverse children", "inverse children immutable")):
+            parent = world.find(("Child", "parent"))
+            self.assertEqual(parent.inverse, "children")
+            self.assertEqual(parent.relationship_target.identity, world.find(("Rows",)).identity)
 
     def test_relationship_names_are_not_modifiers(self):
         for name in ("inverse", "deletion"):

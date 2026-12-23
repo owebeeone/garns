@@ -9,10 +9,11 @@ use super::*;
 
 mod expressions;
 mod enums;
+mod record_rows;
 mod keyless;
 mod predicate;
 mod rules;
-pub(super) use rules::record_rule;
+pub(super) use rules::{record_rule, relationship_key};
 impl ResolvedGraph {
     pub fn from_json(text: &str) -> Result<Self, Error> {
         let records = read_records(text)?;
@@ -327,6 +328,10 @@ impl ResolvedGraph {
                                     Kind::Enum,
                                     Kind::Intent,
                                     Kind::ValueType,
+                                    Kind::Format,
+                                    Kind::Primitive,
+                                    Kind::Signature,
+                                    Kind::Trait,
                                     Kind::Parameter,
                                 ],
                             )
@@ -358,7 +363,13 @@ impl ResolvedGraph {
                             | Kind::Enum
                             | Kind::Intent
                             | Kind::ValueType
-                    ) || (kind == Kind::BuiltinType && !fields.is_empty())
+                            | Kind::Format
+                            | Kind::Primitive
+                            | Kind::Signature
+                            | Kind::Trait
+                    ) || (kind != Kind::Record && !fields.is_empty())
+                        || (matches!(kind, Kind::Signature | Kind::Trait | Kind::Primitive)
+                            && (facts.base.is_some() || !facts.requires.is_empty() || details.rules.is_some()))
                     {
                         return Err(bad("unsupported type declaration"));
                     }
@@ -413,6 +424,7 @@ impl ResolvedGraph {
                             | Kind::Predicate
                             | Kind::Host
                             | Kind::Function
+                            | Kind::Method
                             | Kind::Operation
                             | Kind::Recipe
                             | Kind::Query
@@ -444,7 +456,7 @@ impl ResolvedGraph {
                         r::ImplementationKind::External
                     };
                     if c.implementation_kind != expected
-                        || (matches!(kind, Kind::BuiltinFunction | Kind::Host) && c.body.is_some())
+                        || (matches!(kind, Kind::BuiltinFunction | Kind::Host | Kind::Method) && c.body.is_some())
                         || (kind == Kind::Derived && !facts.parameters.is_empty())
                         || (matches!(
                             kind,
@@ -551,6 +563,8 @@ impl ResolvedGraph {
                             | Kind::Build
                             | Kind::Deployment
                             | Kind::EnumVariant
+                            | Kind::Task
+                            | Kind::Value
                             | Kind::Parameter
                     ) =>
                 {
@@ -703,6 +717,7 @@ impl ResolvedGraph {
                 }
             }
         }
+        let record_owners = record_rows::Providers::new(&nodes, &world_owners)?;
         let enum_owners = enums::owners(&nodes, &world_owners)?;
         let query_sources = std::cell::OnceCell::new();
         let has_keyless = nodes.iter().any(|n| n.view.is_keyless());
@@ -791,7 +806,7 @@ impl ResolvedGraph {
                     if !is_body || !matches!(tree.syntax.kind.as_str(), "boolean_sequence" | "conditional") {
                         return Err(bad("invalid derived body"));
                     }
-                    validate_derived(&nodes, record, tree, &text_keys)?;
+                    validate_derived(&nodes, record, tree, &text_keys, &packs, &derived_owners)?;
                 }
                 let mut parameter_receivers = BTreeMap::new();
                 let mut writes = keyless::Writes::default();
@@ -933,6 +948,9 @@ impl ResolvedGraph {
                     }
                     let mut projection = false;
                     if syntax.kind == "path" {
+                        if !is_body && node.kind == Kind::Record {
+                            projection = rules::key_read(&nodes, index, expr, syntax);
+                        }
                         let first = syntax
                             .children
                             .first()
@@ -1150,14 +1168,16 @@ impl ResolvedGraph {
                                 world_owners[index], index, expr, syntax,
                             )?;
                         }
-                        if show && let Link::Call(host, args) = &expr.link {
-                            if !valid_host_arguments(&nodes, *host, args)
-                                || first != Some(&nodes[*host].name)
-                                || syntax.children.len() != 2
+                        if let Link::Call(host, args) = &expr.link {
+                            if !matches!(nodes[*host].kind, Kind::Host | Kind::Method)
+                                || !valid_arguments(&nodes, *host, args)
+                                || !matches_call_path(syntax, &nodes[*host].name)
                             {
                                 return Err(bad("invalid query host call"));
                             }
-                            selections += 1;
+                            if show {
+                                selections += 1;
+                            }
                             todo.extend(
                                 expr.children
                                     .iter()
@@ -1329,7 +1349,7 @@ impl ResolvedGraph {
             }
             if let Some(base) = node.facts.base
                 && (base == index
-                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType))
+                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format))
             {
                 return Err(bad("invalid type base"));
             }
@@ -1342,15 +1362,19 @@ impl ResolvedGraph {
                 View::Resource {
                     row_type,
                     identity_paths,
-                    ..
+                    constraints,
                 } => {
+                    let typed = constraints.iter().filter(|c| c.kind == "identity_clause").count();
+                    if typed > 1 || (typed == 1 && identity_paths.is_some()) {
+                        return Err(bad("conflicting resource identities"));
+                    }
                     if node.view.is_keyless() {
                         if !row_type.is_some_and(|row| nodes[row].kind == Kind::Record
                             && matches!(&nodes[row].view, View::Type { fields }
                                 if fields.iter().all(|&f| nodes[f].facts.relationship.as_ref().is_none_or(|r| r.inverse.is_none())))) {
                             return Err(bad("keyless resource requires a record row"));
                         }
-                    } else if identity_paths.as_ref().is_none_or(Vec::is_empty) {
+                    } else if typed == 0 && identity_paths.as_ref().is_none_or(Vec::is_empty) {
                         return Err(bad("missing resource identity or keyless marker"));
                     }
                     if let Some(row) = row_type {
@@ -1360,6 +1384,7 @@ impl ResolvedGraph {
                             return Err(bad("invalid resource row category or type details"));
                         }
                         if nodes[*row].kind == Kind::Record
+                            && !record_owners.permits(index, *row)
                             && (!same_owned_component(&nodes, &world_owners, index, *row)
                                 || !same_bindings(&node.context, &nodes[*row].context))
                         {
@@ -1406,6 +1431,12 @@ impl ResolvedGraph {
                                     | Kind::Enum
                                     | Kind::Intent
                                     | Kind::ValueType
+                                    | Kind::Signature
+                                    | Kind::Trait
+                                    | Kind::Format
+                                    | Kind::Primitive
+                                    | Kind::Task
+                                    | Kind::Value
                                     | Kind::Derived
                                     | Kind::Predicate
                                     | Kind::Host
@@ -1487,6 +1518,10 @@ impl ResolvedGraph {
                                 | Kind::Intent
                                 | Kind::Record
                                 | Kind::ValueType
+                                | Kind::Primitive
+                                | Kind::Signature
+                                | Kind::Trait
+                                | Kind::Format
                                 | Kind::Parameter
                         )
                     };
@@ -1559,6 +1594,7 @@ impl ResolvedGraph {
                                 return Err(bad("enum field type is outside its selected world"));
                             }
                             if nodes[declared_type].kind == Kind::Record
+                                && !record_owners.permits(index, declared_type)
                                 && !same_owned_component(
                                     &nodes,
                                     &world_owners,
@@ -1575,6 +1611,7 @@ impl ResolvedGraph {
                 }
             }
         }
+        validate_derived_dependencies(&nodes, &derived_owners)?;
         let mut complete = BTreeSet::new();
         for index in 0..nodes.len() {
             let mut path = BTreeSet::new();
@@ -1914,6 +1951,20 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         sequence(n, false)
     }
     let mut parts = clause.children.as_slice();
+    if clause.kind == "identity_clause" {
+        let valid_name = |text: &str| {
+            let mut bytes = text.bytes();
+            bytes.next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+                && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        };
+        return matches!(parts, [keyword, ty]
+            if token(keyword, "KW_IDENTITY", "identity") && ty.kind == "type_ref"
+                && matches!(ty.children.as_slice(), [reference] if path(reference)
+                    && reference.children.iter().all(|part| {
+                        let name = if part.kind == "name" { part } else { &part.children[1] };
+                        name.children[0].text.as_deref().is_some_and(valid_name)
+                    })));
+    }
     if clause.kind == "rule_decl" {
         if parts.first().is_some_and(|p| token(p, "KW_FINAL", "final")) {
             parts = &parts[1..];
@@ -2752,7 +2803,7 @@ fn validate_projection(
                 .ok_or_else(|| bad("expected required projection hop"))?.target;
         }
     }
-    if nodes[source].kind != Kind::Target
+    if !matches!(nodes[source].kind, Kind::Target | Kind::Source | Kind::View)
         || field_path(nodes, current, std::slice::from_ref(&field.name)) != Some(member)
     {
         return Err(bad("foreign projection field"));
@@ -2818,8 +2869,34 @@ fn valid_host_arguments(
     host: usize,
     args: &[(Option<String>, Vec<usize>)],
 ) -> bool {
+    nodes[host].kind == Kind::Host && valid_arguments(nodes, host, args)
+}
+
+fn matches_call_path(syntax: &Syntax, name: &str) -> bool {
+    let [root, middle @ .., call] = syntax.children.as_slice() else { return false };
+    if root.kind != "name" || call.kind != "postfix_part"
+        || call.children.first().and_then(|part| part.text.as_deref()) != Some("(")
+    {
+        return false;
+    }
+    let mut terminal = root;
+    for part in middle {
+        let [dot, member] = part.children.as_slice() else { return false };
+        if part.kind != "postfix_part" || dot.text.as_deref() != Some(".") || member.kind != "name" {
+            return false;
+        }
+        terminal = member;
+    }
+    terminal.children.first().and_then(|n| n.text.as_deref()) == Some(name)
+}
+
+fn valid_arguments(
+    nodes: &[Node],
+    host: usize,
+    args: &[(Option<String>, Vec<usize>)],
+) -> bool {
     let params = &nodes[host].facts.parameters;
-    if nodes[host].kind != Kind::Host || params.len() != args.len() {
+    if params.len() != args.len() {
         return false;
     }
     let mut available = params
@@ -2932,11 +3009,98 @@ fn boolean_guard(nodes: &[Node], mut ty: usize) -> bool {
     false
 }
 
+// Imported sibling references must obey the same acyclic ordering as
+// checked declarations. Use an explicit stack for long dependency chains.
+fn validate_derived_dependencies(nodes: &[Node], owners: &BTreeMap<usize, Option<usize>>) -> Result<(), Error> {
+    let mut complete = BTreeSet::new();
+    let mut active = BTreeSet::new();
+    for &id in owners.keys() {
+        let mut stack = vec![(id, false)];
+        while let Some((current, done)) = stack.pop() {
+            if done {
+                complete.insert(current);
+                active.remove(&current);
+                continue;
+            }
+            if complete.contains(&current) {
+                continue;
+            }
+            if !active.insert(current) {
+                return Err(bad("cyclic derived dependency"));
+            }
+            stack.push((current, true));
+            if let Some(body) = &nodes[current].facts.body {
+                let mut parts = vec![&body.root];
+                while let Some(part) = parts.pop() {
+                    if let Link::Name(dep) = part.link && nodes[dep].kind == Kind::Derived {
+                        stack.push((dep, false));
+                    }
+                    parts.extend(&part.children);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn list_alternative(nodes: &[Node], packs: &[Vec<Target>], ty: usize) -> bool {
+    let list = |node: &Node| node.kind == Kind::BuiltinType && node.name == "list"
+        && matches!(node.context.arguments.as_slice(), [Target::Declaration(_)]);
+    list(&nodes[ty]) || (nodes[ty].name == "<type_union>"
+        && matches!(nodes[ty].context.arguments.as_slice(), [Target::Pack(p)]
+            if packs[*p].iter().any(|arg| matches!(arg, Target::Declaration(t) if list(&nodes[*t])))))
+}
+
+fn presence_field(nodes: &[Node], mut test: &Expr) -> Option<usize> {
+    while matches!(test.link, Link::Structural) && test.children.len() == 1 {
+        test = &test.children[0];
+    }
+    let Link::Call(callee, args) = &test.link else { return None };
+    if nodes[*callee].kind != Kind::BuiltinFunction || nodes[*callee].name != "present" {
+        return None;
+    }
+    for &pos in &args.first()?.1 {
+        test = test.children.get(pos)?;
+    }
+    while matches!(test.link, Link::Structural) && test.children.len() == 1 {
+        test = &test.children[0];
+    }
+    if let Link::Name(field) = test.link { Some(field) } else { None }
+}
+
+fn exact_union(nodes: &[Node], packs: &[Vec<Target>], target: &Node) -> bool {
+    if target.kind != Kind::Intent {
+        return false;
+    }
+    let mut base = target.facts.base;
+    for _ in 0..nodes.len() {
+        let Some(index) = base else { return false };
+        let ty = &nodes[index];
+        if ty.kind == Kind::BuiltinType && ty.name == "<type_union>" {
+            return matches!(ty.context.arguments.as_slice(), [Target::Pack(p)]
+                if packs[*p].iter().any(|arg| matches!(arg, Target::Declaration(t)
+                    if nodes[*t].kind == Kind::BuiltinType && nodes[*t].name == "ExactNumber")));
+        }
+        base = ty.facts.base;
+    }
+    false
+}
+
+fn zero_arm(mut syntax: &Syntax, target: &Node, nodes: &[Node], packs: &[Vec<Target>]) -> bool {
+    while syntax.kind == "boolean_sequence" && syntax.children.len() == 1 {
+        syntax = &syntax.children[0];
+    }
+    syntax.kind == "number" && matches!(syntax.children.as_slice(), [n] if n.text.as_deref() == Some("0"))
+        && (exact_union(nodes, packs, target) || (target.kind == Kind::BuiltinType && target.name == "Float64"))
+}
+
 fn validate_derived(
     nodes: &[Node],
     record: Option<usize>,
     tree: &Expression,
     text_keys: &[bool],
+    packs: &[Vec<Target>],
+    owners: &BTreeMap<usize, Option<usize>>,
 ) -> Result<(), Error> {
     let fields = match record.map(|r| &nodes[r].view) {
         Some(View::Type { fields }) => fields.as_slice(),
@@ -2944,7 +3108,38 @@ fn validate_derived(
         _ => return Err(bad("invalid derived owner")),
     };
     let mut todo = vec![(&tree.root, &tree.syntax)];
+    let mut arguments = BTreeSet::new();
+    let mut narrowed = BTreeMap::new();
     while let Some((expr, syntax)) = todo.pop() {
+        let site_key = std::ptr::from_ref(expr);
+        if arguments.contains(&site_key) && expr.ty.is_none()
+            && syntax.kind == "boolean_sequence"
+            && let ([child], [site]) = (expr.children.as_slice(), syntax.children.as_slice())
+            && matches!(child.link, Link::Call(c, _) if nodes[c].kind == Kind::Query)
+        {
+            arguments.insert(std::ptr::from_ref(child));
+            todo.push((child, site));
+            continue;
+        }
+        if arguments.contains(&site_key) && let Link::Call(callee, args) = &expr.link
+            && nodes[*callee].kind == Kind::Query
+            && expr.ty.is_none()
+            && syntax.kind == "path"
+            && syntax.children.len() == 2
+            && matches_call_path(syntax, &nodes[*callee].name)
+            && valid_arguments(nodes, *callee, args)
+        {
+            for (_, path) in args {
+                let (mut part, mut site) = (expr, syntax);
+                for &pos in path {
+                    part = part.children.get(pos).ok_or_else(|| bad("missing query argument"))?;
+                    site = site.children.iter().filter(|s| s.text.is_none()).nth(pos)
+                        .ok_or_else(|| bad("missing query argument syntax"))?;
+                }
+                todo.push((part, site));
+            }
+            continue;
+        }
         let ty = expr.ty.ok_or_else(|| bad("missing derived result type"))?;
         let name = nodes[ty].name.as_str();
         if matches!(syntax.kind.as_str(), "sum" | "product" | "negate")
@@ -2958,22 +3153,20 @@ fn validate_derived(
         };
         match (syntax.kind.as_str(), &expr.link) {
             ("path", Link::Call(callee, args))
-                if valid_host_arguments(nodes, *callee, args)
-                    && syntax
-                        .children
-                        .first()
-                        .and_then(|n| n.children.first())
-                        .and_then(|n| n.text.as_ref())
-                        == Some(&nodes[*callee].name)
-                    && syntax.children.len() == 2 =>
+                if ((matches!(nodes[*callee].kind, Kind::Host | Kind::Method)
+                    && valid_arguments(nodes, *callee, args))
+                    || (nodes[*callee].kind == Kind::BuiltinFunction && nodes[*callee].name == "present"
+                        && matches!(args.as_slice(), [(None, _)]) && parts.len() == 2
+                        && boolean_guard(nodes, ty)))
+                    && matches_call_path(syntax, &nodes[*callee].name) =>
             {
                 for (i, (_, path)) in args.iter().enumerate() {
                     let arg = expr
                         .children
-                        .get(1)
+                        .last()
                         .and_then(|args| args.children.get(i))
                         .ok_or_else(|| bad("missing derived argument"))?;
-                    let site = parts[1]
+                    let site = parts.last().ok_or_else(|| bad("missing call site"))?
                         .children
                         .iter()
                         .filter(|c| c.text.is_none())
@@ -2992,20 +3185,30 @@ fn validate_derived(
                         .filter(|c| c.text.is_none())
                         .nth(index)
                         .ok_or_else(|| bad("missing derived syntax"))?;
+                    if nodes[*callee].kind == Kind::Host {
+                        arguments.insert(std::ptr::from_ref(body));
+                    }
                     todo.push((body, value));
                 }
                 continue;
             }
             ("path", Link::Name(target))
-                if fields.contains(target)
-                    && syntax.children.len() == 1
+                if syntax.children.len() == 1
                     && syntax.children[0].kind == "name"
                     && syntax.children[0]
                         .children
                         .first()
                         .and_then(|s| s.text.as_ref())
                         == Some(&nodes[*target].name)
-                    && matches!(nodes[*target].view,View::Field {declared_type} if ty==declared_type)
+                    && ((fields.contains(target)
+                        && matches!(nodes[*target].view,View::Field {declared_type} if ty==declared_type
+                            || (narrowed.get(&site_key) == Some(target)
+                                && nodes[declared_type].kind == Kind::BuiltinType
+                                && nodes[declared_type].name == "optional"
+                                && matches!(nodes[declared_type].context.arguments.as_slice(), [Target::Declaration(inner)] if *inner == ty))))
+                        || (nodes[*target].kind == Kind::Derived && record.is_some()
+                            && owners.get(target) == Some(&record)
+                            && nodes[*target].facts.body.as_ref().is_some_and(|b| b.root.ty == Some(ty))))
                     && expr
                         .children
                         .iter()
@@ -3026,17 +3229,33 @@ fn validate_derived(
                     && matches!(no.kind.as_str(), "boolean_sequence" | "conditional"))
                 && matches!(&expr.children[..], [test, yes, no]
                     if test.ty.is_some_and(|t| boolean_guard(nodes, t))
-                    && yes.ty == Some(ty) && same_carrier(nodes, text_keys, yes.ty, no.ty)) =>
+                    && ((yes.ty == Some(ty) && same_carrier(nodes, text_keys, yes.ty, no.ty))
+                        || (yes.ty == Some(ty) && zero_arm(&parts[4], &nodes[ty], nodes, packs))
+                        || (no.ty == Some(ty) && zero_arm(&parts[2], &nodes[ty], nodes, packs)))) =>
             {
+                if let Some(field) = presence_field(nodes, &expr.children[0]) {
+                    let mut branch = vec![&expr.children[1]];
+                    while let Some(part) = branch.pop() {
+                        if matches!(part.link, Link::Name(f) if f == field) {
+                            narrowed.insert(std::ptr::from_ref(part), field);
+                        }
+                        branch.extend(&part.children);
+                    }
+                }
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
             }
             ("comparison", Link::Structural)
                 if nodes[ty].kind == Kind::BuiltinType
                     && name == "Boolean"
-                    && matches!(parts,[_,op,_] if token(op,"__ANON_0","==") || token(op,"__ANON_1","!="))
                     && expr.children.len() == 2
-                    && same_carrier(nodes, text_keys, expr.children[0].ty, expr.children[1].ty) =>
+                    && matches!(parts,[a,op,b] if
+                        ((token(op,"__ANON_0","==") || token(op,"__ANON_1","!="))
+                            && same_carrier(nodes, text_keys, expr.children[0].ty, expr.children[1].ty))
+                        || (matches!(op.text.as_deref(),Some("<"|">"|"<="|">="|"=="|"!="))
+                            && expr.children.iter().enumerate().any(|(i, child)| child.ty.is_some_and(|t|
+                                nodes[t].kind == Kind::BuiltinType && nodes[t].name == "Float64"
+                                && (expr.children[1-i].ty == Some(t) || zero_arm(if i == 0 { b } else { a }, &nodes[t], nodes, packs)))))) =>
             {
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;
@@ -3047,6 +3266,9 @@ fn validate_derived(
                     && matches!(nodes[ty].context.arguments.as_slice(), [Target::Declaration(_)])
                     && matches!(parts, [word] if token(word, "KW_NULL", "null"))
                     && expr.children.is_empty() => {}
+            ("list_literal", Link::Structural)
+                if expr.children.is_empty() && matches!(parts, [a,b] if a.text.as_deref()==Some("[") && b.text.as_deref()==Some("]"))
+                    && list_alternative(nodes, packs, ty) => {}
             ("set_literal", Link::Structural)
                 if nodes[ty].kind == Kind::BuiltinType && name == "set" =>
             {
@@ -3088,7 +3310,7 @@ fn validate_derived(
                     && name == "Integer"
                     && matches!(parts, [minus, _] if token(minus,"MINUS","-")) => {}
             (op @ ("sum" | "product"), Link::Structural)
-                if expr.children.len() >= 2 && name == "Integer" =>
+                if expr.children.len() >= 2 && (name == "Integer" || (op == "sum" && name == "Float64")) =>
             {
                 if parts.len() != expr.children.len() * 2 - 1
                     || !parts.iter().enumerate().all(|(i, s)| {

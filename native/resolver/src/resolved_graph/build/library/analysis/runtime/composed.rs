@@ -224,15 +224,19 @@ impl<'a> Library<'a> {
             let literal = self.default_atom(value);
             g.is(literal, "list_literal") && nodes(literal).next().is_none()
         };
-        if is_empty(no) || is_empty(yes) {
-            let t = if is_empty(no) {
+        let empty_no = is_empty(no);
+        if empty_no || is_empty(yes) {
+            let t = if empty_no {
                 self.runtime_type(id, env, yes, &inner, facts)?
             } else {
                 self.runtime_type(id, env, no, locals, facts)?
             };
-            facts.annotations.unsupported = Some("contextual empty list");
             return match t {
-                Operand::Applied(_, ty) if self.list_arm(ty) => Ok(t),
+                Operand::Applied(_, ty) if self.list_arm(ty) => {
+                    let empty = self.default_atom(if empty_no { no } else { yes });
+                    facts.annotations.argument_terms.insert(std::ptr::from_ref(empty) as usize, ty);
+                    Ok(t)
+                }
                 Operand::Pending => Ok(t),
                 _ => Err((at, "E_TYPE")),
             };
@@ -261,7 +265,9 @@ impl<'a> Library<'a> {
             if source.symbol() == self.session.core.intrinsic("Float64")
                 && Self::fits_float(token, negative)
             {
-                facts.annotations.unsupported = Some("contextual binary64 literal");
+                if token != "0" {
+                    facts.annotations.unsupported = Some("contextual binary64 literal");
+                }
                 return Ok(source);
             }
             let nominal = match source {
@@ -281,7 +287,9 @@ impl<'a> Library<'a> {
                     .proven_default(id, literal, self.session.core.symbol(id).scope, env, ty)
                     .is_some()
             {
-                facts.annotations.unsupported = Some("contextual exact union literal");
+                if token != "0" {
+                    facts.annotations.unsupported = Some("contextual exact union literal");
+                }
                 return Ok(source);
             }
         }
@@ -324,9 +332,6 @@ impl<'a> Library<'a> {
                 facts,
             )?;
             facts.presence.insert(key, value);
-            if self.session.core.symbol(id).kind() == Kind::Derived {
-                facts.annotations.unsupported = Some("presence guard in derived expression");
-            }
             return Ok(Operand::Known(
                 self.session.core.intrinsic("Boolean").unwrap(),
             ));
@@ -508,11 +513,6 @@ impl<'a> Library<'a> {
         {
             return None;
         }
-        self.retained
-            .runtime
-            .entry((id, env))
-            .or_default()
-            .unsupported = Some("structural host parameter");
         let mut fields = Fields::new();
         if nodes(param).count() != 2 || crate::cst::has_token(param, "bounded") {
             self.fail(
@@ -582,7 +582,7 @@ impl<'a> Library<'a> {
         // Query clauses are also checked in their own visit. Only a single
         // from/show with a whole row or named direct projections has a known
         // list shape here. Retain the exact query selection for this use.
-        facts.annotations.unsupported = Some("derived query argument");
+        self.retained.calls.insert((id, env, std::ptr::from_ref(step) as usize), (query, env));
         facts
             .annotations
             .targets

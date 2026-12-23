@@ -10,7 +10,7 @@ impl<'a> Builder<'_, 'a> {
             return node;
         }
         let view = match self.session.core.symbol(symbol).kind() {
-            Kind::Enum | Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
+            Kind::Primitive | Kind::Trait | Kind::Signature | Kind::Format | Kind::Enum | Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
             _ => View::Base,
         };
         let node = self.append(symbol, view);
@@ -230,7 +230,7 @@ impl<'a> Builder<'_, 'a> {
         let scope = s.members().unwrap_or(s.scope);
         let mut body = None;
         match kind {
-            Kind::Type | Kind::Intent | Kind::ValueType => {
+            Kind::Format | Kind::Type | Kind::Intent | Kind::ValueType => {
                 if let Some(ty) = s
                     .declaration()
                     .and_then(|d| d.declared_type)
@@ -246,10 +246,11 @@ impl<'a> Builder<'_, 'a> {
                     // Keep the generic declaration in inventory. Its open
                     // constructor has no concrete base until application.
                     let s = self.session.core.symbol(id);
-                    let open = kind == Kind::Type
+                    let open = matches!(kind, Kind::Type | Kind::ValueType)
                         && !s.formals.is_empty()
                         && s.formals.iter().all(|&p| self.session.store.binding(env, p).is_none())
-                        && matches!(self.session.store.term(t), Term::PendingApplication { .. });
+                        && (kind == Kind::ValueType
+                            || matches!(self.session.store.term(t), Term::PendingApplication { .. }));
                     if !open && let Target::Declaration(base) = self.selected_target(t, id, owner)? {
                         self.nodes[node].facts.base = Some(base);
                     }
@@ -293,6 +294,7 @@ impl<'a> Builder<'_, 'a> {
             | Kind::Query
             | Kind::Recipe
             | Kind::Function
+            | Kind::Method
             | Kind::Operation => {
                 if let Some(params) = g.first(at, "parameters") {
                     for p in g.named(params, "parameter") {
@@ -558,14 +560,32 @@ impl<'a> Builder<'_, 'a> {
             expr.ty = Some(ty);
             return Ok(expr);
         }
-        if let Some(ty) = self
+        if let Some(&term) = self.retained.runtime.get(&(id, env))
+            .and_then(|facts| facts.argument_terms.get(&key))
+        {
+            let Target::Declaration(ty) = self.selected_target(term, id, owner)? else {
+                return Err(self.unsupported(id, "missing argument type"));
+            };
+            expr.ty = Some(ty);
+        } else if let Some(ty) = self
             .retained
             .runtime
             .get(&(id, env))
             .and_then(|m| m.types.get(&key))
             .copied()
         {
-            expr.ty = Some(self.builtin(ty));
+            let component = if self.nodes[owner].kind == Kind::Record {
+                self.nodes[owner].context.identity_owner.unwrap_or(owner)
+            } else {
+                owner
+            };
+            expr.ty = Some(if let Some(&owned) = self.owned.get(&(ty, component)) {
+                owned
+            } else if self.session.core.symbol(ty).kind() == Kind::BuiltinType {
+                self.builtin(ty)
+            } else {
+                return Err(self.unsupported(id, "missing checked expression type"));
+            });
         }
         match kind {
             "validation_input" => expr.link = Link::Input(node),
@@ -603,6 +623,16 @@ impl<'a> Builder<'_, 'a> {
                     };
                     expr.link = Link::Name(field);
                     expr.ty = Some(declared_type);
+                } else if self.session.core.symbol(id).kind() == Kind::Record && nodes(at).count() == 2
+                    && let Some(part) = nodes(at).nth(1)
+                    && first_text(part) == Some(".")
+                {
+                    let (field, member, ty) = g.first(part, "name").and_then(first_text)
+                        .and_then(|suffix| super::super::import::relationship_key(&self.nodes, node, name, suffix))
+                        .ok_or_else(|| self.unsupported(id, "missing record relationship key"))?;
+                    expr.link = Link::Name(field);
+                    expr.children[1].link = Link::Name(member);
+                    expr.ty = Some(ty);
                 } else if let Some(&(target, bound)) = self.retained.references.get(&(id, env, key)) {
                     let provider = match self.session.store.environment_instance(bound) {
                         Some(instance) => self.component_node(instance)?,
@@ -805,7 +835,12 @@ impl<'a> Builder<'_, 'a> {
                     })
                 {
                     let view = self.session.core.symbol(target);
-                    if view.kind() == Kind::Host
+                    if view.kind() == Kind::Derived && nodes(at).count() == 1 {
+                        let component = self.nodes[owner].context.identity_owner.unwrap_or(owner);
+                        let dest = self.owned.get(&(target, component)).copied()
+                            .ok_or_else(|| self.unsupported(id, "missing derived sibling"))?;
+                        expr.link = Link::Name(dest);
+                    } else if view.kind() == Kind::Host
                         && nodes(at).count() == 1
                         && view
                             .origin
@@ -899,10 +934,17 @@ impl<'a> Builder<'_, 'a> {
                     };
                     expr.ty = Some(ty);
                 }
+                (Link::Call(callee, _), "path") if self.nodes[*callee].kind == Kind::Query => {
+                    // The called query describes the result projection. A
+                    // structural projection need not have a named record type.
+                    return Ok(expr);
+                }
+                (Link::Call(callee, _), "path") if self.nodes[*callee].kind == Kind::BuiltinFunction
+                    && self.nodes[*callee].name == "present" => {
+                    let boolean = self.session.core.intrinsic("Boolean").unwrap();
+                    expr.ty = Some(self.builtin(boolean));
+                }
                 (Link::Call(..), "path") => {
-                    if expr.children.len() != 2 {
-                        return Err(self.unsupported(id, "unsupported derived call path"));
-                    }
                     let facts = &self.retained.runtime[&(id, env)];
                     let result = facts
                         .call_results
@@ -924,6 +966,13 @@ impl<'a> Builder<'_, 'a> {
                 (Link::Name(field), "path") => {
                     if let View::Field { declared_type } = self.nodes[*field].view {
                         expr.ty = Some(declared_type);
+                        if self.retained.runtime[&(id, env)].present_fields.contains_key(&key)
+                            && self.nodes[declared_type].name == "optional"
+                            && self.nodes[declared_type].kind == Kind::BuiltinType
+                            && let [Target::Declaration(inner)] = self.nodes[declared_type].context.arguments.as_slice()
+                        {
+                            expr.ty = Some(*inner);
+                        }
                     }
                 }
                 (Link::Structural, "set_literal") => {
@@ -938,10 +987,19 @@ impl<'a> Builder<'_, 'a> {
                 (Link::Structural, "conditional") if expr.children.len() == 3 => {
                     // Branches already have compatible carriers. Preserve
                     // each field's identity, including transparent aliases.
-                    expr.ty = expr.children[1].ty;
+                    if !expr.ty.is_some_and(|t| self.nodes[t].kind == Kind::BuiltinType
+                        && self.nodes[t].name == "Float64")
+                    {
+                        expr.ty = expr.children[1].ty;
+                    }
                 }
                 (Link::Structural, "boolean_sequence" | "grouped") if expr.children.len() == 1 => {
                     expr.ty = expr.children[0].ty;
+                    if kind == "boolean_sequence"
+                        && matches!(expr.children[0].link, Link::Call(c, _) if self.nodes[c].kind == Kind::Query)
+                    {
+                        return Ok(expr);
+                    }
                 }
                 _ => {}
             }

@@ -79,6 +79,10 @@ impl ApplicationDocuments<'_> {
         core.link_all();
         let session = Session::library(core, limit).map_err(|e| error(e.code, e.message, None))?;
         let mut check = Library::new(session, limit, true);
+        // The graph also exposes fields of the named open declaration
+        // and record arguments inside constructors. Keep report traversal
+        // limited to its existing selected observations.
+        check.publish_records = publish;
         for d in check.session.core.diagnostics() {
             check.errors.record(d.clone());
         }
@@ -493,7 +497,8 @@ impl<'a> Library<'a> {
                     if c.scope != scope
                         || c.declaration().is_none()
                         || (!c.formals.is_empty()
-                            && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType))
+                            && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType)
+                            && !(self.publish_records && c.kind() == Kind::Record))
                         || matches!(
                             c.kind(),
                             Kind::Module | Kind::World | Kind::Build | Kind::Deployment

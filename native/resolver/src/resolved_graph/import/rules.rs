@@ -1,5 +1,73 @@
 use super::*;
 
+// Match the runtime checker: only a required relationship with a single
+// direct identity field can supply a scalar key in a record rule.
+pub(in crate::resolved_graph) fn relationship_key(
+    nodes: &[Node],
+    record: usize,
+    local: &str,
+    key: &str,
+) -> Option<(usize, usize, usize)> {
+    let field = field_path(nodes, record, &[local.to_owned()])?;
+    let edge = nodes[field].facts.relationship.as_ref()?;
+    let View::Resource {
+        identity_paths: Some(paths),
+        ..
+    } = &nodes[edge.target].view
+    else {
+        return None;
+    };
+    if edge.optional || !matches!(paths.as_slice(), [path] if path.as_slice() == [key]) {
+        return None;
+    }
+    let member = field_path(nodes, edge.target, &paths[0])?;
+    let View::Field { declared_type } = nodes[member].view else {
+        return None;
+    };
+    Some((field, member, declared_type))
+}
+
+fn label(syntax: &Syntax) -> Option<&str> {
+    let [token] = syntax.children.as_slice() else {
+        return None;
+    };
+    if syntax.kind != "name" || !matches!(token.kind.as_str(), "NAME" | "FIELD_NAME" | "KW_VALUE") {
+        return None;
+    }
+    token.text.as_deref()
+}
+
+pub(super) fn key_read(nodes: &[Node], record: usize, expr: &Expr, syntax: &Syntax) -> bool {
+    let [head, part] = syntax.children.as_slice() else {
+        return false;
+    };
+    let [dot, suffix] = part.children.as_slice() else {
+        return false;
+    };
+    let [root, member] = expr.children.as_slice() else {
+        return false;
+    };
+    let [nested] = member.children.as_slice() else {
+        return false;
+    };
+    let (Some(local), Some(key)) = (label(head), label(suffix)) else {
+        return false;
+    };
+    let Some((field, target, ty)) = relationship_key(nodes, record, local, key) else {
+        return false;
+    };
+    part.kind == "postfix_part"
+        && dot.kind == "DOT"
+        && dot.text.as_deref() == Some(".")
+        && matches!(expr.link, Link::Name(n) if n == field)
+        && expr.ty == Some(ty)
+        && matches!(member.link, Link::Name(n) if n == target)
+        && member.ty.is_none()
+        && [root, nested]
+            .iter()
+            .all(|e| matches!(e.link, Link::Structural) && e.ty.is_none() && e.children.is_empty())
+}
+
 // A rule is owned by the record occurrence, including its component bindings.
 pub(in crate::resolved_graph) fn record_rule(
     nodes: &[Node],
@@ -65,6 +133,10 @@ pub(in crate::resolved_graph) fn record_rule(
             else {
                 return false;
             };
+            if key_read(nodes, record, expr, syntax) {
+                // Both child labels and the linked suffix were checked above.
+                continue;
+            }
             match &expr.link {
                 Link::Structural
                     if syntax.children.len() == 1 && scope.contains(&name.as_str()) => {}

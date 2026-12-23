@@ -19,6 +19,8 @@ struct RuntimeTypes {
     call_results: Map<usize, TermId>,
     derived_result: Option<TermId>,
     strings: Map<usize, Constant>,
+    present_fields: Map<usize, SymbolId>,
+    argument_terms: Map<usize, TermId>,
     types: Map<usize, SymbolId>,
     targets: Map<usize, SymbolId>,
 }
@@ -562,6 +564,16 @@ impl<'a> Builder<'_, 'a> {
         if let Some(&target) = self.terms.get(&term) {
             return Ok(target);
         }
+        if self.checked && matches!(self.session.store.term(term), Term::Bound { .. } | Term::Application { .. })
+            && let Some((symbol, environment)) = crate::application::context(self.session, term)
+            && self.session.core.symbol(symbol).kind() == Kind::Record
+        {
+            let owner = self.record_provider(symbol, environment)?;
+            let row = self.owned_record(symbol, environment, owner)?;
+            let target = Target::Declaration(row);
+            self.terms.insert(term, target);
+            return Ok(target);
+        }
         let target = match self.session.store.term(term).clone() {
             Term::Component { instance, .. } if self.checked => {
                 Target::Declaration(self.component_node(instance)?)
@@ -626,7 +638,16 @@ impl<'a> Builder<'_, 'a> {
                 }
             }
             Term::Bound { symbol, environment, .. }
-                if self.checked && self.session.core.symbol(symbol).kind() == Kind::Enum
+                if self.checked && self.session.core.symbol(symbol).kind() == Kind::Intent
+                    && self.session.core.symbol(symbol).formals.is_empty()
+                    && let Some(instance) = self.session.store.environment_instance(environment) =>
+            {
+                let provider = self.component_node(instance)?;
+                Target::Declaration(self.allocate_owned(symbol, provider))
+            }
+            Term::Bound { symbol, environment, .. }
+                if self.checked && matches!(self.session.core.symbol(symbol).kind(),
+                    Kind::Enum | Kind::Primitive | Kind::Signature | Kind::Target)
                     && let Some(instance) = self.session.store.environment_instance(environment) =>
             {
                 let provider = self.component_node(instance)?;
@@ -812,7 +833,7 @@ impl<'a> Builder<'_, 'a> {
         let mut definition = self.header(symbol);
         let owner = if self.checked
             && matches!(self.session.core.scope(self.session.core.symbol(symbol).scope).role,
-            crate::declarations::model::ScopeRole::Owned(parent) if matches!(self.session.core.symbol(parent).kind(),Kind::Concept|Kind::Type|Kind::Intent|Kind::Predicate|Kind::Recipe|Kind::Function|Kind::Query|Kind::Operation))
+            crate::declarations::model::ScopeRole::Owned(parent) if matches!(self.session.core.symbol(parent).kind(),Kind::Concept|Kind::Record|Kind::Type|Kind::ValueType|Kind::Format|Kind::Intent|Kind::Predicate|Kind::Recipe|Kind::Function|Kind::Query|Kind::Operation))
         {
             // The formal needs its lexical key, not a second unbound owner
             // in the exported declaration table.
@@ -861,7 +882,7 @@ impl<'a> Builder<'_, 'a> {
             self.module_publishable(symbol)?;
         }
         let view = match kind {
-            Kind::Type | Kind::Intent if self.checked => View::Type { fields: vec![] },
+            Kind::Primitive | Kind::Trait | Kind::Signature | Kind::Format | Kind::ValueType | Kind::Type | Kind::Intent if self.checked => View::Type { fields: vec![] },
             Kind::Concept if self.checked => View::Base,
             Kind::Module => View::Base,
             Kind::BuiltinType => View::Type { fields: Vec::new() },

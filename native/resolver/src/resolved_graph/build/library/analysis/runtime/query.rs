@@ -200,6 +200,7 @@ impl<'a> Library<'a> {
             annotations.targets.extend(retained.annotations.targets);
             annotations.strings.extend(retained.annotations.strings);
             annotations.types.extend(retained.annotations.types);
+            annotations.argument_terms.extend(retained.annotations.argument_terms);
             annotations
                 .call_results
                 .extend(retained.annotations.call_results);

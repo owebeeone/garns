@@ -1092,11 +1092,20 @@ impl<'a> Library<'a> {
                     if nodes(at).count() == 1 {
                         facts.annotations.targets.insert(key, field);
                         if let Some(&value) = locals.get(name) {
+                            if self.session.core.symbol(id).kind() == Kind::Derived {
+                                facts.annotations.present_fields.insert(key, field);
+                            }
                             return Ok(value);
                         }
                         if decl.kind() == Kind::Derived {
-                            facts.annotations.unsupported = Some("derived sibling dependency");
                             let value = self.sibling_result(field, env).ok_or((at, "E_MEMBER"))?;
+                            if let Operand::Known(symbol) = value
+                                && self.session.core.symbol(symbol).kind() == Kind::BuiltinType
+                            {
+                                facts.annotations.types.insert(key, symbol);
+                            } else {
+                                facts.annotations.unsupported = Some("non-scalar derived sibling");
+                            }
                             facts.pending |= self.open_operand(value);
                             return Ok(value);
                         }
@@ -1354,7 +1363,9 @@ impl<'a> Library<'a> {
                             if !valid {
                                 return Err((arg, "E_ARGUMENT_KIND"));
                             }
-                            if let Some(symbol) = actual.symbol() {
+                            if let Operand::Applied(_, term) = actual {
+                                facts.annotations.argument_terms.insert(std::ptr::from_ref(arg) as usize, term);
+                            } else if let Some(symbol) = actual.symbol() {
                                 facts
                                     .annotations
                                     .types
@@ -1615,10 +1626,6 @@ impl<'a> Library<'a> {
                 if float_pair {
                     for (part, ty) in nodes(at).zip(&mut types) {
                         if let Some((token, negative)) = self.number_token(part) {
-                            if self.session.core.symbol(id).kind() == Kind::Derived {
-                                facts.annotations.unsupported =
-                                    Some("contextual comparison literal");
-                            }
                             if !Self::fits_float(token, negative) {
                                 return Err((part, "E_TYPE"));
                             }
@@ -1673,12 +1680,6 @@ impl<'a> Library<'a> {
                     "comparison"
                         if record || self.session.core.symbol(id).kind() == Kind::Derived =>
                     {
-                        if !record
-                            && !crate::cst::child_tokens(at)
-                                .all(|t| matches!(t.text.as_str(), "==" | "!="))
-                        {
-                            facts.annotations.unsupported = Some("ordered derived comparison");
-                        }
                         let op = crate::cst::child_tokens(at).next().ok_or((at, "E_TYPE"))?;
                         match op.text.as_str() {
                             "==" | "!=" => boolean,
@@ -1721,7 +1722,6 @@ impl<'a> Library<'a> {
                         if self.session.core.symbol(id).kind() == Kind::Derived
                             && first == float =>
                     {
-                        facts.annotations.unsupported = Some("derived Float64 arithmetic");
                         float
                     }
                     "product" if exact_product => exact,

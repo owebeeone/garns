@@ -105,6 +105,10 @@ impl Builder<'_, '_> {
                 self.nodes[node].view = View::Field { declared_type };
             }
         }
+        // A projection may precede its source declaration in the same body.
+        delayed.sort_by_key(|&(_, _, _, node)| {
+            !matches!(self.nodes[node].kind, Kind::Source | Kind::View)
+        });
         for (symbol, bound, owner, node) in delayed {
             self.populate(symbol, bound, owner, node)?;
         }
@@ -245,7 +249,9 @@ impl Builder<'_, '_> {
                 };
                 for (_, symbol) in self.session.core.names(scope).iter() {
                     let member = self.session.core.symbol(symbol);
-                    if !matches!(member.entity, Entity::Formal(_))
+                    // Shared edges are emitted below from retained provider facts.
+                    if !(checked && member.kind() == Kind::Shared)
+                        && !matches!(member.entity, Entity::Formal(_))
                         && names.insert(member.name.clone())
                     {
                         members.push((symbol, frame.1));
@@ -310,6 +316,12 @@ impl Builder<'_, '_> {
                     if matches!(
                         self.session.core.symbol(symbol).kind(),
                         Kind::Source
+                            | Kind::Primitive
+                            | Kind::Signature
+                            | Kind::Trait
+                            | Kind::Task
+                            | Kind::Value
+                            | Kind::Format
                             | Kind::View
                             | Kind::Type
                             | Kind::Enum
@@ -529,7 +541,7 @@ impl Builder<'_, '_> {
         if !view.formals.is_empty()
             || view
                 .declaration()
-                .is_none_or(|d| d.modifiers.iter().next().is_some())
+                .is_none_or(|d| d.modifiers.iter().any(|m| !checked || m != crate::declarations::kinds::Modifier::Extern))
         {
             return Err(self.unsupported(symbol, "resource header is not yet published"));
         }
@@ -569,9 +581,17 @@ impl Builder<'_, '_> {
         }
         let constraints = marker
             .into_iter()
-            .chain(nodes(body).filter(|part| !grammar.is(part, "identity_clause")))
+            .chain(nodes(body).filter(|part| {
+                !grammar.is(part, "identity_clause")
+                    || (checked && grammar.first(part, "type_ref").is_some())
+            }))
             .map(|part| syntax(grammar, part, self.session.core.scope_file(scope)))
             .collect::<Result<Vec<_>, _>>()?;
+        if constraints.iter().any(|clause| {
+            clause.kind == "identity_clause" && !super::super::import::constraint_shape(clause)
+        }) {
+            return Err(self.unsupported(symbol, "expected a static resource identity type"));
+        }
         if identities.len() > 1 {
             return Err(self.unsupported(
                 symbol,
@@ -591,42 +611,16 @@ impl Builder<'_, '_> {
                     .map_err(|d| semantic(vec![d]))?
             };
             let ty = self.session.store.unalias(ty);
-            match *self.session.store.term(ty) {
-                Term::Nominal { symbol: row, .. }
-                    if self.session.core.symbol(row).kind() == Kind::Record =>
-                {
-                    if self.session.core.symbol(row).scope != scope {
-                        return Err(self.unsupported(
-                            symbol,
-                            "external row declaration publication is not yet connected",
-                        ));
-                    }
-                    Some(self.owned_record(row, environment, owner)?)
+            if let Some(row) = self.record_reference(ty, symbol, environment, owner, 0)? {
+                Some(row)
+            } else {
+                let Target::Declaration(row) = self.publish_term(ty, symbol)? else {
+                    return Err(self.unsupported(symbol, "resource row is not a declaration"));
+                };
+                if !matches!(self.nodes[row].view, View::Type { .. }) {
+                    return Err(self.unsupported(symbol, "resource row category is not yet published"));
                 }
-                Term::Bound {
-                    symbol: row,
-                    environment: captured,
-                    ..
-                } if self.session.core.symbol(row).kind() == Kind::Record => {
-                    if self.session.core.symbol(row).scope != scope {
-                        return Err(self.unsupported(
-                            symbol,
-                            "external row declaration publication is not yet connected",
-                        ));
-                    }
-                    Some(self.owned_record(row, captured, owner)?)
-                }
-                _ => {
-                    let Target::Declaration(row) = self.publish_term(ty, symbol)? else {
-                        return Err(self.unsupported(symbol, "resource row is not a declaration"));
-                    };
-                    if !matches!(self.nodes[row].view, View::Type { .. }) {
-                        return Err(
-                            self.unsupported(symbol, "resource row category is not yet published")
-                        );
-                    }
-                    Some(row)
-                }
+                Some(row)
             }
         } else {
             None
@@ -635,7 +629,9 @@ impl Builder<'_, '_> {
             return Err(self.unsupported(symbol, "keyless resource requires a record row"));
         }
         let mut identity_paths = None;
-        if let Some(identity) = identities.first() {
+        if let Some(identity) = identities.first()
+            && !(checked && grammar.first(identity, "type_ref").is_some())
+        {
             let listed = grammar.first(identity, "path_list").ok_or_else(|| {
                 self.unsupported(
                     symbol,
@@ -683,14 +679,14 @@ impl Builder<'_, '_> {
             }
             identity_paths = Some(paths);
         }
-        let resource = self.append(
-            symbol,
-            View::Resource {
-                row_type,
-                identity_paths,
-                constraints,
-            },
-        );
+        // An identity argument can refer to a later resource in this
+        // component. Complete the same node that its type already names.
+        let resource = self.allocate_owned(symbol, owner);
+        self.nodes[resource].view = View::Resource {
+            row_type,
+            identity_paths,
+            constraints,
+        };
         self.nodes[resource].path = self.nodes[owner].path[..self.nodes[owner].path.len() - 1]
             .iter()
             .cloned()
@@ -705,7 +701,67 @@ impl Builder<'_, '_> {
         Ok(resource)
     }
 
-    fn owned_record(
+    // Both resource rows and nested fields must follow the checked term.
+    // A bound record belongs to its provider, even when the consumer has
+    // another instance of the same declaration with identical arguments.
+    fn record_reference(
+        &mut self,
+        ty: TermId,
+        site: SymbolId,
+        environment: EnvironmentId,
+        owner: usize,
+        depth: usize,
+    ) -> Result<Option<usize>, Error> {
+        let (symbol, captured) = match *self.session.store.term(ty) {
+            Term::Nominal { symbol, .. } => (symbol, environment),
+            Term::Bound { symbol, environment, .. } => (symbol, environment),
+            Term::Application { .. } if self.checked => {
+                let Some(application) = self.session.published_application(ty) else {
+                    return Ok(None);
+                };
+                application
+            }
+            _ => return Ok(None),
+        };
+        if self.session.core.symbol(symbol).kind() != Kind::Record {
+            return Ok(None);
+        }
+        let provider = if self.checked {
+            self.record_provider(symbol, captured)?
+        } else if self.session.core.symbol(symbol).scope == self.session.core.symbol(site).scope
+            || self.session.store.environment_instance(captured)
+                .is_some_and(|i| Some(i) == self.session.store.environment_instance(environment))
+        {
+            owner
+        } else {
+            return Err(self.unsupported(site, "record has no selected provider"));
+        };
+        let row = self.owned_record_at(symbol, captured, provider, depth)?;
+        self.terms.insert(ty, Target::Declaration(row));
+        Ok(Some(row))
+    }
+
+    pub(super) fn record_provider(
+        &mut self,
+        symbol: SymbolId,
+        environment: EnvironmentId,
+    ) -> Result<usize, Error> {
+        if let Some(instance) = self.session.store.environment_instance(environment) {
+            return self.component_node(instance);
+        }
+        // A module can be used for its types without ever being created.
+        // Use its lexical definition and the record's captured bindings,
+        // never an unrelated component from the consuming world.
+        let scope = self.session.core.symbol(symbol).scope;
+        if let crate::declarations::model::ScopeRole::Owned(module) = self.session.core.scope(scope).role
+            && self.session.core.symbol(module).kind() == Kind::Module
+        {
+            return Ok(self.definition(module));
+        }
+        Err(self.unsupported(symbol, "record has no selected provider"))
+    }
+
+    pub(super) fn owned_record(
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,
@@ -721,7 +777,16 @@ impl Builder<'_, '_> {
         owner: usize,
         depth: usize,
     ) -> Result<usize, Error> {
-        let environment = self.session.declaration_environment(symbol, environment);
+        // The named declaration lives in its enclosing frame. An
+        // application additionally binds its own formals in a child frame.
+        let formals = &self.session.core.symbol(symbol).formals;
+        let generic = !formals.is_empty();
+        let applied = formals.iter().any(|&f| self.session.store.binding(environment, f).is_some());
+        let environment = if applied {
+            environment
+        } else {
+            self.session.declaration_environment(symbol, environment)
+        };
         if let Some(&node) = self.owned_records.get(&(symbol, environment)) {
             return Ok(node);
         }
@@ -734,7 +799,7 @@ impl Builder<'_, '_> {
         }
         let view = self.session.core.symbol(symbol);
         if view.kind() != Kind::Record
-            || !view.formals.is_empty()
+            || (generic && !self.checked)
             || view
                 .declaration()
                 .is_none_or(|d| d.modifiers.iter().next().is_some())
@@ -748,14 +813,27 @@ impl Builder<'_, '_> {
             .and_then(|extent| grammar.first(extent, "record_body"))
             .or_else(|| grammar.first(at, "record_body"));
         if nodes(at)
-            .any(|part| !matches!(grammar.rule(part), "name" | "record_extent" | "record_body"))
+            .any(|part| !matches!(grammar.rule(part), "name" | "record_extent" | "record_body")
+                && !(generic && grammar.is(part, "template_parameters")))
             || extent
                 .is_some_and(|extent| nodes(extent).any(|part| !grammar.is(part, "record_body")))
             || body.is_none_or(|body| {
                 nodes(body).any(|part| {
+                    // Documentation wraps a single member. Check that member
+                    // using the same rules as its undocumented counterpart.
+                    let part = if self.checked && grammar.is(part, "record_member") {
+                        let mut members = nodes(part);
+                        let Some(member) = members.next() else { return true };
+                        if members.next().is_some() {
+                            return true;
+                        }
+                        member
+                    } else {
+                        part
+                    };
                     !grammar.is(part, "field_decl")
                         && !(self.checked
-                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl" | "rule_decl"))
+                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl" | "rule_decl" | "change_handler"))
                 })
             })
         {
@@ -770,23 +848,38 @@ impl Builder<'_, '_> {
             .names(members)
             .iter()
             .map(|(_, symbol)| symbol)
+            .filter(|field| !matches!(self.session.core.symbol(*field).entity, Entity::Formal(_)))
             .collect::<Vec<_>>();
+        let formals = view.formals.clone();
+        let mut arguments = Vec::new();
+        for formal in formals.into_iter().filter(|_| applied) {
+            let actual = self.session.store.binding(environment, formal)
+                .ok_or_else(|| self.unsupported(symbol, "missing concrete record argument"))?;
+            arguments.push(self.publish_term(actual, symbol)?);
+        }
         let record = self.append(symbol, View::Type { fields: Vec::new() });
         self.owned_records.insert((symbol, environment), record);
         self.work.record_visits += 1;
-        let mut path = self.nodes[owner].path[..self.nodes[owner].path.len() - 1].to_vec();
+        let lexical = self.nodes[owner].context.role == "definition";
+        let mut path = self.nodes[owner].path.clone();
+        if !lexical {
+            path.pop();
+        }
         path.push(self.nodes[record].name.clone());
         self.nodes[record].path = path;
         self.nodes[record].context = Context {
             role: "owned_record",
+            arguments,
+            bindings: if applied || lexical { self.captured_bindings(environment, symbol)? } else { Vec::new() },
             identity_owner: Some(owner),
             definition: self.header(symbol),
             ..Context::default()
         };
-        let local = self
-            .session
-            .store
-            .owned_environment(environment, symbol, Vec::new());
+        let local = if applied {
+            environment
+        } else {
+            self.session.store.owned_environment(environment, symbol, Vec::new())
+        };
         let mut published = Vec::new();
         for field in fields {
             let view = self.session.core.symbol(field);
@@ -809,11 +902,17 @@ impl Builder<'_, '_> {
                 Value::Token(t) => matches!(t.text.as_str(), "optional" | "{" | "}" | ";"),
                 Value::Tree(_) => {
                     grammar.is(part, "field_modifier")
-                        && matches!(crate::cst::first_text(part), Some("inverse" | "deletion"))
+                        && matches!(crate::cst::first_text(part), Some("inverse" | "deletion" | "default"))
                 }
             };
             if view.kind() != Kind::Field
                 || children(at).iter().any(|part| match part {
+                    // Field views expose the checked declared type. Modifiers
+                    // do not introduce additional members or identity paths.
+                    _ if self.checked && grammar.is(at, "field_decl") && match part {
+                        Value::Token(t) => matches!(t.text.as_str(), "optional" | "key" | "immutable"),
+                        Value::Tree(_) => matches!(grammar.rule(part), "field_modifier" | "assignment_policy"),
+                    } => false,
                     _ if relationship.is_some() && modifier(part) => false,
                     Value::Token(token) => {
                         token.text != ":"
@@ -853,49 +952,22 @@ impl Builder<'_, '_> {
                     .push((node, owner, field, edge));
                 node
             } else {
-                let declared_type = if self.checked
-                    && !matches!(self.session.store.term(ty), Term::Nominal{symbol,..}|Term::Bound{symbol,..} if self.session.core.symbol(*symbol).kind()==Kind::Record)
+                let declared_type = if let Some(row) =
+                    self.record_reference(ty, field, environment, owner, depth + 1)?
                 {
+                    row
+                } else if self.checked {
                     self.field_type(original, field, owner, declared, scope)?
-                } else {
-                    let (target, captured) = match *self.session.store.term(ty) {
-                        Term::Nominal { symbol, .. } => (symbol, environment),
-                        Term::Bound {
-                            symbol,
-                            environment,
-                            ..
-                        } => (symbol, environment),
-                        _ => {
-                            return Err(self.unsupported(
-                                field,
-                                "selected field requires unpublished type view",
-                            ));
-                        }
+                } else if matches!(*self.session.store.term(ty), Term::Nominal {symbol, ..}
+                    if self.session.core.symbol(symbol).kind() == Kind::BuiltinType
+                    && self.session.core.symbol(symbol).formals.is_empty())
+                {
+                    let Target::Declaration(node) = self.publish_term(ty, field)? else {
+                        unreachable!();
                     };
-                    match self.session.core.symbol(target).kind() {
-                        Kind::BuiltinType
-                            if self.session.core.symbol(target).formals.is_empty() =>
-                        {
-                            let Target::Declaration(node) = self.publish_term(ty, field)? else {
-                                unreachable!();
-                            };
-                            node
-                        }
-                        Kind::Record
-                            if self.session.core.symbol(target).scope
-                                == self.session.core.symbol(symbol).scope
-                                && self.session.store.environment_instance(captured)
-                                    == self.session.store.environment_instance(environment) =>
-                        {
-                            self.owned_record_at(target, captured, owner, depth + 1)?
-                        }
-                        _ => {
-                            return Err(self.unsupported(
-                                field,
-                                "selected field requires unpublished type category",
-                            ));
-                        }
-                    }
+                    node
+                } else {
+                    return Err(self.unsupported(field, "selected field requires unpublished type category"));
                 };
                 self.append(field, View::Field { declared_type })
             };

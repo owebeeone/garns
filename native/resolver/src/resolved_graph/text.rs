@@ -487,6 +487,7 @@ impl Writer<'_> {
                 | Kind::Operation
                 | Kind::Recipe
                 | Kind::Function
+                | Kind::Method
                 | Kind::BuiltinFunction
         ) {
             let params = f.parameters.iter().map(|&p| self.declaration(p)).collect();

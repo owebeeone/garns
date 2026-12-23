@@ -28,21 +28,21 @@ class Composed(unittest.TestCase):
             for pair in (f"x:{literal}", f"{literal}:x"):
                 good = literal in ("0", "-1", "9007199254740994")
                 self.exercise(f"record R {{x:Float64 n:Integer derived d:Float64=x>0?{pair}}}",
-                              good, False if good else None)
+                              good, literal == "0" if good else None)
 
     def test_presence(self):
         for ty in ("Text", "optional[Text]"):
             prefix = f"record R {{x:{ty} y:optional[Text] derived d:Text=present(x)?"
-            self.exercise(prefix + 'x:""}', graph=False)
+            self.exercise(prefix + 'x:""}', graph=True)
             for arms in ('y:""', 'x:y', 'x:1', 'x:missing'):
                 self.exercise(prefix + arms + "}", False)
         self.exercise('record R {x:optional[Text] derived d:Text=present(x)?x:x}', False)
         self.exercise('record R {x:Text derived d=present(x,x)}', False)
-        self.exercise('record R {x:Text derived d=present(x)}', graph=False)
+        self.exercise('record R {x:Text derived d=present(x)}', graph=True)
 
     def test_dependencies(self):
         body = "record R {x:Float64 derived d:Float64=c>0?c:0 derived c=x-x}"
-        self.exercise(body, graph=False)
+        self.exercise(body, graph=True)
         for expr in ("c", "d", 'x-"x"', "x-1"):
             self.exercise(body.replace("x-x", expr), False)
         self.exercise(body.replace("d:Float64", "d:Text"), False)
@@ -71,7 +71,7 @@ class Composed(unittest.TestCase):
         body = ('record Item {x:Integer} type Json=Text|Integer '
                 'requires pure function f(xs:list[Item]|Json):Text '
                 'record R {xs:optional[list[Item]|Json] derived d=f(present(xs)?xs:[])}')
-        self.exercise(body, graph=False)
+        self.exercise(body, graph=True)
         self.exercise(body.replace("xs:list[Item]|Json", "xs:Json"), False)
         self.exercise(body.replace("xs:[]", 'xs:""'), False)
 
@@ -80,12 +80,12 @@ class Composed(unittest.TestCase):
                 "query q(k:Integer) {from Rows as r where r.id==k show r} "
                 "requires pure function f(xs:list[Item]):Text "
                 "record R {i:Integer derived d=f(q(i))}")
-        self.exercise(body, graph=False)
+        self.exercise(body, graph=True)
         for old, new in (("q(i)", "q()"), ("q(i)", 'q("")'), ("list[Item]", "list[R]"),
                          ("show r", "show r.x"), ("r.id==k", "r.x==k")):
             self.exercise(body.replace(old, new), False)
         named = body.replace("list[Item]", "list[{v:Text}]").replace("show r", "show v=r.x")
-        self.exercise(named, graph=False)
+        self.exercise(named, graph=True)
         for old, new in (("v:Text", "v:Integer"), ("v:Text", "v:Missing"), ("v=r", "w=r"),
                          ("v:Text", "v:Text v:Text"), ("v=r.x", "v=r.id"), ("v=r.x", "v=r.x,w=r.id")):
             self.exercise(named.replace(old, new), False)
@@ -94,7 +94,7 @@ class Composed(unittest.TestCase):
         body = ("enum E {a} type U=ExactNumber|E intent Price:U requires $==E.a or ($<10) "
                 "requires pure function f(v:U):Float64 "
                 "record R {x:optional[Price] derived d=f(present(x)?x:0)}")
-        self.exercise(body, graph=False)
+        self.exercise(body, graph=True)
         self.exercise(body.replace("x:0", "x:10"), False)
         self.exercise(body.replace("v:U", "v:Float64"), False)
 
@@ -112,10 +112,10 @@ class Composed(unittest.TestCase):
         self.exercise("intent I:Text requires present($)", graph=True)
         self.exercise("predicate p(x:Text)=present(x)", graph=True)
         self.exercise("record R {x:Text rule:present(x)}")
-        self.exercise("record R {x:Float64 derived d=x==0}", graph=False)
+        self.exercise("record R {x:Float64 derived d=x==0}", graph=True)
         self.exercise("record R {x:Integer derived d=x in {1}}", False)
         body = "requires pure function f(x:Integer):Integer record R {x:Integer derived d=f(x) derived b=d}"
-        self.exercise(body, graph=False)
+        self.exercise(body, graph=True)
         self.exercise(body.replace("f(x) derived b=d", "f(x+1)"), graph=True)
 
     def pending_check(self, body, good=True):

@@ -68,6 +68,7 @@ impl<'a> Library<'a> {
             target.targets.extend(annotations.targets);
             target.strings.extend(annotations.strings);
             target.types.extend(annotations.types);
+            target.argument_terms.extend(annotations.argument_terms);
             target.call_results.extend(annotations.call_results);
         }
     }

@@ -413,6 +413,8 @@ fn field_path(nodes: &[Node], mut node: usize, parts: &[String]) -> Option<usize
     for (index, part) in parts.iter().enumerate() {
         if let View::Resource { row_type, .. } = &nodes[node].view {
             node = (*row_type)?;
+        } else if matches!(nodes[node].kind, Kind::Source | Kind::View) {
+            node = nodes[node].facts.relation_row?;
         }
         let View::Type { fields } = &nodes[node].view else {
             return None;
@@ -598,6 +600,7 @@ impl Declaration {
                 | Kind::Predicate
                 | Kind::Host
                 | Kind::Function
+                | Kind::Method
         )
     }
     pub fn start(&self) -> Option<usize> {

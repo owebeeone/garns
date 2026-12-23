@@ -1,0 +1,88 @@
+"""Selected graph publication through the public snapshot and source routes."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from garns import parse_document
+from garns.resolved_graph import GraphError, from_documents, from_graph_json, resolve_garns
+
+
+ROOT = " create App as app build mainBuild {world app}"
+
+
+def graphs(body):
+    source = "world App {" + body + "}" + ROOT
+    with tempfile.TemporaryDirectory() as folder:
+        entry = Path(folder).resolve() / "a.garns"
+        entry.write_text(source, encoding="utf-8")
+        live = resolve_garns(entry)
+        entry.unlink()
+        loaded = from_documents({entry: parse_document(source, str(entry))}, entry)
+        encoded = live.to_json()
+        if encoded != loaded.to_json():
+            raise AssertionError("loaded and source views disagree")
+        restored = from_graph_json(encoded)
+        if restored.to_json() != encoded:
+            raise AssertionError("round trip changed graph")
+        return live.world("App"), restored.world("App")
+
+
+def rows(field):
+    return ("record R {id:Text " + field + "} "
+            "resource Rows of R {identity(id) supplied unique(id)} query q(){select {Rows}}")
+
+
+class SwitchFields(unittest.TestCase):
+    def test_checked_modifiers_and_documented_members(self):
+        for declaration, expected in [
+            ("x:Integer default 0", "Integer"), ('x:Text default "ok"', "Text"),
+            ("x:Text optional", "Text"), ("x:Text immutable", "Text"), ("x:Text key", "Text"),
+            ("x:Integer assigned 0 on insert", "Integer"), ("/// hello\nx:Text", "Text"),
+            ("/// hello\n/// again\nx:Integer default 1", "Integer"),
+        ]:
+            with self.subTest(declaration=declaration):
+                for world in graphs(rows(declaration)):
+                    resource, = world.resources()
+                    self.assertEqual([(f.name, f.declared_type.name) for f in resource.fields()],
+                                     [("id", "Text"), ("x", expected)])
+
+    def test_invalid_defaults_still_fail(self):
+        for default, code in [('"bad"', 'E_CONSTANT_OPERAND_TYPE'), ('Missing', 'E_NAME')]:
+            with self.assertRaisesRegex(GraphError, code):
+                graphs(rows("x:Integer default " + default))
+
+    def test_selected_inventory(self):
+        for world in graphs("primitive Timestamp {unit day} signature Clock {function now():Text} "
+                            "requires value stamp:Timestamp requires task notify(key:Integer) "
+                            "format Label:Text {} " + rows("x:Label")):
+            inventory = {(d.name, d.kind) for d in world.declarations()}
+            self.assertTrue({("Timestamp", "primitive"), ("Clock", "signature"),
+                             ("notify", "task"), ("stamp", "value"), ("Label", "format")} <= inventory)
+
+    def test_source_projection(self):
+        for world in graphs("record R {id:Text} source input of R {key(id)} "
+                            "query q(){select {from input as row show id=row.id}}"):
+            self.assertEqual(world.find(("q",)).kind, "query")
+
+    def test_generic_payload_uses_caller_record(self):
+        for world in graphs("record Present[type T] {value:T} record Data {x:Text} "
+                            "record Holder {p:Present[Data]}"):
+            payload = world.find(("Holder", "p")).declared_type
+            value, = payload.fields()
+            self.assertEqual(value.declared_type.identity, world.find(("Data",)).identity)
+
+    def test_narrowed_type_requires_matching_presence_guard(self):
+        source = 'world App {record R {x:optional[Text] derived d:Text=present(x)?x:""}}' + ROOT
+        with tempfile.TemporaryDirectory() as folder:
+            entry = Path(folder).resolve() / "a.garns"
+            entry.write_text(source, encoding="utf-8")
+            raw = resolve_garns(entry).to_json()
+        self.assertEqual(from_graph_json(raw).to_json(), raw)
+        graph = json.loads(raw)
+        refs = [n for n in graph["nodes"].values()
+                if n.get("syntax_kind") == "path" and n.get("view") == "name"]
+        self.assertEqual(len(refs), 2)
+        refs[0]["result_type"], refs[1]["result_type"] = refs[1]["result_type"], refs[0]["result_type"]
+        with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+            from_graph_json(json.dumps(graph))

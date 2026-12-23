@@ -103,6 +103,10 @@ impl<'a> Reader<'a> {
                         Kind::Intent,
                         Kind::Record,
                         Kind::ValueType,
+                        Kind::Primitive,
+                        Kind::Format,
+                        Kind::Signature,
+                        Kind::Trait,
                         Kind::Parameter,
                     ],
                 )
@@ -122,8 +126,8 @@ impl<'a> Reader<'a> {
                     .projection
                     .as_ref()
                     .ok_or_else(|| bad("missing projection"))?;
-                projection = Some((self.decl(&p.receiver, &[Kind::Target])?, p.inverse));
-                Link::Name(self.decl(&p.resource, &[Kind::Target])?)
+                projection = Some((self.decl(&p.receiver, &[Kind::Target, Kind::Source, Kind::View])?, p.inverse));
+                Link::Name(self.decl(&p.resource, &[Kind::Target, Kind::Source, Kind::View])?)
             }
             E::Structural if syntax.kind != "validation_input" => Link::Structural,
             E::Name if matches!(syntax.kind.as_str(), "path" | "name" | "postfix_part") => {
@@ -186,6 +190,7 @@ impl<'a> Reader<'a> {
                         Kind::BuiltinFunction,
                         Kind::Predicate,
                         Kind::Host,
+                        Kind::Method,
                         Kind::Function,
                         Kind::Operation,
                         Kind::Recipe,
