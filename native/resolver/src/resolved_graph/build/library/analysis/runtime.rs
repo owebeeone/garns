@@ -1,6 +1,7 @@
 //! Check runtime predicates in library and selected frames. Runtime
 //! validation inputs are values of the underlying type, never constants.
 use super::*;
+use garns_values::validity::{ValidType, addition_types};
 mod composed;
 mod expressions;
 mod operation;
@@ -814,6 +815,7 @@ impl<'a> Library<'a> {
                     | "false"
                     | "number"
                     | "sum"
+                    | "concatenation"
                     | "product"
                     | "grouped"
                     | "negate"
@@ -1513,25 +1515,15 @@ impl<'a> Library<'a> {
                 self.compare_fields(id, env, at, nodes(at).filter_map(record_path), facts)?;
                 boolean
             }
-            "concatenation" if record || sym.kind() == Kind::Field => {
-                for part in nodes(at) {
-                    let ty = self.runtime_type(id, env, part, locals, facts)?;
-                    if !self.compatible(ty, text) {
-                        return Err((part, "E_TYPE"));
-                    }
-                }
-                text
-            }
             "argument" | "grouped" | "comparison" | "boolean_sequence" | "sum" | "product"
-            | "negate" | "not_expr" => {
+            | "negate" | "not_expr" | "concatenation" => {
                 // Preserve nominal constraints before checking numeric orderability.
                 if facts.resource_row.is_some()
                     && g.is(at, "comparison")
                     && crate::cst::child_tokens(at)
                         .any(|op| matches!(op.text.as_str(), "<" | "<=" | ">" | ">="))
-                    && nodes(at).all(|n| {
-                        record_path(n).is_some_and(|(name, _)| !locals.contains_key(name))
-                    })
+                    && nodes(at)
+                        .all(|n| record_path(n).is_some_and(|(name, _)| !locals.contains_key(name)))
                 {
                     self.compare_fields(id, env, at, nodes(at).filter_map(record_path), facts)?;
                 }
@@ -1574,7 +1566,9 @@ impl<'a> Library<'a> {
                         types.push(self.runtime_type(id, env, part, locals, facts)?);
                     }
                 }
-                if !self.selected && !already_pending && facts.pending
+                if !self.selected
+                    && !already_pending
+                    && facts.pending
                     && self.session.core.symbol(id).kind() == Kind::Query
                     && g.is(at, "comparison")
                     && (crate::cst::has_token(at, "==") || crate::cst::has_token(at, "!="))
@@ -1684,7 +1678,17 @@ impl<'a> Library<'a> {
                 if types.iter().any(|&t| !self.compatible(t, first)) {
                     return Err((at, "E_TYPE"));
                 }
+                // The CST flattens a chain like a + b - c. Every operator
+                // must support text, even when the first one does.
+                let text_chain = || {
+                    crate::cst::child_tokens(at)
+                        .all(|op| addition_types(&op.text).contains(&ValidType::TEXT))
+                };
                 match g.rule(at) {
+                    "sum" | "concatenation" if first == text && text_chain() => text,
+                    "concatenation" if first == Operand::Pending => Operand::Pending,
+                    "concatenation" => return Err((at, "E_TYPE")),
+                    "sum" if first == Operand::Pending && text_chain() => Operand::Pending,
                     "comparison"
                         if record || self.session.core.symbol(id).kind() == Kind::Derived =>
                     {

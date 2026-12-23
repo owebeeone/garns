@@ -21,6 +21,17 @@ pub struct ValidType {
     pub leaf: Option<Leaf>,
 }
 
+/// Admissible homogeneous operand types for addition. Type selection is
+/// independent of when an operand becomes available. Runtime numeric types
+/// beyond the constant domain retain their own precision and promotion rules.
+pub fn addition_types(operator: &str) -> &'static [ValidType] {
+    match operator {
+        "+" => &[ValidType::INTEGER, ValidType::TEXT],
+        "++" => &[ValidType::TEXT],
+        _ => &[],
+    }
+}
+
 impl ValidType {
     pub const UNKNOWN: Self = Self {
         lists: 0,
@@ -292,9 +303,9 @@ impl<'a> Validity<'a> {
         {
             let mut left = types[0].clone();
             for (&op, right) in operators.iter().zip(&types[1..]) {
-                let accepted = if concatenate {
-                    &[ValidType::TEXT][..]
-                } else if comparison || op == "+" {
+                let accepted = if concatenate || op == "+" {
+                    addition_types(op)
+                } else if comparison {
                     &[ValidType::INTEGER, ValidType::TEXT][..]
                 } else {
                     &[ValidType::INTEGER][..]

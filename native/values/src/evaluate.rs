@@ -2,6 +2,7 @@
 //! extension values; it does not duplicate arithmetic or literal interpretation.
 
 use crate::syntax::{self as cst, Kinds, Op, StepKind};
+use crate::validity::{ValidType, addition_types};
 use crate::{Constant, ConstantType, Dependence, ErrorCode, EvalError};
 use garns_syntax::{Parser, Value};
 use num_bigint::BigInt;
@@ -605,11 +606,16 @@ fn deferrable<'a>(host: &impl Host<'a>, error: &EvalError) -> bool {
 }
 
 fn binary(left: Constant, right: Constant, operator: &str) -> Result<Constant, EvalError> {
+    let accepted = addition_types(operator);
     match (left, right, operator) {
-        (Constant::Integer(a), Constant::Integer(b), "+") => Ok(Constant::Integer(a + b)),
+        (Constant::Integer(a), Constant::Integer(b), _)
+            if accepted.contains(&ValidType::INTEGER) =>
+        {
+            Ok(Constant::Integer(a + b))
+        }
         (Constant::Integer(a), Constant::Integer(b), "-") => Ok(Constant::Integer(a - b)),
         (Constant::Integer(a), Constant::Integer(b), "*") => Ok(Constant::Integer(a * b)),
-        (Constant::Text(a), Constant::Text(b), "+" | "++") => {
+        (Constant::Text(a), Constant::Text(b), _) if accepted.contains(&ValidType::TEXT) => {
             Constant::text(&format!("{}{}", a.as_str(), b.as_str()))
         }
         (_, _, "++") => Err(EvalError::new(

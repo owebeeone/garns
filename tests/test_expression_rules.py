@@ -124,3 +124,15 @@ class ExpressionRules(unittest.TestCase):
             self.both("record R {x:ExactNumber rule:x%0.01==" + lit + "}")
         self.both("record R {x:Integer rule:x%1==0.00}", False)
         self.both("record R {x:ExactNumber y:Float64 rule:x%0.01==y}", False)
+
+    def test_runtime_addition(self):
+        prefix = "requires pure function valid(x:Text, pattern:Text):Boolean "
+        prefix += "record R {x:Text n:Integer rule:valid(x, ("
+        for expr in ('x + "a"', '"a" + x + "b"', 'x ++ "a"', 'x + (x ++ "b")'):
+            docs = self.both(prefix + expr + "))}")
+            wire = docs.checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+        for expr in ('x + n', 'n + x', 'x - x', 'x + x - x', 'x - x + x', 'true + x'):
+            self.both(prefix + expr + "))}", False)
+        self.both("record R {n:Integer rule:n + 1 == 2}")
+        self.both("record R {n:Integer rule:n ++ 1 == 2}", False)
