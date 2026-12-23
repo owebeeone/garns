@@ -343,3 +343,33 @@ fn named_provider_identity_keys() {
         );
     }
 }
+
+#[test]
+fn partially_qualified_identity_keys() {
+    let declarations = "module Base {public record R {id:Text} public resource Rows of R {identity(id) supplied} public record K {id:identity[Rows]} public replaceable source S of K {key(id)}}
+        module Mid inherits Base as bb {}
+        module Higher inherits Mid as mid {}
+        module Top inherits Higher as higher {}
+        create Base as second ";
+    let app = "world W {public create Child as c public query read() {from c.S as s show id=s.id} public query rd() {select {c.Rows}}} create W as app build mainBuild {world app}";
+    for (base, alias) in [
+        ("Mid as mid", "bb"),
+        ("Top as top", "higher.bb"),
+        ("Top as top", "mid"),
+        ("Top as top", "top.mid.bb"),
+        ("Top as top", "second"),
+    ] {
+        for row in [format!("{alias}.K"), "Own".to_string()] {
+            let module = format!(
+                "{declarations} module Child inherits {base} {{public record Own {{id:identity[{alias}.Rows]}} public override source S of {row} {{key(id)}}}}"
+            );
+            if alias == "second" {
+                check_override(&module, Some("E_OVERRIDE_CONTRACT"));
+            } else {
+                verify(&module, None);
+                check_override(&module, None);
+                round_trip(&format!("{module} {app}"));
+            }
+        }
+    }
+}

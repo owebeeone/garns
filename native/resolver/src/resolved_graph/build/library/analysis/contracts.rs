@@ -645,7 +645,7 @@ impl<'a> Library<'a> {
         base: SymbolId,
         bound: EnvironmentId,
         collection: bool,
-        qualified: bool,
+        include_labels: bool,
     ) -> Option<Vec<rows::Row>> {
         let store = &self.session.store;
         if !collection
@@ -664,13 +664,20 @@ impl<'a> Library<'a> {
         for clause in g.named(at, "base_spec") {
             // The engine allocates a named provider beneath the derived
             // instance. Use that exact component, as inherited lookup does.
+            let selected = self.session.store.environment_instance(bound).is_some();
             if collection
-                && (qualified || self.session.store.environment_instance(bound).is_some())
+                && (include_labels || selected)
                 && let Some(name) = g.first(clause, "name")
             {
                 let component = self.session.resolve_scheduled(name, scope, bound).ok()?;
                 parents.push(context(&mut self.session, component)?);
-                continue;
+                // In a declaration frame the first written label may belong
+                // to any ancestor. Keep following the lexical edge until then.
+                // Once selected, all deeper edges use that same instance's
+                // providers, whether or not their labels were written.
+                if selected {
+                    continue;
+                }
             }
             let site = g.first(clause, "type_ref")?;
             let t = self.session.resolve_scheduled(site, scope, bound).ok()?;
@@ -820,11 +827,16 @@ impl<'a> Library<'a> {
                     .zip(&required[0])
                     .any(|((_, a), (_, b))| !self.session.store.equivalent(*a, *b))
             {
+                // Visit each declaration or selected frame once. The depth
+                // bound applies to an inheritance path, not to sibling frames.
                 let mut work = self
                     .override_parents(owner, frame, true, true)
-                    .unwrap_or_default();
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|row| (row, 1))
+                    .collect::<VecDeque<_>>();
                 let mut seen = HashSet::new();
-                while let Some((base, env)) = work.pop() {
+                while let Some(((base, env), depth)) = work.pop_front() {
                     if !seen.insert((base, env)) {
                         continue;
                     }
@@ -842,10 +854,10 @@ impl<'a> Library<'a> {
                         }
                         continue;
                     }
-                    if seen.len() < self.limit
+                    if depth < self.limit
                         && let Some(more) = self.override_parents(base, env, true, true)
                     {
-                        work.extend(more);
+                        work.extend(more.into_iter().map(|row| (row, depth + 1)));
                     }
                 }
             }
