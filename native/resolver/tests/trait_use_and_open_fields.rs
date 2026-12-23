@@ -141,11 +141,26 @@ fn retain_open_fields_separately_from_concrete_applications() {
 }
 
 #[test]
+fn open_optional_default_needs_no_payload_conversion() {
+    let parser = Parser::embedded().unwrap();
+    let docs = documents(&parser, "record R[type T] {x:optional[T] default null}");
+    for graph in checked(&docs) {
+        let world = graph.worlds().next().unwrap();
+        let record = world.find(&["R".into()]).unwrap();
+        let field = record.fields().unwrap().next().unwrap();
+        let ty = field.declared_type().unwrap();
+        assert_eq!(ty.name(), "optional");
+        let item = ty.arguments().next().unwrap().declaration().unwrap();
+        assert_eq!(item.name(), "T");
+    }
+}
+
+#[test]
 fn open_member_and_default_obligations_still_block_publication() {
     let parser = Parser::embedded().unwrap();
     for body in [
         "record R[module M] {x:optional[M.Extra]}",
-        "record R[type T] {x:optional[T] default null}",
+        "record R[type T] {x:optional[T] default 1}",
     ] {
         let docs = documents(&parser, body);
         assert_eq!(
