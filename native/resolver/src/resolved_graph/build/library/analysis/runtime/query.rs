@@ -884,3 +884,94 @@ impl<'a> Library<'a> {
         Some(())
     }
 }
+
+impl<'a> Library<'a> {
+    // Composite selections can be unsupported before a read dependency
+    // is published. Resolve only the branch sources to classify that failure.
+    pub(in crate::resolved_graph::build::library) fn live_composite(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        block: &'a Value,
+        params: &[(String, TermId)],
+    ) -> bool {
+        let g = self.session.core.grammar();
+        let Some(composite) = g
+            .first(block, "query_union")
+            .or_else(|| crate::cst::has_token(block, "first_of").then_some(block))
+        else {
+            return false;
+        };
+        if !self.concrete(id, env) {
+            return false;
+        }
+        let scope = self.session.core.symbol(id).scope;
+        for selection in g.named(composite, "query_selection") {
+            let Some(expr) = nodes(selection).next() else {
+                continue;
+            };
+            if params
+                .iter()
+                .any(|(name, _)| first_text(expr) == Some(name.as_str()))
+            {
+                continue;
+            }
+            if let Ok(term) = self.session.resolve_scheduled(expr, scope, env)
+                && let Some((source, _)) = self.row(term, env)
+                && matches!(
+                    self.session.core.symbol(source).kind(),
+                    Kind::Source | Kind::View
+                )
+            {
+                self.check_live_bound(id);
+                return true;
+            }
+        }
+        false
+    }
+
+    pub(in crate::resolved_graph::build::library::analysis) fn check_live_bound(
+        &mut self,
+        id: SymbolId,
+    ) {
+        let g = self.session.core.grammar();
+        let Some(body) = self
+            .session
+            .core
+            .symbol(id)
+            .origin
+            .node()
+            .and_then(|at| g.first(at, "read_body"))
+        else {
+            return;
+        };
+        let block = g.first(body, "query_block").unwrap_or(body);
+        if crate::cst::has_token(block, "first_of") || g.first(block, "query_union").is_some() {
+            self.fail(
+                id,
+                body,
+                "E_COLLECTION_LIVE_BOUND",
+                "composite live collection reads are not admitted",
+            );
+            return;
+        }
+        let selection = g
+            .first(block, "query_selection")
+            .or_else(|| g.first(block, "query_clauses"));
+        let positive = selection.is_some_and(|site| {
+            let mut tokens = crate::cst::child_tokens(site);
+            tokens.any(|token| token.text == "bounded")
+                && tokens.next().is_some_and(|n| {
+                    n.text.bytes().all(|b| b.is_ascii_digit()) && n.text.bytes().any(|b| b != b'0')
+                })
+        });
+        if !positive {
+            self.fail(
+                id,
+                body,
+                "E_COLLECTION_LIVE_BOUND",
+                "live collection reads require a positive bounded limit",
+            );
+        }
+    }
+}

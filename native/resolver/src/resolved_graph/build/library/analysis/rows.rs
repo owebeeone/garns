@@ -247,3 +247,105 @@ impl<'a> Library<'a> {
         unique.then_some((dep, bound))
     }
 }
+
+impl<'a> Library<'a> {
+    // Structural fields have exact types. A present value can initialize
+    // an optional slot, but this does not widen the declared field contract.
+    pub(in crate::resolved_graph::build::library) fn check_signature_fields(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        site: &'a Value,
+    ) -> bool {
+        // This probe only owns resolved signatures. Trait applications
+        // and other unresolved conformances retain their existing handling.
+        let scope = self.session.core.symbol(id).scope;
+        let Ok(term) = self.session.resolve_scheduled(site, scope, env) else {
+            return false;
+        };
+        let core = &self.session.core;
+        let Some((signature, bound)) = self
+            .row(term, env)
+            .filter(|(s, _)| core.symbol(*s).kind() == Kind::Signature)
+        else {
+            return false;
+        };
+        let Some(members) = core.symbol(signature).members() else {
+            return false;
+        };
+        let mut complete = core
+            .names(members)
+            .iter()
+            .all(|(_, field)| core.symbol(field).kind() == Kind::Field);
+        let fields: Vec<_> = core
+            .names(members)
+            .iter()
+            .filter(|&(_, field)| core.symbol(field).kind() == Kind::Field)
+            .map(|(name, field)| {
+                let supplied = core
+                    .symbol(id)
+                    .members()
+                    .and_then(|scope| core.names(scope).get(name))
+                    .filter(|&s| core.symbol(s).kind() == Kind::Field);
+                (field, supplied)
+            })
+            .collect();
+        for (field, supplied) in fields {
+            let Some(actual) = supplied else {
+                self.fail(
+                    id,
+                    site,
+                    "E_CONFORMANCE",
+                    "missing required signature field",
+                );
+                return true;
+            };
+            let Some(expected) = self.signature_field(id, field, bound) else {
+                complete = false;
+                continue;
+            };
+            let Some(provided) = self.signature_field(id, actual, env) else {
+                complete = false;
+                continue;
+            };
+            let store = &self.session.store;
+            if store.contains_dependent(expected.1) || store.contains_dependent(provided.1) {
+                complete = false;
+                continue;
+            }
+            if expected.0 != provided.0 || !store.equivalent(expected.1, provided.1) {
+                self.fail(
+                    id,
+                    site,
+                    "E_CONFORMANCE",
+                    "field does not match the declared signature",
+                );
+                return true;
+            }
+        }
+        complete
+    }
+
+    fn signature_field(
+        &mut self,
+        id: SymbolId,
+        field: SymbolId,
+        env: EnvironmentId,
+    ) -> Option<(bool, TermId)> {
+        let symbol = self.session.core.symbol(field);
+        let site = symbol.origin.node()?;
+        let ty = self.checked_term(id, symbol.declaration()?.declared_type?, symbol.scope, env)?;
+        let payload = self
+            .builtin_application(ty)
+            .filter(|(family, _)| Some(*family) == self.session.core.intrinsic("optional"))
+            .and_then(|(_, args)| self.session.store.elements(args).next());
+        let optional = payload.is_some()
+            || self
+                .session
+                .core
+                .grammar()
+                .token_named(self.field_modifiers(site), "KW_OPTIONAL")
+                .is_some();
+        Some((optional, payload.unwrap_or(ty)))
+    }
+}

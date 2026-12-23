@@ -664,7 +664,7 @@ impl<'a> Library<'a> {
                     let item = g.first(item, "rule_decl").unwrap_or(item);
                     if g.is(item, "rule_decl") {
                         self.row_guard(id, env, item, Some(&mut walk));
-                    } else if g.is(item, "conformance") {
+                    } else if kind == Kind::Trait && g.is(item, "conformance") {
                         self.fail(
                             id,
                             item,

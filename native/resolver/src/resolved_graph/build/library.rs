@@ -604,10 +604,36 @@ impl<'a> Library<'a> {
                 }
             }
         }
+        if kind == Kind::Record
+            && let Some(extent) = g.first(at, "record_extent")
+        {
+            if let Some(signature) = g.first(extent, "type_ref") {
+                self.check_signature_fields(id, env, signature);
+            }
+            let extent = g.first(extent, "conformed_record_extent").unwrap_or(extent);
+            if let Some(body) = g.first(extent, "record_body") {
+                for item in nodes(body) {
+                    let item = g.first(item, "conformance").unwrap_or(item);
+                    if g.is(item, "conformance")
+                        && let Some(site) = g.first(item, "type_ref")
+                        && !self.check_signature_fields(id, env, site)
+                        && self.selected
+                    {
+                        self.fail(id, site, "E_NATIVE_REPORT_UNSUPPORTED", "unchecked record rule");
+                    }
+                }
+            }
+        }
         if kind == Kind::Query || kind == Kind::Question {
             self.start_read(id, env);
             let params = self.parameters(id, env);
-            if let Some(body) = g.first(at, "read_body")
+            if kind == Kind::Question
+                && let Some(body) = g.first(at, "read_body")
+                && let Some(block) = g.first(body, "query_block")
+                && self.live_composite(id, env, block, &params)
+            {
+                // Already diagnosed at the read body.
+            } else if let Some(body) = g.first(at, "read_body")
                 && let Some(block) = g.first(body, "query_block")
                 && let Some(selection) = g.first(block, "query_selection")
                 && nodes(body)
@@ -815,6 +841,10 @@ impl<'a> Library<'a> {
             match result {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
+                    if role == "type" && kind == Kind::Type && self.unchanged_self_application(id, t) {
+                        self.fail(id, site, "E_ALIAS_CYCLE", "recursive type repeats its own arguments");
+                        continue;
+                    }
                     if role == "expression"
                         && ((!self.selected && matches!(kind, Kind::Type | Kind::Intent))
                             || (kind == Kind::Field && g.is(at, "use_field")))

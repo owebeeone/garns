@@ -178,3 +178,23 @@ pub(super) fn open_alias_target(
     }
     term
 }
+
+impl Library<'_> {
+    // A pending outer application has not entered the scheduler's concrete
+    // cycle check. Only an unchanged binding proves a direct self-cycle.
+    pub(super) fn unchanged_self_application(&self, id: SymbolId, term: TermId) -> bool {
+        let store = &self.session.store;
+        let Term::PendingApplication { family, segments } = store.term(term) else {
+            return false;
+        };
+        let [Segment::Known(args)] = segments.as_slice() else {
+            return false;
+        };
+        let formals = &self.session.core.symbol(id).formals;
+        matches!(store.term(*family), Term::Family { symbol, .. } if *symbol == id)
+            && store.len(*args) == formals.len()
+            && store.elements(*args).zip(formals).all(|(arg, formal)| {
+                matches!(store.term(arg), Term::Variable { symbol, .. } if symbol == formal)
+            })
+    }
+}

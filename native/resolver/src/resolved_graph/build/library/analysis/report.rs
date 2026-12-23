@@ -31,7 +31,7 @@ impl Library<'_> {
         }
     }
 
-    fn concrete(&self, id: SymbolId, env: EnvironmentId) -> bool {
+    pub(super) fn concrete(&self, id: SymbolId, env: EnvironmentId) -> bool {
         let mut owner = id;
         let mut concrete = true;
         loop {
@@ -68,6 +68,13 @@ impl Library<'_> {
         let Some(&idx) = self.results.index.get(&key(&read)) else {
             return;
         };
+        if role == "selection"
+            && matches!(kind, Kind::Source | Kind::View)
+            && self.session.core.symbol(id).kind() == Kind::Question
+            && self.concrete(id, env)
+        {
+            self.check_live_bound(id);
+        }
         let relation = self.selection(dep, bound);
         let field = if role == "depends" {
             "asserted_dependencies"
