@@ -20,6 +20,13 @@ class NativeBoundary(unittest.TestCase):
             ('from . import adapter', 1),
             ('import importlib as lib\nlib.import_module("garns.frontend")', 1),
             ('from importlib import import_module as get\nget(".values", "garns")', 1),
+            ('__import__("garns", fromlist=("frontend",)).frontend.Resolver', 1),
+            ('__import__("garns", fromlist=["frontend"])', 1),
+            ('__import__("frontend", globals(), locals(), (), 2)', 1),
+            ('__import__("adapter", globals(), locals(), ["Resolver"], 1)', 1),
+            ('import builtins as b\nb.__import__("", globals(), level=2, fromlist=["values"])', 1),
+            ('from builtins import __import__ as get\nget("garns", {}, {}, ["frontend"])', 1),
+            ('__import__("garns", fromlist=["parse_document"])', 0),
             ('if False:\n    __import__("garns.values.evaluator")', 1),
         ]:
             with self.subTest(statement=statement), TemporaryDirectory() as directory:
@@ -33,7 +40,23 @@ class NativeBoundary(unittest.TestCase):
                         path.write_text(content, encoding="utf-8")
                         archive.writestr(name, content)
                 for artifact in root, wheel:
-                    self.assertEqual(len(list(findings(artifact))), expected)
+                    for consumers_only in False, True:
+                        self.assertEqual(len(list(findings(artifact, consumers_only))), expected)
+
+    def test_relative_builtin_in_package(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "garns"
+            package.mkdir()
+            (package / "__init__.py").touch()
+            statement = '__import__("frontend", globals(), locals(), ["Resolver"], 1)'
+            (package / "check.py").write_text(statement, encoding="utf-8")
+            wheel = root / "example.whl"
+            with ZipFile(wheel, "w") as archive:
+                archive.writestr("garns/__init__.py", "")
+                archive.writestr("garns/check.py", statement)
+            for artifact in root, wheel:
+                self.assertEqual(len(list(findings(artifact, True))), 1)
 
     def test_implementation_without_callers_still_blocks_exit(self):
         with TemporaryDirectory() as directory:

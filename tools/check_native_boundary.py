@@ -22,14 +22,17 @@ def retired(name):
 def imports(source, path):
     tree = ast.parse(source, filename=str(path))
     package = ".".join(path.parent.parts)
-    loaders = {"__import__", "importlib.import_module", "builtins.__import__"}
+    builtin = {"__import__", "builtins.__import__"}
+    module = {"importlib.import_module"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for item in node.names:
                 yield node.lineno, item.name
                 if item.asname and item.name in ("importlib", "builtins"):
-                    loaders.add(item.asname + (".import_module" if item.name == "importlib"
-                                                else ".__import__"))
+                    if item.name == "importlib":
+                        module.add(item.asname + ".import_module")
+                    else:
+                        builtin.add(item.asname + ".__import__")
         elif isinstance(node, ast.ImportFrom):
             base = "." * node.level + (node.module or "")
             if node.level:
@@ -40,20 +43,38 @@ def imports(source, path):
                 for item in node.names:
                     name = base + "." + item.name
                     yield node.lineno, name
-                    if name in loaders:
-                        loaders.add(item.asname or item.name)
+                    for loaders in builtin, module:
+                        if name in loaders:
+                            loaders.add(item.asname or item.name)
     for call in ast.walk(tree):
-        if not isinstance(call, ast.Call) or ast.unparse(call.func) not in loaders:
+        if not isinstance(call, ast.Call):
+            continue
+        loader = ast.unparse(call.func)
+        if loader not in builtin and loader not in module:
             continue
         args = {k.arg: k.value for k in call.keywords}
         name = call.args[0] if call.args else args.get("name")
-        if isinstance(name, ast.Constant) and isinstance(name.value, str):
-            value = name.value
+        if not isinstance(name, ast.Constant) or not isinstance(name.value, str):
+            continue
+        value = name.value
+        if loader in module:
             if value.startswith("."):
                 context = call.args[1] if len(call.args) > 1 else args.get("package")
                 owner = context.value if isinstance(context, ast.Constant) else package
                 value = resolve_name(value, owner)
             yield call.lineno, value
+            continue
+        level = call.args[4] if len(call.args) > 4 else args.get("level")
+        if isinstance(level, ast.Constant) and isinstance(level.value, int) and level.value:
+            if not 0 < level.value <= len(package.split(".")):
+                raise ValueError(f"{path}:{call.lineno}: invalid relative import level")
+            value = resolve_name("." * level.value + value, package)
+        yield call.lineno, value
+        children = call.args[3] if len(call.args) > 3 else args.get("fromlist")
+        if not retired(value) and isinstance(children, (ast.List, ast.Tuple, ast.Set)):
+            for child in children.elts:
+                if isinstance(child, ast.Constant) and isinstance(child.value, str):
+                    yield call.lineno, value + "." + child.value
 
 
 def files(root):
