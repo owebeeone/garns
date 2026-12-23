@@ -738,10 +738,54 @@ impl<'a> Library<'a> {
                     if let Some(name) = alias {
                         rows.insert(name, (row, row_env));
                     }
+                    let key_fields = |node: &'a Value| {
+                        g.first(node, "collection_key")
+                            .or_else(|| {
+                                g.first(node, "resource_extent")
+                                    .and_then(|e| g.first(e, "resource_body"))
+                                    .and_then(|b| g.first(b, "identity_clause"))
+                            })
+                            .and_then(|k| g.first(k, "path_list"))
+                            .map(|list| {
+                                nodes(list)
+                                    .map(|n| {
+                                        descendant_tokens(n)
+                                            .map(|t| t.text.as_str())
+                                            .collect::<String>()
+                                    })
+                                    .collect::<Vec<_>>()
+                            })
+                            .unwrap_or_default()
+                    };
+                    let source_keys =
+                        key_fields(self.session.core.symbol(dep).origin.node().unwrap());
+                    let mut relations = BTreeMap::new();
+                    let mut unique_resources = HashSet::new();
+                    if let Some(name) = alias {
+                        relations.insert(name, (dep, bound));
+                        if self.session.core.symbol(dep).kind() == Kind::Target
+                            && !source_keys.is_empty()
+                        {
+                            unique_resources.insert(name);
+                        }
+                    }
                     for join in g.named(clauses, "join_clause") {
-                        if let Some((other, frame)) = self.join_row(id, env, join, &mut rows) {
+                        if let Some(proof) = self.join_row(id, env, join, &mut rows) {
+                            let (other, frame) = proof.relation;
+                            relations.insert(proof.alias, proof.relation);
+                            // A unique right lookup never duplicates a left row. The
+                            // reverse requires coverage of the entire left key too.
+                            if self.session.core.symbol(other).kind() == Kind::Target
+                                && let Some(name) = alias
+                                && !source_keys.is_empty()
+                                && source_keys.iter().all(|field| {
+                                    proof.left_columns.contains(&(name, field.as_str()))
+                                })
+                            {
+                                unique_resources.insert(proof.alias);
+                            }
                             self.schedule_relation(other, frame, depth);
-                            self.view_input(&origin,other,frame);
+                            self.view_input(&origin, other, frame);
                             walk.calls
                                 .views
                                 .push((key(&origin), key(&self.selection(other, frame))));
@@ -770,27 +814,62 @@ impl<'a> Library<'a> {
                         let parts = descendant_tokens(item)
                             .map(|t| t.text.as_str())
                             .collect::<Vec<_>>();
-                        if let [target, "=", base, ".", field] = parts.as_slice()
-                            && let Some(&input) = rows.get(*base)
-                            && projected.insert(*target, (Some(*base), *field)).is_none()
-                        {
-                            let actual = self.field_term(id, input, field);
-                            if actual.is_none()
-                                || actual != self.field_term(id, (out, out_env), target)
-                            {
-                                self.fail(
-                                    id,
-                                    item,
-                                    "E_COLLECTION_PROJECTION_TYPE",
-                                    "incompatible projection type",
-                                );
-                            }
-                        } else {
+                        let [target, "=", value @ ..] = parts.as_slice() else {
                             self.fail(
                                 id,
                                 item,
                                 "E_COLLECTION_PROJECTION",
-                                "expected distinct direct field projections",
+                                "expected a named projection",
+                            );
+                            continue;
+                        };
+                        let Some(expected) = self.field_term(id, (out, out_env), target) else {
+                            self.fail(id, item, "E_COLLECTION_PROJECTION", "unknown output field");
+                            continue;
+                        };
+                        if projected.contains_key(target) {
+                            self.fail(id, item, "E_COLLECTION_PROJECTION", "duplicate projection");
+                            continue;
+                        }
+                        let mut origin = None;
+                        let valid = match value {
+                            [base, ".", field] if rows.contains_key(base) => {
+                                origin = Some((*base, *field));
+                                self.field_term(id, rows[base], field)
+                                    .is_some_and(|actual| {
+                                        self.session.store.equivalent(actual, expected)
+                                    })
+                            }
+                            [base] if relations.contains_key(base) => {
+                                let relation = relations[base];
+                                if self.session.core.symbol(relation.0).kind() == Kind::Target {
+                                    origin = Some((*base, ""));
+                                    self.query_identity_target(expected)
+                                        .and_then(|term| self.endpoint(term, out_env, true))
+                                        == Some(relation)
+                                } else {
+                                    self.transparent_row(expected, out_env) == Some(rows[base])
+                                }
+                            }
+                            ["[", .., "]"] => nodes(item).last().is_some_and(|rhs| {
+                                g.is(self.default_atom(rhs), "list_literal")
+                                    && self.default_value(rhs, scope, env, expected).is_some_and(
+                                        |result| {
+                                            result.is_ok_and(|term| {
+                                                !self.session.store.contains_dependent(term)
+                                            })
+                                        },
+                                    )
+                            }),
+                            _ => false,
+                        };
+                        projected.insert(*target, origin);
+                        if !valid {
+                            self.fail(
+                                id,
+                                item,
+                                "E_COLLECTION_PROJECTION_TYPE",
+                                "incompatible projection type",
                             );
                         }
                     }
@@ -802,34 +881,17 @@ impl<'a> Library<'a> {
                             "incomplete projection",
                         );
                     }
-                    let key_fields = |node: &'a Value| {
-                        g.first(node, "collection_key")
-                            .or_else(|| {
-                                g.first(node, "resource_extent")
-                                    .and_then(|e| g.first(e, "resource_body"))
-                                    .and_then(|b| g.first(b, "identity_clause"))
-                            })
-                            .and_then(|k| g.first(k, "path_list"))
-                            .map(|list| {
-                                nodes(list)
-                                    .map(|n| {
-                                        descendant_tokens(n)
-                                            .map(|t| t.text.as_str())
-                                            .collect::<String>()
-                                    })
-                                    .collect::<Vec<_>>()
-                            })
-                            .unwrap_or_default()
-                    };
-                    let source_keys =
-                        key_fields(self.session.core.symbol(dep).origin.node().unwrap());
                     let target_keys = key_fields(at);
-                    if source_keys.is_empty()
-                        || target_keys.len() != source_keys.len()
-                        || target_keys.iter().zip(&source_keys).any(|(to, from)| {
-                            projected.get(to.as_str()) != Some(&(alias, from.as_str()))
-                        })
-                    {
+                    let preserved = !source_keys.is_empty()
+                        && target_keys.len() == source_keys.len()
+                        && target_keys.iter().zip(&source_keys).all(|(to, from)| {
+                            projected.get(to.as_str()).copied().flatten()
+                                == alias.map(|name| (name, from.as_str()))
+                        });
+                    let identity = matches!(target_keys.as_slice(), [field]
+                        if matches!(projected.get(field.as_str()), Some(Some((name, "")))
+                            if unique_resources.contains(name)));
+                    if !preserved && !identity {
                         self.fail(
                             id,
                             at,

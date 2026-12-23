@@ -413,18 +413,46 @@ impl<'a> Library<'a> {
 }
 
 impl<'a> Library<'a> {
-    pub(super) fn collection_evidence(&mut self, id: SymbolId, env: EnvironmentId) -> bool {
+    pub(in crate::resolved_graph::build::library) fn check_collection_data(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) {
         let s = self.session.core.symbol(id);
         let Some(ty) = s.declaration().and_then(|d| d.declared_type) else {
-            return false;
+            return;
         };
-        self.session
-            .resolve_scheduled(ty, s.scope, env)
-            .is_ok_and(|t| self.host_evidence(t, env))
+        let Ok(t) = self.session.resolve_scheduled(ty, s.scope, env) else {
+            return;
+        };
+        let payload = self.payload(t, env);
+        if payload.host {
+            self.fail(
+                id,
+                at,
+                "E_COLLECTION_DATA",
+                "collection rows cannot contain host evidence",
+            );
+        }
+        if payload.refined {
+            self.fail(
+                id,
+                at,
+                "E_COLLECTION_CONTRACT",
+                "collection graphs cannot preserve primitive bounds, format limits or subsets",
+            );
+        }
+    }
+
+    pub(super) fn host_evidence(&mut self, t: TermId, env: EnvironmentId) -> bool {
+        self.payload(t, env).host
     }
 
     // Inspect payloads recursively, stopping at identity references.
-    pub(super) fn host_evidence(&mut self, t: TermId, env: EnvironmentId) -> bool {
+    fn payload(&mut self, t: TermId, env: EnvironmentId) -> Payload {
+        let mut result = Payload::default();
+        let g = self.session.core.grammar();
         let mut todo = vec![(t, env)];
         let mut seen = HashSet::new();
         while let Some((term, frame)) = todo.pop() {
@@ -453,15 +481,65 @@ impl<'a> Library<'a> {
             };
             let s = self.session.core.symbol(id);
             match s.kind() {
-                Kind::Context | Kind::ContextAlias => return true,
+                Kind::Context | Kind::ContextAlias => result.host = true,
                 Kind::Signature
                     if s.declaration()
                         .is_some_and(|d| d.modifiers.contains(Modifier::Extern)) =>
                 {
-                    return true;
+                    result.host = true;
+                }
+                Kind::Primitive | Kind::Format | Kind::Intent => {
+                    if let Some(site) = s.origin.node() {
+                        result.refined |= crate::cst::has_token(site, "subset")
+                            || nodes(site).any(|n| {
+                                matches!(g.rule(n), "primitive_property" | "format_property")
+                                    && matches!(
+                                        first_text(n),
+                                        Some(
+                                            "minimum"
+                                                | "maximum"
+                                                | "max_bytes"
+                                                | "max_depth"
+                                                | "max_number_digits"
+                                                | "max_abs_exponent"
+                                        )
+                                    )
+                            });
+                    }
+                    if let Some(ty) = s.declaration().and_then(|d| d.declared_type)
+                        && let Ok(base) = self.session.resolve_scheduled(
+                            ty,
+                            s.members().unwrap_or(s.scope),
+                            bound,
+                        )
+                    {
+                        todo.push((base, bound));
+                    }
                 }
                 Kind::Record | Kind::ValueType | Kind::Trait => {
-                    if let Some(scope) = s.members() {
+                    let members = s.members();
+                    let scope = members.unwrap_or(s.scope);
+                    if let Some(site) = s.origin.node() {
+                        let extent = g.first(site, "record_extent").unwrap_or(site);
+                        let body = g.first(extent, "conformed_record_extent").unwrap_or(extent);
+                        let inherited = g
+                            .first(body, "record_body")
+                            .into_iter()
+                            .flat_map(nodes)
+                            .map(|item| g.first(item, "conformance").unwrap_or(item))
+                            .filter(|item| g.is(item, "conformance"))
+                            .filter_map(|item| g.first(item, "type_ref"));
+                        for ty in g.first(extent, "type_ref").into_iter().chain(inherited) {
+                            if let Ok(parent) = self.session.resolve_scheduled(ty, scope, bound)
+                                && self.row(parent, bound).is_some_and(|(base, _)| {
+                                    self.session.core.symbol(base).kind() == Kind::Trait
+                                })
+                            {
+                                todo.push((parent, bound));
+                            }
+                        }
+                    }
+                    if let Some(scope) = members {
                         for child in self
                             .session
                             .core
@@ -484,8 +562,14 @@ impl<'a> Library<'a> {
                 _ => {}
             }
         }
-        false
+        result
     }
+}
+
+#[derive(Default)]
+struct Payload {
+    host: bool,
+    refined: bool,
 }
 
 // Resolve both parameter lists at their own declaration scopes with the
@@ -628,6 +712,14 @@ impl<'a> Library<'a> {
             return false;
         }
         for (frame, parent, bound) in pairs {
+            // Open collection rows are checked again under each creation.
+            if matches!(
+                self.session.core.symbol(child).kind(),
+                Kind::Source | Kind::View
+            ) && (!self.concrete(child, frame) || !self.concrete(parent, bound))
+            {
+                continue;
+            }
             let Some(actual) = self.parameter_contract(child, frame) else {
                 return false;
             };
@@ -654,6 +746,33 @@ impl<'a> Library<'a> {
         let scope = s.scope;
         let g = self.session.core.grammar();
         let mut result = Vec::new();
+        // The key is an ordered list of paths. Resolve each terminal field
+        // under its own row's bindings, starting in this declaration's frame.
+        if matches!(s.kind(), Kind::Source | Kind::View) {
+            let ty = s.declaration()?.declared_type?;
+            let key = g.first(s.origin.node()?, "collection_key")?;
+            let row = self.session.resolve_scheduled(ty, scope, env).ok()?;
+            for path in nodes(g.first(key, "path_list")?) {
+                let mut term = row;
+                let mut frame = env;
+                let mut signature = vec![];
+                for token in descendant_tokens(path).filter(|t| t.text != ".") {
+                    let (owner, bound) = self.row(term, frame)?;
+                    let members = self.session.core.symbol(owner).members()?;
+                    let field = self.session.core.names(members).get(&token.text)?;
+                    let symbol = self.session.core.symbol(field);
+                    let ty = symbol.declaration()?.declared_type?;
+                    term = self
+                        .session
+                        .resolve_scheduled(ty, symbol.scope, bound)
+                        .ok()?;
+                    frame = bound;
+                    signature.push(token.text.as_str());
+                }
+                result.push((signature, term));
+            }
+            return Some(result);
+        }
         if let Some(params) = g.first(s.origin.node()?, "parameters") {
             for param in g.named(params, "parameter") {
                 let ty = after_token(param, ":")?;

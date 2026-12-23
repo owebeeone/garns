@@ -5,6 +5,12 @@ use super::*;
 pub(super) type Row = (SymbolId, EnvironmentId);
 pub(super) type Rows<'a> = BTreeMap<&'a str, Row>;
 
+pub(super) struct Join<'a> {
+    pub(super) relation: Row,
+    pub(super) alias: &'a str,
+    pub(super) left_columns: HashSet<(&'a str, &'a str)>,
+}
+
 impl<'a> Library<'a> {
     pub(super) fn field_term(
         &mut self,
@@ -181,13 +187,65 @@ impl<'a> Library<'a> {
             );
         }
     }
+    // Only the identity carrier can bridge an intent and a bare identity.
+    // Never erase the environment of the selected resource.
+    fn identity_carrier(&mut self, mut term: TermId, mut env: EnvironmentId) -> Option<TermId> {
+        let mut seen = HashSet::new();
+        loop {
+            if let Some(target) = self.query_identity_target(term) {
+                return Some(target);
+            }
+            let (owner, bound) = self.transparent_row(term, env)?;
+            let s = self.session.core.symbol(owner);
+            if s.kind() != Kind::Intent || !seen.insert((owner, bound)) {
+                return None;
+            }
+            term = self
+                .session
+                .resolve_scheduled(
+                    s.declaration()?.declared_type?,
+                    s.members().unwrap_or(s.scope),
+                    bound,
+                )
+                .ok()?;
+            env = bound;
+        }
+    }
+
+    fn join_field(
+        &mut self,
+        id: SymbolId,
+        mut row: Row,
+        words: &[&str],
+    ) -> Option<(TermId, EnvironmentId)> {
+        let mut rest = words;
+        loop {
+            let [".", field, next @ ..] = rest else {
+                return None;
+            };
+            let term = self.field_term(id, row, field)?;
+            if next.is_empty() {
+                return Some((term, row.1));
+            }
+            let scope = self.session.core.symbol(row.0).members()?;
+            let child = self.session.core.names(scope).get(field)?;
+            let node = self.session.core.symbol(child).origin.node()?;
+            if crate::cst::has_token(self.field_modifiers(node), "optional") {
+                return None;
+            }
+            let target = self.identity_carrier(term, row.1)?;
+            row = self.resource_record(self.endpoint(target, row.1, true)?)?;
+            rest = next;
+        }
+    }
+
     pub(super) fn join_row(
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
         join: &'a Value,
         rows: &mut Rows<'a>,
-    ) -> Option<Row> {
+    ) -> Option<Join<'a>> {
         let g = self.session.core.grammar();
         let path = g.first(join, "path")?;
         let t = self.checked_term(id, path, self.session.core.symbol(id).scope, env)?;
@@ -213,16 +271,29 @@ impl<'a> Library<'a> {
             .map(|t| t.text.as_str())
             .collect::<Vec<_>>();
         let mut right = HashSet::new();
+        let mut left_columns = HashSet::new();
         for pair in words.split(|v| *v == "and") {
-            let [left, ".", _, "==", other, ".", field] = pair else {
-                return None;
-            };
+            let eq = pair.iter().position(|v| *v == "==")?;
+            let (mut a, mut b) = (&pair[..eq], &pair[eq + 1..]);
+            if a.first() == Some(&alias) {
+                std::mem::swap(&mut a, &mut b);
+            }
+            let [other, ".", field] = b else { return None };
+            let [left, steps @ ..] = a else { return None };
             if left == other || *other != alias || !right.insert(*field) {
                 return None;
             }
-            let l = self.operand(id, rows, &pair[..3])?;
-            if l != self.operand(id, rows, &pair[4..])? {
-                return None;
+            let (l, le) = self.join_field(id, *rows.get(left)?, steps)?;
+            let (r, re) = self.join_field(id, *rows.get(other)?, &b[1..])?;
+            if !self.session.store.equivalent(l, r) {
+                let target = self.identity_carrier(l, le)?;
+                let other_target = self.identity_carrier(r, re)?;
+                if !self.session.store.equivalent(target, other_target) {
+                    return None;
+                }
+            }
+            if let [".", name] = steps {
+                left_columns.insert((*left, *name));
             }
         }
         let body = g
@@ -244,7 +315,11 @@ impl<'a> Library<'a> {
                     })
                 })
         });
-        unique.then_some((dep, bound))
+        unique.then_some(Join {
+            relation: (dep, bound),
+            alias,
+            left_columns,
+        })
     }
 }
 

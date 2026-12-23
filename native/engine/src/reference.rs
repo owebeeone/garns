@@ -288,7 +288,21 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     let result = if let Some(value) = initial {
         value
     } else if let Some(name) = path.name {
-        match db.core.lookup(name, loc.scope) {
+        // Base labels belong to the derived body. A label equal to its
+        // definition's name must not capture that name in the base header.
+        let mut binding = db.core.lookup(name, loc.scope);
+        if let Some(id) = binding
+            && db.symbol(id).scope == loc.scope
+            && db.symbol(id).origin.node().is_some_and(|n| db.g().is(n, "base_spec"))
+            && let ScopeRole::Owned(owner) = db.core.scope(loc.scope).role
+            && let Some(node) = db.symbol(owner).origin.node()
+            && db.g().named(node, "base_spec").any(|spec| {
+                db.g().first(spec, "type_ref").is_some_and(|base| std::ptr::eq(base, loc.at))
+            })
+        {
+            binding = db.core.scope(loc.scope).parent.and_then(|parent| db.core.lookup(name, parent));
+        }
+        match binding {
             // A creation named identity can supply the receiver inside
             // identity[identity.R]. Values and families still shadow it.
             Some(id)

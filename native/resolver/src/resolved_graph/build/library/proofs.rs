@@ -42,6 +42,14 @@ impl<'a> Library<'a> {
                 )) => false,
             Kind::Field if g.is(node, "relationship_decl") => false,
             Kind::Method if g.is(node, "signature_member") => false,
+            // A plain identity wrapper has no additional validation body.
+            // The target proof still has to establish keyed resource status.
+            Kind::Intent
+                if !self.selected && nodes(node).map(|n| g.rule(n)).eq([
+                    "name", "template_parameters", "boolean_sequence",
+                ]) && self.fixed_constructor(ty).is_some_and(|(symbol, _)| {
+                    Some(symbol) == self.session.core.intrinsic("identity")
+                }) => false,
             // A governed identity intent has no independent runtime
             // predicate. The Target proof below requires the keyed
             // resource contract and every application still binds it.

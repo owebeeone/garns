@@ -132,6 +132,7 @@ impl<'a> Core<'a> {
         for child in children {
             self.collect(child, members, file, context)?;
         }
+        self.collect_base_views(node, kind, members, file)?;
         // Only index declarations just collected for this body. Rebuilding an
         // index over every prior candidate would add a quadratic registration pass.
         let owners = self.declared[first_child..]

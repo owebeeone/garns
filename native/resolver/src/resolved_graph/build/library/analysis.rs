@@ -278,19 +278,6 @@ impl<'a> Library<'a> {
     }
 
     pub(super) fn validate_library_body(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
-        if matches!(
-            self.session.core.symbol(id).kind(),
-            Kind::Source | Kind::View
-        ) && self.collection_evidence(id, env)
-            && let Some(at) = self.session.core.symbol(id).origin.node()
-        {
-            self.fail(
-                id,
-                at,
-                "E_COLLECTION_DATA",
-                "collection rows cannot contain host evidence",
-            );
-        }
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else {
             return;
@@ -447,7 +434,6 @@ impl<'a> Library<'a> {
         let mut walk = Walk::default();
         let mut visited = HashSet::new();
         let mut worlds = HashSet::new();
-        let mut inherited = HashSet::new();
         self.queue.push_back((root, env, 0));
         while let Some((id, env, depth)) = self.queue.pop_front() {
             if !visited.insert((id, env)) {
@@ -621,18 +607,6 @@ impl<'a> Library<'a> {
                 {
                     self.owned_resource(id, env, &mut walk);
                 }
-                if inherited.contains(&env)
-                    && self.session.core.symbol(id).visibility
-                        == crate::declarations::kinds::Visibility::Private
-                    && !walk.renamers.is_empty()
-                {
-                    self.fail(
-                        id,
-                        at,
-                        "E_INHERITANCE_NAME",
-                        "hidden inherited storage has no addressable name",
-                    );
-                }
             }
             if kind == Kind::Store {
                 if let Some(c) = g.first(at, "backend_constructor") {
@@ -804,7 +778,6 @@ impl<'a> Library<'a> {
                             && let Some(instance) = self.session.store.environment_instance(env)
                         {
                             bound = self.inherited_environment(t, owner, bound, instance);
-                            inherited.insert(bound);
                             let bases = self.retained.bases.entry((id, env)).or_default();
                             if !bases.contains(&(owner, bound)) {
                                 bases.push((owner, bound));
@@ -818,10 +791,13 @@ impl<'a> Library<'a> {
                             walk.world_terms.push(t);
                             walk.worlds.push(self.selection(owner, bound));
                         }
-                        if component && role == "alias" {
+                        if component && (role == "alias" || (role == "create" && g.is(at, "base_spec"))) {
                             let mut path = self.path(env);
                             path.push(self.session.core.symbol(id).name.clone());
-                            walk.aliases.push((self.path(bound), path));
+                            let original = self.path(bound);
+                            if original != path {
+                                walk.aliases.push((original, path));
+                            }
                         }
                         if matches!(role.as_str(), "shared" | "world")
                             && let Term::Component { instance, .. } = *self.session.store.term(t)

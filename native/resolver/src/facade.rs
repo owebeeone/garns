@@ -224,6 +224,7 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
             ),
             Detail::Explanation(id) => db.text(id),
             Detail::Name(name) => format!("unresolved name {}", db.text(name)),
+            Detail::InheritedAmbiguity(name) => format!("ambiguous inherited member {}", db.text(name)),
             Detail::Member(owner, name) => {
                 format!("{} has no member {}", db.symbol(owner).name, db.text(name))
             }
@@ -238,7 +239,9 @@ fn report(db: &Db<'_>, (kind, at, detail): db::Diagnostic) -> Diagnostic {
         (message, related)
     });
     Diagnostic {
-        code: if detail == Detail::ConceptLimit {
+        code: if matches!(detail, Detail::InheritedAmbiguity(_)) {
+            "E_AMBIGUOUS"
+        } else if detail == Detail::ConceptLimit {
             "E_CONCEPT_LIMIT"
         } else {
             diagnostic(kind)

@@ -8,6 +8,7 @@ pub enum Detail {
     Name(q::Name),
     Explanation(q::Name),
     Member(SymbolId, q::Name),
+    InheritedAmbiguity(q::Name),
     NoMatch(SymbolId),
     Requirement { symbol: SymbolId, entry: bool },
     Text(&'static str),

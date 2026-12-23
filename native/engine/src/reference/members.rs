@@ -89,11 +89,14 @@ async fn base_owner(
 fn bases<'a>(
     db: &Db<'a>,
     node: &'a Value,
-) -> impl Iterator<Item = (&'a Value, Option<&'a Value>)> + use<'a> {
+) -> impl Iterator<Item = (&'a Value, Option<&'a Value>, Option<&'a str>)> + use<'a> {
     let g = db.g();
     let body = g.first(node, "module_body").unwrap_or(node);
-    let direct = g.named(node, "base_spec").filter_map(move |s| g.first(s, "type_ref").map(|at| (at, None)));
-    let shared = g.named(body, "shared_inherit").filter_map(move |s| g.first(s, "path").map(|at| (at, Some(s))));
+    let direct = g.named(node, "base_spec").filter_map(move |s| {
+        let alias = g.first(s, "name").and_then(garns_decl::cst::first_text);
+        g.first(s, "type_ref").map(|at| (at, None, alias))
+    });
+    let shared = g.named(body, "shared_inherit").filter_map(move |s| g.first(s, "path").map(|at| (at, Some(s), None)));
     direct.chain(shared)
 }
 
@@ -172,7 +175,7 @@ async fn derives(
         let Some(at) = view.origin.node() else { continue };
         active.insert(owner);
         todo.push(Visit::Leave(owner));
-        for (base, clause) in bases(db, at) {
+        for (base, clause, _) in bases(db, at) {
             let site = db.site(base, view.members().unwrap_or(view.scope));
             if let Ok((fact, _)) = base_receiver(cx, site, env, clause.is_some()).await
                 && let Ok(Some((parent, bound))) = base_owner(cx, fact.term, site, env).await
@@ -237,7 +240,7 @@ pub(super) async fn inherited(
     let mut found = None;
     let node = s.origin.node()?;
     let mut found_origin = None;
-    for (at, clause) in bases(db, node) {
+    for (at, clause, alias) in bases(db, node) {
         if let Some(shared) = clause {
             // The provider's public members are reachable only through a
             // visible sharing edge, including at intermediate hops.
@@ -255,7 +258,18 @@ pub(super) async fn inherited(
         if lexical_site == Some(site) {
             continue;
         }
-        let (receiver, origin) = match base_receiver(cx, site, env, clause.is_some()).await {
+        // A qualified and an unqualified read of a named inherited member
+        // must use the same selected binding and storage identity.
+        let named = alias.and_then(|name| db.core.names(scope).get(name));
+        let resolved = if let Some(id) = named
+            && cx.effects() && db.store().environment_instance(env).is_some()
+            && db.symbol(id).origin.node().is_some_and(|at| db.g().is(at, "base_spec"))
+        {
+            crate::creation::request(cx, id, env, site).await.map(|fact| (fact, None))
+        } else {
+            base_receiver(cx, site, env, clause.is_some()).await
+        };
+        let (receiver, origin) = match resolved {
             Ok(fact) => fact,
             Err(error) => return Some(Err(error)),
         };
@@ -337,6 +351,10 @@ pub(super) async fn inherited(
             continue;
         }
         if found.is_some() {
+            if alias.is_some() {
+                let detail = crate::db::Detail::InheritedAmbiguity(key.name);
+                return Some(Err(db.fail_with(FaultKind::Member, site, Dep::default(), detail)));
+            }
             return Some(Err(db.fail(FaultKind::Member, site, Dep::default())));
         }
         if result.is_ok()

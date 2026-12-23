@@ -9,6 +9,8 @@ pub(super) struct Lineages {
     owners: Interner<(SymbolId, EnvironmentId)>,
     branches: Interner<[u32; 2]>,
     roots: Map<InstanceId, Path>,
+    inherited: Map<(InstanceId, SymbolId, EnvironmentId), InstanceId>,
+    derived: Map<InstanceId, InstanceId>,
 }
 
 struct Path {
@@ -55,9 +57,20 @@ impl Db<'_> {
         key: InstanceKey,
         request: Option<q::Creation>,
     ) -> Result<InstanceId, FaultKind> {
+        let named = request.is_some_and(|r| self.g().is(self.loc(r.site).at, "base_spec"));
         let paths = &mut self.ids.borrow_mut().lineages;
         let root = paths.extend(key)?;
-        let instance = self.store().instance(key);
+        // A diamond reaches one base for each distinct binding under the
+        // same derived instance. Explicit creations always start new roots.
+        let instance = if named && let Some(parent) = key.role_owner {
+            let derived = paths.derived.get(&parent).copied().unwrap_or(parent);
+            let slot = (derived, key.declaration, key.environment);
+            let instance = *paths.inherited.entry(slot).or_insert_with(|| self.store().instance(key));
+            paths.derived.insert(instance, derived);
+            instance
+        } else {
+            self.store().instance(key)
+        };
         let path = paths.roots.entry(instance).or_insert_with(|| Path { root, requests: Vec::new() });
         if let Some(request) = request
             && path.requests.last() != Some(&request)

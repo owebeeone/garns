@@ -1,0 +1,198 @@
+use garns_resolver::resolved_graph::ApplicationDocuments;
+use garns_syntax::Parser;
+
+fn verify(source: &str, error: Option<&str>) {
+    let parser = Parser::embedded().unwrap();
+    let files = [("main.garns".to_owned(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    for strict in [false, true] {
+        let report = docs.check(strict, 128).unwrap();
+        let ds = report["diagnostics"].as_array().unwrap();
+        if let Some(code) = error {
+            assert!(ds.iter().any(|d| d["code"] == code), "{source} {report}");
+        } else {
+            assert!(ds.is_empty(), "{source} {ds:?}");
+            let pending = report["coverage"]["pending"].as_u64().unwrap();
+            let expected = if strict && pending > 0 { 3 } else { 0 };
+            assert_eq!(report["exit_code"], expected, "{source} {report}");
+        }
+    }
+}
+
+#[test]
+fn wrapped_resource_key() {
+    let source = "module Team {public intent Ref[target T:resource]:identity[T] public record Entity {id:Text} public resource Items of Entity {identity(id) supplied} public record R {id:Ref[Items]} public source S of R {key(id)} public record Other {id:identity[Items]} public source T of Other {key(id)} public view V of R {key(id) select {from S as s join T as t on s.id == t.id show id=s.id}}} create Team as a create Team as b";
+    verify(source, None);
+    verify(
+        &format!(
+            "{source} module Uses {{public view Bad of a.R {{key(id) select {{from a.S as s join b.T as t on s.id == t.id show id=s.id}}}}}}"
+        ),
+        Some("E_COLLECTION_JOIN"),
+    );
+}
+
+#[test]
+fn alias_query() {
+    let source = "module Scalars {public intent UserId:Text public intent IssueId:Text}
+module Rows[public component S:Scalars.Surface] {
+ public record Issue {id:S.IssueId}
+ public resource Issues of Issue {identity(id) supplied}
+ public record Assignment {issue:identity[Issues] assignee:S.UserId}
+ public resource Assignments of Assignment {identity(issue,assignee) natural}
+}
+module Bundle {
+ public create Scalars as S
+ public alias S as Same
+ public create Rows[Same] as Work
+}
+module Actions[component D:Bundle.Surface] {
+ requires context actor:D.S.UserId
+ query Assigned() {from D.Work.Assignments as assignment
+  join D.Work.Issues as issue on issue.id == assignment.issue.id
+  where assignment.assignee == actor show selectedIssue=issue.id}
+}
+create Bundle as east create Bundle as west
+create Actions[east] as eastActions create Actions[west] as westActions";
+    verify(source, None);
+    verify(
+        &source.replace("assignment.issue.id", "assignment.assignee"),
+        Some("E_COLLECTION_JOIN"),
+    );
+}
+
+#[test]
+fn inherited_host() {
+    for base in ["conforms Hidden {}", "{conforms Hidden}"] {
+        verify(
+            &format!(
+                "module M {{public extern signature Proof {{function valid():Boolean}} public trait Hidden {{proof:Proof}} public record Payload {base} public operation leak(payload:Payload) {{}}}}"
+            ),
+            Some("E_HOST_EVIDENCE_INPUT"),
+        );
+    }
+}
+
+#[test]
+fn collection_limits() {
+    for declaration in [
+        "primitive Data {base Integer; minimum 0}",
+        "enum Choices {a,b} public intent Data:Choices subset {a}",
+        "format Data:Text {max_bytes 4}",
+    ] {
+        verify(
+            &format!(
+                "module M {{public {declaration} public record R {{id:Text; data:list[Data]}} public source S of R {{key(id)}}}}"
+            ),
+            Some("E_COLLECTION_CONTRACT"),
+        );
+    }
+}
+
+#[test]
+fn collection_override() {
+    let source = "module Base {public record R {id:Text;tag:Text} public replaceable source S of R {key(id)}} module Child inherits Base {public override source S of R {key(id)}}";
+    let changed = source.replace(
+        "public override source S of R",
+        "public record X {id:Integer} public override source S of X",
+    );
+    verify(&changed, Some("E_OVERRIDE_CONTRACT"));
+    verify(
+        &format!("{changed} create Child as c"),
+        Some("E_OVERRIDE_CONTRACT"),
+    );
+    verify(&changed.replace("id:Integer", "id:Text"), None);
+    verify(&format!("{source} create Child as c"), None);
+    verify(
+        "module Base[type T] {public record R {id:Text;tag:T} public replaceable source S of R {key(id)}} module Child[type U] inherits Base[U] {public override source S of R {key(id)}} create Child[Text] as c",
+        None,
+    );
+    verify(source, None);
+    verify(
+        &source.replace(
+            "override source S of R {key(id)",
+            "override source S of R {key(tag)",
+        ),
+        Some("E_OVERRIDE_CONTRACT"),
+    );
+    verify(
+        "module Base {public record R {id:Text} public source S of R {key(id)} public replaceable view V of R {key(id) select {from S as s show id=s.id}}} module Child inherits Base {public override contextual view V of R {key(id) select {from S as s show id=s.id}}}",
+        Some("E_OVERRIDE_CONTRACT"),
+    );
+}
+
+#[test]
+fn bound_collection_keys() {
+    let source = "module Base[type T] {public record Key {code:T} public record R {id:Key} public replaceable source S of R {key(id.code)}} module Child[type U] inherits Base[U] {public record OtherKey {code:Text} public record X {id:OtherKey} public override source S of X {key(id.code)}}";
+    verify(source, None);
+    verify(&format!("{source} create Child[Text] as c"), None);
+    verify(
+        &format!("{source} create Child[Integer] as c"),
+        Some("E_OVERRIDE_CONTRACT"),
+    );
+}
+
+#[test]
+fn list_projection() {
+    let source = r#"module M {public record R {id:Text; name:Text} public source S of R {key(id)} public record Output {id:Text; values:list[Text]} public view V of Output {key(id) select {from S as s show id=s.id,values=["a","b"]}}}"#;
+    verify(source, None);
+    verify(
+        &source.replace("\"b\"", "true"),
+        Some("E_COLLECTION_PROJECTION_TYPE"),
+    );
+}
+
+#[test]
+fn identity_projection() {
+    let source = "module M {public record R {id:Text; name:Text} public source S of R {key(id)} public resource Config of R {identity(id) supplied} public record Output {id:identity[Config]; descriptor:R} public view V of Output {key(id) select {from S as s join Config as c on s.id == c.id show id=c,descriptor=s}}}";
+    verify(source, None);
+    verify(
+        &source.replace("s.id ==", "s.name =="),
+        Some("E_COLLECTION_KEY_PRESERVATION"),
+    );
+    verify(
+        &source.replace("descriptor=s", "descriptor=c"),
+        Some("E_COLLECTION_PROJECTION_TYPE"),
+    );
+}
+
+#[test]
+fn field_rules_survive_collection_graph_transport() {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let mut encoded = vec![];
+    for condition in ["true", "false"] {
+        let source = format!(
+            "module M {{public record R {{id:Text; name:Text rule {{{condition}}}}} public source S of R {{key(id)}}}} world W {{create M as m query read() {{from m.S as s show id=s.id}}}} create W as app build mainBuild {{world app}}"
+        );
+        verify(&source, None);
+        let parser = Parser::embedded().unwrap();
+        let files = [("main.garns".to_owned(), source)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let graph = docs
+            .checked_graph("main.garns", 128)
+            .unwrap()
+            .to_json()
+            .unwrap();
+        assert!(graph.contains("rule_decl"));
+        assert!(graph.contains(&format!("\"text\": \"{condition}\"")));
+        assert_eq!(
+            ResolvedGraph::from_json(&graph).unwrap().to_json().unwrap(),
+            graph
+        );
+        encoded.push(graph);
+    }
+    assert_ne!(encoded[0], encoded[1]);
+}
+
+#[test]
+fn plain_resource_identity_wrapper_checks_its_target() {
+    let parser = Parser::embedded().unwrap();
+    let src = "module D {public intent Ref[target T:resource]:identity[T]
+               public record Row {id:Text} public resource Rows of Row {identity(id) supplied}
+               public record Key {id:Ref[Rows]} public source S of Key {key(id)}}";
+    for (target, valid) in [("Rows", true), ("Row", false)] {
+        let source = src.replace("Ref[Rows]", &format!("Ref[{target}]"));
+        let docs = ApplicationDocuments::parse(&parser, &[("main.garns".into(), source)]).unwrap();
+        let report = docs.check(true, 128).unwrap();
+        assert_eq!(report["exit_code"] == 0, valid, "{report}");
+    }
+}

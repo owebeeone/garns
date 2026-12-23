@@ -106,6 +106,15 @@ impl Library<'_> {
         path: Vec<String>,
         walk: &mut Walk,
     ) {
+        self.check_attachment(id, env, Some((path, walk)));
+    }
+
+    pub(in crate::resolved_graph::build::library) fn check_attachment(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        mut selected: Option<(Vec<String>, &mut Walk)>,
+    ) {
         let s = self.session.core.symbol(id);
         let g = self.session.core.grammar();
         let mut todo = vec![s.origin.node().unwrap()];
@@ -116,14 +125,60 @@ impl Library<'_> {
                     let Some(ty) = g.first(node, "type_ref") else {
                         continue;
                     };
-                    match self.session.resolve_scheduled(ty, scope, env) {
+                    let resolved = self
+                        .session
+                        .resolve_scheduled(ty, scope, env)
+                        .and_then(|t| {
+                            let t = self.session.store.unalias(t);
+                            if matches!(self.session.store.term(t), Term::Family { .. }) {
+                                self.session.apply_scheduled(t, ty, scope, env)
+                            } else {
+                                Ok(t)
+                            }
+                        });
+                    match resolved {
                         Err(d) => self.record(id, d),
                         Ok(t) => {
                             let t = self.session.store.unalias(t);
+                            if selected.is_none() {
+                                match *self.session.store.term(t) {
+                                    Term::Variable { symbol, .. } => {
+                                        if !matches!(&self.session.core.symbol(symbol).entity, Entity::Formal(f)
+                                            if matches!(f.role, crate::declarations::model::FormalRole::Module))
+                                        {
+                                            self.fail(
+                                                id,
+                                                node,
+                                                "E_TARGET_MODULE",
+                                                "target metadata requires a module parameter",
+                                            );
+                                        }
+                                        continue;
+                                    }
+                                    Term::Member { .. }
+                                        if self.session.store.contains_dependent(t) =>
+                                    {
+                                        continue;
+                                    }
+                                    Term::PendingApplication { family, .. }
+                                    | Term::Application { family, .. }
+                                        if self.session.store.contains_dependent(t)
+                                            && self.row(family, env).is_some_and(|(id, _)| {
+                                                self.session.core.symbol(id).kind() == Kind::Module
+                                            }) =>
+                                    {
+                                        continue;
+                                    }
+                                    _ => {}
+                                }
+                            }
                             if !matches!(self.session.store.term(t), Term::Component { .. })
                                 && let Some((module, bound)) = context(&mut self.session, t)
                                 && self.session.core.symbol(module).kind() == Kind::Module
                             {
+                                let Some((path, walk)) = selected.as_mut() else {
+                                    continue;
+                                };
                                 let mut arguments = vec![];
                                 for &formal in &self.session.core.symbol(module).formals {
                                     if let Some(value) = self.session.store.binding(bound, formal) {

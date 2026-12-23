@@ -64,6 +64,8 @@ impl<'a> Library<'a> {
                     ));
                 }
             }
+            "projection_decl" | "replica_decl" if !self.selected => {}
+            "representation_overlay" if !self.selected => self.overlay(id, env, part, scope),
             "projection_decl" | "replica_decl" | "representation_overlay" => {
                 self.fail(
                     id,
@@ -99,6 +101,120 @@ impl<'a> Library<'a> {
                             "E_CONFIGURATION_KIND",
                             "invalid configuration reference or authority store",
                         );
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl<'a> Library<'a> {
+    fn store_backend(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        path: &'a Value,
+        scope: ScopeId,
+    ) -> Option<String> {
+        let term = self.checked_term(id, path, scope, env)?;
+        let g = self.session.core.grammar();
+        if let Some((owner, _)) = self.row(term, env)
+            && self.session.core.symbol(owner).kind() == Kind::Store
+            && let Some(site) = self.session.core.symbol(owner).origin.node()
+            && let Some(ctor) = g.first(site, "backend_constructor")
+            && let Some(label) = g.token_named(ctor, "STRING")
+            && let Ok(name) = serde_json::from_str(&label.text)
+        {
+            return Some(name);
+        }
+        self.fail(
+            id,
+            path,
+            "E_REPRESENTATION_STORE",
+            "expected a selected store",
+        );
+        None
+    }
+
+    fn overlay(&mut self, id: SymbolId, env: EnvironmentId, part: &'a Value, scope: ScopeId) {
+        let g = self.session.core.grammar();
+        let mut parts = nodes(part);
+        let Some(backend) = self.store_backend(id, env, parts.next().unwrap(), scope) else {
+            return;
+        };
+        if crate::cst::has_token(part, "at") {
+            self.fail(
+                id,
+                part,
+                "E_UNSUPPORTED_LEAF_OVERLAY",
+                "leaf overrides need a resolved field domain",
+            );
+            return;
+        }
+        while let Some(logical) = parts.next() {
+            if !g.is(logical, "type_ref") {
+                self.fail(
+                    id,
+                    logical,
+                    "E_UNSUPPORTED_LEAF_OVERLAY",
+                    "expected an explicit logical type",
+                );
+                return;
+            }
+            self.mapping(id, env, logical, parts.next().unwrap(), &backend);
+        }
+    }
+
+    pub(in crate::resolved_graph::build::library) fn check_copy(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) {
+        let g = self.session.core.grammar();
+        let scope = self.session.core.symbol(id).scope;
+        let mut paths = g.named(at, "path");
+        let source = paths.next().unwrap();
+        let Some(resource) = self.checked_term(id, source, scope, env) else {
+            return;
+        };
+        if !self
+            .row(resource, env)
+            .is_some_and(|(owner, _)| self.session.core.symbol(owner).kind() == Kind::Target)
+        {
+            self.fail(
+                id,
+                source,
+                "E_CONFIGURATION_KIND",
+                "expected a resource to copy",
+            );
+            return;
+        }
+        self.store_backend(id, env, paths.next().unwrap(), scope);
+        for prop in g.named(g.first(at, "copy_body").unwrap(), "copy_property") {
+            if let Some(path) = g.first(prop, "path") {
+                self.store_backend(id, env, path, scope);
+            }
+            if let Some(list) = g.first(prop, "name_list") {
+                let order = first_text(prop) == Some("order");
+                if !order && descendant_tokens(list).map(|t| t.text.as_str()).eq(["all"]) {
+                    continue;
+                }
+                for field in g.named(list, "name") {
+                    let name = first_text(field).unwrap();
+                    if order && matches!(name, "authority_epoch" | "revision") {
+                        continue;
+                    }
+                    match self
+                        .session
+                        .executable_member(resource, field, scope, env, name)
+                    {
+                        Err(d) => self.record(id, d),
+                        Ok(term)
+                            if self.row(term, env).is_some_and(|(s, _)| {
+                                self.session.core.symbol(s).kind() == Kind::Field
+                            }) => {}
+                        Ok(_) => self.fail(id, field, "E_MEMBER", "expected a stored field"),
                     }
                 }
             }

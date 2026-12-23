@@ -165,6 +165,26 @@ impl Builder<'_, '_> {
         Ok(())
     }
 
+    // Named bases additionally provide unqualified lookup, using the same
+    // owner/provider marker as an explicit sharing edge.
+    fn provider_marker(&mut self, symbol: SymbolId, owner: usize, target: usize) -> usize {
+        let marker = self.append(symbol, View::Alias { target });
+        let name =
+            self.nodes[target].path[self.nodes[target].path.len() - 2].clone();
+        let mut path = self.nodes[owner].path.clone();
+        path.pop();
+        path.push(name.clone());
+        self.nodes[marker].name = name;
+        self.nodes[marker].kind = Kind::Shared;
+        self.nodes[marker].path = path;
+        self.nodes[marker].context = Context {
+            role: "shared",
+            identity_owner: Some(owner),
+            ..Context::default()
+        };
+        marker
+    }
+
     fn component_inventory(
         &mut self,
         world: InstanceId,
@@ -277,20 +297,7 @@ impl Builder<'_, '_> {
                         if !providers.insert(target) {
                             continue;
                         }
-                        let marker = self.append(key.declaration, View::Alias { target });
-                        let name =
-                            self.nodes[target].path[self.nodes[target].path.len() - 2].clone();
-                        let mut path = self.nodes[owner].path.clone();
-                        path.pop();
-                        path.push(name.clone());
-                        self.nodes[marker].name = name;
-                        self.nodes[marker].kind = Kind::Shared;
-                        self.nodes[marker].path = path;
-                        self.nodes[marker].context = Context {
-                            role: "shared",
-                            identity_owner: Some(owner),
-                            ..Context::default()
-                        };
+                        let marker = self.provider_marker(key.declaration, owner, target);
                         declarations.push(marker);
                         pending.push_back((provider, depth + 1));
                     } else {
@@ -430,8 +437,20 @@ impl Builder<'_, '_> {
                         };
                         let target = self.component_node(child)?;
                         let marker = self.append(symbol, View::Alias { target });
-                        self.nodes[marker].path =
-                            self.nodes[target].path[..self.nodes[target].path.len() - 1].to_vec();
+                        let view = self.session.core.symbol(symbol);
+                        let named = grammar.is(view.origin.node().unwrap(), "base_spec");
+                        let mut path = self.nodes[owner].path.clone();
+                        path.pop();
+                        path.push(view.name.clone());
+                        let direct = &self.nodes[target].path[..self.nodes[target].path.len() - 1];
+                        // Repeated diamond paths name the same allocation.
+                        // Publish alternate paths as aliases, not creations.
+                        if named && path != direct {
+                            self.nodes[marker].kind = Kind::NameAlias;
+                            self.nodes[marker].path = path;
+                        } else {
+                            self.nodes[marker].path = direct.to_vec();
+                        }
                         self.nodes[marker].context = Context {
                             role: "creation",
                             identity_owner: Some(owner),
@@ -439,6 +458,10 @@ impl Builder<'_, '_> {
                             ..Context::default()
                         };
                         declarations.push(marker);
+                        if named && providers.insert(target) {
+                            let share = self.provider_marker(key.declaration, owner, target);
+                            declarations.push(share);
+                        }
                         pending.push_back((child, depth + 1));
                     }
                     _ if self.owned.contains_key(&(symbol, owner)) => {

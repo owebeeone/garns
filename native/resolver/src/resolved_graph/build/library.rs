@@ -3,6 +3,7 @@ use super::*;
 mod analysis;
 mod completion;
 mod proofs;
+mod representation;
 use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
     kinds::Kind,
@@ -549,7 +550,8 @@ impl<'a> Library<'a> {
                 }
                 "base_spec" => {
                     if let Some(base) = g.first(node, "type_ref") {
-                        jobs.push((base, scope, "base"));
+                        let named = g.first(node, "name").is_some();
+                        jobs.push((base, scope, if named { "named base" } else { "base" }));
                     }
                 }
                 "template_requires_clause" | "template_requires_all_clause" => {
@@ -799,6 +801,9 @@ impl<'a> Library<'a> {
         if self.session.core.symbol(id).is_keyless_resource() {
             self.keyless_shape(id, at);
         }
+        if matches!(kind, Kind::Source | Kind::View) {
+            self.check_collection_data(id, env, at);
+        }
         if !self.selected {
             self.validate_library_body(id, env, depth);
         }
@@ -846,15 +851,10 @@ impl<'a> Library<'a> {
             if analysis::calls::host_body(&self.session, id).is_none() {
                 self.check_derived(id, env);
             }
-        } else if kind == Kind::RepresentationCatalogue
-            && nodes(at).all(|node| match g.rule(node) {
-                "name" => true,
-                "backend_decl" => nodes(node).map(|child| g.rule(child)).eq(["path"]),
-                _ => false,
-            })
-        {
-            // Declaration collection checks static backend labels. Any mapping
-            // or layout still requires validation and falls through to rejection.
+        } else if kind == Kind::RepresentationCatalogue {
+            self.catalogue(id, env, at);
+        } else if !self.selected && matches!(kind, Kind::Replica | Kind::Projection) {
+            self.check_copy(id, env, at);
         } else if !self.selected && self.contract_body(id, env, at) {
             // Checked in the authoring environment.
         } else if self.simple_template_body(id, at) {
@@ -1021,6 +1021,9 @@ impl<'a> Library<'a> {
                     self.observe(id, site, role, t, env, depth, &mut fact);
                 }
             }
+        }
+        if !self.selected && matches!(kind, Kind::Target | Kind::Instance) {
+            self.check_attachment(id, env, None);
         }
         self.facts.push(fact);
     }
@@ -1341,7 +1344,9 @@ impl<'a> Library<'a> {
                     let Some(node) = s.declaration().and_then(|d| d.declared_type) else {
                         return KeyState::Invalid;
                     };
-                    let Ok(next) = self.session.resolve_scheduled(node, s.scope, bound) else {
+                    let Ok(next) = self.session.resolve_scheduled(
+                        node, s.members().unwrap_or(s.scope), bound,
+                    ) else {
                         return KeyState::Invalid;
                     };
                     ty = self.session.store.unalias(next);
@@ -1391,6 +1396,7 @@ impl<'a> Library<'a> {
             let written = decl.modifiers.contains(Modifier::Override);
             let code = match target {
                 None if written => "E_OVERRIDE_MISSING",
+                Some(_) if s.origin.node().is_some_and(|n| core.grammar().is(n, "base_spec")) => "E_INHERITANCE_ALIAS",
                 Some(_) if !written => "E_OVERRIDE_REQUIRED",
                 Some(t)
                     if !t.modifiers.contains(Modifier::Replaceable)
@@ -1399,6 +1405,30 @@ impl<'a> Library<'a> {
                     "E_OVERRIDE_FORBIDDEN"
                 }
                 Some(t) if t.kind != decl.kind => "E_OVERRIDE_KIND",
+                Some(_) if matches!(decl.kind, Kind::Source | Kind::View) => {
+                    let Some(at) = s.origin.node() else { continue };
+                    let Some(parent) = inherited.and_then(|p| core.symbol(p).origin.node()) else {
+                        continue;
+                    };
+                    let key = |node| {
+                        core.grammar().first(node, "collection_key").map(|k| {
+                            descendant_tokens(k)
+                                .map(|t| t.text.clone())
+                                .collect::<Vec<_>>()
+                        })
+                    };
+                    if key(at) != key(parent)
+                        || (crate::cst::has_token(at, "contextual")
+                            && !crate::cst::has_token(parent, "contextual"))
+                    {
+                        "E_OVERRIDE_CONTRACT"
+                    } else {
+                        if !self.selected {
+                            contracts.push((owner, id, at));
+                        }
+                        continue;
+                    }
+                }
                 Some(_)
                     if !self.selected && matches!(decl.kind, Kind::Operation | Kind::Policy) =>
                 {
@@ -1594,7 +1624,7 @@ impl<'a> Library<'a> {
             }
             return;
         }
-        if role == "base" {
+        if matches!(role, "base" | "named base") {
             let mut root = t;
             while let Term::PendingApplication { family, .. } | Term::Application { family, .. } =
                 self.session.store.term(root)
@@ -1640,7 +1670,7 @@ impl<'a> Library<'a> {
                             todo.extend(parents);
                         }
                     }
-                    if base_kind == Kind::Module {
+                    if role == "base" && base_kind == Kind::Module {
                         self.visit_bound_base(id, env, t, site, depth);
                     }
                     // A plain type substitution (e.g. Base[list[U]]) has

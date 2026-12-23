@@ -1662,6 +1662,26 @@ impl<'a> Library<'a> {
                         .intrinsic("Float64")
                         .ok_or((at, "E_TYPE"))?,
                 );
+                // Bounds refer to coordinates on the primitive's exact grid.
+                // A fractional cut need not itself be a representable point.
+                // Keep nominal operands intact outside literal comparisons.
+                if matches!(
+                    self.session.core.symbol(id).kind(),
+                    Kind::Predicate | Kind::Intent | Kind::Type
+                ) && g.is(at, "comparison")
+                    && types.len() == 2
+                    && crate::cst::child_tokens(at)
+                        .any(|op| matches!(op.text.as_str(), "<" | "<=" | ">" | ">=" | "==" | "!="))
+                    && nodes(at).zip(types.iter().rev()).any(|(part, other)| {
+                        self.number_token(part).is_some()
+                            && other.symbol().is_some_and(|s| {
+                                self.session.core.symbol(s).kind() == Kind::Primitive
+                                    && self.exact_primitive(s)
+                            })
+                    })
+                {
+                    types.fill(exact);
+                }
                 let float_pair = g.is(at, "comparison") && types.contains(&float);
                 let exact_product = record
                     && g.is(at, "product")

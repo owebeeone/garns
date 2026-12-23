@@ -223,6 +223,7 @@ impl<'a> Core<'a> {
         for &child in &view.members {
             self.collect(child, members, file, Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE })?;
         }
+        self.collect_base_views(node, kind, members, file)?;
         for (name, variant) in &view.variants {
             let id = self.symbols.push(Symbol {
                 name: name.clone(),
@@ -237,6 +238,26 @@ impl<'a> Core<'a> {
         if view.kind == Kind::Deployment && self.scopes[scope].role == ScopeRole::File(file) {
             let imports = ImportView::decode_all(g, node)?;
             self.deployment_imports.insert(symbol, imports);
+        }
+        Ok(())
+    }
+
+    // A named base has a stable instance path under its derived owner.
+    // Reuse the ordinary creation machinery for binding, selection and graph
+    // publication. Unnamed bases and shared providers do not create a site.
+    pub(super) fn collect_base_views(&mut self, node: &'a Value, kind: Kind, scope: ScopeId, file: FileId) -> Result<(), Malformed> {
+        if !matches!(kind, Kind::Module | Kind::World) {
+            return Ok(());
+        }
+        let g = self.grammar;
+        for spec in g.named(node, "base_spec") {
+            let Some(name) = g.first(spec, "name").and_then(crate::cst::first_text) else { continue };
+            if let Some(other) = self.names(scope).get(name) {
+                let _ = self.error("E_INHERITANCE_ALIAS", format!("colliding inheritance alias {name}"), spec, scope, &[other]);
+                continue;
+            }
+            let public = Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE };
+            self.declare(spec, "base_spec", Kind::Instance, scope, file, public)?;
         }
         Ok(())
     }
