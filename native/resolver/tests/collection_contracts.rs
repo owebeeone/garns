@@ -254,3 +254,75 @@ fn override_diamonds() {
         );
     }
 }
+
+fn round_trip(source: &str) {
+    use garns_resolver::resolved_graph::ResolvedGraph;
+    let parser = Parser::embedded().unwrap();
+    let files = [("main.garns".into(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let report = docs.analyze("main.garns", 128).unwrap();
+    assert!(
+        report["diagnostics"].as_array().unwrap().is_empty(),
+        "{source} {}",
+        report["diagnostics"]
+    );
+    let graph = docs
+        .checked_graph("main.garns", 128)
+        .unwrap()
+        .to_json()
+        .unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&graph).unwrap().to_json().unwrap(),
+        graph
+    );
+}
+
+#[test]
+fn unused_overrides_do_not_enter_selected_checks() {
+    for row in ["R", "X"] {
+        let source = format!(
+            "module Base {{public record R {{id:Text}} public replaceable source S of R {{key(id)}}}} module Child inherits Base as bb {{public record X {{id:Text}} public override source S of {row} {{key(id)}}}} world W {{}} create W as app build mainBuild {{world app}}"
+        );
+        verify(&source, None);
+        round_trip(&source);
+        let invalid = source.replace("id:Text} public override", "id:Integer} public override");
+        if row == "X" {
+            verify(&invalid, Some("E_OVERRIDE_CONTRACT"));
+            round_trip(&invalid);
+        }
+    }
+}
+
+#[test]
+fn named_provider_identity_keys() {
+    let base = "module Base {public record R {id:Text} public resource Rows of R {identity(id) supplied} public record K {id:identity[Rows]} public replaceable source S of K {key(id)}}";
+    let app = "world W {public create Child as c public query read() {from c.S as s show id=s.id}} create W as app build mainBuild {world app}";
+    for route in [
+        "module Child inherits Base as bb",
+        "module Mid inherits Base as bb {} module Child inherits Mid as mid",
+    ] {
+        let module = format!("{base} {route} {{public override source S of K {{key(id)}}}}");
+        check_override(&module, None);
+        round_trip(&format!("{module} {app}"));
+        let other = module.replace(
+            "public override source S of K",
+            "public create Base as fresh public override source S of fresh.K",
+        );
+        check_override(&other, Some("E_OVERRIDE_CONTRACT"));
+        let own = module
+            .replace("module Child", "create Base as second module Child")
+            .replace(
+                "public override source S of K",
+                "public record Own {id:identity[Rows]} public override source S of Own",
+            );
+        check_override(&own, None);
+        round_trip(&format!("{own} {app}"));
+        check_override(
+            &own.replace(
+                "record Own {id:identity[Rows]",
+                "record Own {id:identity[second.Rows]",
+            ),
+            Some("E_OVERRIDE_CONTRACT"),
+        );
+    }
+}

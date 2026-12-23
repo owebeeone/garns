@@ -474,6 +474,11 @@ impl<'a> Library<'a> {
         mut walk: Option<&mut analysis::Walk>,
     ) {
         if matches!(self.session.core.symbol(id).kind(), Kind::World | Kind::Module) {
+            // Selected walks have independent visit sets. Keep the union of
+            // their actual owner frames for the final override checks.
+            if self.selected {
+                self.seen.insert((id, env));
+            }
             self.observe_component(id, env);
         }
         let s = self.session.core.symbol(id);
@@ -1637,7 +1642,7 @@ impl<'a> Library<'a> {
                 let derived_kind = self.session.core.symbol(id).kind();
                 if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
-                    if let Some((base, mut frame)) = self.override_base(t) {
+                    if !self.selected && let Some((base, mut frame)) = self.override_base(t) {
                         if let Some(instance) = self.session.store.environment_instance(env) {
                             frame = self.inherited_environment(t, base, frame, instance);
                         }

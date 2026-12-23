@@ -661,11 +661,31 @@ impl<'a> Library<'a> {
         let g = self.session.core.grammar();
         let mut parents = vec![];
         for clause in g.named(at, "base_spec") {
+            // The engine allocates a named provider beneath the derived
+            // instance. Use that exact component, as inherited lookup does.
+            if collection
+                && self.session.store.environment_instance(bound).is_some()
+                && let Some(name) = g.first(clause, "name")
+            {
+                let component = self.session.resolve_scheduled(name, scope, bound).ok()?;
+                parents.push(context(&mut self.session, component)?);
+                continue;
+            }
             let site = g.first(clause, "type_ref")?;
             let t = self.session.resolve_scheduled(site, scope, bound).ok()?;
             let (parent, mut frame) = self.override_base(t)?;
-            if collection && let Some(instance) = self.session.store.environment_instance(bound) {
-                frame = self.inherited_environment(t, parent, frame, instance);
+            if collection {
+                let t = self.session.store.unalias(t);
+                if let Some(instance) = self.session.store.environment_instance(bound) {
+                    frame = self.inherited_environment(t, parent, frame, instance);
+                } else if matches!(
+                    self.session.store.term(t),
+                    Term::Nominal { .. } | Term::Bound { .. }
+                ) {
+                    // Member lookup enters the module's own lexical frame
+                    // even for a declaration without a selected instance.
+                    frame = self.session.store.owned_environment(frame, parent, vec![]);
+                }
             }
             parents.push((parent, frame));
         }
@@ -683,13 +703,31 @@ impl<'a> Library<'a> {
             self.session.core.symbol(child).kind(),
             Kind::Source | Kind::View
         );
-        let roots = self
-            .override_bases
-            .iter()
-            .filter_map(|(&(declaration, frame), parents)| {
-                (declaration == owner).then(|| (frame, parents.clone()))
-            })
-            .collect::<Vec<_>>();
+        let roots = if collection {
+            let frames = self
+                .seen
+                .iter()
+                .filter_map(|&(declaration, frame)| (declaration == owner).then_some(frame))
+                .collect::<Vec<_>>();
+            if self.selected && frames.is_empty() {
+                return Ok(());
+            }
+            let mut roots = vec![];
+            for frame in frames {
+                let bases = self
+                    .override_parents(owner, frame, true)
+                    .ok_or("E_OVERRIDE_CONTRACT")?;
+                roots.push((frame, bases));
+            }
+            roots
+        } else {
+            self.override_bases
+                .iter()
+                .filter_map(|(&(declaration, frame), parents)| {
+                    (declaration == owner).then(|| (frame, parents.clone()))
+                })
+                .collect::<Vec<_>>()
+        };
         let missing = if collection {
             "E_OVERRIDE_MISSING"
         } else {
@@ -721,7 +759,7 @@ impl<'a> Library<'a> {
                     }
                     break;
                 }
-                if let Some(more) = self.override_bases.get(&(base, bound)) {
+                if !collection && let Some(more) = self.override_bases.get(&(base, bound)) {
                     work.extend(more);
                 } else if seen.len() < self.limit
                     && let Some(more) = self.override_parents(base, bound, collection)
