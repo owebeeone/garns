@@ -111,7 +111,12 @@ fn repeated(db: &mut k::dependence::Db, input: k::MatchInput<'_>) -> Option<Dep>
     Some(cause)
 }
 
-fn proof(db: &Db<'_>, record: &k::MatchRecord, data: &mut Data) -> Eval<Dep> {
+fn proof(
+    db: &Db<'_>,
+    record: &k::MatchRecord,
+    data: &mut Data,
+    owners: &mut Vec<(TermId, TermId, k::Path)>,
+) -> Eval<Dep> {
     let mut pending: Vec<_> = record.inputs().collect();
     pending.reverse();
     let mut cause = Dep::default();
@@ -158,6 +163,9 @@ fn proof(db: &Db<'_>, record: &k::MatchRecord, data: &mut Data) -> Eval<Dep> {
                 | Term::PendingPackIndex { syntax, .. } => q::Site(syntax),
                 _ => return Err(db.fail(FaultKind::SpecializationPattern, super::CALLER, Dep::default())),
             };
+            if let Some(receiver) = super::patterns::projected_owner(&store, term) {
+                owners.push((receiver, actual, input.path));
+            }
             data.replay.push((syntax, actual, input.path));
         }
         for index in (0..input.child_count()).rev() {
@@ -181,24 +189,66 @@ impl Frame {
         let db = cx.db();
         let id = formal.symbol;
         let at = site(db, id);
-        let (slot, _) = binding::slot_for(cx, id, self.prefix, at).await.map_err(|err| match err {
-            Stop::Failed(mut report) => {
-                report.reported = db.seal(report.reported);
-                report.reasons = db.store().db.close(&report.reasons);
-                Stop::Failed(report)
-            }
-            pending => pending,
-        })?;
+        let (slot, slot_uses) =
+            binding::slot_for(cx, id, self.prefix, at).await.map_err(|err| match err {
+                Stop::Failed(mut report) => {
+                    report.reported = db.seal(report.reported);
+                    report.reasons = db.store().db.close(&report.reasons);
+                    Stop::Failed(report)
+                }
+                pending => pending,
+            })?;
         let actual = if let Some(value) = captured {
             value
         } else {
-            let raw = binding::form_default(cx, formal, self.prefix).await;
+            let mut raw = binding::form_default(cx, formal, self.prefix).await;
+            // A failed list context may hide malformed siblings. Validate
+            // the same operands with the unspecialized expected type before
+            // attributing a concrete failure to that type alone.
+            if let Err(Stop::Failed(report)) = &raw
+                && matches!(
+                    db.fault(&report.reported),
+                    FaultKind::ConstantInvalidValue | FaultKind::ConstantOperandType
+                )
+                && slot_uses[Facet::Value] != Dep::default()
+                && let Slot::Fixed { constraint: Some(ty), .. } = formal.slot
+                && db.store().contains_dependent(ty)
+                && let Entity::Formal(f) = &db.symbol(id).entity
+                && let Some(node) = f.default
+                && let site = db.site(node, f.constraint_scope)
+                && crate::scalar::list_length(db, site).is_some()
+            {
+                let query = q::Reference {
+                    site,
+                    environment: db.env(self.prefix),
+                    mode: q::ReferenceMode::Form(Some(db.type_id(ty))),
+                    effects: cx.effects(),
+                };
+                raw = match cx.read(query, site).await {
+                    Err(error) => Err(error),
+                    Ok(_) => Err(db.fail(
+                        db.fault(&report.reported),
+                        db.issue(&report.reported).1,
+                        slot_uses[Facet::Value],
+                    )),
+                };
+            }
             let value = db.project(raw, &self.data.uses)?;
             self.data.uses.push((id, value.deps));
             self.cause = db.union(self.cause, value.deps[Facet::Validity]);
             value
         };
-        if let Err(error) = binding::admit(cx, &slot, actual, self.prefix, at).await {
+        // The expected type of a value is the *value* of the substituted
+        // type expression. Carry that evidence into the admission decision,
+        // leaving the constant's independently computed type untouched.
+        let mut admission = actual;
+        if let Slot::Fixed { domain, .. } = slot
+            && domain == k::Domain::only(k::Category::Value)
+        {
+            let expected = db.project(Ok(Fact::new(actual.term, slot_uses)), &self.data.uses)?;
+            admission.deps[Facet::Type] = db.union(actual.deps[Facet::Type], expected.deps[Facet::Value]);
+        }
+        if let Err(error) = binding::admit(cx, &slot, admission, self.prefix, at).await {
             if let Stop::Failed(report) = &error
                 && captured.is_some()
                 && db.fault(&report.reported).captured_admission_rejects()
@@ -211,7 +261,7 @@ impl Frame {
         if let Slot::Fixed { constraint, .. } = slot {
             self.cause = db.union(self.cause, actual.deps[Facet::Kind]);
             if constraint.is_some() {
-                self.cause = db.union(self.cause, actual.deps[Facet::Type]);
+                self.cause = db.union(self.cause, admission.deps[Facet::Type]);
             }
         }
         self.values.push((id, actual.term));
@@ -220,16 +270,84 @@ impl Frame {
     }
 }
 
+// Match the written constructor against the environment that owns the
+// actual member. Keep ordinary replay as the final authority on the member
+// name, visibility, selected declaration and full substituted identity.
+fn capture_owner(
+    db: &Db<'_>,
+    owner: TermId,
+    member: TermId,
+    path: k::Path,
+    record: &mut k::MatchRecord,
+    captures: &mut k::intern::Map<SymbolId, TermId>,
+) -> Eval<bool> {
+    let Term::Application { family, arguments, .. } = db.node(owner) else { return Ok(false) };
+    let Term::Family { symbol, .. } = db.node(family) else { return Ok(false) };
+    let mut member = db.unalias(member);
+    while let Term::Declared { target, transparent: true, .. } = db.node(member) {
+        member = db.unalias(target);
+    }
+    let Term::Bound { environment, .. } = db.node(member) else { return Ok(false) };
+    let mut store = db.store();
+    let Some(actuals) = db
+        .symbol(symbol)
+        .formals
+        .iter()
+        .map(|&id| store.binding(environment, id))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(false);
+    };
+    let expected = store.intern(Term::Pack(arguments));
+    let pack = store.pack(actuals);
+    let actual = store.intern(Term::Pack(pack));
+    let result = store.deduce(expected, actual);
+    drop(store);
+    let Some(result) = result.map_err(|e| db.fail(e.kind, site(db, symbol), Dep::default()))? else {
+        return Ok(false);
+    };
+    for (id, value) in result.captures {
+        if let Some(&prior) = captures.get(&id) {
+            if !db.store().equivalent(prior, value) {
+                return Ok(false);
+            }
+        } else {
+            captures.insert(id, value);
+            record.captures.push((id, path));
+        }
+    }
+    record.captures.sort_by_key(|&(id, _)| id);
+    Ok(true)
+}
+
 pub(super) async fn prepare(cx: &Cx<'_, '_>, call: Call, id: SymbolId) -> Eval<(EnvironmentId, Data, Dep)> {
     let db = cx.db();
     let (formals, pattern) = lower(cx, call.primary, id, call.outer, false).await?;
     let actual = db.intern(Term::Pack(call.args));
     let roots = &db.symbol(call.primary).formals;
     let result = db.store().deduce_recorded(pattern, actual, roots);
-    let (deduction, record) =
+    let (mut deduction, mut record) =
         result.map_err(|(error, _)| db.fail(error.kind, site(db, id), Dep::default()))?;
     let mut data = Data { pattern: Some(pattern), ..Data::default() };
-    let cause = proof(db, &record, &mut data)?;
+    let mut owners = Vec::new();
+    let mut cause = proof(db, &record, &mut data, &mut owners)?;
+    if let Some(result) = &mut deduction {
+        for (owner, member, path) in owners {
+            // If all variables are already bound, this is a lookup, not
+            // an inverse type inference. Replay must still enter a selected
+            // body's alias even when its target erases the member owner.
+            let variables = super::registration::deducible(db, owner);
+            if variables.keys().all(|id| result.captures.contains_key(id)) {
+                continue;
+            }
+            let input = db.store().db.atom(path, Facet::Value);
+            cause = db.union(cause, input);
+            if !capture_owner(db, owner, member, path, &mut record, &mut result.captures)? {
+                deduction = None;
+                break;
+            }
+        }
+    }
     let Some(deduction) = deduction else {
         data.mismatch = true;
         data.rejected = Some(failure(db, FaultKind::NoSpecialization, cause));

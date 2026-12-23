@@ -83,6 +83,15 @@ fn pending(db: &Db<'_>, term: TermId) -> ValidType {
     ValidType::UNKNOWN
 }
 
+pub(super) fn call_result(db: &Db<'_>, result: Fact) -> Input {
+    Input {
+        ty: validity(db, result.term),
+        pending: db.store().contains_dependent(result.term),
+        deps: result.deps,
+        value: None,
+    }
+}
+
 pub(super) async fn describe_fact(cx: &Cx<'_, '_>, fact: Fact) -> Eval<Input> {
     let db = cx.db();
     let term = db.unalias(fact.term);
@@ -100,7 +109,7 @@ pub(super) async fn describe_fact(cx: &Cx<'_, '_>, fact: Fact) -> Eval<Input> {
         deps[Facet::Type] = deps[Facet::Kind];
         if let Some((symbol, env)) = field
             && let decl = db.symbol(symbol)
-            && decl.kind() == Kind::Field
+            && matches!(decl.kind(), Kind::Field | Kind::Value)
             && let Some(at) = decl.declaration().and_then(|d| d.declared_type)
         {
             let site = db.site(at, decl.members().unwrap_or(decl.scope));
@@ -146,15 +155,33 @@ pub(super) async fn list(
 ) -> Eval<Fact> {
     let db = cx.db();
     let loc = db.loc(site);
-    let mut element_type = expected.and_then(|id| element(db, transparent(db, db.tid(q::Term(id.0)))));
+    let context = expected.map(|id| transparent(db, db.tid(q::Term(id.0))));
+    let mut element_type = context.and_then(|ty| element(db, ty));
+    // Only a missing outer type can supply a list constructor later.
+    // A known object[Text,T] stays an object regardless of the binding of T.
+    let open = context.is_some_and(|ty| {
+        matches!(
+            db.node(ty),
+            Term::Variable { .. }
+                | Term::Member { .. }
+                | Term::PendingReference { .. }
+                | Term::PendingValue { .. }
+                | Term::PendingPackIndex { .. }
+        )
+    });
     let mut failed = None;
     let mut items = Vec::new();
     let mut inputs = Vec::new();
     for child in nodes(loc.at) {
         let pos = db.site(child, loc.scope);
-        let ty = element_type.map(|t| db.type_id(t));
+        let ty = element_type.map(|t| db.type_id(t)).or_else(|| expected.filter(|_| open));
         let child = read(cx, pos, env, ty).await.and_then(|item| {
-            let input = operand(db, pos, item)?;
+            let mut input = operand(db, pos, item)?;
+            if input.pending && input.ty == ValidType::UNKNOWN && list_length(db, pos).is_some() {
+                // Even an empty literal of unsettled element type cannot
+                // become a scalar after substitution.
+                input.ty = ValidType::UNKNOWN.list();
+            }
             if let Term::Constant { ty, .. } = db.node(db.unalias(item.term)) {
                 element_type.get_or_insert(ty);
             }
@@ -172,7 +199,10 @@ pub(super) async fn list(
         });
     }
     let checked = checked?;
-    if checked.pending || element_type.is_some_and(|t| db.store().contains_dependent(t)) {
+    if checked.pending
+        || (open && element_type.is_none())
+        || element_type.is_some_and(|t| db.store().contains_dependent(t))
+    {
         let term = db.intern(Term::PendingValue { syntax: site.0, environment: env });
         return Ok(Fact::new(term, checked.deps));
     }

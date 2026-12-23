@@ -66,6 +66,9 @@ pub(crate) async fn check(
             ..
         } = db.node(family)
     {
+        if matches!(db.node(constraint), Term::Surface(_)) && db.store().equivalent(definition, required) {
+            return Ok(());
+        }
         // A zero-parameter module and its implicit empty application
         // describe the same surface only in the same enclosing frame.
         if db.symbol(symbol).formals.is_empty() {
@@ -199,7 +202,7 @@ async fn owner(cx: &Cx<'_, '_>, term: TermId) -> Eval<Owner> {
 async fn member(cx: &Cx<'_, '_>, (symbol, environment): Owner) -> Eval<TermId> {
     let db = cx.db();
     let decl = db.symbol(symbol);
-    if decl.kind() == Kind::Field {
+    if matches!(decl.kind(), Kind::Field | Kind::Source | Kind::View) {
         let ty = decl.declaration().and_then(|d| d.declared_type).ok_or_else(|| mismatch(db))?;
         let site = db.site(ty, decl.members().unwrap_or(decl.scope));
         return Ok(cx.expr(site, environment).await?.term);
@@ -213,6 +216,27 @@ async fn member(cx: &Cx<'_, '_>, (symbol, environment): Owner) -> Eval<TermId> {
         effects: false,
     };
     Ok(cx.read(request, site).await?.term)
+}
+
+// Compare the field's outer constructor, including the declaration
+// modifier on use fields. Only transparent type declarations unwrap.
+fn field_contract(db: &Db<'_>, field: SymbolId, ty: TermId) -> (bool, TermId) {
+    let g = db.g();
+    let optional = db.symbol(field).origin.node().is_some_and(|at| {
+        g.token_named(g.first(at, "field_block").unwrap_or(at), "KW_OPTIONAL").is_some()
+    });
+    let mut root = db.unalias(ty);
+    while let Term::Declared { target, transparent: true, .. } = db.node(root) {
+        root = db.unalias(target);
+    }
+    if let Term::Application { family, arguments, .. } = db.node(root)
+        && let Term::Family { symbol, .. } = db.node(family)
+        && Some(symbol) == db.core.intrinsic("optional")
+        && let Some(inner) = db.store().element(arguments, 0)
+    {
+        return (true, inner);
+    }
+    (optional, ty)
 }
 
 enum Obligation {
@@ -287,8 +311,27 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
                 if db.symbol(a).kind() != kind && kind != Kind::Type {
                     return Err(mismatch(db));
                 }
-                let left = member(cx, (a, actual)).await?;
-                let right = member(cx, (e, required)).await?;
+                if matches!(kind, Kind::Source | Kind::View) {
+                    let left = db.symbol(a).origin.node().ok_or_else(|| mismatch(db))?;
+                    let right = db.symbol(e).origin.node().ok_or_else(|| mismatch(db))?;
+                    let marks = |node| garns_decl::cst::has_token(node, "contextual");
+                    let keys = |node| db.g().first(node, "collection_key").map(|key|
+                        descendant_tokens(key).map(|t| t.text.as_str()).collect::<Vec<_>>());
+                    if (marks(left) && !marks(right)) || keys(left) != keys(right) {
+                        return Err(mismatch(db));
+                    }
+                }
+                let mut left = member(cx, (a, actual)).await?;
+                let mut right = member(cx, (e, required)).await?;
+                if kind == Kind::Field {
+                    let (actual_optional, actual_type) = field_contract(db, a, left);
+                    let (expected_optional, expected_type) = field_contract(db, e, right);
+                    if actual_optional != expected_optional {
+                        return Err(mismatch(db));
+                    }
+                    left = actual_type;
+                    right = expected_type;
+                }
                 let nested = matches!(
                     kind,
                     Kind::Module | Kind::Record | Kind::Signature | Kind::ValueType | Kind::Context
@@ -333,10 +376,50 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
             }
             return Err(mismatch(db));
         }
+        // Intent ancestry is nominal. Check it on its own path so a
+        // repeated parent in a sibling obligation does not look cyclic.
+        if kind(db, actual) == Some(Kind::Intent)
+            && (kind(db, expected) == Some(Kind::Intent)
+                || matches!(db.node(expected), Term::Family { .. })
+                    && kind(db, expected) == Some(Kind::ValueType))
+        {
+            let mut term = actual;
+            let mut path = HashSet::new();
+            while kind(db, term) == Some(Kind::Intent) && !db.store().equivalent(term, expected) {
+                let (id, env) = owner(cx, term).await?;
+                if !path.insert(id) {
+                    return Err(mismatch(db));
+                }
+                let decl = db.symbol(id);
+                let ty = decl.declaration().and_then(|d| d.declared_type).ok_or_else(|| mismatch(db))?;
+                let parent = cx.expr(db.site(ty, decl.members().unwrap_or(decl.scope)), env).await?;
+                term = db.unalias(parent.term);
+            }
+            pending.push(Obligation::Pair(term, expected, structural));
+            continue;
+        }
         let category = db.store().category(actual);
         let expected = match db.node(expected) {
             Term::Surface(inner) if matches!(category, Some(Category::Module | Category::Component)) => {
-                db.unalias(inner)
+                let required = db.unalias(inner);
+                let (symbol, env) = owner(cx, actual).await?;
+                let decl = db.symbol(symbol);
+                let mut inherited = false;
+                if let Some(at) = decl.origin.node() {
+                    for spec in db.g().named(at, "base_spec") {
+                        let Some(base) = db.g().first(spec, "type_ref") else { continue };
+                        let site = db.site(base, decl.members().unwrap_or(decl.scope));
+                        let provided = cx.expr(site, env).await?;
+                        if db.store().equivalent(provided.term, required) {
+                            inherited = true;
+                            break;
+                        }
+                    }
+                }
+                if inherited {
+                    continue;
+                }
+                required
             }
             Term::Family { symbol, .. }
                 if matches!(db.node(actual), Term::Application{family,..}
@@ -354,8 +437,34 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
         };
         let (a, left) = owner(cx, actual).await?;
         let (e, right) = owner(cx, expected).await?;
-        let provided = db.symbol(a).members().ok_or_else(|| mismatch(db))?;
         let required = db.symbol(e).members().ok_or_else(|| mismatch(db))?;
+        // An external resource exposes a synthetic key field from its
+        // identity clause, in the resource owner's environment.
+        if db.symbol(a).kind() == Kind::Target && db.symbol(e).kind() == Kind::Signature
+            && db.symbol(a).declaration().is_some_and(|d| d.modifiers.contains(Modifier::Extern))
+        {
+            let g = db.g();
+            let resource = db.symbol(a);
+            let extent = resource.origin.node().and_then(|n| g.first(n,"resource_extent"))
+                .ok_or_else(|| mismatch(db))?;
+            let body = g.first(extent,"conformed_resource_extent").unwrap_or(extent);
+            let ty = g.first(body,"resource_body").and_then(|n| g.first(n,"identity_clause"))
+                .and_then(|n| g.first(n,"type_ref")).ok_or_else(|| mismatch(db))?;
+            for (name, field) in db.core.names(required).iter() {
+                if name != "key" || db.symbol(field).kind() != Kind::Field {
+                    return Err(mismatch(db));
+                }
+                let key_type = cx.expr(db.site(ty, resource.scope), left).await?.term;
+                let field_type = member(cx, (field, right)).await?;
+                let (optional, field_type) = field_contract(db, field, field_type);
+                if optional {
+                    return Err(mismatch(db));
+                }
+                pending.push(Obligation::Pair(key_type, field_type, false));
+            }
+            continue;
+        }
+        let provided = db.symbol(a).members().ok_or_else(|| mismatch(db))?;
         let mut pairs = Vec::new();
         for (name, requirement) in db.core.names(required).iter() {
             if db.symbol(requirement).visibility != Visibility::Public {

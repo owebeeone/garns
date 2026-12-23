@@ -249,6 +249,34 @@ impl<'a> Library<'a> {
 }
 
 impl<'a> Library<'a> {
+    // An external resource exposes its identity as the signature field
+    // "key". Resolve each side under its declaring owner.
+    pub(in crate::resolved_graph::build::library) fn check_external_key(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        site: &'a Value,
+        key: &'a Value,
+    ) {
+        let scope = self.session.core.symbol(id).scope;
+        let Some(term) = self.checked_term(id, site, scope, env) else { return };
+        let Some((signature, bound)) = self.row(term, env) else { return };
+        let decl = self.session.core.symbol(signature);
+        if decl.kind() != Kind::Signature {
+            return;
+        }
+        let Some(scope_id) = decl.members() else { return };
+        let Some(field) = self.session.core.names(scope_id).get("key") else { return };
+        let Some((optional, expected)) = self.signature_field(id, field, bound) else { return };
+        let Some(actual) = self.checked_term(id, key, scope, env) else { return };
+        let store = &self.session.store;
+        if !store.contains_dependent(expected) && !store.contains_dependent(actual)
+            && (optional || !store.equivalent(actual, expected))
+        {
+            self.fail(id, site, "E_CONFORMANCE", "resource identity does not match signature key");
+        }
+    }
+
     // Structural fields have exact types. A present value can initialize
     // an optional slot, but this does not widen the declared field contract.
     pub(in crate::resolved_graph::build::library) fn check_signature_fields(
@@ -260,8 +288,12 @@ impl<'a> Library<'a> {
         // This probe only owns resolved signatures. Trait applications
         // and other unresolved conformances retain their existing handling.
         let scope = self.session.core.symbol(id).scope;
-        let Ok(term) = self.session.resolve_scheduled(site, scope, env) else {
-            return false;
+        let term = match self.session.resolve_scheduled(site, scope, env) {
+            Ok(term) => term,
+            Err(error) => {
+                self.record(id, error);
+                return false;
+            }
         };
         let core = &self.session.core;
         let Some((signature, bound)) = self

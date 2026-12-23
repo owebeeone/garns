@@ -154,6 +154,20 @@ async fn complete(cx: &Cx<'_, '_>, key: q::Patterns, items: Items) -> Eval<PackI
             admission
                 .map_err(|error| db.fail(error.specialization_pattern_failure().kind, at, Dep::default()))?;
         }
+        // Kind admission alone cannot distinguish Text from Integer. A closed
+        // value must also fit the primary slot after earlier patterns have
+        // supplied their bindings. Symbolic values are checked by replay.
+        if matches!(formal.slot, Slot::Fixed { domain, constraint: Some(_), .. }
+            if domain == k::Domain::only(k::Category::Value))
+            && !db.store().contains_dependent(value)
+        {
+            let (bound, _) = binding::slot_for(cx, formal.symbol, local, at).await?;
+            if matches!(bound, Slot::Fixed { constraint: Some(t), .. }
+                if !db.store().contains_dependent(t))
+            {
+                binding::admit(cx, &bound, Fact::closed(value), local, at).await?;
+            }
+        }
         local = db.store().extend_environment(local, vec![(formal.symbol, value)]);
         values.push(value);
     }
@@ -253,4 +267,13 @@ pub(crate) async fn pattern_application(
         target
     };
     Ok(Fact::closed(result))
+}
+
+// A projected member of an explicit, known constructor can carry its
+// owner's arguments. A bare X.Item remains a non-deduced lookup.
+pub(super) fn projected_owner(store: &k::Store, term: TermId) -> Option<TermId> {
+    let Term::PendingReference { template, .. } = *store.term(term) else { return None };
+    let Term::Member { receiver, .. } = *store.term(template) else { return None };
+    let Term::Application { family, .. } = *store.term(receiver) else { return None };
+    matches!(store.term(family), Term::Family { .. }).then_some(receiver)
 }

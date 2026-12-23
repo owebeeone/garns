@@ -137,6 +137,19 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
     {
         return cx.expr(db.site(path, s.scope), env).await;
     }
+    // A non-generic assignment to an existing instance is a path
+    // re-export too. Keep computed aliases in the effect-free body.
+    if s.kind() == Kind::NameAlias && s.formals.is_empty()
+        && let Some(node) = s.origin.node()
+        && let Some(body) = after_token(node, "=")
+        && let Ok(Some(path)) = spine(db.g(), body)
+        && path.steps.is_empty()
+        && let Some(target) = path.name.and_then(|name| db.core.lookup(name, s.scope))
+        && db.symbol(target).kind() == Kind::Instance
+    {
+        crate::selection::require_nullary(cx, id, env, site).await?;
+        return cx.expr(db.site(body, s.scope), env).await;
+    }
     if s.kind() == Kind::Instance {
         return crate::creation::request(cx, id, env, site).await;
     }
@@ -147,6 +160,9 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
             signature: crate::binding::signature_for(cx, id, env, site).await?,
         })));
     }
+    if matches!(s.kind(), Kind::NameAlias | Kind::Type | Kind::ValueType | Kind::Intent | Kind::Record | Kind::Trait) {
+        crate::selection::require_nullary(cx, id, env, site).await?;
+    }
     let category = category(s.kind());
     let term = if env == db.empty() {
         Term::Nominal { symbol: id, category }
@@ -156,7 +172,7 @@ pub(crate) async fn symbol(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, si
     let fact = Fact::closed(db.intern(term));
     definition(cx, id, env, site, fact).await
 }
-async fn definition(
+pub(crate) async fn definition(
     cx: &Cx<'_, '_>,
     id: SymbolId,
     env: EnvironmentId,
@@ -264,6 +280,13 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         value
     } else if let Some(name) = path.name {
         match db.core.lookup(name, loc.scope) {
+            Some(id)
+                if key.mode == q::ReferenceMode::Pattern
+                    && let [Step::Member { name, at }] = path.steps.as_slice()
+                    && let Some(instance) = members::pattern_instance(db, id) =>
+            {
+                return members::project_type(cx, key, instance, name, db.site(at, loc.scope)).await;
+            }
             Some(id) => symbol(cx, id, env, site).await,
             None => {
                 let member = |receiver| q::Member {
@@ -310,7 +333,11 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         cx.expr(db.site(path.root, loc.scope), env).await
     };
     let result = segment(cx, key, &path, start, result).await;
-    crate::concepts::implicit(cx, key, result).await
+    let result = crate::concepts::implicit(cx, key, result).await?;
+    if key.mode == q::ReferenceMode::Probe && db.checks_library() {
+        return probe::selected_types(cx, site, result).await;
+    }
+    Ok(result)
 }
 
 // Resolve the remaining suffixes after the last pack index.
@@ -327,6 +354,18 @@ async fn segment<'a>(
     let loc = db.loc(site);
     let element = (key.mode == q::ReferenceMode::Form(None)).then_some(site);
     for (pos, part) in path.steps.iter().enumerate().skip(start) {
+        if key.mode == q::ReferenceMode::Probe {
+            if let Step::Runtime { at } = part && pos + 1 == path.steps.len() {
+                return probe::call(cx, key, at, result).await;
+            }
+            // A projected member of an open receiver has no known signature.
+            // Validate written operands in the mandatory-sibling path below.
+            if matches!(part, Step::Bracket { .. })
+                && matches!(&result, Ok(f) if matches!(db.node(db.unalias(f.term)), Term::Member { .. }))
+            {
+                result = Err(db.pending());
+            }
+        }
         // The receiver and the written operands are independently mandatory.
         // A failed receiver cannot tell us whether a bracket is an index.
         let receiver = match result {
@@ -436,59 +475,13 @@ async fn segment<'a>(
                 let applied = crate::concepts::consume(db, t, key.mode, applied);
                 db.through(receiver, applied).map(|f| db.applied(receiver, f))
             }
-            Step::Runtime { at } if key.mode == q::ReferenceMode::Probe && pos + 1 == path.steps.len() => {
-                let (id, bound) = match db.node(t) {
-                    Term::Nominal { symbol, .. } => (symbol, db.empty()),
-                    Term::Bound {
-                        symbol, environment, ..
-                    } => (symbol, environment),
-                    _ => return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Kind])),
-                };
-                let decl = db.symbol(id);
-                if decl.kind() != Kind::Predicate {
-                    return Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()));
-                }
-                let params = decl
-                    .origin
-                    .node()
-                    .and_then(|n| db.g().first(n, "parameters"))
-                    .into_iter()
-                    .flat_map(|p| db.g().named(p, "parameter"))
-                    .collect::<Vec<_>>();
-                let args = db.g().named(at, "argument").collect::<Vec<_>>();
-                if args.len() != params.len() {
-                    return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Member]));
-                }
-                let mut proof = receiver;
-                for (arg, param) in args.into_iter().zip(params) {
-                    let ty = after_token(param, ":")
-                        .ok_or_else(|| db.fail(FaultKind::SchedulerUnsupported, site, Dep::default()))?;
-                    let expected = cx.expr(db.site(ty, decl.scope), bound).await?;
-                    let value = if let Some(rhs) = after_token(arg, "=") {
-                        if garns_decl::cst::first_text(arg) != garns_decl::cst::first_text(param) {
-                            return Err(db.fail(FaultKind::ArgumentKind, site, receiver.deps[Facet::Member]));
-                        }
-                        rhs
-                    } else {
-                        garns_decl::cst::nodes(arg)
-                            .next()
-                            .ok_or_else(|| db.fail(FaultKind::ArgumentKind, site, Dep::default()))?
-                    };
-                    let operand = db.site(value, loc.scope);
-                    let actual = cx.expr(operand, env).await?;
-                    crate::compatible::check(cx, actual, expected, Domain::only(Category::Value), operand)
-                        .await?;
-                    proof.deps = db.join(proof.deps, actual.deps);
-                }
-                db.retain_probe(at, env, id, bound);
-                Ok(proof)
-            }
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
     }
     result
 }
 mod members;
+mod probe;
 pub(crate) mod union;
 pub(crate) mod recursive;
 pub(crate) use members::member;

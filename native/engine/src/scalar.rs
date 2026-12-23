@@ -193,11 +193,16 @@ pub(crate) async fn description(cx: &Cx<'_, '_>, key: q::Description) -> q::Outc
     let env = db.eid(key.environment);
     let Located { at, scope } = db.loc(site);
     let rule = db.g().rule(at);
+    let path = spine(db.g(), at).ok().flatten();
     let result = if wrapper(rule)
         && let Some(child) = singleton(at)
     {
         describe(cx, db.site(child, scope), env).await
-    } else if spine(db.g(), at).ok().flatten().is_some()
+    } else if path.as_ref().is_some_and(|path|
+        matches!(path.steps.last(), Some(garns_kernel::declarations::references::Step::Runtime { .. })))
+    {
+        cx.probe(site, env).await.map(|result| types::call_result(db, result))
+    } else if path.is_some()
         || matches!(rule, "number" | "string" | "true" | "false")
     {
         match cx.expr(site, env).await {
@@ -214,6 +219,30 @@ pub(crate) async fn description(cx: &Cx<'_, '_>, key: q::Description) -> q::Outc
         Err(Stop::Failed(f)) => q::Outcome::Failed(f),
         Err(Stop::Pending(id)) => q::Outcome::Pending(id),
     }
+}
+
+// Callable probes consume expression descriptions, including nested calls.
+// Neither the callable nor arithmetic in a supplied argument is executed.
+pub(crate) async fn probe_argument(
+    cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId,
+) -> Eval<(ValidType, Uses)> {
+    let input = describe(cx, site, env).await?;
+    if input.pending {
+        return Err(cx.db().pending());
+    }
+    Ok((input.ty, input.deps))
+}
+
+pub(crate) fn signature_type(db: &Db<'_>, fact: Fact, site: q::Site) -> Eval<ValidType> {
+    use garns_kernel::Category;
+    let input = types::call_result(db, fact);
+    if input.pending {
+        return Err(db.pending());
+    }
+    if !matches!(db.store().category(fact.term), Some(Category::Type | Category::Record | Category::Intent)) {
+        return Err(db.fail(FaultKind::ArgumentKind, site, fact.deps[Facet::Kind]));
+    }
+    Ok(input.ty)
 }
 
 async fn describe(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId) -> Eval<Input> {

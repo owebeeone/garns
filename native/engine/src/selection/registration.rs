@@ -163,7 +163,7 @@ async fn validate(cx: &Cx<'_, '_>, primary: SymbolId, id: SymbolId, registry: &m
 }
 
 // Replay syntax mentions variables but does not deduce them.
-fn deducible(db: &Db<'_>, root: TermId) -> Map<SymbolId, ()> {
+pub(super) fn deducible(db: &Db<'_>, root: TermId) -> Map<SymbolId, ()> {
     let mut used = map();
     let mut seen = map();
     let mut work = vec![root];
@@ -191,6 +191,7 @@ fn deducible(db: &Db<'_>, root: TermId) -> Map<SymbolId, ()> {
                 work.extend(tail);
             }
             Term::Pack(items) => work.extend(store.elements(items)),
+            Term::PendingReference { .. } => work.extend(super::patterns::projected_owner(&store, term)),
             _ => {}
         }
     }

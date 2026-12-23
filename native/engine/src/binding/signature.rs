@@ -70,6 +70,28 @@ fn malformed(db: &Db<'_>) -> Stop {
     db.fail(FaultKind::Internal, q::Site(0), Default::default())
 }
 
+fn component_surface_argument(db: &Db<'_>, site: q::Site, issue: &q::Issue) -> bool {
+    use garns_kernel::declarations::{kinds::Kind, references::Step};
+    let (FaultKind::SchedulerUnsupported, denied) = db.issue(issue) else {
+        return false;
+    };
+    let loc = db.loc(site);
+    let Ok(Some(path)) = spine(db.g(), loc.at) else {
+        return false;
+    };
+    let [.., Step::Bracket { arguments, .. }, Step::Member { name: "Surface", .. }] = path.steps.as_slice() else {
+        return false;
+    };
+    arguments.iter().any(|arg| {
+        denied == db.site(arg, loc.scope)
+            && spine(db.g(), arg).ok().flatten().is_some_and(|argument| {
+                argument.steps.is_empty()
+                    && argument.name.and_then(|name| db.core.lookup(name, loc.scope))
+                        .is_some_and(|id| db.symbol(id).kind() == Kind::Instance)
+            })
+    })
+}
+
 async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Slot, Uses)> {
     let db = cx.db();
     let decl = db.symbol(id);
@@ -87,6 +109,12 @@ async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Sl
                 deps = value.deps;
                 if db.store().contains_dependent(value.term) { deferred() } else { value.term }
             }
+            // Headers cannot access a component. Defer an applied surface
+            // with a component argument to ordinary slot admission, where
+            // the caller's creation permissions and bindings are available.
+            Err(Stop::Failed(error))
+                if matches!(f.role, FormalRole::Module | FormalRole::Tagged(ParameterKind::Component))
+                    && component_surface_argument(db, at, &error.reported) => deferred(),
             Err(Stop::Pending(_)) => deferred(),
             Err(error) => return Err(error),
         })

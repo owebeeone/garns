@@ -5,7 +5,7 @@ use crate::{
     db::{Cx, Db, Eval, Fact, Stop},
 };
 use garns_kernel::{
-    EnvironmentId, FaultKind, Term, TermId,
+    Category, EnvironmentId, FaultKind, Term, TermId,
     declarations::{
         kinds::{Kind, Visibility},
         model::{Entity, ScopeId, ScopeRole, SymbolId},
@@ -420,4 +420,99 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     let forwards = matches!(db.core.scope(requester).role,
         ScopeRole::Owned(id) if db.symbol(id).kind() == Kind::NameAlias);
     if key.probe || forwards { projected } else { projected.map_err(|e| db.close(e)) }
+}
+
+// A fixed pattern may read a type through a creation or a transparent
+// lexical alias. Leave computed aliases and cycles to the reference producer.
+pub(super) fn pattern_instance(db: &Db<'_>, mut id: SymbolId) -> Option<SymbolId> {
+    use garns_decl::{cst::after_token, declarations::references::spine};
+    let mut seen = std::collections::HashSet::new();
+    while db.symbol(id).kind() == Kind::NameAlias {
+        let s = db.symbol(id);
+        if !s.formals.is_empty() || !seen.insert(id) {
+            return None;
+        }
+        let node = s.origin.node()?;
+        if db.g().first(node, "template_requires_clause").is_some()
+            || db.g().first(node, "template_requires_all_clause").is_some()
+        {
+            return None;
+        }
+        let rhs = after_token(node, "=").or_else(|| db.g().first(node, "path"))?;
+        let path = spine(db.g(), rhs).ok()??;
+        if !path.steps.is_empty() {
+            return None;
+        }
+        id = db.core.lookup(path.name?, s.scope)?;
+    }
+    (db.symbol(id).kind() == Kind::Instance).then_some(id)
+}
+
+pub(super) async fn project_type(
+    cx: &Cx<'_, '_>,
+    key: q::Reference,
+    id: SymbolId,
+    name: &str,
+    at: q::Site,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let env = super::lexical(db, id, db.eid(key.environment));
+    if cx.registering() {
+        // Preserve the head and member for registration identity. Selection
+        // re-lowers this pattern after the registry has been completed.
+        let receiver = db.intern(Term::Bound { symbol: id, environment: env, category: Category::Component });
+        return crate::selection::pattern_member(db, key, receiver, name);
+    }
+    let decl = db.symbol(id);
+    let origin = decl.origin.node().ok_or_else(|| db.fail(FaultKind::Internal, at, Dep::default()))?;
+    let site = db.site(origin, decl.scope);
+    let creation = q::Creation { site, environment: db.env(env), effects: false };
+    let definition = crate::creation::definition(cx, creation).await?;
+    if !matches!(db.node(definition), Term::Application { category: Category::Module, .. }) {
+        return Err(db.fail(FaultKind::CreateDefinition, site, Dep::default()));
+    }
+    let member = q::Member {
+        receiver: db.term(definition),
+        name: db.name(name),
+        scope: db.scope_id(db.loc(key.site).scope),
+        requester: key.environment,
+        inherited_from: None,
+        probe: false,
+        effects: false,
+    };
+    let result = db.access(Fact::closed(definition), cx.read(member, at).await, at)?;
+    if !independent_type(db, result.term) {
+        return Err(db.fail(FaultKind::SchedulerUnsupported, at, Dep::default()));
+    }
+    Ok(result)
+}
+
+// A definition view can prove a closed type such as T=Text or list[T].
+// A nominal member bound to the definition (even inside a constructor)
+// would lose the future instance's identity. Keep that request unsupported.
+fn independent_type(db: &Db<'_>, root: TermId) -> bool {
+    let store = db.store();
+    if !matches!(store.category(root), Some(Category::Type | Category::Record | Category::Intent)) {
+        return false;
+    }
+    let mut todo = vec![root];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(id) = todo.pop() {
+        let id = store.unalias(id);
+        if !seen.insert(id) {
+            continue;
+        }
+        match *store.term(id) {
+            Term::Declared { target, transparent: true, .. } => todo.push(target),
+            Term::Nominal { .. } | Term::Constant { .. } => {}
+            Term::Family { environment, .. } if environment == store.empty_environment() => {}
+            Term::Application { family, arguments, .. } => {
+                todo.push(family);
+                todo.extend(store.elements(arguments));
+            }
+            Term::Pack(items) => todo.extend(store.elements(items)),
+            _ => return false,
+        }
+    }
+    true
 }

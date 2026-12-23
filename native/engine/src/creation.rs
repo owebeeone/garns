@@ -38,7 +38,7 @@ pub(crate) async fn request(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId, s
     cx.read(key, site).await
 }
 
-async fn definition(cx: &Cx<'_, '_>, key: q::Creation) -> Eval<TermId> {
+pub(crate) async fn definition(cx: &Cx<'_, '_>, key: q::Creation) -> Eval<TermId> {
     let db = cx.db();
     let loc = db.loc(key.site);
     let target = db

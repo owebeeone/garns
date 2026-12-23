@@ -13,6 +13,7 @@ use garns_kernel::{self as k, Facet, FaultKind, Term, dependence::Dep};
 use std::rc::Rc;
 
 mod deduction;
+mod ordering;
 mod patterns;
 mod primary;
 mod registration;
@@ -144,6 +145,32 @@ async fn guard(
         }
         _ => Err(db.fail(FaultKind::ConstantOperandType, at, result.deps[Facet::Type])),
     }
+}
+
+// References without a bracket application never pass through primary
+// selection. Their entry and local conditions still apply at each use.
+pub(crate) async fn require_nullary(
+    cx: &Cx<'_, '_>,
+    id: SymbolId,
+    env: k::EnvironmentId,
+    site: q::Site,
+) -> Eval<()> {
+    let db = cx.db();
+    for entry in [true, false] {
+        if let Some(at) = clause(db, id, entry)? {
+            let phase = if entry { q::Phase::Entry } else { q::Phase::Fallback };
+            let result = requirements::call(cx, at, db.env(env), q::ValueMode::SupportCall, phase).await?;
+            match db.scalar(result.term) {
+                Some(Scalar::Bool(true)) => {}
+                Some(Scalar::Bool(false)) => {
+                    let detail = crate::db::Detail::Requirement { symbol: id, entry };
+                    return Err(db.fail_with(FaultKind::TemplateRequirement, site, result.deps[Facet::Value], detail));
+                }
+                _ => return Err(db.fail(FaultKind::ConstantOperandType, at, result.deps[Facet::Type])),
+            }
+        }
+    }
+    Ok(())
 }
 
 async fn perform(cx: &Cx<'_, '_>, key: q::Check) -> Eval<Stage> {
@@ -301,6 +328,17 @@ pub(crate) async fn candidate(cx: &Cx<'_, '_>, key: q::Candidate) -> Verdict {
             Err(error) => return classify(db, call, error),
         }
     }
+    // An alias substitutes its target in the immediate context. Only
+    // failures that project back to this candidate can remove it.
+    if db.symbol(call.primary).kind() == k::declarations::kinds::Kind::NameAlias {
+        let reference = Fact::closed(db.tid(app));
+        let target = crate::reference::definition(cx, id, db.eid(frame.environment), site(db, id), reference).await;
+        match project(db, frame, target) {
+            Ok(_) => {}
+            Err(Stop::Pending(_)) => return Verdict::Pending(frame.obligations),
+            Err(error) => return classify(db, call, error),
+        }
+    }
     Verdict::Selected { frame: Rc::new(frame.clone()), cause }
 }
 
@@ -315,7 +353,7 @@ struct Progress {
 
 // D-20(2b). An unresolved guard participates in subsumption. A
 // more specific known winner can make a pending guard irrelevant.
-fn rank(db: &Db<'_>, candidates: &[Verdict]) -> Eval<k::Selection> {
+fn rank(db: &Db<'_>, args: k::PackId, candidates: &[Verdict]) -> Eval<k::Selection> {
     let mut matched = Vec::new();
     let mut incomplete = false;
     for (index, verdict) in candidates.iter().enumerate() {
@@ -338,7 +376,7 @@ fn rank(db: &Db<'_>, candidates: &[Verdict]) -> Eval<k::Selection> {
     if incomplete {
         return Err(db.pending());
     }
-    let ranked = db.store().rank(matched);
+    let ranked = ordering::rank(db, args, candidates, matched);
     let ranked = ranked.map_err(|error| db.fail(error.kind, CALLER, Dep::default()))?;
     let pending = |id: u32| matches!(candidates[id as usize], Verdict::Pending(_));
     if match &ranked {
@@ -441,7 +479,7 @@ async fn choose(cx: &Cx<'_, '_>, app: q::Term, progress: &mut Progress) -> Eval<
             })
             .collect();
         progress.candidates = cx.all(queries).await.into_iter().map(|v| (*v).clone()).collect();
-        match rank(db, &progress.candidates)? {
+        match rank(db, call.args, &progress.candidates)? {
             k::Selection::None => {}
             k::Selection::Ambiguous(_) => {
                 if let Some(Stage::Pending(id)) = progress.entry {

@@ -615,7 +615,17 @@ impl<'a> Library<'a> {
             && let Some(members) = self.session.core.symbol(id).members()
         {
             for (_, child) in self.session.core.names(members).iter() {
-                if self.session.core.symbol(child).scope == members {
+                let declaration = self.session.core.symbol(child);
+                // The initial library pass already visits every open creation.
+                // Visiting a nested definition under its outer owner's bindings
+                // does not select that definition. Enqueue its creation sites
+                // again only with their own applied owner.
+                if declaration.kind() == Kind::Instance
+                    && self.session.store.environment_owner(env) != Some(id)
+                {
+                    continue;
+                }
+                if declaration.scope == members {
                     self.queue.push_back((child, env, depth));
                 }
             }
@@ -653,6 +663,16 @@ impl<'a> Library<'a> {
                     jobs.push((expr, scope, "field default"));
                 }
             }
+        }
+        if kind == Kind::Target
+            && self.session.core.symbol(id).declaration().is_some_and(|d| d.modifiers.contains(crate::declarations::kinds::Modifier::Extern))
+            && let Some(extent) = g.first(at, "resource_extent")
+            && let Some(signature) = g.first(extent, "type_ref")
+            && let Some(body) = g.first(extent, "conformed_resource_extent")
+                .and_then(|e| g.first(e, "resource_body"))
+            && let Some(key) = g.first(body, "identity_clause").and_then(|n| g.first(n, "type_ref"))
+        {
+            self.check_external_key(id, env, signature, key);
         }
         if kind == Kind::Record
             && let Some(extent) = g.first(at, "record_extent")
