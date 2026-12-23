@@ -574,6 +574,76 @@ class SwitchFields(unittest.TestCase):
             self.assertEqual(report["exit_code"], 3)
             self.assertTrue(report["dependent_obligations"])
 
+    def test_contextual_list_descendants(self):
+        for ty, value in [
+                ("list[optional[T]]", "[null]"),
+                ("list[optional[T]]", "[null,id]"),
+                ("list[object[Text,optional[T]]]", "[{a=null}]"),
+                ("list[set[list[T]]]", "[{[]}]"),
+                ("list[set[optional[T]]]", "[{null}]"),
+                ("list[set[object[Text,T]]]", "[{{}}]")]:
+            for policy in ["default " + value, "assigned " + value + " on insert"]:
+                with self.subTest(ty=ty, policy=policy):
+                    self.check_nested_policy(ty, policy)
+
+    def test_symbolic_alias_arguments_and_target(self):
+        for name, target, value in [
+                ("ListOf", "list[U]", "[]"),
+                ("Opt", "optional[U]", "null"),
+                ("Dict", "object[Text,U]", "{}")]:
+            for policy in ["", "default " + value, "assigned " + value + " on insert"]:
+                body = ("alias " + name + "[type U]=" + target +
+                        " record R[type T] {id:T x:" + name + "[T] " + policy + "} "
+                        "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                        "query q(){select {Rows}}")
+                path = "/virtual/alias.garns"
+                doc = parse_document("world App {" + body + "}" + ROOT, path)
+                docs = snapshots({path: doc})
+                for report in [docs.check(True), docs.analyze(path)]:
+                    self.assertEqual(report["exit_code"], 0, report)
+                    self.assertEqual(report["dependent_obligations"], [])
+                for world in graphs(body):
+                    for row in [world.find(("R",)), world.resources()[0].row_type]:
+                        key, field = row.fields()
+                        alias = field.declared_type
+                        self.assertEqual(alias.name, name)
+                        arg, = alias.arguments
+                        self.assertEqual(arg.identity, key.declared_type.identity)
+                        self.assertEqual(alias.alias_target.name, target.split("[")[0])
+                        self.assertEqual(alias.alias_target.arguments[-1].identity, arg.identity)
+
+    def test_nested_alias_and_collection_policies(self):
+        prefix = ("alias L[type U]=list[U] alias O[type U]=optional[U] "
+                  "alias Flip[type A,type B]=object[B,A] alias Chain[type U]=L[U] ")
+        def body(field):
+            return (prefix + "record R[type T]{id:T x:" + field +
+                    "} resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query q(){select {Rows}}")
+
+        for field in ["L[O[T]] default [null]", "list[O[T]] assigned [null,id] on insert",
+                      "O[L[T]] default []", "Chain[T] default []", "Flip[T,Text] default {}"]:
+            with self.subTest(field=field):
+                source = body(field)
+                doc = parse_document("world App {" + source + "}" + ROOT, "a")
+                self.assertEqual(snapshots({"a": doc}).check(True)["exit_code"], 0)
+                for world in graphs(source):
+                    for row in [world.find(("R",)), world.resources()[0].row_type]:
+                        key, value = row.fields()
+                        ty = value.declared_type
+                        if field.startswith("Flip"):
+                            self.assertEqual(ty.arguments[0].identity, key.declared_type.identity)
+                            self.assertEqual(ty.arguments[1].name, "Text")
+                            self.assertEqual(ty.alias_target.arguments[0].name, "Text")
+                            self.assertEqual(ty.alias_target.arguments[1].identity, key.declared_type.identity)
+
+        for field in ["L[T] default [null]", "L[T] default {}", "L[T] default [Missing]",
+                      "L[T] default [1]", "L[T,Text]", "Flip[T,0]", "L[Missing]",
+                      "list[set[list[T]]] default [{[null],[]}]",
+                      "list[set[list[T]]] assigned [{[],[Missing]}] on insert",
+                      "list[set[list[T]]] default [{[id],{}}]"]:
+            with self.subTest(field=field), self.assertRaises(GraphError):
+                graphs(body(field))
+
     def test_external_supports_operands(self):
         for operand in ["external resource", "(external resource)", "list[external resource]"]:
             for slot in ["identity Id[V]", "identity(id) supplied use Boolean as x {default V}",

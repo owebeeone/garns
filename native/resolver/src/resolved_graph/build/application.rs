@@ -935,8 +935,9 @@ impl Builder<'_, '_> {
             let ty = if self.checked && symbolic {
                 // No concrete analysis exists for this observation. Substitute
                 // its actuals in the declaration frame, never in the consumer.
-                self.session.resolve_scheduled(declared, scope, local)
-                    .map_err(|d| semantic(vec![d]))?
+                let original = self.session.resolve_scheduled(declared, scope, local)
+                    .map_err(|d| semantic(vec![d]))?;
+                library::field_aliases(self.session, original)
             } else if self.checked {
                 *self
                     .retained

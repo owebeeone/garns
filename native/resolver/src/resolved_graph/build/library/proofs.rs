@@ -35,6 +35,11 @@ impl<'a> Library<'a> {
                     .filter_map(|m| after_token(m, "default"))
                     .any(|site| !self.proven_policy_inputs(id, site, scope, env, ty))
             }
+            Kind::NameAlias if !decl.formals.is_empty()
+                && decl.formals.iter().all(|&p| matches!(
+                    &self.session.core.symbol(p).entity, Entity::Formal(f)
+                    if f.role == FormalRole::Tagged(ParameterKind::Type) && f.constraint.is_none()
+                )) => false,
             Kind::Field if g.is(node, "relationship_decl") => false,
             Kind::Method if g.is(node, "signature_member") => false,
             Kind::Type

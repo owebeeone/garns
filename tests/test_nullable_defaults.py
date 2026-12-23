@@ -42,10 +42,12 @@ class NullableDefaults(unittest.TestCase):
         for ty in "list[optional[Text]]", "list[optional[I]]", "optional[list[optional[I]]]":
             self.both(ty, '["x","y"]')
             self.both(ty, "[]")
-            self.both(ty, "[null]", "E_CONSTANT_UNSUPPORTED")
+            self.both(ty, "[null]")
+            self.both(ty, '[null,"x",null]')
             self.both(ty, '["x",missing]', "E_NAME")
             report = self.both(ty, '["x",1]', "E_CONSTANT_OPERAND_TYPE").check()
             self.assertEqual(report["diagnostics"][0]["column"], len("world W {intent I:Text record R {x:" + ty + ' default ["x",') + 1)
+        self.both("list[Text]", "[null]", "E_CONSTRAINT")
         self.both("list[list[optional[I]]]", '[["x"],["y"]]')
 
     def test_list_binding(self):

@@ -151,9 +151,9 @@ impl<'a> Library<'a> {
         (dynamic, false)
     }
 
-    // A constant list can contain empty children at any depth. Descend
-    // through typed lists so each empty child gets its own expected type.
-    fn nested_empty(&self, list: &'a Value, ty: TermId) -> bool {
+    // Absence and empty descendants need the declared item type. Keep
+    // ordinary homogeneous constants on the scalar evaluator path.
+    fn contextual_items(&self, scope: ScopeId, list: &'a Value, ty: TermId) -> bool {
         let core = &self.session.core;
         let g = core.grammar();
         if !g.is(list, "list_literal")
@@ -165,11 +165,18 @@ impl<'a> Library<'a> {
         let mut work: Vec<_> = nodes(list).collect();
         while let Some(item) = work.pop() {
             let atom = self.default_atom(item);
-            if matches!(g.rule(atom), "list_literal" | "object_literal") {
+            if self.absent_policy(atom, scope) {
+                return true;
+            }
+            if matches!(g.rule(atom), "list_literal" | "object_literal" | "set_literal") {
                 if nodes(atom).next().is_none() {
                     return true;
                 }
-                work.extend(nodes(atom));
+                if g.is(atom, "object_literal") {
+                    work.extend(nodes(atom).filter_map(|entry| nodes(entry).nth(1)));
+                } else {
+                    work.extend(nodes(atom));
+                }
             }
         }
         false
@@ -325,6 +332,7 @@ impl<'a> Library<'a> {
         let Ok(term) = self.session.resolve_scheduled(site, scope, env) else {
             return false;
         };
+        let term = field_aliases(&mut self.session, term);
         let actual = self.session.store.unalias(term);
         let mut destination = ty;
         while actual != self.session.store.unalias(destination) {
@@ -418,7 +426,7 @@ impl<'a> Library<'a> {
                     continue;
                 }
                 let (dynamic, embedded_call) = self.policy_inputs(scope, atom);
-                let dynamic = dynamic || self.nested_empty(atom, ty);
+                let dynamic = dynamic || self.contextual_items(scope, atom, ty);
                 if g.is(atom, "set_literal")
                     || (dynamic && matches!(g.rule(atom), "list_literal" | "object_literal"))
                 {

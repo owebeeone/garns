@@ -188,6 +188,8 @@ impl<'a> Builder<'_, 'a> {
         scope: ScopeId,
         depth: usize,
     ) -> Result<usize, Error> {
+        let declared = t;
+        let t = self.session.store.unalias(t);
         if matches!(self.session.store.term(t), Term::PendingApplication { .. } | Term::Application { .. })
             && let Some(order) = super::library::symbolic_record_field(self.session, site, t, None)
         {
@@ -224,11 +226,32 @@ impl<'a> Builder<'_, 'a> {
             && self.session.core.symbol(symbol).kind() == Kind::NameAlias
             && !self.session.core.symbol(symbol).formals.is_empty()
         {
+            // The alias signature can differ from its target (e.g. Dict[T]
+            // expands to object[Text,T]). Preserve the actual argument pack.
+            let store = &self.session.store;
+            let args = match *store.term(declared) {
+                Term::Alias { reference, .. } => match store.term(reference) {
+                    Term::Application { arguments, .. } => Some(*arguments),
+                    Term::PendingApplication { segments, .. } => match segments.as_slice() {
+                        [crate::templates::Segment::Known(pack)] => Some(*pack),
+                        _ => None,
+                    },
+                    _ => None,
+                },
+                _ => None,
+            };
+            let arguments = if let Some(pack) = args {
+                store.elements(pack).collect::<Vec<_>>().into_iter()
+                    .map(|arg| self.selected_target(arg, site, owner))
+                    .collect::<Result<Vec<_>, _>>()?
+            } else {
+                self.nodes[ty].context.arguments.clone()
+            };
             let node = self.append(symbol, View::Alias { target: ty });
             self.nodes[node].context = Context {
                 role: "applied_alias",
                 identity_owner: Some(owner),
-                arguments: self.nodes[ty].context.arguments.clone(),
+                arguments,
                 definition: self.header(symbol),
                 ..Context::default()
             };

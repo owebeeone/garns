@@ -835,10 +835,16 @@ impl<'a> Library<'a> {
                             self.fail(id, site, "E_TYPE", "expected Boolean predicate");
                         }
                     }
+                    let t = if (role == "type" && kind == Kind::Field) || role == "alias" {
+                        field_aliases(&mut self.session, t)
+                    } else {
+                        t
+                    };
                     if role == "type" && kind == Kind::Field {
-                        field_type = Some(t);
+                        let target = self.session.store.unalias(t);
+                        field_type = Some(target);
                         if !self.selected {
-                            self.check_inverse(id, env, t, site, &fact);
+                            self.check_inverse(id, env, target, site, &fact);
                         }
                     }
                     self.observe(id, site, role, t, env, depth, &mut fact);
@@ -1278,6 +1284,7 @@ impl<'a> Library<'a> {
         depth: usize,
         fact: &mut Json,
     ) {
+        let declared = t;
         let t = self.session.store.unalias(t);
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
@@ -1294,7 +1301,7 @@ impl<'a> Library<'a> {
             };
             self.observations.push((role.to_owned(), t, at));
             if role == "type" {
-                self.retained.types.insert((id, env), t);
+                self.retained.types.insert((id, env), declared);
             }
             if matches!(role, "selection" | "depends")
                 && let Some(target) = self.row(t, env)
@@ -1518,8 +1525,9 @@ impl<'a> Library<'a> {
             let symbolic = self.selected
                 && matches!(term, Term::PendingApplication { .. })
                 && symbolic_record_field(&self.session, id, t, Some(env)).is_some();
-            let proved = (!self.selected || symbolic)
-                && role == "type" && self.proved_declaration_type(id, env, t);
+            let proved = ((!self.selected || symbolic) && role == "type"
+                || role == "alias" && declaration.kind() == Kind::NameAlias && nominal_base(&self.session, id))
+                && self.proved_declaration_type(id, env, t);
             if !open_definition && !proved {
                 self.obligation(id, site, role, member, fact);
             }
@@ -1807,3 +1815,7 @@ pub(super) fn symbolic_record_field(
     }
     open.then_some(order)
 }
+
+mod aliases;
+pub(super) use aliases::field_aliases;
+use aliases::open_alias_target;
