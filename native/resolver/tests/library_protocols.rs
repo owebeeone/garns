@@ -209,3 +209,90 @@ fn runtime_evidence_is_not_a_compile_time_constant() {
         Some("E_CONSTRAINT"),
     );
 }
+
+#[test]
+fn inherited_parameter_types_are_resolved_in_their_own_scopes() {
+    for visibility in ["private", "public"] {
+        examples(&format!("module Base {{{visibility} alias Data=Text; public replaceable policy Check(x:Data):true}}
+          module Child inherits Base {{public alias Data=Text; public override policy Check(x:Data):false}}"),
+          &[("public alias Data=Text; public override","public alias Data=Integer; public override","E_OVERRIDE_CONTRACT")]);
+    }
+    check(
+        "module Base {public alias Data=Text; public replaceable policy P(x:Data):true}
+      module Child inherits Base {public override policy P(x:Text):true}",
+        None,
+    );
+    examples("module Base {public replaceable policy P(x:Integer):true}
+       module Via inherits Base {} module Child inherits Via {public override policy P(x:Integer):false}",
+       &[("P(x:Integer):false","P(x:Text):false","E_OVERRIDE_CONTRACT")]);
+    examples("module Base {private type Data=Text public replaceable policy Allow(x:Data):true}
+      module Child inherits Base {public type Local=Text public override policy Allow(x:Local):false}",
+      &[("Local=Text","Local=Integer","E_OVERRIDE_CONTRACT")]);
+    check("module Base {private type Data=Text public replaceable policy Allow(x:Data):true}
+      module Child inherits Base {public type Data=Integer public override policy Allow(x:Data):false}",Some("E_OVERRIDE_CONTRACT"));
+    examples(
+        "module Base[type T] {public replaceable policy Allow(x:T):true}
+      module Child inherits Base[Text] {public override policy Allow(x:Text):false}",
+        &[("Base[Text]", "Base[Integer]", "E_OVERRIDE_CONTRACT")],
+    );
+}
+#[test]
+fn policy_parameter_names_shadow_evidence() {
+    examples(
+        "module Data {public extern context Access {enabled:Boolean}
+       public policy Allow(key:Text):Access.enabled}",
+        &[("key:Text", "Access:Text", "E_TYPE")],
+    );
+}
+#[test]
+fn policy_targets_are_checked_without_a_consumer() {
+    for target in [
+        "row(true)",
+        "context(Integer)",
+        "row(Text)",
+        "context(false)",
+    ] {
+        check(
+            &format!("module Slot[policy Check:{target}] {{}}"),
+            Some("E_CONSTRAINT"),
+        );
+    }
+    check(
+        "module Data {public record R {id:Text} public keyless resource Rows of R {}}
+        module Slot[policy Check:row(Data.Rows)] {}",
+        Some("E_CONSTRAINT"),
+    );
+}
+#[test]
+fn task_key_must_be_rooted_at_a_task_parameter() {
+    examples("module Jobs {requires task Send(key:Text) unique_active(key)
+       public operation send(key:Text) {effects {let ticket=enqueue Send {key=input.key}} returns {ticket}}}",
+       &[("unique_active(key)","unique_active(absent)","E_NAME"),
+       ("unique_active(key)","unique_active(Text)","E_NAME"),
+       ("unique_active(key)","unique_active(key.missing)","E_MEMBER")]);
+}
+#[test]
+fn unions_preserve_runtime_evidence_boundaries() {
+    for ty in [
+        "Access|Text",
+        "Text|Access",
+        "list[Wrapped]",
+        "optional list[Text|Access]",
+    ] {
+        let prefix = "module Data {public extern context Access {enabled:Boolean} public type Wrapped=Access|Integer";
+        check(
+            &format!("{prefix} public operation leak(x:{ty}) {{returns {{x}}}}}}"),
+            Some("E_HOST_EVIDENCE_INPUT"),
+        );
+        check(
+            &format!(
+                "{prefix} public record Entry {{id:Text data:{ty}}} public source Entries of Entry {{key(id)}}}}"
+            ),
+            Some("E_COLLECTION_DATA"),
+        );
+    }
+    check(
+        "module Data {public operation echo(x:Integer|Text) {returns {x}} public record Entry {id:Text data:Integer|Text} public source Entries of Entry {key(id)}}",
+        None,
+    );
+}

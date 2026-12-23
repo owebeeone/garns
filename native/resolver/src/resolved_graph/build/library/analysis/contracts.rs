@@ -76,6 +76,15 @@ impl<'a> Library<'a> {
         }
         let path = spine(g, at).ok().flatten().ok_or(UNSUPPORTED)?;
         let name = path.name.ok_or(UNSUPPORTED)?;
+        // A policy argument shadows outer evidence even if that outer
+        // context would have provided the requested field.
+        if s.kind() == Kind::Policy
+            && let Some(parameters) = s.origin.node().and_then(|n| g.first(n, "parameters"))
+            && g.named(parameters, "parameter")
+                .any(|p| first_text(p) == Some(name))
+        {
+            return Err("E_TYPE");
+        }
         let root = self.session.core.lookup(name, s.scope).ok_or("E_NAME")?;
         let decl = self.session.core.symbol(root);
         if path.steps.is_empty() && s.kind() == Kind::View && decl.kind() == Kind::Policy {
@@ -427,6 +436,12 @@ impl<'a> Library<'a> {
                 todo.push((target, frame));
                 continue;
             }
+            // A union's constructor has one variadic pack of arms. Packs
+            // can themselves be nested inside other constructor arguments.
+            if let Term::Pack(pack) = *self.session.store.term(term) {
+                todo.extend(self.session.store.elements(pack).map(|t| (t, frame)));
+                continue;
+            }
             if let Some((family, args)) = self.builtin_application(term) {
                 if Some(family) != self.session.core.intrinsic("identity") {
                     todo.extend(self.session.store.elements(args).map(|t| (t, frame)));
@@ -470,5 +485,94 @@ impl<'a> Library<'a> {
             }
         }
         false
+    }
+}
+
+// Resolve both parameter lists at their own declaration scopes with the
+// actual base bindings. Name shadowing must not change the base contract.
+impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library) fn override_parameters(
+        &mut self,
+        owner: SymbolId,
+        child: SymbolId,
+    ) -> bool {
+        use crate::declarations::kinds::Visibility;
+        let core = &self.session.core;
+        let name = &core.symbol(child).name;
+        let mut pairs = Vec::new();
+        for (&(declaration, frame), parents) in self.retained.bases.iter() {
+            if declaration != owner {
+                continue;
+            }
+            let before = pairs.len();
+            let mut work = parents.clone();
+            let mut seen = HashSet::new();
+            while let Some((base, bound)) = work.pop() {
+                if !seen.insert((base, bound)) {
+                    continue;
+                }
+                if let Some(parent) = core
+                    .symbol(base)
+                    .members()
+                    .and_then(|scope| core.names(scope).get(name))
+                    && core.symbol(parent).visibility != Visibility::Private
+                {
+                    pairs.push((frame, parent, bound));
+                    break;
+                }
+                if let Some(more) = self.retained.bases.get(&(base, bound)) {
+                    work.extend(more);
+                }
+            }
+            if pairs.len() == before {
+                return false;
+            }
+        }
+        if pairs.is_empty() {
+            return false;
+        }
+        for (frame, parent, bound) in pairs {
+            let Some(actual) = self.parameter_contract(child, frame) else {
+                return false;
+            };
+            let Some(required) = self.parameter_contract(parent, bound) else {
+                return false;
+            };
+            if actual.len() != required.len()
+                || actual.iter().zip(required).any(|((a, left), (b, right))| {
+                    *a != b || !self.session.store.equivalent(*left, right)
+                })
+            {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn parameter_contract(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+    ) -> Option<Vec<(Vec<&'a str>, TermId)>> {
+        let s = self.session.core.symbol(id);
+        let scope = s.scope;
+        let g = self.session.core.grammar();
+        let mut result = Vec::new();
+        if let Some(params) = g.first(s.origin.node()?, "parameters") {
+            for param in g.named(params, "parameter") {
+                let ty = after_token(param, ":")?;
+                let term = self.session.resolve_scheduled(ty, scope, env).ok()?;
+                // Only the type expression is transparent. Retain the
+                // parameter name, modifiers, bounds and default expression.
+                let signature = crate::cst::children(param)
+                    .iter()
+                    .filter(|part| !std::ptr::eq(*part, ty))
+                    .flat_map(descendant_tokens)
+                    .map(|token| token.text.as_str())
+                    .collect();
+                result.push((signature, term));
+            }
+        }
+        Some(result)
     }
 }

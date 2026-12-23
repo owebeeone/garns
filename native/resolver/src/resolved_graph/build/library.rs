@@ -513,17 +513,21 @@ impl<'a> Library<'a> {
                     defaults.push((value, f.constraint_scope, formal));
                 }
                 if let Some(node) = f.constraint {
-                    let site = if matches!(
+                    let target = if matches!(
                         f.role,
                         crate::declarations::model::FormalRole::Tagged(
                             crate::declarations::kinds::ParameterKind::Policy
                         )
                     ) {
-                        self.header_target(node, f.constraint_scope).unwrap_or(node)
+                        self.header_target(node, f.constraint_scope)
                     } else {
-                        node
+                        None
                     };
-                    jobs.push((site, f.constraint_scope, "header"));
+                    if let Some(site) = target {
+                        jobs.push((site, f.constraint_scope, "policy target"));
+                    } else {
+                        jobs.push((node, f.constraint_scope, "header"));
+                    }
                 }
             }
         }
@@ -816,7 +820,7 @@ impl<'a> Library<'a> {
                             self.task_key(id, path, *ty, env, &mut fact);
                             continue;
                         }
-                        jobs.push((path, scope, "task key"));
+                        self.fail(id, path, "E_NAME", "task key must name a task parameter");
                     }
                 }
             }
@@ -1352,6 +1356,7 @@ impl<'a> Library<'a> {
     fn overrides(&mut self) {
         use crate::declarations::kinds::{Modifier, Visibility};
         let mut errors = vec![];
+        let mut contracts = vec![];
         let core = &self.session.core;
         for (id, s) in core.symbols() {
             let ScopeRole::Owned(owner) = core.scope(s.scope).role else {
@@ -1376,7 +1381,7 @@ impl<'a> Library<'a> {
                     && core.symbol(child).visibility != Visibility::Private
                 {
                     target = core.symbol(child).declaration();
-                    inherited = core.symbol(child).origin.node();
+                    inherited = Some(child);
                     break;
                 }
                 if let Some(more) = self.bases.get(&base) {
@@ -1404,7 +1409,6 @@ impl<'a> Library<'a> {
                             .map(|t| t.text.clone())
                             .collect::<Vec<_>>()
                     };
-                    let params = |site| g.first(site, "parameters").map(tokens).unwrap_or_default();
                     let finals = |site| {
                         g.first(site, "operation_body")
                             .into_iter()
@@ -1413,10 +1417,9 @@ impl<'a> Library<'a> {
                             .map(tokens)
                             .collect::<Vec<_>>()
                     };
-                    let Some(parent) = inherited else { continue };
-                    if params(parent) != params(at) {
-                        "E_OVERRIDE_CONTRACT"
-                    } else if finals(parent)
+                    let Some(parent) = inherited.and_then(|p| core.symbol(p).origin.node()) else { continue };
+                    contracts.push((owner, id, at));
+                    if finals(parent)
                         .iter()
                         .any(|entry| !finals(at).contains(entry))
                     {
@@ -1429,6 +1432,11 @@ impl<'a> Library<'a> {
             };
             if let Some(at) = s.origin.node() {
                 errors.push((id, at, code));
+            }
+        }
+        for (owner, child, at) in contracts {
+            if !self.override_parameters(owner, child) {
+                errors.push((child, at, "E_OVERRIDE_CONTRACT"));
             }
         }
         for (id, at, code) in errors {
@@ -1489,6 +1497,19 @@ impl<'a> Library<'a> {
         let t = self.session.store.unalias(t);
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
+        if role == "policy target" {
+            let valid = match term {
+                Term::Variable { symbol, domain } => {
+                    domain == crate::templates::Domain::only(Category::Target)
+                        && matches!(&self.session.core.symbol(symbol).entity, Entity::Formal(f)
+                            if !f.constraint.is_some_and(|c| self.session.core.grammar().is(c, "keyless_resource_type")))
+                }
+                _ => category == Some(Category::Target) && self.endpoint(t, env, true).is_some(),
+            };
+            if !valid {
+                self.fail(id, site, "E_CONSTRAINT", "expected a keyed policy target");
+            }
+        }
         if matches!(role, "selection" | "depends")
             && let Some(target) = self.row(t, env)
         {
@@ -1598,6 +1619,14 @@ impl<'a> Library<'a> {
                 let derived_kind = self.session.core.symbol(id).kind();
                 if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
+                    if !self.selected
+                        && let Some((base, mut frame)) = crate::application::context(&mut self.session, t)
+                    {
+                        if let Some(instance) = self.session.store.environment_instance(env) {
+                            frame = self.inherited_environment(t, base, frame, instance);
+                        }
+                        self.retained.bases.entry((id, env)).or_default().push((base, frame));
+                    }
                     let mut todo = vec![symbol];
                     let mut visited = HashSet::new();
                     while let Some(next) = todo.pop() {
