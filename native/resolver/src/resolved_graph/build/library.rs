@@ -1934,7 +1934,7 @@ impl<'a> Library<'a> {
                         if f.role == FormalRole::Tagged(ParameterKind::Role)
                             && f.constraint.is_some_and(|at| std::ptr::eq(site, at)))
                 });
-            let proved = ((!self.selected || symbolic) && role == "type"
+            let proved = ((!self.selected || symbolic || declaration.kind() == Kind::Intent) && role == "type"
                 || role == "alias" && declaration.kind() == Kind::NameAlias && nominal_base(&self.session, id))
                 && self.proved_declaration_type(id, env, t);
             if !open_definition && !proved && !role_contract {

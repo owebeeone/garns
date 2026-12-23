@@ -220,7 +220,7 @@ impl<'a> Builder<'_, 'a> {
                     // Keep the generic declaration in inventory. Its open
                     // constructor has no concrete base until application.
                     let s = self.session.core.symbol(id);
-                    let open = matches!(kind, Kind::Type | Kind::ValueType)
+                    let open = matches!(kind, Kind::Type | Kind::ValueType | Kind::Intent)
                         && !s.formals.is_empty()
                         && s.formals.iter().all(|&p| self.session.store.binding(env, p).is_none())
                         && (kind == Kind::ValueType

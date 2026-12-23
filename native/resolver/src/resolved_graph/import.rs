@@ -851,6 +851,14 @@ impl ResolvedGraph {
                     if syntax.kind != "path" && matches!(expr.link, Link::Name(id) if nodes[id].kind == Kind::EnumVariant) {
                         return Err(bad("variant binding outside a path"));
                     }
+                    if node.kind == Kind::View && syntax.kind == "type_ref"
+                        && let Some(row) = node.facts.relation_row
+                        && let [head] = expr.children.as_slice()
+                        && !matches!(head.link, Link::Name(t) if t == row
+                            || matches!(nodes[t].view, View::Alias { target } if target == row))
+                    {
+                        return Err(bad("view row reference disagrees with metadata"));
+                    }
                     let evidence = if syntax.kind == "path" {
                         evidence::validate(&nodes, &world_owners,
                             query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
@@ -1299,6 +1307,12 @@ impl ResolvedGraph {
                                 return Err(bad("query operand refers to another resource"));
                             }
                         } else {
+                            if syntax.children.len() > 1 {
+                                let inventory = query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners));
+                                if inventory.resolve_path(&nodes, world_owners[index], index, syntax, None) != Some(target) {
+                                    return Err(bad("redirected qualified query selection"));
+                                }
+                            }
                             selections += 1;
                         }
                         continue;
@@ -1400,6 +1414,18 @@ impl ResolvedGraph {
                     || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format | Kind::Parameter))
             {
                 return Err(bad("invalid type base"));
+            }
+            // The concrete identity wrapper carries both an argument and
+            // the applied identity type. Neither may substitute a sibling.
+            if node.kind == Kind::Intent
+                && let [Target::Declaration(resource)] = node.context.arguments.as_slice()
+                && matches!(nodes[*resource].view, View::Resource { .. })
+                && let Some(base) = node.facts.base
+                && nodes[base].kind == Kind::BuiltinType && nodes[base].name == "identity"
+                && (nodes[base].context.arguments != node.context.arguments
+                    || !node.context.bindings.iter().any(|&(_, actual)| actual == Target::Declaration(*resource)))
+            {
+                return Err(bad("identity wrapper disagrees with its resource"));
             }
             if let Some(row) = node.facts.relation_row
                 && !record_owners.permits(index, row)
@@ -3007,6 +3033,7 @@ impl<'a> SourceIndex<'a> {
         let member = selected?;
         let target = match nodes[member].view {
             View::Resource { .. } => member,
+            _ if bindings.is_none() && matches!(nodes[member].kind, Kind::Source | Kind::View) => member,
             View::Type { .. }
                 if nodes[member].kind == Kind::Enum && parts.len() < path.children.len() => member,
             View::Alias { target } if nodes[member].kind == Kind::NameAlias => target,

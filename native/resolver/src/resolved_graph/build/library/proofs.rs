@@ -45,7 +45,7 @@ impl<'a> Library<'a> {
             // A plain identity wrapper has no additional validation body.
             // The target proof still has to establish keyed resource status.
             Kind::Intent
-                if !self.selected && nodes(node).map(|n| g.rule(n)).eq([
+                if nodes(node).map(|n| g.rule(n)).eq([
                     "name", "template_parameters", "boolean_sequence",
                 ]) && self.fixed_constructor(ty).is_some_and(|(symbol, _)| {
                     Some(symbol) == self.session.core.intrinsic("identity")
