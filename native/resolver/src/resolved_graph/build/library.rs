@@ -447,8 +447,11 @@ impl<'a> Library<'a> {
             )
         }) && body.is_none_or(|rule| g.first(at, rule).is_some_and(|block| {
             nodes(block).all(|part| {
-                // A bare field has only its name and type expression.
-                kind == Kind::Trait && g.is(part, "field_decl") && nodes(part).count() == 2
+                // Bare keyword modifiers are direct tokens, while modifiers
+                // with operands add nodes after the name and type expression.
+                kind == Kind::Trait && g.is(part, "field_decl")
+                    && nodes(part).count() == 2
+                    && crate::cst::child_tokens(part).all(|token| token.text == ":")
             })
         }))
     }
@@ -1619,14 +1622,14 @@ impl<'a> Library<'a> {
             } else {
                 None
             };
-            // A selected world's inventory also visits generic type definitions
-            // in their parent frame. Diagnose the definition, but only require
-            // completion at actual uses. Library checking keeps the open facts.
+            // Open type definitions and empty recipe/profile guards require
+            // completion at actual uses. Trait definitions remain part of the
+            // selected inventory, including their open guard obligations.
             let declaration = self.session.core.symbol(id);
             let open_definition = self.selected
                 && ((matches!(term, Term::PendingApplication { .. })
                     && role == "type" && declaration.kind() == Kind::Type)
-                    || (role == "guard" && matches!(declaration.kind(), Kind::Trait | Kind::Recipe | Kind::Profile)))
+                    || (role == "guard" && matches!(declaration.kind(), Kind::Recipe | Kind::Profile)))
                 && !declaration.formals.is_empty()
                 && declaration
                     .formals

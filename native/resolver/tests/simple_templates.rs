@@ -54,9 +54,11 @@ fn definitions_keep_library_obligations_and_selected_uses_enforce_guards() {
                     .any(|o| o["role"] == "guard")
             );
             assert_eq!(
-                selected["exit_code"], 0,
+                selected["exit_code"],
+                if kind == "trait" { 3 } else { 0 },
                 "{source}: {} {}",
-                selected["diagnostics"], selected["dependent_obligations"]
+                selected["diagnostics"],
+                selected["dependent_obligations"]
             );
         }
         invalid(
@@ -74,6 +76,60 @@ fn definitions_keep_library_obligations_and_selected_uses_enforce_guards() {
             &format!("{kind} F[type T,value N:Integer=Missing] {{}}"),
             "E_NAME",
         );
+    }
+}
+
+#[test]
+fn selected_inventory_keeps_an_open_trait_guard_pending() {
+    let parser = Parser::embedded().unwrap();
+    let docs = documents(
+        &parser,
+        "trait F[value N:Integer] requires evaluate(N>0) {}",
+    );
+    for report in reports(&docs) {
+        assert_eq!(report["exit_code"], 3);
+        assert!(
+            report["dependent_obligations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|o| o["role"] == "guard" && o["parameter"] == "N")
+        );
+    }
+    assert_eq!(
+        docs.checked_graph("main", 128).unwrap_err().code(),
+        "E_INCOMPLETE"
+    );
+}
+
+#[test]
+fn only_bare_specialization_fields_are_admitted() {
+    let parser = Parser::embedded().unwrap();
+    for suffix in [
+        "",
+        "optional",
+        "key",
+        "immutable",
+        "key optional",
+        "key optional immutable",
+    ] {
+        let body = format!(
+            "trait F[type T] {{}}\nspecialize trait F[Text] {{item:Text {suffix}}} public alias Chosen=F[Text];"
+        );
+        if suffix.is_empty() {
+            for report in reports(&documents(&parser, &body)) {
+                assert_eq!(report["exit_code"], 0, "{report}");
+                assert!(
+                    report["template_applications"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|app| app["family"]["name"] == "F" && app["selected"]["line"] == 2)
+                );
+            }
+        } else {
+            invalid(&parser, &body, "E_NATIVE_REPORT_UNSUPPORTED");
+        }
     }
 }
 
