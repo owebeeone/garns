@@ -1935,6 +1935,25 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             _ => false,
         }
     }
+    fn external_resource(n: &Syntax) -> bool {
+        n.kind == "external_resource_type"
+            && matches!(n.children.as_slice(), [external, resource]
+                if token(external, "KW_EXTERNAL", "external")
+                    && token(resource, "KW_RESOURCE", "resource"))
+    }
+    fn supports_operand(n: &Syntax) -> bool {
+        match (n.kind.as_str(), n.children.as_slice()) {
+            ("boolean_sequence", [atom]) if atom.kind == "external_resource_type" => {
+                external_resource(atom)
+            }
+            ("boolean_sequence", [atom]) if atom.kind == "grouped" => {
+                matches!(atom.children.as_slice(), [open, inner, close]
+                    if token(open, "LPAR", "(") && supports_operand(inner)
+                        && token(close, "RPAR", ")"))
+            }
+            _ => initializer(n),
+        }
+    }
     fn condition(n: &Syntax) -> bool {
         match (n.kind.as_str(), &n.children[..]) {
             ("evaluate_expr", [kw, open, inner, close]) => {
@@ -1944,7 +1963,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             ("not_expr", [op, nested]) => token(op, "KW_NOT", "not") && condition(nested),
             ("supports_expr", [kw, open, inner, close]) => {
                 token(kw, "KW_SUPPORTS", "supports") && token(open, "LPAR", "(")
-                    && initializer(inner) && token(close, "RPAR", ")")
+                    && supports_operand(inner) && token(close, "RPAR", ")")
             }
             ("comparison", [first, tail @ ..]) => {
                 !tail.is_empty() && tail.len() % 2 == 0 && tighter(first, 0)
@@ -1998,9 +2017,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         && token(close, "RPAR", ")"))
             }
             ("boolean_sequence", [atom]) if atom.kind == "external_resource_type" => {
-                matches!(atom.children.as_slice(), [external, resource]
-                    if token(external, "KW_EXTERNAL", "external")
-                        && token(resource, "KW_RESOURCE", "resource"))
+                external_resource(atom)
             }
             ("boolean_sequence", [atom]) if atom.kind == "optional_generic" => {
                 matches!(atom.children.as_slice(), [keyword, args]

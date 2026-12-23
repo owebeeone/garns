@@ -528,3 +528,74 @@ class SwitchFields(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                             from_graph_json(json.dumps(graph))
                         token[attribute] = original
+
+    def test_optional_and_empty_generic_policies(self):
+        for ty, value in [
+                ("optional[optional[T]]", "id"),
+                ("optional[optional[optional[T]]]", "id"),
+                ("list[optional[optional[T]]]", "[id]"),
+                ("optional[T]", "true?null:id"),
+                ("optional[T]", "false?id:null"),
+                ("list[optional[T]]", "[true?id:null]"),
+                ("list[optional[T]]", "[false?null:id]"),
+                ("list[T]", "[]"),
+                ("list[T]", "true?[id]:[]"),
+                ("list[T]", "false?[]:[id]"),
+                ("object[Text,T]", "{}"),
+                ("object[Text,T]", "true?{a=id}:{}"),
+                ("object[Text,optional[list[T]]]", "{a=[]}"),
+                ("list[list[list[T]]]", "[[[]]]"),
+                ("list[object[Text,T]]", "[{}]"),
+                ("list[optional[list[T]]]", "[true?null:[]]"),
+                ("optional[list[T]]", "true?[]:null")]:
+            for policy in ["default " + value, "assigned " + value + " on insert"]:
+                with self.subTest(ty=ty, policy=policy):
+                    self.check_nested_policy(ty, policy)
+
+    def test_absence_cannot_prove_invalid_payloads(self):
+        for field in [
+                "z:optional[T] x:T default z",
+                "z:optional[optional[T]] x:optional[T] default z",
+                "x:list[T] default [true?id:null]",
+                "x:list[T] default [false?null:id]",
+                "x:object[Integer,T] default {}",
+                "x:list[T] assigned {} on insert",
+                "x:object[Text,T] assigned [] on insert",
+                "x:list[T] default [1]"]:
+            body = ("record R[type T] {id:T " + field + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied unique(id)} "
+                    "query q(){select {Rows}}")
+            with self.subTest(field=field), self.assertRaises(GraphError):
+                graphs(body)
+        for field in ["x:optional[T] default null", "x:list[T] default []",
+                      "x:object[T,Integer] default {}"]:
+            source = "module M[type T] {record R {" + field + "}}"
+            report = snapshots({"a": parse_document(source, "a")}).check(True)
+            self.assertEqual(report["exit_code"], 3)
+            self.assertTrue(report["dependent_obligations"])
+
+    def test_external_supports_operands(self):
+        for operand in ["external resource", "(external resource)", "list[external resource]"]:
+            for slot in ["identity Id[V]", "identity(id) supplied use Boolean as x {default V}",
+                         "identity(id) supplied use external resource as x requires V"]:
+                with self.subTest(operand=operand, slot=slot):
+                    body = ("alias Id[value n:Boolean]=Text record R {id:Text} resource Rows of R {"
+                            + slot.replace("V", "supports(" + operand + ")")
+                            + "} query q(){select {Rows}}")
+                    for world in graphs(body):
+                        row, = world.resources()
+                        self.assertEqual(row.fields()[0].name, "id")
+                        self.assertTrue(row.constraints())
+                    path = Path("/virtual/supports.garns")
+                    doc = parse_document("world App {" + body + "}" + ROOT, str(path))
+                    graph = json.loads(from_documents({path: doc}, path).to_json())
+                    for kind in ["KW_EXTERNAL", "KW_RESOURCE"]:
+                        tokens = [n for n in graph["nodes"].values() if n.get("kind") == kind]
+                        self.assertEqual(len(tokens), 1 + int("use external" in slot))
+                        for token in tokens:
+                            for attr, wrong in [("kind", "NAME"), ("text", "wrong")]:
+                                original = token[attr]
+                                token[attr] = wrong
+                                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                                    from_graph_json(json.dumps(graph))
+                                token[attr] = original

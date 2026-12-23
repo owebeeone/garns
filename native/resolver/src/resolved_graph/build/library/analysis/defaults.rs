@@ -317,6 +317,14 @@ impl<'a> Library<'a> {
         fact: &Json,
         list: bool,
     ) -> Option<Option<TermId>> {
+        // A record-owned symbolic constructor fixes the empty shape.
+        // A module parameter still needs its provider. Concrete instances
+        // and constrained formats continue through ordinary validation.
+        if symbolic_record_field(&self.session, id, ty, Some(env)).is_some()
+            && self.proven_policy_inputs(id, site, scope, env, ty)
+        {
+            return Some(None);
+        }
         let Some(symbol) = self.session.core.intrinsic("Text") else {
             self.fail(id, site, "E_INTERNAL", "missing Text type");
             return Some(None);
@@ -467,7 +475,7 @@ impl<'a> Library<'a> {
 
     // A null default has no value payload. Its admission depends on the
     // outer constructor even when an inner type is not yet bound.
-    fn null_default(
+    pub(super) fn null_default(
         &mut self,
         id: SymbolId,
         site: &'a Value,

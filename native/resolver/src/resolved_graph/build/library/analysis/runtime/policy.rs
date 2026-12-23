@@ -151,6 +151,30 @@ impl<'a> Library<'a> {
         (dynamic, false)
     }
 
+    // A constant list can contain empty children at any depth. Descend
+    // through typed lists so each empty child gets its own expected type.
+    fn nested_empty(&self, list: &'a Value, ty: TermId) -> bool {
+        let core = &self.session.core;
+        let g = core.grammar();
+        if !g.is(list, "list_literal")
+            || !self.builtin_application(self.collection_payload(ty))
+                .is_some_and(|(family, _)| Some(family) == core.intrinsic("list"))
+        {
+            return false;
+        }
+        let mut work: Vec<_> = nodes(list).collect();
+        while let Some(item) = work.pop() {
+            let atom = self.default_atom(item);
+            if matches!(g.rule(atom), "list_literal" | "object_literal") {
+                if nodes(atom).next().is_none() {
+                    return true;
+                }
+                work.extend(nodes(atom));
+            }
+        }
+        false
+    }
+
     // In an open family optional[T] can still be a pending application.
     // Only a known singleton argument proves the promotion. Do not strip
     // constraints from the destination or infer equality of unknown terms.
@@ -188,10 +212,23 @@ impl<'a> Library<'a> {
         Some((parts.next()?, parts.next()?, parts.next()?))
     }
 
+    // Before a conditional colon the lexer may spell the null literal as
+    // a one-part field path. Never reinterpret a bound name or member.
+    fn absent_policy(&self, atom: &Value, scope: ScopeId) -> bool {
+        let core = &self.session.core;
+        let g = core.grammar();
+        g.is(atom, "null")
+            || (g.is(atom, "path")
+                && nodes(atom).count() == 1
+                && first_text(atom) == Some("null")
+                && core.lookup("null", scope) == core.intrinsic("null"))
+    }
+
     // The declaration proof and policy worklist must agree, even when
     // publication visits the uninstantiated family before a concrete row.
     pub(in crate::resolved_graph::build::library) fn proven_policy_inputs(
         &mut self,
+        id: SymbolId,
         site: &'a Value,
         scope: ScopeId,
         env: EnvironmentId,
@@ -208,6 +245,14 @@ impl<'a> Library<'a> {
                 work.push((yes, expected));
                 continue;
             }
+            if self.absent_policy(atom, scope) {
+                if self.policy_optional_payload(expected).is_none()
+                    || symbolic_record_field(&self.session, id, expected, Some(env)).is_none()
+                {
+                    return false;
+                }
+                continue;
+            }
             if self.proven_sibling(atom, scope, env, expected) {
                 continue;
             }
@@ -222,7 +267,9 @@ impl<'a> Library<'a> {
             let Some((family, args)) = self.builtin_application(self.collection_payload(expected)) else {
                 return false;
             };
-            if Some(family) != core.intrinsic(constructor) || nodes(atom).next().is_none() {
+            if Some(family) != core.intrinsic(constructor)
+                || (nodes(atom).next().is_none()
+                    && symbolic_record_field(&self.session, id, expected, Some(env)).is_none()) {
                 return false;
             }
             let object = constructor == "object";
@@ -279,7 +326,14 @@ impl<'a> Library<'a> {
             return false;
         };
         let actual = self.session.store.unalias(term);
-        actual == self.session.store.unalias(ty) || self.policy_optional_payload(ty) == Some(actual)
+        let mut destination = ty;
+        while actual != self.session.store.unalias(destination) {
+            let Some(inner) = self.policy_optional_payload(destination) else {
+                return false;
+            };
+            destination = inner;
+        }
+        true
     }
 
     fn policy_expression(
@@ -356,10 +410,15 @@ impl<'a> Library<'a> {
                 continue;
             }
             if let Some(mut ty) = required {
+                if self.absent_policy(atom, scope) && g.is(atom, "path") {
+                    self.null_default(id, site, ty, env, fact);
+                    continue;
+                }
                 if self.proven_sibling(atom, scope, env, ty) {
                     continue;
                 }
                 let (dynamic, embedded_call) = self.policy_inputs(scope, atom);
+                let dynamic = dynamic || self.nested_empty(atom, ty);
                 if g.is(atom, "set_literal")
                     || (dynamic && matches!(g.rule(atom), "list_literal" | "object_literal"))
                 {
