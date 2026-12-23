@@ -1,0 +1,16 @@
+"""Phase 6 | Generic resolution checkpoint verdict following genericrepair.gyld.py"""
+from gyld import Component, model, use
+
+
+class Verdict(Component):
+    scope = """Accept the scoped native changes at GARNS 5f9e564e62ca298a9f51c91a38ffeffa7492cfe2, GWZ 856392840276d41ce2d8e998d251ccafe1253156. Generic-ReviewCode-2.md and Generic-ReviewState-2.md both returned GO after one correction round. All three distinct findings closed. Code and state testing now distinguish callable operands from declarations, retain selected errors through suffixes and check the complete required external signature."""
+    results = """Under entry.gyld.py differential replay 87 of 101 open calls now agree on diagnostic presence and code vectors. This includes 24 of 24 supports checks, 22 of 22 ordering, 29 of 40 selection and 12 of 15 binding. Of 72 calls now clear 14 pass strict checking and 58 retain open parameter obligations. Fifteen invalid calls now have matching rejections. All 101 strict results were stable across warm repetitions and across the review corrections. Selected-world and binding controls are in the six generic regression suites."""
+    evidence = """Pinned ee74add sources with the native changes compared to the revised checkout. Offline locked release wheel SHA256 926403fbc0db6be88d9b8e41f0a1d426f610ec4612573b39260c9b6e58965daf. Passed 796 native tests across syntax, resolver, engine, values and decl, 1448 unit tests, 539 installed tests blocking legacy imports, 1429 original tests and seven public corpus tests including all 26 application expectations. Initial regression runs caught runtime values in constant slots and dependent object types accepting list defaults. Both are covered and corrected."""
+    residual = """Of 1457 calls, 655 now agree on absence and 493 on exact rejections. All 583 previously clean pairs remain clean. There are 86 Rust-only and 29 Python-only diagnostic cases, down from 202 combined to 115. The distinct set of differing rejection vectors fell from 227 to 194. Track the changed rejection on historical zero-based call 90 separately from the two list sibling cases 995 and 998 where an incompatible operand is now exposed. Do not infer parity of all diagnostics from these totals."""
+    assessment = """Within the 115 retain the two previously approved differences. For this batch see generic.gyld.py for 10 D-9 independent errors, two runtime arguments to constant slots and the configured-depth behavior replacing the old fixed cap. Keep these 13 explanations distinct from explicit owner dispositions. Case 51.1 remains an open language question. The other 99 consist of ownership 22, bodies 20, runtime 18, naming 14, representation 13 and collections 12. Keep Phase 6 open and preserve the Python oracle."""
+    follow_up = """Generic-ReviewCode-2.md observed that a list of records can fall back for a list of structural signatures even when individual record values would match. This can affect callable candidate choice. Compare with the Python reference and language rules before proposing any change to collection compatibility. No demonstrated regression blocking the reviewed scope."""
+
+
+@model
+class GenericVerdict(Component):
+    verdict = use(Verdict)
