@@ -1097,6 +1097,8 @@ impl<'a> Library<'a> {
                 }
                 continue;
             }
+            // The signature method can have a different frame from its provider.
+            let provider_env = bound;
             let (target_key, callable) = if target_kind == Kind::Predicate && rest.is_empty() {
                 (key(&self.selection(target, bound)), target)
             } else if matches!(target_kind, Kind::Host | Kind::Task) && rest.len() <= 1 {
@@ -1199,6 +1201,9 @@ impl<'a> Library<'a> {
                 let Some(actual) = self.checked_term(id, result_type, outer, bound) else {
                     continue;
                 };
+                if kind == Kind::Query && target_kind == Kind::Host {
+                    self.dependency(id, env, (target, provider_env), "provider");
+                }
                 if kind == Kind::Derived {
                     if let Some(ty) = after_token(at, ":")
                         && let Some(required) = self.checked_term(id, ty, scope, env)

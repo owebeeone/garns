@@ -58,10 +58,10 @@ impl Library<'_> {
         (dep, bound): (SymbolId, EnvironmentId),
         role: &str,
     ) {
-        if !matches!(
-            self.session.core.symbol(dep).kind(),
-            Kind::View | Kind::Source | Kind::Target
-        ) {
+        let kind = self.session.core.symbol(dep).kind();
+        if !matches!(kind, Kind::View | Kind::Source | Kind::Target)
+            && !(kind == Kind::Host && role == "provider")
+        {
             return;
         }
         let read = self.selection(id, env);
