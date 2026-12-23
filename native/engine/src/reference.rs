@@ -246,6 +246,9 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         return pattern;
     }
     let loc = db.loc(site);
+    if key.mode == q::ReferenceMode::Ordinary && db.recursive.declared_empty_record(db, loc.at) {
+        return Ok(recursive::empty_record(db));
+    }
     let intrinsic = match db.g().rule(loc.at) {
         "external_resource_type" => Some("external resource"),
         "keyless_resource_type" => Some("keyless resource"),

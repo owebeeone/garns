@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub(crate) struct Types {
     nulls: HashSet<usize>,
+    empty_records: std::cell::OnceCell<HashSet<usize>>,
     links: HashSet<(usize, SymbolId)>,
 }
 
@@ -17,6 +18,36 @@ fn key(at: &Value) -> usize {
 }
 
 impl Types {
+    // The grammar shares object syntax between declarations and values.
+    // Index only type positions, and only if an empty literal was reached.
+    pub(crate) fn declared_empty_record(&self, db: &Db<'_>, at: &Value) -> bool {
+        if !empty_literal(db, at) {
+            return false;
+        }
+        self.empty_records.get_or_init(|| {
+            let g = db.g();
+            let mut sites = HashSet::new();
+            for (_, symbol) in db.core.symbols() {
+                if let Entity::Formal(f) = &symbol.entity {
+                    if matches!(f.role, FormalRole::Tagged(P::Type | P::Record)) {
+                        sites.extend(f.constraint.map(key));
+                        sites.extend(f.default.map(key));
+                    }
+                    continue;
+                }
+                if let Some(ty) = symbol.declaration().and_then(|d| d.declared_type) {
+                    sites.insert(key(ty));
+                }
+                if let Some(args) = symbol.origin.node().and_then(|node| g.first(node, "parameters")) {
+                    for param in g.named(args, "parameter") {
+                        sites.extend(after_token(param, ":").map(key));
+                    }
+                }
+            }
+            sites
+        }).contains(&key(at))
+    }
+
     pub(crate) fn null_type(&self, at: &Value) -> bool {
         self.nulls.contains(&key(at))
     }
@@ -135,4 +166,19 @@ impl Types {
         }
         index
     }
+}
+
+pub(crate) fn empty_literal(db: &Db<'_>, mut at: &Value) -> bool {
+    while matches!(db.g().rule(at), "boolean_sequence" | "grouped" | "type_expr") {
+        let Some(inner) = crate::scalar::singleton(at) else {
+            return false;
+        };
+        at = inner;
+    }
+    db.g().is(at, "object_literal") && nodes(at).next().is_none()
+}
+
+pub(crate) fn empty_record(db: &Db<'_>) -> Fact {
+    let symbol = db.core.intrinsic("{}").expect("empty record intrinsic");
+    Fact::closed(db.intern(Term::Nominal { symbol, category: Category::Record }))
 }

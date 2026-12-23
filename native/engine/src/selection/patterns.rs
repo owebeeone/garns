@@ -62,7 +62,9 @@ async fn element(cx: &Cx<'_, '_>, site: q::Site, env: EnvironmentId, slot: Optio
     let query = q::Reference { site, environment, mode: q::ReferenceMode::Pattern, effects: false };
     // A list can require the element type supplied by earlier patterns.
     // Dependent element types produce an obligation for concrete replay.
-    let formed = if crate::scalar::list_length(db, site).is_some() {
+    let formed = if crate::scalar::list_length(db, site).is_some()
+        || crate::reference::recursive::empty_literal(db, db.loc(site).at)
+    {
         binding::form(cx, site, env, slot, env).await
     } else {
         cx.read(query, site).await

@@ -84,6 +84,8 @@ impl<'a> Core<'a> {
         // Append two-token constraints after source declarations to keep their IDs stable.
         core.builtin("external resource", Kind::BuiltinType);
         core.builtin("keyless resource", Kind::ResourceKind);
+        // The empty structural record has no lexical identifier.
+        core.builtin("{}", Kind::BuiltinType);
         Ok(core)
     }
 

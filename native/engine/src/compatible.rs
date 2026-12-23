@@ -120,6 +120,19 @@ pub(crate) async fn check(
     }
 }
 
+// Name aliases and transparent type declarations do not introduce
+// fields. Value declarations and intents still have their own domains.
+fn record_target(db: &Db<'_>, mut term: TermId) -> TermId {
+    loop {
+        term = db.unalias(term);
+        match db.node(term) {
+            Term::Declared { reference, target, transparent: true }
+                if kind(db, reference) == Some(Kind::Type) => term = target,
+            _ => return term,
+        }
+    }
+}
+
 fn kind(db: &Db<'_>, mut term: TermId) -> Option<Kind> {
     loop {
         match db.node(db.unalias(term)) {
@@ -344,6 +357,26 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
         };
         if !seen.insert((actual, expected, structural)) {
             continue;
+        }
+        if let Term::Nominal { symbol, category: Category::Record } = db.node(record_target(db, expected))
+            && db.core.intrinsic("{}") == Some(symbol)
+        {
+            let record = record_target(db, actual);
+            // A pending payload does not change the outer constructor.
+            // Only unresolved aliases, members and record-capable variables
+            // can still become records on substitution.
+            let admits = match db.node(record) {
+                Term::PendingApplication { family, .. } => {
+                    matches!(kind(db, family), Some(Kind::Type | Kind::NameAlias | Kind::Record))
+                }
+                Term::Variable { domain, .. } => domain.accepts(Category::Record),
+                Term::Member { .. } | Term::PendingReference { .. } => true,
+                _ => db.store().category(record) == Some(Category::Record),
+            };
+            if admits {
+                continue;
+            }
+            return Err(mismatch(db));
         }
         // Use ordinary mismatch evidence. Only candidate admission may
         // discard a captured argument that fails its resource constraint.

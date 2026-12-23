@@ -460,6 +460,9 @@ pub(crate) async fn form(
         return value;
     }
     let Some(Slot::Fixed { domain, constraint, .. }) = slot else { return cx.expr(at, env).await };
+    if domain.accepts(k::Category::Record) && reference::recursive::empty_literal(db, db.loc(at).at) {
+        return Ok(reference::recursive::empty_record(db));
+    }
     if domain.accepts(k::Category::Value)
         && let Some(term) = constraint
     {

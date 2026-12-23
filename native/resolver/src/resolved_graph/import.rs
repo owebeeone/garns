@@ -109,6 +109,7 @@ impl ResolvedGraph {
         let mut attachments = BTreeSet::new();
         let mut scopes = BTreeMap::new();
         let mut nodes = Vec::with_capacity(identities.len());
+        let mut have_empty_shape = false;
         for node in records.nodes.values() {
             if node.tag == r::NodeTag::Sequence {
                 sequence_record(node)?;
@@ -585,6 +586,22 @@ impl ResolvedGraph {
                 .as_ref()
                 .map(|o| import_origin(o, &sources))
                 .transpose()?;
+            // The empty structural type is one closed builtin. Imported
+            // applications cannot attach parameters or an owner to it.
+            if declaration.name == "{}" {
+                if have_empty_shape
+                    || kind != Kind::BuiltinType
+                    || declaration.path.len() != 1
+                    || !matches!(&view, View::Type { fields } if fields.is_empty())
+                    || !arguments.is_empty()
+                    || !bindings.is_empty()
+                    || !facts.requirements.is_empty()
+                    || !facts.rules.is_empty()
+                {
+                    return Err(bad("invalid empty structural type"));
+                }
+                have_empty_shape = true;
+            }
             if matches!(kind, Kind::BuiltinType | Kind::BuiltinFunction) != origin.is_none() {
                 return Err(bad(
                     "authored declarations need origins; builtin origins must be absent",
