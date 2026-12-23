@@ -597,6 +597,29 @@ impl<'a> Library<'a> {
         depth: usize,
         walk: &mut Walk,
     ) {
+        self.validate_calls(id, env, depth, walk, None);
+    }
+
+    // Policies can read sibling fields and invoke runtime slots. Validate
+    // them in the field frame without adding a default call to the read graph.
+    pub(in crate::resolved_graph::build::library) fn assignment_call(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        depth: usize,
+        site: &'a Value,
+    ) {
+        self.validate_calls(id, env, depth, &mut Walk::default(), Some(site));
+    }
+
+    fn validate_calls(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        depth: usize,
+        walk: &mut Walk,
+        assignment: Option<&'a Value>,
+    ) {
         let sym = self.session.core.symbol(id);
         let kind = sym.kind();
         let at = sym.origin.node().unwrap();
@@ -821,6 +844,7 @@ impl<'a> Library<'a> {
                 .into_iter()
                 .flat_map(|b| g.named(b, "change_handler"))
                 .collect(),
+            Kind::Field if assignment.is_some() => assignment.into_iter().collect(),
             Kind::Field => g
                 .named(at, "field_modifier")
                 .filter_map(|n| after_token(n, "default"))
@@ -839,7 +863,11 @@ impl<'a> Library<'a> {
             Kind::Predicate => after_token(at, "=").into_iter().collect(),
             _ => g.first(at, "operation_body").into_iter().collect(),
         };
-        while let Some(node) = todo.pop() {
+        // Nested assignment calls must supply the enclosing parameter,
+        // independently of the result type of the field itself.
+        let mut nested = Vec::new();
+        let field_type = self.session.core.symbol(id).declaration().and_then(|d| d.declared_type);
+        while let Some((node, required_input)) = todo.pop().map(|n| (n, None)).or_else(|| nested.pop()) {
             let mut path = vec![];
             let mut call = node;
             match g.rule(node) {
@@ -1091,7 +1119,7 @@ impl<'a> Library<'a> {
                         "transaction_time takes no arguments",
                     );
                 } else if let Some(required) =
-                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env))
+                    required_input.or_else(|| field_type.and_then(|ty| self.checked_term(id, ty, scope, env)))
                 {
                     self.clock_result(id, node, env, required);
                 }
@@ -1154,6 +1182,9 @@ impl<'a> Library<'a> {
             if kind == Kind::Field
                 && target_kind == Kind::Host
                 && !self.selected
+                // Assignment arguments can read an identically typed sibling.
+                // Check those terms individually in the argument walk below.
+                && assignment.is_none()
                 && expected
                     .iter()
                     .any(|(_, t)| self.session.store.contains_dependent(*t))
@@ -1246,7 +1277,7 @@ impl<'a> Library<'a> {
                 let outer = method.scope;
                 let actual = result.and_then(|ty| self.checked_term(id, ty, outer, bound));
                 let required =
-                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env));
+                    required_input.or_else(|| field_type.and_then(|ty| self.checked_term(id, ty, scope, env)));
                 let constraint = actual
                     .zip(required)
                     .map(|(a, b)| self.host_result_constraint(id, env, a, b));
@@ -1283,7 +1314,7 @@ impl<'a> Library<'a> {
                 let result = self.session.core.symbol(callable);
                 let result_scope = result.scope;
                 let ty = if kind == Kind::Field {
-                    after_token(at, ":").and_then(|ty| self.checked_term(id, ty, scope, env))
+                    required_input.or_else(|| field_type.and_then(|ty| self.checked_term(id, ty, scope, env)))
                 } else if target_kind == Kind::Predicate {
                     None
                 } else {
@@ -1346,6 +1377,10 @@ impl<'a> Library<'a> {
                         continue;
                     }
                 }
+                if assignment.is_some() && runtime_default(&self.session, scope, value) {
+                    nested.push((value, Some(*ty)));
+                    continue;
+                }
                 let parts = descendant_tokens(value)
                     .map(|t| t.text.as_str())
                     .collect::<Vec<_>>();
@@ -1355,7 +1390,7 @@ impl<'a> Library<'a> {
                             params.iter().find(|(p, _)| p == name).map(|(_, t)| *t)
                         }
                         [name]
-                            if matches!(kind, Kind::Type | Kind::Intent | Kind::Predicate)
+                            if (assignment.is_some() || matches!(kind, Kind::Type | Kind::Intent | Kind::Predicate))
                                 && target_kind == Kind::Host
                                 && let Some(input) = self.session.core.lookup(name, scope)
                                 && let source = self.session.core.symbol(input)
@@ -1392,7 +1427,7 @@ impl<'a> Library<'a> {
                             Some(actual)
                         }
                         [name]
-                            if kind == Kind::Derived
+                            if (kind == Kind::Derived || assignment.is_some())
                                 && self.session.core.names(scope).get(name).is_some_and(
                                     |field| self.session.core.symbol(field).kind() == Kind::Field,
                                 ) =>
@@ -1434,7 +1469,7 @@ impl<'a> Library<'a> {
                         _ => None,
                     };
                 if let Some(actual) = local {
-                    if host_body.is_some()
+                    if (host_body.is_some() || assignment.is_some() && actual != *ty)
                         && !self.selected
                         && (self.session.store.contains_dependent(actual)
                             || self.session.store.contains_dependent(*ty))
@@ -1454,7 +1489,7 @@ impl<'a> Library<'a> {
                                 .node()
                                 .is_some_and(|n| crate::cst::has_token(n, "pure"))
                             && self.outward_scalar(id, (actual, env), (*ty, bound)))
-                        && !(host_body.is_some()
+                        && !((host_body.is_some() || assignment.is_some())
                             && self.host_input_matches(id, env, actual, bound, *ty))
                     {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");

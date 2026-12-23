@@ -1890,6 +1890,10 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             _ => false,
         }
     }
+    fn negative(n: &Syntax) -> bool {
+        n.kind == "negate" && matches!(n.children.as_slice(), [minus, value]
+            if token(minus, "MINUS", "-") && value.kind == "number" && literal(value))
+    }
     fn operand(n: &Syntax) -> bool {
         if path(n) || literal(n) {
             return true;
@@ -1898,7 +1902,14 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             ("grouped", [a, inner, b]) => {
                 token(a, "LPAR", "(") && predicate(inner) && token(b, "RPAR", ")")
             }
-            ("path", [head, part]) if name(head) && part.kind == "postfix_part" => {
+            ("path", [head, members @ .., part]) if identifier(head) && part.kind == "postfix_part" => {
+                if !members.iter().all(|member| {
+                    member.kind == "postfix_part"
+                        && matches!(member.children.as_slice(), [dot, label]
+                            if token(dot, "DOT", ".") && identifier(label))
+                }) {
+                    return false;
+                }
                 let [open, args @ .., close] = part.children.as_slice() else {
                     return false;
                 };
@@ -1924,6 +1935,10 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
     }
     fn condition(n: &Syntax) -> bool {
         match (n.kind.as_str(), &n.children[..]) {
+            ("evaluate_expr", [kw, open, inner, close]) => {
+                token(kw, "KW_EVALUATE", "evaluate") && token(open, "LPAR", "(")
+                    && predicate(inner) && token(close, "RPAR", ")")
+            }
             ("not_expr", [op, nested]) => token(op, "KW_NOT", "not") && condition(nested),
             ("comparison", [a, op, b]) => {
                 operand(a)
@@ -1945,7 +1960,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                 if i % 2 == 1 {
                     return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and") || token(op, "KW_OR", "or"));
                 }
-                condition(part) || (argument && n.children.len() == 1 && literal(part))
+                condition(part) || (argument && n.children.len() == 1 && (literal(part) || negative(part)))
             })
     }
     fn predicate(n: &Syntax) -> bool {
@@ -1972,7 +1987,10 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                     }
                 }),
             ("boolean_sequence", [atom]) => type_path(atom)
-                || (value_allowed && literal(atom))
+                || (value_allowed && (literal(atom) || negative(atom)))
+                || matches!(atom.children.as_slice(), [open, inner, close]
+                    if atom.kind == "grouped" && token(open, "LPAR", "(")
+                        && type_expr(inner, value_allowed) && token(close, "RPAR", ")"))
                 || matches!(atom.children.as_slice(), [keyword, args]
                     if atom.kind == "optional_generic" && token(keyword, "OPTIONAL_APPLY", "optional")
                         && arguments(args, Some("optional"))),
@@ -2019,6 +2037,73 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         }
         true
     }
+    // A field initializer is a value. Keep its wider syntax separate from
+    // conditions so a bare number cannot become a Boolean requirement.
+    fn initializer(n: &Syntax) -> bool {
+        sequence(n, true) || (n.kind == "boolean_sequence"
+            && matches!(n.children.as_slice(), [atom] if value_atom(atom)))
+    }
+    fn value_atom(n: &Syntax) -> bool {
+        match (n.kind.as_str(), n.children.as_slice()) {
+            ("grouped", [a, inner, b]) => {
+                token(a, "LPAR", "(") && initializer(inner) && token(b, "RPAR", ")")
+            }
+            ("number", [leaf]) => leaf.kind == "NUMBER" && leaf.text.as_deref().is_some_and(|s| {
+                // Validate NUMBER lexically, without converting to a machine float.
+                let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+                let mantissa = if let Some((m, exp)) = s.split_once(['e', 'E']) {
+                    if !digits(exp.strip_prefix(['+', '-']).unwrap_or(exp)) {
+                        return false;
+                    }
+                    m
+                } else {
+                    s
+                };
+                let whole = if let Some((w, fraction)) = mantissa.split_once('.') {
+                    if !digits(fraction) {
+                        return false;
+                    }
+                    w
+                } else {
+                    mantissa
+                };
+                digits(whole) && (whole == "0" || !whole.starts_with('0'))
+            }),
+            ("negate", [minus, atom]) => token(minus, "MINUS", "-") && value_atom(atom),
+            ("sum" | "product" | "concatenation", items) => {
+                items.len() >= 3 && items.len() % 2 == 1
+                    && items.iter().enumerate().all(|(i, item)| {
+                        if i % 2 == 0 {
+                            return value_atom(item);
+                        }
+                        match n.kind.as_str() {
+                            "sum" => token(item, "PLUS", "+") || token(item, "MINUS", "-"),
+                            "product" => token(item, "STAR", "*") || token(item, "DIV", "/")
+                                || token(item, "PERCENT", "%"),
+                            _ => token(item, "__ANON_4", "++"),
+                        }
+                    })
+            }
+            ("list_literal", [open, elements @ .., close]) => {
+                token(open, "LSQB", "[") && token(close, "RSQB", "]")
+                    && (elements.is_empty() || elements.len() % 2 == 1)
+                    && elements.iter().enumerate().all(|(i, item)| {
+                        if i % 2 == 0 { initializer(item) } else { token(item, "COMMA", ",") }
+                    })
+            }
+            ("object_literal", [open, close]) => token(open, "LBRACE", "{") && token(close, "RBRACE", "}"),
+            _ => operand(n),
+        }
+    }
+    fn assignment(n: &Syntax) -> bool {
+        let [kw, expr, on, names] = n.children.as_slice() else { return false };
+        n.kind == "assignment_policy" && token(kw, "KW_ASSIGNED", "assigned")
+            && initializer(expr) && token(on, "KW_ON", "on")
+            && names.kind == "name_list" && names.children.len() % 2 == 1
+            && names.children.iter().enumerate().all(|(i, item)| {
+                if i % 2 == 0 { identifier(item) } else { token(item, "COMMA", ",") }
+            })
+    }
     if clause.kind == "identity_clause" {
         return matches!(parts, [keyword, ty] if token(keyword, "KW_IDENTITY", "identity")
             && ty.kind == "type_ref" && matches!(ty.children.as_slice(), [reference] if type_path(reference)));
@@ -2045,15 +2130,15 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             }
             let mut separator_allowed = false;
             for m in modifiers {
-                if separator_allowed && m.text.as_deref() == Some(";") {
+                if separator_allowed && token(m, "SEMICOLON", ";") {
                     separator_allowed = false;
                     continue;
                 }
                 if !(token(m, "KW_OPTIONAL", "optional") || token(m, "KW_KEY", "key")
-                    || token(m, "KW_IMMUTABLE", "immutable")
+                    || token(m, "KW_IMMUTABLE", "immutable") || assignment(m)
                     || (m.kind == "field_modifier" && matches!(m.children.as_slice(), [kw, arg]
                         if ((token(kw, "KW_INVERSE", "inverse") || token(kw, "KW_DELETION", "deletion")) && path(arg))
-                        || (token(kw, "KW_DEFAULT", "default") && predicate(arg)))))
+                        || (token(kw, "KW_DEFAULT", "default") && initializer(arg)))))
                 {
                     return false;
                 }

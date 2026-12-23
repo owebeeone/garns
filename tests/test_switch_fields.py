@@ -160,9 +160,56 @@ class SwitchFields(unittest.TestCase):
                 self.assertEqual([f.name for f in resource.fields()], ["id"])
                 self.assertEqual(resource.constraints()[0]["node"], kind)
 
+    def test_conformed_record_body(self):
+        for world in graphs("trait T {id:Text} record R conforms T {id:Text x:Integer} "
+                            "resource Rows of R {identity(id) supplied}"):
+            resource, = world.resources()
+            self.assertEqual([(f.name, f.declared_type.name) for f in resource.fields()],
+                             [("id", "Text"), ("x", "Integer")])
+
+    def test_resource_use_values(self):
+        prefix = "record R {id:Text} resource Rows of R {identity(id) supplied use "
+        for member in ('Text as x {default "ok"}', 'Integer as x {default 0}',
+                       'Integer as x {assigned 0 on insert, update}',
+                       'Integer as x {default (2*3-1)}', 'Float64 as x {default 1.5}',
+                       'Text as x {default "a" ++ "b"}', 'list[Text] as x {default ["a","b"]}',
+                       'Text as x requires evaluate(true)'):
+            with self.subTest(member=member):
+                for world in graphs(prefix + member + "}"):
+                    resource, = world.resources()
+                    self.assertEqual([f.name for f in resource.fields()], ["id"])
+                    self.assertEqual(resource.constraints()[0]["node"], "use_field")
+        with self.assertRaisesRegex(GraphError, "E_CONSTANT_OPERAND_TYPE"):
+            graphs(prefix + 'Integer as x {default "wrong"}}')
+
+    def test_resource_use_assignment_call(self):
+        body = ('signature Clock {function next(id:Text):Text} requires context clock:Clock '
+                'record R {id:Text} resource Rows of R {identity(id) supplied '
+                'use Text as x {assigned clock.next("ok") on insert}}')
+        for world in graphs(body):
+            resource, = world.resources()
+            self.assertEqual(resource.constraints()[0]["node"], "use_field")
+        with self.assertRaisesRegex(GraphError, "E_MEMBER"):
+            graphs(body.replace("clock.next", "clock.missing"))
+
+    def test_resource_use_token_kinds(self):
+        for member, kind in [('Text as x {optional; immutable}', 'SEMICOLON'),
+                             ('Integer as x {assigned 0 on insert}', 'KW_ON'),
+                             ('Text as x requires evaluate(true)', 'KW_EVALUATE')]:
+            source = ("world App {record R {id:Text} resource Rows of R {identity(id) supplied use "
+                      + member + "}}" + ROOT)
+            p = Path("/virtual/a.garns")
+            graph = json.loads(from_documents({p: parse_document(source, str(p))}, p).to_json())
+            token = next(n for n in graph["nodes"].values() if n.get("kind") == kind)
+            token["kind"] = "COLON"
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+
     def test_identity_arguments(self):
         for decl, ty, changed, wrong in [
                 ("", "list[Text|Integer]", "VBAR", ","),
+                ("", "list[(Text)]", "RPAR", "]"),
+                ("alias Id[value n:Integer]=Text ", "Id[-1]", "MINUS", "+"),
                 ("alias Id[value n:Integer]=Text ", "Id[1]", "NUMBER", "x"),
                 ("alias Id[type T=Text]=Text ", "Id[]", "RSQB", ")")]:
             body = decl + "record R {id:Text} resource Rows of R {identity " + ty + "}"

@@ -498,7 +498,7 @@ impl<'a> Library<'a> {
                     if c.scope != scope
                         || c.declaration().is_none()
                         || (!c.formals.is_empty()
-                            && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType)
+                            && !matches!(c.kind(), Kind::Type | Kind::Intent | Kind::ValueType | Kind::Trait)
                             && !(self.publish_records && c.kind() == Kind::Record))
                         || matches!(
                             c.kind(),

@@ -31,6 +31,9 @@ impl Library<'_> {
             Kind::Field if g.is(node, "field_decl") => g
                 .named(node, "field_modifier")
                 .any(|m| after_token(m, "default").is_some()),
+            Kind::Field if g.is(node, "use_field") => g.first(node, "field_block").is_some_and(|block| {
+                g.named(block, "field_modifier").any(|m| after_token(m, "default").is_some())
+            }),
             Kind::Field if g.is(node, "relationship_decl") => false,
             Kind::Method if g.is(node, "signature_member") => false,
             Kind::Type

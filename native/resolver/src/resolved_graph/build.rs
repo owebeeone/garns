@@ -833,7 +833,7 @@ impl<'a> Builder<'_, 'a> {
         let mut definition = self.header(symbol);
         let owner = if self.checked
             && matches!(self.session.core.scope(self.session.core.symbol(symbol).scope).role,
-            crate::declarations::model::ScopeRole::Owned(parent) if matches!(self.session.core.symbol(parent).kind(),Kind::Concept|Kind::Record|Kind::Type|Kind::ValueType|Kind::Format|Kind::Intent|Kind::Predicate|Kind::Recipe|Kind::Function|Kind::Query|Kind::Operation))
+            crate::declarations::model::ScopeRole::Owned(parent) if matches!(self.session.core.symbol(parent).kind(),Kind::Concept|Kind::Record|Kind::Trait|Kind::Type|Kind::ValueType|Kind::Format|Kind::Intent|Kind::Predicate|Kind::Recipe|Kind::Function|Kind::Query|Kind::Operation))
         {
             // The formal needs its lexical key, not a second unbound owner
             // in the exported declaration table.

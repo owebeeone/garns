@@ -62,6 +62,10 @@ fn invalid_inventory_fields_are_hard_errors() {
     let parser = Parser::embedded().unwrap();
     for (member, error) in [
         ("trait T {id:Missing}", "E_NAME"),
+        ("trait T[type A] {id:Missing}", "E_NAME"),
+        ("trait T {use Missing as id}", "E_NAME"),
+        ("trait T {id:Text assigned Missing on insert}", "E_NAME"),
+        ("use Text as x {assigned Missing on insert}", "E_NAME"),
         ("trait T {id:42}", "E_TYPE"),
         ("trait T {id:Text default 42}", "E_CONSTANT_OPERAND_TYPE"),
         ("use Missing as x", "E_NAME"),
@@ -149,5 +153,117 @@ fn open_member_and_default_obligations_still_block_publication() {
             "E_INCOMPLETE",
             "{body}"
         );
+    }
+}
+
+#[test]
+fn generic_traits_and_use_fields_retain_their_types() {
+    let parser = Parser::embedded().unwrap();
+    for (text, expected) in [
+        ("trait T[type A] {id:A}", "A"),
+        ("trait T {use Text as id}", "Text"),
+        ("trait T[type A] {use A as id}", "A"),
+    ] {
+        let docs = documents(&parser, text);
+        for graph in checked(&docs) {
+            let world = graph.worlds().next().unwrap();
+            let ty = world.find(&["T".into()]).unwrap();
+            let field = ty.fields().unwrap().next().unwrap();
+            assert_eq!(field.name(), "id");
+            assert_eq!(field.declared_type().unwrap().name(), expected);
+        }
+    }
+}
+
+#[test]
+fn compound_open_fields_preserve_order_and_formal_identity() {
+    let parser = Parser::embedded().unwrap();
+    let docs = documents(
+        &parser,
+        "record R[type T] {id:T x:object[Text,T] y:T|Text z:list[T|Text]} resource Rows of R[Integer] {identity(id) supplied} query q(){select {Rows}}",
+    );
+    for graph in checked(&docs) {
+        let world = graph.worlds().next().unwrap();
+        for (row, expected) in [
+            (world.find(&["R".into()]).unwrap(), "T"),
+            (
+                world.find(&["Rows".into()]).unwrap().row_type().unwrap(),
+                "Integer",
+            ),
+        ] {
+            let mut fields = row.fields().unwrap().map(|f| f.declared_type().unwrap());
+            let id = fields.next().unwrap();
+            assert_eq!(id.name(), expected);
+            let object = fields.next().unwrap();
+            assert_eq!(object.name(), "object");
+            let mut args = object.arguments();
+            assert_eq!(args.next().unwrap().declaration().unwrap().name(), "Text");
+            assert_eq!(
+                args.next().unwrap().declaration().unwrap().identity(),
+                id.identity()
+            );
+            let union = fields.next().unwrap();
+            let list = fields.next().unwrap();
+            assert_eq!(list.name(), "list");
+            assert_eq!(
+                list.arguments()
+                    .next()
+                    .unwrap()
+                    .declaration()
+                    .unwrap()
+                    .identity(),
+                union.identity()
+            );
+            let pack = union.arguments().next().unwrap();
+            let mut arms = pack.items().unwrap();
+            assert_eq!(
+                arms.next().unwrap().declaration().unwrap().identity(),
+                id.identity()
+            );
+            assert_eq!(arms.next().unwrap().declaration().unwrap().name(), "Text");
+            assert_eq!(arms.len(), 0);
+        }
+    }
+}
+
+#[test]
+fn assignment_policies_resolve_in_the_field_scope() {
+    let parser = Parser::embedded().unwrap();
+    for field in [
+        "x:Text assigned EXPR on insert",
+        "use Text as x {assigned EXPR on insert}",
+    ] {
+        for (expr, error) in [
+            ("\"ok\"", None),
+            ("Missing", Some("E_NAME")),
+            ("Missing()", Some("E_NAME")),
+            ("clock.unknown()", Some("E_MEMBER")),
+            ("clock.next(id)", None),
+        ] {
+            let body = format!(
+                "signature Clock {{function next(id:Text):Text}} requires context clock:Clock record R {{id:Text {}}}",
+                field.replace("EXPR", expr)
+            );
+            let docs = documents(&parser, &body);
+            if let Some(error) = error {
+                for report in [
+                    docs.check(true, 128).unwrap(),
+                    docs.analyze("main", 128).unwrap(),
+                ] {
+                    assert!(
+                        report["diagnostics"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|d| d["code"] == error),
+                        "{body}: {}",
+                        report["diagnostics"]
+                    );
+                }
+                assert!(docs.checked_graph("main", 128).is_err());
+            } else {
+                checked(&docs);
+            }
+        }
     }
 }

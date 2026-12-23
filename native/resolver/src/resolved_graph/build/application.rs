@@ -810,7 +810,10 @@ impl Builder<'_, '_> {
         let at = view.origin.node().unwrap();
         let grammar = self.session.core.grammar();
         let extent = grammar.first(at, "record_extent");
-        let body = extent
+        let conformed = extent
+            .filter(|_| self.checked)
+            .and_then(|node| grammar.first(node, "conformed_record_extent"));
+        let body = conformed.or(extent)
             .and_then(|extent| grammar.first(extent, "record_body"))
             .or_else(|| grammar.first(at, "record_body"));
         if nodes(at)
@@ -818,7 +821,10 @@ impl Builder<'_, '_> {
                 && !(generic && grammar.is(part, "template_parameters"))
                 && !(self.checked && matches!(grammar.rule(part), "template_requires_clause" | "template_requires_all_clause")))
             || extent
-                .is_some_and(|extent| nodes(extent).any(|part| !grammar.is(part, "record_body")))
+                .is_some_and(|extent| nodes(extent).any(|part| {
+                    !grammar.is(part, "record_body") && !(conformed.is_some()
+                        && matches!(grammar.rule(part), "type_ref" | "conformed_record_extent"))
+                }))
             || body.is_none_or(|body| {
                 nodes(body).any(|part| {
                     // Documentation wraps a single member. Check that member

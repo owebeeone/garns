@@ -587,6 +587,11 @@ impl<'a> Library<'a> {
             } else {
                 at
             };
+            for policy in g.named(modifiers, "assignment_policy") {
+                if let Some(expr) = after_token(policy, "assigned") {
+                    jobs.push((expr, scope, "field assignment"));
+                }
+            }
             for modifier in g.named(modifiers, "field_modifier") {
                 if let Some(expr) = after_token(modifier, "default") {
                     jobs.push((expr, scope, "field default"));
@@ -702,11 +707,12 @@ impl<'a> Library<'a> {
             // or layout still requires validation and falls through to rejection.
         } else if kind == Kind::Trait
             && g.first(at, "record_body").is_some_and(|body| nodes(body).all(|part| {
-                g.is(part, "field_decl")
+                matches!(g.rule(part), "field_decl" | "use_field")
                     || (g.is(part, "record_member")
-                        && nodes(part).map(|n| g.rule(n)).eq(["field_decl"]))
+                        && nodes(part).count() == 1
+                        && nodes(part).all(|n| matches!(g.rule(n), "field_decl" | "use_field")))
             }))
-            && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"))
+            && nodes(at).all(|n| matches!(g.rule(n), "name" | "template_parameters" | "record_body"))
         {
             // Like stored record fields, these are individually collected
             // declarations checked by the library and selected member walks.
@@ -766,6 +772,10 @@ impl<'a> Library<'a> {
         }
         let mut field_type = None;
         for (site, scope, role) in jobs {
+            if role == "field assignment" && analysis::calls::runtime_default(&self.session, scope, site) {
+                self.assignment_call(id, env, depth, site);
+                continue;
+            }
             if role == "selection" && self.navigation(id, env, scope, site) {
                 continue;
             }
@@ -1488,11 +1498,9 @@ impl<'a> Library<'a> {
                     .all(|&p| self.session.store.binding(env, p).is_none());
             // Proving admission does not replace the symbolic term. Actual
             // applications still bind and check it in their own frames.
-            let symbolic = self.publish_records
+            let symbolic = self.selected
                 && matches!(term, Term::PendingApplication { .. })
-                && symbolic_record_field(&self.session, id, t).is_some_and(|(formal, _)| {
-                    self.session.store.binding(env, formal).is_none()
-                });
+                && symbolic_record_field(&self.session, id, t, Some(env)).is_some();
             let proved = (!self.selected || symbolic)
                 && role == "type" && self.proved_declaration_type(id, env, t);
             if !open_definition && !proved {
@@ -1696,14 +1704,15 @@ fn constant(v: &garns_values::Constant) -> Json {
     }
 }
 
-// Only fixed unary builtins over the record's own formal have this
-// symbolic representation. A selected argument, unresolved member,
-// user family, or unknown pack must still follow normal admission.
+// Walk fixed constructor arguments in publication order. Only an owner's
+// own open formals can be retained symbolically. Admission is independently
+// checked by proved_declaration_type, including defaults and inverse roles.
 pub(super) fn symbolic_record_field(
     session: &Session<'_>,
     field: SymbolId,
-    mut term: TermId,
-) -> Option<(SymbolId, Vec<&'static str>)> {
+    term: TermId,
+    env: Option<EnvironmentId>,
+) -> Option<Vec<TermId>> {
     use crate::templates::Segment;
     let decl = session.core.symbol(field);
     if decl.kind() != Kind::Field {
@@ -1713,28 +1722,49 @@ pub(super) fn symbolic_record_field(
         return None;
     };
     let record = session.core.symbol(owner);
-    if record.kind() != Kind::Record || record.formals.is_empty() {
+    if !matches!(record.kind(), Kind::Record | Kind::Trait) || record.formals.is_empty() {
         return None;
     }
-    let mut constructors = Vec::new();
-    loop {
-        match session.store.term(session.store.unalias(term)) {
-            Term::Variable { symbol, .. } if record.formals.contains(symbol) => {
-                return Some((*symbol, constructors));
+    let store = &session.store;
+    let mut order = Vec::new();
+    let mut todo = vec![(term, false)];
+    let mut seen = HashSet::new();
+    let mut open = false;
+    while let Some((item, visited)) = todo.pop() {
+        let item = store.unalias(item);
+        if visited {
+            order.push(item);
+            continue;
+        }
+        if !seen.insert(item) {
+            continue;
+        }
+        todo.push((item, true));
+        match store.term(item) {
+            Term::Variable { symbol, .. } if record.formals.contains(symbol)
+                && env.is_none_or(|e| store.binding(e, *symbol).is_none()) => {
+                open = true;
             }
-            Term::PendingApplication { family, segments } => {
-                let [Segment::Known(args)] = segments.as_slice() else { return None };
-                let Term::Family { symbol, .. } = session.store.term(*family) else { return None };
-                let name = ["optional", "list", "set"].into_iter()
-                    .find(|name| session.core.intrinsic(name) == Some(*symbol))?;
-                let mut args = session.store.elements(*args);
-                term = args.next()?;
-                if args.next().is_some() {
+            Term::Pack(pack) => todo.extend(store.elements(*pack).map(|a| (a, false))),
+            Term::PendingApplication { .. } | Term::Application { .. }
+                if store.contains_dependent(item) => {
+                let (family, args) = match store.term(item) {
+                    Term::PendingApplication { family, segments } => {
+                        let [Segment::Known(args)] = segments.as_slice() else { return None };
+                        (*family, *args)
+                    }
+                    Term::Application { family, arguments, .. } => (*family, *arguments),
+                    _ => unreachable!(),
+                };
+                let Term::Family { symbol, .. } = store.term(family) else { return None };
+                if session.core.symbol(*symbol).kind() != Kind::BuiltinType {
                     return None;
                 }
-                constructors.push(name);
+                todo.extend(store.elements(args).map(|a| (a, false)));
             }
+            _ if !store.contains_dependent(item) => {}
             _ => return None,
         }
     }
+    open.then_some(order)
 }

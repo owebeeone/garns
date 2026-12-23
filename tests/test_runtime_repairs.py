@@ -50,6 +50,25 @@ class RuntimeRepairs(unittest.TestCase):
         self.verify("trait Marker {x:Missing}", "E_NAME")
         self.verify("trait Marker {x:Text}")
 
+    def test_assignment_inputs(self):
+        body = ("signature Generator {function make(value:Text):Integer function read():Text} "
+                "requires context generator:Generator requires context value:Text "
+                "intent Label:Text requires length($) > 0 "
+                "record R {id:Label x:Integer assigned generator.make(INPUT) on insert}")
+        for value in ("id", "value", "generator.read()"):
+            wire = self.verify(body.replace("INPUT", value)).checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+        for value, code in (("Missing", "E_NAME"), ("generator.missing()", "E_MEMBER"),
+                            ("generator.make(id)", "E_TYPE")):
+            self.verify(body.replace("INPUT", value), code)
+
+    def test_trait_field_inventory(self):
+        for member in ("id:A", "use A as id", "use list[A] as id"):
+            body = "trait T[type A] {" + member + "}"
+            wire = self.verify(body).checked_graph("a").to_json()
+            self.assertEqual(from_graph_json(wire).to_json(), wire)
+            self.verify(body.replace(member, member.replace("A", "Missing")), "E_NAME")
+
     query = ("record R {id:Text} resource Rows of R {identity(id) supplied} "
              "record S {id:Integer parent:identity[Rows]} resource Links of S {identity(id) supplied} "
              "query q(owner:Text) {from Links as edge where edge.parent.id==owner show edge}")

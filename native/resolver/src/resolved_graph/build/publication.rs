@@ -187,15 +187,25 @@ impl<'a> Builder<'_, 'a> {
         at: &Value,
         scope: ScopeId,
     ) -> Result<usize, Error> {
-        if matches!(self.session.store.term(t), Term::PendingApplication { .. })
-            && let Some((formal, constructors)) =
-                super::library::symbolic_record_field(self.session, site, t)
+        if matches!(self.session.store.term(t), Term::PendingApplication { .. } | Term::Application { .. })
+            && let Some(order) = super::library::symbolic_record_field(self.session, site, t, None)
         {
-            let mut ty = self.formal(formal);
-            for name in constructors.into_iter().rev() {
-                ty = self.applied_builtin(name, ty)?;
+            for item in order {
+                if self.terms.contains_key(&item) {
+                    continue;
+                }
+                let target = if let Term::PendingApplication { family, segments } = self.session.store.term(item) {
+                    let [crate::templates::Segment::Known(pack)] = segments.as_slice() else { unreachable!() };
+                    let Term::Family { symbol, .. } = *self.session.store.term(*family) else { unreachable!() };
+                    let args = self.session.store.elements(*pack)
+                        .map(|a| self.terms[&self.session.store.unalias(a)])
+                        .collect();
+                    self.contextual(item, symbol, self.session.store.empty_environment(), "application", args, site)?
+                } else {
+                    self.selected_target(item, site, owner)?
+                };
+                self.terms.insert(item, target);
             }
-            return Ok(ty);
         }
         let Target::Declaration(ty) = self.selected_target(t, site, owner)? else {
             return Err(self.unsupported(site, "expected declared field type"));
