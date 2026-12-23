@@ -7,24 +7,21 @@ from gyld import Component, model, use
 
 
 class Contract(Component):
-    authority = """Owner amendment after the design review. Retire ++ directly
+    authority = """Owner amendment after the design review. Retain ++ as accepted input
 and convert parsed ++ operators to + without operand proofs or runtime gates.
 This supersedes the compatibility window and activation conditions in
 text-addition.gyld.py and plan.gyld.py Design.eligibility, the proof conditions
 in Design.concatenation and Delivery.rewrite_tests, and the corresponding
 restrictions in verdict.gyld.py. Keep the reviewed revisions as history.
-The earlier GO does not cover this amended design. No compiler compatibility
-period or runtime equivalence promise. In particular 1 ++ 2 becomes 1 + 2.
+The earlier GO does not cover this amended design. No runtime equivalence promise. In particular 1 ++ 2 becomes 1 + 2.
 The owner accepts the risk of changing invalid or previously accepted code."""
     scope = """Owner requests implementation after independent plan approval. Preserve one style, spaces and a maximum
 line length. Carry forward proposed four spaces and 100 columns. Scope future
-work to formatter, native syntax and text addition, Python binding and CLI,
-affected generators, maintained examples, tests and documentation. Keep
-historical evidence, upstream applications and dependencies reference-only.
-No site deployment, mandatory CI or bulk formatting. Coordinate the compiler
-cutover after Phase 6 acceptance. In parallel build and exercise the
-formatter and its migration on isolated copies. Do not remove grammar or
-change production generators and examples during Phase 6. Tell users that
+work to formatter, native syntax formatting, Python binding and CLI, tests
+and documentation. Historical evidence, applications, grammar, semantic
+rules, generators, active Phase 6 edits and external dependencies remain
+reference-only. No grammar retirement, site deployment or bulk formatting.
+Tell users that
 the migration changes syntax even for ill-typed operands and can change
 runtime acceptance. Keep formatter commands opt-in."""
     baseline = """At implementation entry record the commit, native grammar
@@ -34,8 +31,8 @@ Parser::scan skips ignored terminals. Public CST v3 cannot reconstruct gaps
 alone. The tests in tests/test_expression_rules.py and test_constant_concat.py
 are starting probes. Recheck both spellings on the actual target build."""
     ordering = """Build M1 then M2 then M3 as individually tested changes.
-Build M4 conversion with M2, before removing the legacy grammar.
-M5 requires M3, conversion tests and WordWrap tests. M6 covers the coordinated cutover.
+Build M4 conversion with M2, keeping ++ accepted.
+M5 requires M3, conversion tests and WordWrap tests. M6 verifies formatter output.
 No runtime or type evidence is required for formatting."""
 
 
@@ -74,7 +71,10 @@ attachment. Ignore positions and source digests only for layout. Require a
 byte-identical second pass in tests. Include width boundaries 99, 100 and 101,
 nested templates, authored multiline lists, comments between contextual
 keywords and long unbreakable strings. Allow only M4 operator edits, WordWrap splits
-and their required grouping beyond layout. Never rewrite comment text."""
+and their required grouping beyond layout. Preserve comment payload. After raw byte reconstruction only,
+treat a terminal CR in DOC or ordinary comments immediately before LF as
+part of CRLF for printing and comparison. Verify mixed LF and CRLF normalize
+to LF and uniform CRLF stays CRLF with identical attachment on two passes."""
 
 
 class WordWrap(Component):
@@ -96,7 +96,9 @@ The 60-character minimum takes priority over the 100-column target."""
     layout = """Try moving the literal to a continuation line before splitting.
 Reserve columns for indentation, quotes, grouping, trailing + and any suffix.
 Choose the last fitting boundary after a complete run of spaces between words
-that leaves at least 60 characters on each side. Keep the entire run inside
+that leaves at least 60 characters on each side and a fully wrappable
+suffix. Compute suffix feasibility backwards with cached viable breaks.
+Require 60/65/60 for word sizes 59,19,44,60 at indent 12. Keep the entire run inside
 the preceding quotes. Continue one indentation level deeper without increasing
 indentation again for each fragment. Reapply the rule to the remaining text.
 If no legal split fits, keep the remaining literal intact and report overflow.
@@ -164,29 +166,18 @@ the resolver, inspect types, load imports or suppress conversions based on
 diagnostics. Use the original precedence tree to render a ++ b + c as
 a + (b + c). Preserve explicit grouping and comment anchors. Leave + alone.
 Compare reparsed output with the expected transformed tree. In this step only the operator and required grouping may change beyond whitespace."""
-    cutover = """Use the current grammar to run the conversion once on maintained
-sources before removing ++ from garns/grammar.lark and regenerating the native
-table through tools/generate_native_parser.py. Update generators to emit +.
-After cutover the compiler rejects ++. Run the formatter migration
-on the original parsed tree before cutover. Do not ship a second parser,
-permanent compatibility mode or alternate grammar to retain ++. After the
-cutover both normal parsing and formatting use the new grammar exclusively.
-Keep malformed input untouched and give a located diagnostic."""
-    cases = """Before cutover require conversion for text chains, 1 ++ 2, integer aliases,
+    compatibility = """Latest owner ruling requires replacement only. Leave
+the compiler grammar accepting ++ indefinitely. Convert on explicit formatting
+only. Test 1 ++ 2 parses and formats twice to 1 + 2. No removal or cutover."""
+    cases = """Require conversion for text chains, 1 ++ 2, integer aliases,
 unknown names, generics, mixed operands and stdin without a project. Cover
 right-hand sums, parentheses, escaped quotes, Unicode strings, literal ++,
 line comments, documentation and separated + tokens. Require unchanged
 nonoperator contents, expected grouping, and byte-identical second output.
 The formatter may change program validity. Only the compiler checks operand
-types. Do not retain ++ as an alternate spelling in normal GARNS."""
-    compiler = """Track runtime text addition separately. Exercise the existing
-record rule in tests/test_expression_rules.py using x + "a" and align the
-record sum checker with Text + Text. Keep numeric addition and reject mixed
-operands. Update tests/test_constant_concat.py for + and add a compiler
-rejection example for ++. At planning time the affected examples include
-Open edX schema-edx-platform-4.garns and schema-openedx-core-1.garns.
-Check source generators and evidence hashes when migrating the examples.
-These compiler tasks do not gate formatter conversion."""
+types. The runtime record sum mismatch in text-addition.gyld.py is separate.
+Measure effects on application copies and report differences. Do not modify
+the checker or require operand proofs to replace ++."""
 
 
 class Release(Component):
@@ -204,7 +195,7 @@ recoverable copy before writing."""
     m6 = """M6. Run on isolated copies of the complete inventory. Report totals
 for parse failures, eligible successes, syntax refusals and unexpected
 failures. Reconcile every input and investigate all unexpected differences.
-Record both modes on all thirteen application trees before and after cutover.
+Record both modes on all thirteen application trees before and after formatting.
 Compare diagnostics by logical source site, completion, pending obligations,
 selections, graph contents and generated artifacts. Document permitted changes
 to source coordinates and digests. Never refresh historical fixtures to mask
