@@ -70,6 +70,20 @@ fn malformed(db: &Db<'_>) -> Stop {
     db.fail(FaultKind::Internal, q::Site(0), Default::default())
 }
 
+// A type or role constraint through a creation needs the actual owning
+// instance. Defer it until ordinary admission, never create during a header.
+fn instance_constraint(db: &Db<'_>, site: q::Site, issue: &q::Issue) -> bool {
+    use garns_kernel::declarations::{kinds::Kind, references::Step};
+    let loc = db.loc(site);
+    let Ok(Some(path)) = spine(db.g(), loc.at) else {
+        return false;
+    };
+    db.issue(issue) == (FaultKind::SchedulerUnsupported, site)
+        && matches!(path.steps.as_slice(), [Step::Member { .. }, ..])
+        && path.name.and_then(|name| db.core.lookup(name, loc.scope))
+            .is_some_and(|id| db.symbol(id).kind() == Kind::Instance)
+}
+
 fn component_surface_argument(db: &Db<'_>, site: q::Site, issue: &q::Issue) -> bool {
     use garns_kernel::declarations::{kinds::Kind, references::Step};
     let (FaultKind::SchedulerUnsupported, denied) = db.issue(issue) else {
@@ -115,6 +129,9 @@ async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Sl
             Err(Stop::Failed(error))
                 if matches!(f.role, FormalRole::Module | FormalRole::Tagged(ParameterKind::Component))
                     && component_surface_argument(db, at, &error.reported) => deferred(),
+            Err(Stop::Failed(error))
+                if matches!(f.role, FormalRole::Tagged(ParameterKind::Type | ParameterKind::Role))
+                    && instance_constraint(db, at, &error.reported) => deferred(),
             Err(Stop::Pending(_)) => deferred(),
             Err(error) => return Err(error),
         })

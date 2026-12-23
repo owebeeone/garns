@@ -132,9 +132,16 @@ impl<'a> Library<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         site: &'a Value,
+        contract: Option<(ScopeId, TermId)>,
     ) -> Vec<Selected> {
         let mut todo = VecDeque::new();
         let mut cursor = Some(scope);
+        if let Some((members, surface)) = contract {
+            // Inspect only exported providers of the formal. Other creations
+            // of the same module in the caller are distinct instances.
+            todo.push_back((members, self.session.store.empty_environment(), Some(surface), 0usize));
+            cursor = None;
+        }
         while let Some(at) = cursor {
             cursor = self.session.core.scope(at).parent;
             todo.push_back((at, env, None, 0usize));
@@ -237,10 +244,11 @@ impl<'a> Library<'a> {
         scope: ScopeId,
         env: EnvironmentId,
         site: &'a Value,
+        contract: Option<(ScopeId, TermId)>,
     ) -> Vec<Candidate> {
         let mut matches = Vec::new();
         let mut seen = HashSet::new();
-        for source in self.visible_resources(scope, env, site) {
+        for source in self.visible_resources(scope, env, site, contract) {
             if self.session.core.symbol(source.0).is_keyless_resource() || !seen.insert(source) {
                 continue;
             }
@@ -316,6 +324,7 @@ impl<'a> Library<'a> {
                 g.named(p, "parameter")
                     .find(|p| first_text(p) == Some(root))
             });
+        let mut contract = None;
         let target = if let Some(p) = param {
             if !prefix.is_empty() {
                 return false;
@@ -329,7 +338,29 @@ impl<'a> Library<'a> {
             else {
                 return false;
             };
-            self.endpoint(term, env, false)
+            if !self.selected
+                && self.session.store.contains_dependent(term)
+                && let Some(member) = self.query_identity_target(term)
+            {
+                // A symbolic read can be proved from its component contract.
+                // Concrete visits repeat normal lookup in the actual frame.
+                if let Some((_, target, module, surface)) = self.query_contract_relation(member, env)
+                    && self.session.core.symbol(target.0).kind() == Kind::Target
+                    && !self.session.core.symbol(target.0).is_keyless_resource()
+                    && let Some(members) = self.session.core.symbol(module).members()
+                {
+                    contract = Some((members, surface));
+                    Some(target)
+                } else {
+                    let note = self.session.core.note(id);
+                    self.obligation(
+                        id, site, "selection", Some((*name).into()), &json!({"file":note.file}),
+                    );
+                    return true;
+                }
+            } else {
+                self.endpoint(term, env, false)
+            }
         } else {
             let Ok(mut term) = self.session.resolve_scheduled(path.root, scope, env) else {
                 return false;
@@ -357,7 +388,7 @@ impl<'a> Library<'a> {
         let (source, field, inverse) = if let Some(field) = direct {
             (target, field, false)
         } else {
-            let matches = self.inverse_matches(target, name, scope, env, at);
+            let matches = self.inverse_matches(target, name, scope, env, at, contract);
             match matches.as_slice() {
                 [] => {
                     self.fail(

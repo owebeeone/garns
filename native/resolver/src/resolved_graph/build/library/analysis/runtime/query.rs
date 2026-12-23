@@ -657,7 +657,7 @@ impl<'a> Library<'a> {
         .then_some((receiver, id))
     }
 
-    fn query_identity_target(&self, term: TermId) -> Option<TermId> {
+    pub(in crate::resolved_graph::build::library::analysis) fn query_identity_target(&self, term: TermId) -> Option<TermId> {
         let (family, args) = self.builtin_application(term)?;
         if Some(family) != self.session.core.intrinsic("identity")
             || self.session.store.len(args) != 1
@@ -670,11 +670,11 @@ impl<'a> Library<'a> {
     // Resolve a member of the formal's contract for inspection only. A
     // concrete public creation has its own selected frame. The caller must
     // still compare the symbolic receivers before comparing two resources.
-    fn query_contract_relation(
+    pub(in crate::resolved_graph::build::library::analysis) fn query_contract_relation(
         &mut self,
         term: TermId,
         env: EnvironmentId,
-    ) -> Option<(TermId, rows::Row)> {
+    ) -> Option<(TermId, rows::Row, SymbolId, TermId)> {
         let store = &self.session.store;
         let Term::Member { receiver, name } = *store.term(term) else {
             return None;
@@ -741,7 +741,7 @@ impl<'a> Library<'a> {
         {
             return None;
         }
-        Some((receiver, (target, frame)))
+        Some((receiver, (target, frame), symbol, contract))
     }
 
     // Restrict the proof to direct paths and equalities. Reuse row_operand for
@@ -792,7 +792,7 @@ impl<'a> Library<'a> {
             return None;
         }
         let source = self.session.resolve_scheduled(path, scope, env).ok()?;
-        let (receiver, source) = self.query_contract_relation(source, env)?;
+        let (receiver, source, ..) = self.query_contract_relation(source, env)?;
         let row = self.resource_record(source)?;
         if self.session.core.symbol(row.0).kind() != Kind::Record {
             return None;
@@ -810,7 +810,7 @@ impl<'a> Library<'a> {
         for (name, ty) in params {
             let input = if self.session.store.contains_dependent(*ty) {
                 let member = self.query_identity_target(*ty)?;
-                let (owner, source) = self.query_contract_relation(member, env)?;
+                let (owner, source, ..) = self.query_contract_relation(member, env)?;
                 let resource = self.session.core.symbol(source.0);
                 if owner != receiver
                     || resource.kind() != Kind::Target

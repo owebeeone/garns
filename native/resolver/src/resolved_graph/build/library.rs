@@ -1,6 +1,7 @@
 //! Whole-document validation is independent of graph root publication.
 use super::*;
 mod analysis;
+mod completion;
 mod proofs;
 use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
@@ -183,6 +184,7 @@ impl<'a> ApplicationDocuments<'a> {
                 check.visit(id, env, depth, false, None);
             }
         }
+        check.complete_worlds();
         check.library_cycles();
         check.overrides();
         let mut diagnostics:Vec<_>=check.errors.as_slice().iter().map(|d|{
@@ -225,6 +227,7 @@ enum KeyState {
 }
 
 struct Library<'a> {
+    completion: completion::Completion,
     derived: analysis::runtime::Derived<'a>,
     retained: Retained,
     session: Session<'a>,
@@ -252,6 +255,7 @@ impl<'a> Library<'a> {
             session,
             selected,
             publish_records: false,
+            completion: Default::default(),
             derived: Default::default(),
             retained: Retained::default(),
             library_views: Default::default(),
@@ -464,6 +468,9 @@ impl<'a> Library<'a> {
         handled: bool,
         mut walk: Option<&mut analysis::Walk>,
     ) {
+        if matches!(self.session.core.symbol(id).kind(), Kind::World | Kind::Module) {
+            self.observe_component(id, env);
+        }
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else { return };
         let Some(decl) = s.declaration() else { return };
@@ -667,12 +674,11 @@ impl<'a> Library<'a> {
         if kind == Kind::Target
             && self.session.core.symbol(id).declaration().is_some_and(|d| d.modifiers.contains(crate::declarations::kinds::Modifier::Extern))
             && let Some(extent) = g.first(at, "resource_extent")
-            && let Some(signature) = g.first(extent, "type_ref")
-            && let Some(body) = g.first(extent, "conformed_resource_extent")
-                .and_then(|e| g.first(e, "resource_body"))
-            && let Some(key) = g.first(body, "identity_clause").and_then(|n| g.first(n, "type_ref"))
+            && let Some(body) = g.first(g.first(extent, "conformed_resource_extent").unwrap_or(extent), "resource_body")
         {
-            self.check_external_key(id, env, signature, key);
+            for key in g.named(body, "identity_clause").filter_map(|n| g.first(n, "type_ref")) {
+                self.check_external_key(id, env, g.first(extent, "type_ref"), key);
+            }
         }
         if kind == Kind::Record
             && let Some(extent) = g.first(at, "record_extent")
@@ -1420,6 +1426,7 @@ impl<'a> Library<'a> {
         fact: &mut Json,
     ) {
         let declared = t;
+        self.observe_ownership(id, env, role, t);
         let t = self.session.store.unalias(t);
         let category = self.session.store.category(t);
         let term = self.session.store.term(t).clone();
@@ -1528,7 +1535,9 @@ impl<'a> Library<'a> {
                     self.obligation(id, site, role, None, fact);
                     return;
                 }
-                if self.session.core.symbol(symbol).kind() == self.session.core.symbol(id).kind() {
+                let base_kind = self.session.core.symbol(symbol).kind();
+                let derived_kind = self.session.core.symbol(id).kind();
+                if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
                     let mut todo = vec![symbol];
                     let mut visited = HashSet::new();

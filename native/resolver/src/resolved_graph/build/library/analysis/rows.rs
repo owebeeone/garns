@@ -255,10 +255,18 @@ impl<'a> Library<'a> {
         &mut self,
         id: SymbolId,
         env: EnvironmentId,
-        site: &'a Value,
+        signature: Option<&'a Value>,
         key: &'a Value,
     ) {
         let scope = self.session.core.symbol(id).scope;
+        let Some(actual) = self.checked_term(id, key, scope, env) else { return };
+        if !self.session.store.contains_dependent(actual)
+            && !matches!(self.session.store.category(actual), Some(Category::Type | Category::Intent))
+        {
+            self.fail(id, key, "E_TYPE", "expected a scalar identity type");
+            return;
+        }
+        let Some(site) = signature else { return };
         let Some(term) = self.checked_term(id, site, scope, env) else { return };
         let Some((signature, bound)) = self.row(term, env) else { return };
         let decl = self.session.core.symbol(signature);
@@ -275,7 +283,6 @@ impl<'a> Library<'a> {
         }
         let Some(field) = members.get("key") else { return };
         let Some((optional, expected)) = self.signature_field(id, field, bound) else { return };
-        let Some(actual) = self.checked_term(id, key, scope, env) else { return };
         let store = &self.session.store;
         if !store.contains_dependent(expected) && !store.contains_dependent(actual)
             && (optional || !store.equivalent(actual, expected))

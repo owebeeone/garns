@@ -4,6 +4,7 @@ use crate::{
     catalogue as q,
     db::{Cx, Db, Eval, Fact, Stop},
 };
+use garns_syntax::Value;
 use garns_kernel::{
     Category, EnvironmentId, FaultKind, Term, TermId,
     declarations::{
@@ -82,6 +83,51 @@ async fn base_owner(
     }
 }
 
+// A named sharing clause provides both its local name and inherited
+// members. Resolve each edge in its author's scope, including during access
+// checks, so protected lookup traverses the same selected bases.
+fn bases<'a>(
+    db: &Db<'a>,
+    node: &'a Value,
+) -> impl Iterator<Item = (&'a Value, Option<&'a Value>)> + use<'a> {
+    let g = db.g();
+    let body = g.first(node, "module_body").unwrap_or(node);
+    let direct = g.named(node, "base_spec").filter_map(move |s| g.first(s, "type_ref").map(|at| (at, None)));
+    let shared = g.named(body, "shared_inherit").filter_map(move |s| g.first(s, "path").map(|at| (at, Some(s))));
+    direct.chain(shared)
+}
+
+// A type alias is effect-free. It can read an instance-independent type
+// from a shared creation's selected definition without allocating the
+// creation. Keep its origin for diamond checks and reject nominal results.
+async fn base_receiver(
+    cx: &Cx<'_, '_>,
+    site: q::Site,
+    env: EnvironmentId,
+    shared: bool,
+) -> Eval<(Fact, Option<SymbolId>)> {
+    let db = cx.db();
+    let loc = db.loc(site);
+    if shared && !cx.effects() && !cx.registering()
+        && let Some(path) = garns_decl::declarations::references::spine(db.g(), loc.at).ok().flatten()
+        && path.steps.is_empty()
+        && let Some(id) = path.name.and_then(|n| db.core.lookup(n, loc.scope)).and_then(|id| pattern_instance(db, id))
+    {
+        let decl = db.symbol(id);
+        let origin = decl.origin.node().ok_or_else(|| db.fail(FaultKind::Internal, site, Dep::default()))?;
+        let creation = q::Creation {
+            site: db.site(origin, decl.scope),
+            environment: db.env(super::lexical(db, id, env)),
+            effects: false,
+        };
+        let definition = crate::creation::definition(cx, creation).await?;
+        if declaration(db, definition).is_some_and(|id| db.symbol(id).kind() == Kind::Module) {
+            return Ok((Fact::closed(definition), Some(id)));
+        }
+    }
+    Ok((cx.expr(site, env).await?, None))
+}
+
 // The requester and receiver can have different bindings. Start with the
 // requester's lexical environment and follow each selected base's own frame.
 async fn derives(
@@ -126,10 +172,9 @@ async fn derives(
         let Some(at) = view.origin.node() else { continue };
         active.insert(owner);
         todo.push(Visit::Leave(owner));
-        for spec in db.g().named(at, "base_spec") {
-            let Some(base) = db.g().first(spec, "type_ref") else { continue };
+        for (base, clause) in bases(db, at) {
             let site = db.site(base, view.members().unwrap_or(view.scope));
-            if let Ok(fact) = cx.expr(site, env).await
+            if let Ok((fact, _)) = base_receiver(cx, site, env, clause.is_some()).await
                 && let Ok(Some((parent, bound))) = base_owner(cx, fact.term, site, env).await
             {
                 todo.push(Visit::Enter(parent, bound));
@@ -191,18 +236,8 @@ pub(super) async fn inherited(
     let scope = s.members()?;
     let mut found = None;
     let node = s.origin.node()?;
-    let body = db.g().first(node, "module_body").unwrap_or(node);
-    let direct = db
-        .g()
-        .named(node, "base_spec")
-        .filter_map(|spec| db.g().first(spec, "type_ref"))
-        .map(|at| (at, None));
-    let shared = db
-        .g()
-        .named(body, "shared_inherit")
-        .filter(|spec| db.g().first(spec, "name").is_none())
-        .filter_map(|spec| db.g().first(spec, "path").map(|at| (at, Some(spec))));
-    for (at, clause) in direct.chain(shared) {
+    let mut found_origin = None;
+    for (at, clause) in bases(db, node) {
         if let Some(shared) = clause {
             // The provider's public members are reachable only through a
             // visible sharing edge, including at intermediate hops.
@@ -220,7 +255,7 @@ pub(super) async fn inherited(
         if lexical_site == Some(site) {
             continue;
         }
-        let receiver = match cx.expr(site, env).await {
+        let (receiver, origin) = match base_receiver(cx, site, env, clause.is_some()).await {
             Ok(fact) => fact,
             Err(error) => return Some(Err(error)),
         };
@@ -246,7 +281,7 @@ pub(super) async fn inherited(
         let mut key = request(db.term(base));
         // An inherited definition contributes members to the existing
         // instance. A shared component keeps its own creation identity.
-        key.inherited_from = if !matches!(db.node(base), Term::Component { .. })
+        key.inherited_from = if clause.is_none() && !matches!(db.node(base), Term::Component { .. })
             && db.store().environment_instance(env).is_some()
         {
             Some(db.env(env))
@@ -260,7 +295,7 @@ pub(super) async fn inherited(
             && !view.origin.node().is_some_and(|node| {
                 let body = db.g().first(node, "module_body").unwrap_or(node);
                 db.g().first(node, "base_spec").is_some()
-                    || db.g().named(body, "shared_inherit").any(|spec| db.g().first(spec, "name").is_none())
+                    || db.g().first(body, "shared_inherit").is_some()
             })
         {
             continue;
@@ -287,9 +322,16 @@ pub(super) async fn inherited(
             }
             inherit(result)
         };
+        if origin.is_some()
+            && let Ok(fact) = &result
+            && !independent_type(db, fact.term)
+        {
+            return Some(Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())));
+        }
         // A diamond may expose the same checked declaration twice. A
         // distinct creation or a different captured fact must stay distinct.
         if let (Some(Ok(prior)), Ok(candidate)) = (&found, &result)
+            && found_origin == origin
             && prior == candidate
         {
             continue;
@@ -303,6 +345,7 @@ pub(super) async fn inherited(
         {
             db.retain_member_alias(parent, alias);
         }
+        found_origin = origin;
         found = Some(result);
     }
     found
@@ -316,6 +359,12 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     let db = cx.db();
     let mut base = db.unalias(db.tid(key.receiver));
     let name = db.text(key.name);
+    if name == "IdentityRole"
+        && db.store().category(base) == Some(Category::Target)
+    {
+        let name = db.store().name(&name);
+        return Ok(Fact::closed(db.intern(Term::Member { receiver: base, name })));
+    }
     if name == "Surface"
         && let Some(answer) = surface(db, base)
     {
@@ -380,6 +429,31 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         env
     };
     let requester = db.scope(key.scope);
+    if db.symbol(owner).kind() == Kind::Target
+        && db.symbol(owner).members().and_then(|scope| db.core.names(scope).get(&name)).is_none()
+        && let Some(row) = db.symbol(owner).declaration().and_then(|d| d.declared_type)
+    {
+        let site = db.site(row, db.symbol(owner).scope);
+        let row = cx.expr(site, env).await?;
+        let record = crate::compatible::record_target(db, row.term);
+        if db.store().category(record) == Some(Category::Record) {
+            let member = q::Member { receiver: db.term(record), ..key };
+            let field = db.through(row, cx.read(member, site).await)?;
+            let (symbol, frame) = match db.node(field.term) {
+                Term::Bound { symbol, environment, .. } => (symbol, environment),
+                Term::Nominal { symbol, .. } => (symbol, db.empty()),
+                _ => return Err(missing()),
+            };
+            if db.symbol(symbol).kind() != Kind::Field {
+                return Err(missing());
+            }
+            // Retain the exact resource in addition to the selected row
+            // frame. Two resources may expose the very same field.
+            let environment = db.store().owned_environment(frame, owner, vec![(owner, base)]);
+            let term = db.intern(Term::Bound { symbol, environment, category: Category::Role });
+            return Ok(Fact { term, ..field });
+        }
+    }
     if !public_only
         && db.symbol(owner).members().and_then(|scope| db.core.names(scope).get(&name)).is_none()
         && let Some(result) = inherited(

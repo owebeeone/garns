@@ -17,6 +17,31 @@ fn key(at: &Value) -> usize {
     std::ptr::from_ref(at) as usize
 }
 
+// A direct identity[instance.Resource] projects an existing creation.
+// A user family named identity does not guard a recursive definition.
+pub(super) fn identity_owner(db: &Db<'_>, id: SymbolId) -> Option<SymbolId> {
+    let decl = db.symbol(id);
+    if decl.kind() != Kind::Type || !decl.formals.is_empty() {
+        return None;
+    }
+    let scope = decl.members().unwrap_or(decl.scope);
+    let path = spine(db.g(), decl.declaration()?.declared_type?).ok()??;
+    if path.name != Some("identity") {
+        return None;
+    }
+    let head = db.core.lookup("identity", scope)?;
+    if Some(head) != db.core.intrinsic("identity") && members::pattern_instance(db, head).is_none() {
+        return None;
+    }
+    let [Step::Bracket { arguments, .. }] = path.steps.as_slice() else { return None };
+    let [arg] = arguments.as_slice() else { return None };
+    let target = spine(db.g(), arg).ok()??;
+    if target.steps.is_empty() || !target.steps.iter().all(|s| matches!(s, Step::Member { .. })) {
+        return None;
+    }
+    members::pattern_instance(db, db.core.lookup(target.name?, scope)?)
+}
+
 impl Types {
     // The grammar shares object syntax between declarations and values.
     // Index only type positions, and only if an empty literal was reached.
@@ -65,6 +90,32 @@ impl Types {
         let mut guarded = Vec::new();
         let g = db.g();
         for (owner, symbol) in db.core.symbols() {
+            // A creation may pass a type that refers to the resource
+            // supplied by that creation (possibly through other creations).
+            // Only close the argument edge under a real identity constructor.
+            if symbol.kind() == Kind::Instance {
+                let Some(body) = symbol.origin.node().and_then(|n| g.first(n, "type_ref")) else {
+                    continue;
+                };
+                let Ok(Some(path)) = spine(g, body) else { continue };
+                let Some(Step::Bracket { arguments, .. }) = path.steps.last() else { continue };
+                for &arg in arguments {
+                    let Ok(Some(input)) = spine(g, arg) else { continue };
+                    let Some(id) = input.name.and_then(|name| db.core.lookup(name, symbol.scope)) else {
+                        continue;
+                    };
+                    if !input.steps.is_empty() || db.symbol(id).scope != symbol.scope {
+                        continue;
+                    }
+                    if db.symbol(id).kind() == Kind::Instance {
+                        edges.entry(owner).or_default().push(id);
+                    } else if let Some(instance) = identity_owner(db, id) {
+                        edges.entry(id).or_default().push(instance);
+                        guarded.push((owner, id, arg, input.root));
+                    }
+                }
+                continue;
+            }
             let Some(body) = symbol.declaration().and_then(|d| d.declared_type) else {
                 continue;
             };

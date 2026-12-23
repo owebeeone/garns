@@ -252,6 +252,47 @@ fn field_contract(db: &Db<'_>, field: SymbolId, ty: TermId) -> (bool, TermId) {
     (optional, ty)
 }
 
+// Ownership belongs to the resource through which the field was
+// selected. Its identity carrier may reference a different resource.
+async fn identity_role(cx: &Cx<'_, '_>, actual: TermId, required: TermId) -> Eval<()> {
+    let db = cx.db();
+    if db.store().contains_dependent(actual) || db.store().contains_dependent(required) {
+        return Ok(());
+    }
+    let Term::Bound { symbol, environment, category: Category::Role } = db.node(actual) else {
+        return Err(mismatch(db));
+    };
+    let owner = db.store().environment_owner(environment).ok_or_else(|| mismatch(db))?;
+    if db.symbol(owner).kind() != Kind::Target {
+        return Err(mismatch(db));
+    }
+    let resource = db.store().binding(environment, owner).ok_or_else(|| mismatch(db))?;
+    if kind(db, required) != Some(Kind::ResourceKind) && !db.store().equivalent(resource, required) {
+        return Err(mismatch(db));
+    }
+    let mut ty = member(cx, (symbol, environment)).await?;
+    loop {
+        // For carrier inspection even a nominal value wrapper exposes
+        // its payload. It does not become structurally assignable to it.
+        ty = db.unalias(ty);
+        if let Term::Declared { target, .. } = db.node(ty) {
+            ty = target;
+            continue;
+        }
+        let Term::Application { family, arguments, .. } = db.node(ty) else {
+            return if db.store().contains_dependent(ty) { Ok(()) } else { Err(mismatch(db)) };
+        };
+        let Term::Family { symbol, .. } = db.node(family) else { return Err(mismatch(db)) };
+        if Some(symbol) == db.core.intrinsic("identity") {
+            return Ok(());
+        }
+        if Some(symbol) != db.core.intrinsic("optional") {
+            return Err(mismatch(db));
+        }
+        ty = db.store().element(arguments, 0).ok_or_else(|| mismatch(db))?;
+    }
+}
+
 enum Obligation {
     Pair(TermId, TermId, bool),
     MemberComplete(SymbolId),
@@ -356,6 +397,13 @@ pub(crate) async fn compatible(cx: &Cx<'_, '_>, key: q::Compatible) -> Eval<()> 
             }
         };
         if !seen.insert((actual, expected, structural)) {
+            continue;
+        }
+        if let Term::Member { receiver, name } = db.node(expected)
+            && db.store().name_text(name) == "IdentityRole"
+            && db.store().category(receiver) == Some(Category::Target)
+        {
+            identity_role(cx, actual, receiver).await?;
             continue;
         }
         if let Term::Nominal { symbol, category: Category::Record } = db.node(record_target(db, expected))

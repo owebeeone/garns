@@ -207,7 +207,13 @@ pub(crate) async fn definition(
         declaration: q::Family { symbol: db.sym(id), environment: db.env(env) },
         body: at,
     };
-    let result = cx.read(q::AliasBody { instance, effects: false }, site).await;
+    // A direct identity type names an existing resource through its
+    // component. Preserve the ordinary caller's permission for that path.
+    let result = if cx.effects() && recursive::identity_owner(db, id).is_some() {
+        cx.expr(at, env).await
+    } else {
+        cx.read(q::AliasBody { instance, effects: false }, site).await
+    };
     if s.kind() == Kind::NameAlias {
         let mut f = result?;
         // A lexical alias forwards its value. A completed alias application
@@ -283,6 +289,16 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
         value
     } else if let Some(name) = path.name {
         match db.core.lookup(name, loc.scope) {
+            // A creation named identity can supply the receiver inside
+            // identity[identity.R]. Values and families still shadow it.
+            Some(id)
+                if name == "identity"
+                    && matches!(path.steps.first(), Some(Step::Bracket { .. }))
+                    && members::pattern_instance(db, id).is_some()
+                    && let Some(builtin) = db.core.intrinsic(name) =>
+            {
+                symbol(cx, builtin, db.empty(), site).await
+            }
             Some(id)
                 if key.mode == q::ReferenceMode::Pattern
                     && let [Step::Member { name, at }] = path.steps.as_slice()
@@ -337,10 +353,64 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     };
     let result = segment(cx, key, &path, start, result).await;
     let result = crate::concepts::implicit(cx, key, result).await?;
+    // A bare family in an inheritance clause is an application with no
+    // written arguments. Bind defaults in the same frame used by member lookup.
+    if key.mode == q::ReferenceMode::Ordinary
+        && matches!(db.node(db.unalias(result.term)), Term::Family { .. } | Term::FamilyView { .. } | Term::FamilyVariable { .. })
+        && let ScopeRole::Owned(owner) = db.core.scope(loc.scope).role
+        && let Some(node) = db.symbol(owner).origin.node()
+        && db.g().named(node, "base_spec").any(|spec| {
+            db.g().first(spec, "type_ref").is_some_and(|base| std::ptr::eq(base, loc.at))
+        })
+    {
+        let request = q::Apply {
+            receiver: db.term(result.term),
+            site,
+            environment: key.environment,
+            formed: None,
+            effects: key.effects,
+        };
+        return db.through(result, cx.read(request, site).await);
+    }
     if key.mode == q::ReferenceMode::Probe && db.checks_library() {
         return probe::selected_types(cx, site, result).await;
     }
     Ok(result)
+}
+
+// A projection can erase its receiver. Enforce the dependency at the
+// written use, in the consumer's scope, before resolving the next suffix.
+fn world_access(db: &Db<'_>, site: q::Site, fact: Fact) -> Eval<Fact> {
+    let symbol = {
+        let store = db.store();
+        let mut t = store.unalias(fact.term);
+        loop {
+            match *store.term(t) {
+                Term::Component { instance, .. } => break store.instance_key(instance).declaration,
+                Term::Application { family, .. } | Term::PendingApplication { family, .. } => {
+                    t = store.unalias(family);
+                }
+                Term::Family { symbol, .. } | Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } => {
+                    break symbol;
+                }
+                _ => return Ok(fact),
+            }
+        }
+    };
+    if db.symbol(symbol).kind() == Kind::World {
+        let mut scope = db.loc(site).scope;
+        while let ScopeRole::Owned(owner) = db.core.scope(scope).role {
+            let parent = db.symbol(owner);
+            match parent.kind() {
+                Kind::Module | Kind::World => {
+                    return Err(db.fail(FaultKind::WorldDependency, site, Dep::default()));
+                }
+                Kind::Build | Kind::Deployment => break,
+                _ => scope = parent.scope,
+            }
+        }
+    }
+    Ok(fact)
 }
 
 // Resolve the remaining suffixes after the last pack index.
@@ -356,6 +426,7 @@ async fn segment<'a>(
     let site = key.site;
     let loc = db.loc(site);
     let element = (key.mode == q::ReferenceMode::Form(None)).then_some(site);
+    result = result.and_then(|f| world_access(db, site, f));
     for (pos, part) in path.steps.iter().enumerate().skip(start) {
         if key.mode == q::ReferenceMode::Probe {
             // Member and call suffixes may discard a selected application.
@@ -485,6 +556,7 @@ async fn segment<'a>(
             }
             _ => Err(db.fail(FaultKind::SchedulerUnsupported, site, Dep::default())),
         };
+        result = result.and_then(|f| world_access(db, site, f));
     }
     result
 }

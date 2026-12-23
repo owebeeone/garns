@@ -167,6 +167,7 @@ impl ApplicationDocuments<'_> {
                 cycle_origin: None,
             });
         }
+        check.complete_worlds();
         check.overrides();
         let valid = check.errors.as_slice().is_empty() && check.pending.is_empty();
         let mut proposals = vec![];
