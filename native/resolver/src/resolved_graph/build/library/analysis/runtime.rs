@@ -4,6 +4,7 @@ use super::*;
 mod composed;
 mod expressions;
 mod operation;
+mod policy;
 mod query;
 use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
@@ -798,7 +799,7 @@ impl<'a> Library<'a> {
         let g = core.grammar();
         let sym = core.symbol(id);
         let scope = sym.members().unwrap_or(sym.scope);
-        let record = sym.kind() == Kind::Record || facts.resource_row.is_some();
+        let record = matches!(sym.kind(), Kind::Record | Kind::Trait) || facts.resource_row.is_some();
         let boolean = Operand::Known(core.intrinsic("Boolean").ok_or((at, "E_INTERNAL"))?);
         let integer = Operand::Known(core.intrinsic("Integer").ok_or((at, "E_INTERNAL"))?);
         let text = Operand::Known(core.intrinsic("Text").ok_or((at, "E_INTERNAL"))?);
@@ -830,12 +831,14 @@ impl<'a> Library<'a> {
                 sym.kind(),
                 Kind::Target
                     | Kind::Record
+                    | Kind::Trait
                     | Kind::Predicate
                     | Kind::Type
                     | Kind::Intent
                     | Kind::Query
                     | Kind::Question
                     | Kind::Derived
+                    | Kind::Field
             );
         if condition && g.is(at, "comparison") {
             let mut operators = crate::cst::child_tokens(at);
@@ -893,7 +896,7 @@ impl<'a> Library<'a> {
         let core = &self.session.core;
         let sym = core.symbol(id);
         let ty = match g.rule(at) {
-            "conditional" if sym.kind() == Kind::Derived => {
+            "conditional" if matches!(sym.kind(), Kind::Derived | Kind::Field) => {
                 self.conditional(id, env, at, locals, facts)?
             }
             "true" | "false" => boolean,
@@ -1056,6 +1059,8 @@ impl<'a> Library<'a> {
                         &mut facts.sources,
                         &mut facts.query_paths,
                     )?
+                } else if sym.kind() == Kind::Field && nodes(at).count() == 1 {
+                    self.policy_input(id, env, at, name)?
                 } else if record && nodes(at).count() == 1 {
                     if let Some(&payload) = locals.get(name) {
                         facts.pending |= payload == Operand::Pending;
@@ -1505,7 +1510,7 @@ impl<'a> Library<'a> {
                 self.compare_fields(id, env, at, nodes(at).filter_map(record_path), facts)?;
                 boolean
             }
-            "concatenation" if record => {
+            "concatenation" if record || sym.kind() == Kind::Field => {
                 for part in nodes(at) {
                     let ty = self.runtime_type(id, env, part, locals, facts)?;
                     if !self.compatible(ty, text) {

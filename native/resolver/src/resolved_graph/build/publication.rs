@@ -186,6 +186,7 @@ impl<'a> Builder<'_, 'a> {
         owner: usize,
         at: &Value,
         scope: ScopeId,
+        depth: usize,
     ) -> Result<usize, Error> {
         if matches!(self.session.store.term(t), Term::PendingApplication { .. } | Term::Application { .. })
             && let Some(order) = super::library::symbolic_record_field(self.session, site, t, None)
@@ -196,11 +197,20 @@ impl<'a> Builder<'_, 'a> {
                 }
                 let target = if let Term::PendingApplication { family, segments } = self.session.store.term(item) {
                     let [crate::templates::Segment::Known(pack)] = segments.as_slice() else { unreachable!() };
-                    let Term::Family { symbol, .. } = *self.session.store.term(*family) else { unreachable!() };
-                    let args = self.session.store.elements(*pack)
-                        .map(|a| self.terms[&self.session.store.unalias(a)])
-                        .collect();
-                    self.contextual(item, symbol, self.session.store.empty_environment(), "application", args, site)?
+                    let Term::Family { symbol, environment, .. } = *self.session.store.term(*family) else { unreachable!() };
+                    if self.session.core.symbol(symbol).kind() == Kind::Record {
+                        let bindings = self.session.core.symbol(symbol).formals.iter().copied()
+                            .zip(self.session.store.elements(*pack)).collect();
+                        let provider = self.record_provider(symbol, environment)?;
+                        let bound = self.session.store.owned_environment(environment, symbol, bindings);
+                        let row = self.owned_record_at(symbol, bound, provider, depth + 1)?;
+                        Target::Declaration(row)
+                    } else {
+                        let args = self.session.store.elements(*pack)
+                            .map(|a| self.terms[&self.session.store.unalias(a)])
+                            .collect();
+                        self.contextual(item, symbol, self.session.store.empty_environment(), "application", args, site)?
+                    }
                 } else {
                     self.selected_target(item, site, owner)?
                 };
@@ -587,7 +597,7 @@ impl<'a> Builder<'_, 'a> {
             .and_then(|m| m.types.get(&key))
             .copied()
         {
-            let component = if self.nodes[owner].kind == Kind::Record {
+            let component = if matches!(self.nodes[owner].kind, Kind::Record | Kind::Trait) {
                 self.nodes[owner].context.identity_owner.unwrap_or(owner)
             } else {
                 owner
@@ -625,7 +635,7 @@ impl<'a> Builder<'_, 'a> {
             }
             "path" => {
                 let name = first_text(at).unwrap_or("");
-                if self.session.core.symbol(id).kind() == Kind::Record && nodes(at).count() == 1 {
+                if matches!(self.session.core.symbol(id).kind(), Kind::Record | Kind::Trait) && nodes(at).count() == 1 {
                     // A lexical every binder has no declaration node. Validate
                     // structural paths against their scope in record_rule.
                     let Some(field) = field_path(&self.nodes, node, &[name.to_owned()]) else {
@@ -636,7 +646,7 @@ impl<'a> Builder<'_, 'a> {
                     };
                     expr.link = Link::Name(field);
                     expr.ty = Some(declared_type);
-                } else if self.session.core.symbol(id).kind() == Kind::Record && nodes(at).count() == 2
+                } else if matches!(self.session.core.symbol(id).kind(), Kind::Record | Kind::Trait) && nodes(at).count() == 2
                     && let Some(part) = nodes(at).nth(1)
                     && first_text(part) == Some(".")
                 {
@@ -748,7 +758,7 @@ impl<'a> Builder<'_, 'a> {
                         Some(instance) => self.component_node(instance)?,
                         None => owner,
                     };
-                    let provider = if self.nodes[provider].kind == Kind::Record {
+                    let provider = if matches!(self.nodes[provider].kind, Kind::Record | Kind::Trait) {
                         self.nodes[provider]
                             .context
                             .identity_owner
@@ -939,7 +949,7 @@ impl<'a> Builder<'_, 'a> {
                     let component = self.nodes[owner]
                         .context
                         .identity_owner
-                        .filter(|_| self.nodes[owner].kind == Kind::Record)
+                        .filter(|_| matches!(self.nodes[owner].kind, Kind::Record | Kind::Trait))
                         .unwrap_or(owner);
                     let Target::Declaration(ty) = self.selected_target(result, id, component)?
                     else {
@@ -968,7 +978,7 @@ impl<'a> Builder<'_, 'a> {
                     let component = self.nodes[owner]
                         .context
                         .identity_owner
-                        .filter(|_| self.nodes[owner].kind == Kind::Record)
+                        .filter(|_| matches!(self.nodes[owner].kind, Kind::Record | Kind::Trait))
                         .unwrap_or(owner);
                     let Target::Declaration(ty) = self.selected_target(result, id, component)?
                     else {

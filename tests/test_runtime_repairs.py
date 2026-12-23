@@ -20,6 +20,13 @@ class RuntimeRepairs(unittest.TestCase):
                 self.assertFalse(report["dependent_obligations"])
         return docs
 
+    def test_computed_identity_arguments_in_both_modes(self):
+        body = ("alias Id[value n:Integer]=Text record R {id:Text} "
+                "resource Rows of R {identity Id[ARG]}")
+        for arg, code in [("(1+1)*2", None), ("Missing", "E_NAME"),
+                          ('"str"', "E_CONSTANT_OPERAND_TYPE"), ("1/1", "E_CONSTANT_UNSUPPORTED")]:
+            self.verify(body.replace("ARG", arg), code)
+
     def test_context(self):
         body = ("signature V {function test(value:Text):Boolean} requires context v:V "
                 "intent X:Text requires v.test($)")
@@ -68,6 +75,27 @@ class RuntimeRepairs(unittest.TestCase):
             wire = self.verify(body).checked_graph("a").to_json()
             self.assertEqual(from_graph_json(wire).to_json(), wire)
             self.verify(body.replace(member, member.replace("A", "Missing")), "E_NAME")
+
+    def test_use_requires_boolean_predicate(self):
+        for declaration in ("record R {use Text as x requires EXPR}",
+                            "trait A {use Text as x requires EXPR}",
+                            "record R {id:Text} resource Rows of R {identity(id) supplied use Text as x requires EXPR}"):
+            for expr in ("true", "false", "evaluate(true)", "1==1"):
+                wire = self.verify(declaration.replace("EXPR", expr)).checked_graph("a").to_json()
+                self.assertEqual(from_graph_json(wire).to_json(), wire)
+            self.verify(declaration.replace("EXPR", "1"), "E_TYPE")
+            self.verify(declaration.replace("EXPR", "Missing"), "E_NAME")
+
+    def test_field_policy_branches_and_typed_items(self):
+        for role in ("default EXPR", "assigned EXPR on insert"):
+            template = "record R {id:Text tags:set[Text] " + role + "}"
+            for condition in ("true", "false"):
+                value = condition + ' ? {"a","b"} : {"c"}'
+                body = template.replace("EXPR", value)
+                wire = self.verify(body).checked_graph("a").to_json()
+                self.assertEqual(from_graph_json(wire).to_json(), wire)
+                self.verify(body.replace('"b"', 'Missing'), "E_NAME")
+                self.verify(body.replace('"c"', '1'), "E_CONSTANT_OPERAND_TYPE")
 
     query = ("record R {id:Text} resource Rows of R {identity(id) supplied} "
              "record S {id:Integer parent:identity[Rows]} resource Links of S {identity(id) supplied} "

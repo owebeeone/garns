@@ -150,6 +150,13 @@ impl Library<'_> {
                         return false;
                     };
                     let core = &self.session.core;
+                    if core.symbol(family).kind() == Kind::Record {
+                        if expected != Expected::Type || has_default {
+                            return false;
+                        }
+                        work.extend(args.into_iter().map(|a| (a, Expected::Type)));
+                        continue;
+                    }
                     if family == core.type_union() && expected == Expected::Type {
                         let [arms] = args.as_slice() else {
                             return false;
@@ -182,8 +189,7 @@ impl Library<'_> {
         true
     }
 
-    // Known arity is sufficient only for intrinsic constructors. User
-    // families may still require a guard, selection or dependent default.
+    // Use the same fixed-signature requirement as symbolic publication.
     fn fixed_constructor(&self, term: TermId) -> Option<(SymbolId, Vec<TermId>)> {
         let store = &self.session.store;
         let (constructor, args) = match store.term(term) {
@@ -201,7 +207,8 @@ impl Library<'_> {
         let Term::Family { symbol, .. } = *store.term(constructor) else {
             return None;
         };
-        (self.session.core.symbol(symbol).kind() == Kind::BuiltinType)
+        (self.session.core.symbol(symbol).kind() == Kind::BuiltinType
+            || open_record_constructor(&self.session, symbol, store.len(args)))
             .then(|| (symbol, store.elements(args).collect()))
     }
 

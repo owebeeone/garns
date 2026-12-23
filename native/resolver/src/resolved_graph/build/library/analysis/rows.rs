@@ -110,7 +110,7 @@ impl<'a> Library<'a> {
         let sym = self.session.core.symbol(id);
         let g = self.session.core.grammar();
         let mut rows = Rows::new();
-        if sym.kind() == Kind::Record {
+        if matches!(sym.kind(), Kind::Record | Kind::Trait) {
             rows.insert("", (id, env));
         } else if let Some(ty) = sym.declaration().and_then(|d| d.declared_type)
             && let Some(t) = self.checked_term(id, ty, sym.scope, env)

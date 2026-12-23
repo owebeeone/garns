@@ -205,11 +205,72 @@ class SwitchFields(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                 from_graph_json(json.dumps(graph))
 
+    def test_open_and_applied_user_records(self):
+        prefix = "module Data {public record Box[type U] {v:U items:list[U]}} create Data as m create Data as n "
+        body = ("record R[type T] {id:T a:m.Box[T] b:n.Box[T] c:m.Box[T]} "
+                "resource A of R[Integer] {identity(id) supplied} "
+                "resource B of R[Text] {identity(id) supplied}")
+        for world in graphs(body, prefix):
+            rows = [world.find(("R",)), *(r.row_type for r in world.resources())]
+            seen = set()
+            for row in rows:
+                payload, left, right, repeated = [field.declared_type for field in row.fields()]
+                self.assertEqual(left.identity, repeated.identity)
+                self.assertNotEqual(left.identity, right.identity)
+                for box, provider in ((left, "m"), (right, "n")):
+                    self.assertEqual(box.path, (provider, "Box"))
+                    self.assertNotIn(box.identity, seen)
+                    seen.add(box.identity)
+                    self.assertEqual(box.arguments[0].identity, payload.identity)
+                    self.assertEqual(box.bindings[0][1].identity, payload.identity)
+                    value, items = box.fields()
+                    self.assertEqual(value.declared_type.identity, payload.identity)
+                    self.assertEqual(items.declared_type.arguments[0].identity, payload.identity)
+        for bad, code in (("T,T", "E_ARITY"), ("Missing", "E_NAME")):
+            with self.assertRaisesRegex(GraphError, code):
+                graphs(body.replace("m.Box[T]", "m.Box[" + bad + "]"), prefix)
+
+    def test_nested_open_applications(self):
+        for ty in ("list[Box[T]]", "Box[list[T]]", "Box[T]|Text", "Outer[T]"):
+            body = ("record Box[type U] {v:U} record Outer[type V] {inner:Box[V]} "
+                    "record R[type T] {id:T x:" + ty + "} "
+                    "resource Rows of R[Integer] {identity(id) supplied}")
+            with self.subTest(ty=ty):
+                for world in graphs(body):
+                    self.assertEqual([f.name for f in world.resources()[0].fields()], ["id", "x"])
+
+    def test_resource_expression_roles(self):
+        header = 'signature Clock {function next(id:Text):Text} requires context clock:Clock '
+        for member, kind, wrong in [
+            ('Text as x requires 1==1', '__ANON_0', '='),
+            ('Text as x requires evaluate(1!=2)', '__ANON_1', '=='),
+            ('Text as x {assigned clock.next(("ok")) on insert}', 'RPAR', ']'),
+            ('Text as x {assigned clock.next("a" ++ "b") on insert}', '__ANON_4', '+'),
+            ('Integer as x {assigned true?1:2 on insert}', 'QMARK', '!'),
+            ('set[Text] as x {default {"a","b"}}', 'COMMA', ';'),
+            ('E as x {default E.a}', 'NAME', '!'),
+        ]:
+            body = (header + 'enum E {a} record R {id:Text} resource Rows of R {identity(id) supplied use '
+                    + member + '}')
+            with self.subTest(member=member):
+                for world in graphs(body):
+                    self.assertEqual(world.resources()[0].constraints()[0]["node"], "use_field")
+                source = "world App {" + body + "}" + ROOT
+                p = Path("/virtual/a.garns")
+                graph = json.loads(from_documents({p: parse_document(source, str(p))}, p).to_json())
+                token = next(n for n in graph["nodes"].values() if n.get("kind") == kind
+                             and (kind != "NAME" or n.get("text") == "a"))
+                token["text"] = wrong
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(graph))
+
     def test_identity_arguments(self):
         for decl, ty, changed, wrong in [
                 ("", "list[Text|Integer]", "VBAR", ","),
                 ("", "list[(Text)]", "RPAR", "]"),
                 ("alias Id[value n:Integer]=Text ", "Id[-1]", "MINUS", "+"),
+                ("alias Id[value n:Integer]=Text ", "Id[1+1]", "PLUS", "*"),
+                ("alias Id[value n:Integer]=Text ", "Id[(1+1)*2]", "STAR", "-"),
                 ("alias Id[value n:Integer]=Text ", "Id[1]", "NUMBER", "x"),
                 ("alias Id[type T=Text]=Text ", "Id[]", "RSQB", ")")]:
             body = decl + "record R {id:Text} resource Rows of R {identity " + ty + "}"

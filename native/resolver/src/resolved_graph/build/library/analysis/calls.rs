@@ -608,8 +608,9 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         depth: usize,
         site: &'a Value,
+        expected: Option<TermId>,
     ) {
-        self.validate_calls(id, env, depth, &mut Walk::default(), Some(site));
+        self.validate_calls(id, env, depth, &mut Walk::default(), Some((site, expected)));
     }
 
     fn validate_calls(
@@ -618,7 +619,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         depth: usize,
         walk: &mut Walk,
-        assignment: Option<&'a Value>,
+        assignment: Option<(&'a Value, Option<TermId>)>,
     ) {
         let sym = self.session.core.symbol(id);
         let kind = sym.kind();
@@ -844,7 +845,7 @@ impl<'a> Library<'a> {
                 .into_iter()
                 .flat_map(|b| g.named(b, "change_handler"))
                 .collect(),
-            Kind::Field if assignment.is_some() => assignment.into_iter().collect(),
+            Kind::Field if assignment.is_some() => vec![],
             Kind::Field => g
                 .named(at, "field_modifier")
                 .filter_map(|n| after_token(n, "default"))
@@ -865,7 +866,7 @@ impl<'a> Library<'a> {
         };
         // Nested assignment calls must supply the enclosing parameter,
         // independently of the result type of the field itself.
-        let mut nested = Vec::new();
+        let mut nested = assignment.into_iter().collect::<Vec<_>>();
         let field_type = self.session.core.symbol(id).declaration().and_then(|d| d.declared_type);
         while let Some((node, required_input)) = todo.pop().map(|n| (n, None)).or_else(|| nested.pop()) {
             let mut path = vec![];
@@ -1377,10 +1378,11 @@ impl<'a> Library<'a> {
                         continue;
                     }
                 }
-                if assignment.is_some() && runtime_default(&self.session, scope, value) {
-                    nested.push((value, Some(*ty)));
-                    continue;
-                }
+                let value = if assignment.is_some() {
+                    self.default_atom(value)
+                } else {
+                    value
+                };
                 let parts = descendant_tokens(value)
                     .map(|t| t.text.as_str())
                     .collect::<Vec<_>>();
@@ -1494,6 +1496,12 @@ impl<'a> Library<'a> {
                     {
                         self.fail(id, arg, "E_ARGUMENT_KIND", "wrong argument type");
                     }
+                } else if assignment.is_some() {
+                    let note = self.session.core.note(id);
+                    nested.extend(self.field_policy(
+                        id, env, depth, value, "callback argument", Some(*ty),
+                        &mut json!({"file":note.file}),
+                    ));
                 } else if let Some(result) = self.default_value(value, scope, env, *ty) {
                     match result {
                         Err(d) => self.record(id, d),

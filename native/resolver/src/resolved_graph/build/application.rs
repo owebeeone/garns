@@ -771,7 +771,7 @@ impl Builder<'_, '_> {
         self.owned_record_at(symbol, environment, owner, 0)
     }
 
-    fn owned_record_at(
+    pub(super) fn owned_record_at(
         &mut self,
         symbol: SymbolId,
         environment: EnvironmentId,
@@ -783,6 +783,10 @@ impl Builder<'_, '_> {
         let formals = &self.session.core.symbol(symbol).formals;
         let generic = !formals.is_empty();
         let applied = formals.iter().any(|&f| self.session.store.binding(environment, f).is_some());
+        let symbolic = applied && formals.iter().any(|&f| {
+            self.session.store.binding(environment, f)
+                .is_some_and(|v| self.session.store.contains_dependent(v))
+        });
         let environment = if applied {
             environment
         } else {
@@ -928,7 +932,12 @@ impl Builder<'_, '_> {
             let scope = view.scope;
             self.work.field_visits += 1;
             self.work.type_requests += 1;
-            let ty = if self.checked {
+            let ty = if self.checked && symbolic {
+                // No concrete analysis exists for this observation. Substitute
+                // its actuals in the declaration frame, never in the consumer.
+                self.session.resolve_scheduled(declared, scope, local)
+                    .map_err(|d| semantic(vec![d]))?
+            } else if self.checked {
                 *self
                     .retained
                     .types
@@ -954,7 +963,7 @@ impl Builder<'_, '_> {
                 {
                     row
                 } else if self.checked {
-                    self.field_type(original, field, owner, declared, scope)?
+                    self.field_type(original, field, owner, declared, scope, depth)?
                 } else if matches!(*self.session.store.term(ty), Term::Nominal {symbol, ..}
                     if self.session.core.symbol(symbol).kind() == Kind::BuiltinType
                     && self.session.core.symbol(symbol).formals.is_empty())

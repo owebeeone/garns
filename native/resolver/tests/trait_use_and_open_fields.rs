@@ -239,6 +239,14 @@ fn assignment_policies_resolve_in_the_field_scope() {
             ("Missing()", Some("E_NAME")),
             ("clock.unknown()", Some("E_MEMBER")),
             ("clock.next(id)", None),
+            ("clock.next((id))", None),
+            (r#"clock.next(id ++ "a")"#, None),
+            (r#"clock.next(true?"a":"b")"#, None),
+            (r#"clock.next(true?clock.next((id)):"b")"#, None),
+            (r#"clock.next(id ++ Missing)"#, Some("E_NAME")),
+            (r#"clock.next(false?Missing:"b")"#, Some("E_NAME")),
+            (r#"clock.next(id ++ 1)"#, Some("E_TYPE")),
+            (r#"clock.next(true?"a":2)"#, Some("E_CONSTANT_OPERAND_TYPE")),
         ] {
             let body = format!(
                 "signature Clock {{function next(id:Text):Text}} requires context clock:Clock record R {{id:Text {}}}",
@@ -261,6 +269,143 @@ fn assignment_policies_resolve_in_the_field_scope() {
                     );
                 }
                 assert!(docs.checked_graph("main", 128).is_err());
+            } else {
+                checked(&docs);
+            }
+        }
+    }
+}
+
+fn invalid(docs: &ApplicationDocuments<'_>, source: &str, code: &str) {
+    for report in [
+        docs.check(true, 128).unwrap(),
+        docs.analyze("main", 128).unwrap(),
+    ] {
+        assert!(
+            report["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["code"] == code),
+            "{source}: {}",
+            report["diagnostics"]
+        );
+    }
+    assert_eq!(
+        docs.checked_graph("main", 128).unwrap_err().code(),
+        code,
+        "{source}"
+    );
+}
+
+#[test]
+fn relationship_blocks_check_each_policy_in_the_owner_frame() {
+    let parser = Parser::embedded().unwrap();
+    for modifier in ["assigned Missing on insert", "default Missing"] {
+        for (header, field, extension) in [
+            ("", "identity parent:identity[Rows]", ""),
+            ("", "", "identity parent:Rows"),
+            ("trait A", "identity parent:Rows", ""),
+        ] {
+            let row = if header.is_empty() {
+                "record R"
+            } else {
+                header
+            };
+            let extra = if header.is_empty() {
+                ""
+            } else {
+                "record R {id:Text}"
+            };
+            let block = format!("{{{modifier}}}");
+            let policy = |member: &str| {
+                if member.is_empty() {
+                    String::new()
+                } else {
+                    format!("{member} {block}")
+                }
+            };
+            let source = format!(
+                "{row} {{id:Text {}}} {extra} resource Rows of R {{identity(id) supplied {}}}",
+                policy(field),
+                policy(extension)
+            );
+            invalid(&documents(&parser, &source), &source, "E_NAME");
+        }
+    }
+}
+
+#[test]
+fn guarded_traits_check_guards_and_independent_member_declarations() {
+    let parser = Parser::embedded().unwrap();
+    for (members, code) in [
+        ("id:T", None),
+        ("id:Text derived x:Text=id", None),
+        ("identity parent:Rows", None),
+        ("id:Text derived x:Text=Missing", Some("E_MEMBER")),
+        ("identity parent:Missing", Some("E_NAME")),
+        ("id:Text rule: 1", Some("E_COLLECTION_TYPE")),
+    ] {
+        let source = format!(
+            "trait A[type T] requires evaluate(true) {{{members}}} record R {{id:Text}} resource Rows of R {{identity(id) supplied}}"
+        );
+        let docs = documents(&parser, &source);
+        if let Some(code) = code {
+            invalid(&docs, &source, code);
+        } else {
+            checked(&docs);
+        }
+    }
+    let source = "trait A[type T] requires evaluate(Missing) {id:T}";
+    invalid(&documents(&parser, source), source, "E_NAME");
+}
+
+#[test]
+fn each_field_form_checks_runtime_inputs_both_branches_and_all_set_items() {
+    let parser = Parser::embedded().unwrap();
+    for (ty, policy, error) in [
+        ("Text", r#"assigned id ++ "x" on insert"#, None),
+        (
+            "Text",
+            r#"assigned id ++ Missing on insert"#,
+            Some("E_NAME"),
+        ),
+        ("Text", "assigned id ++ 3 on insert", Some("E_TYPE")),
+        ("Text", r#"default true?"a":"b""#, None),
+        ("Text", r#"default false?"a":"b""#, None),
+        ("Text", r#"default true?"a":Missing"#, Some("E_NAME")),
+        (
+            "Text",
+            r#"default false?1:"b""#,
+            Some("E_CONSTANT_OPERAND_TYPE"),
+        ),
+        ("Text", r#"default 1?"a":"b""#, Some("E_TYPE")),
+        ("Integer", "assigned true?1:2 on insert", None),
+        (
+            "Integer",
+            "assigned false?Missing:2 on insert",
+            Some("E_NAME"),
+        ),
+        ("set[Text]", r#"default {"a","b"}"#, None),
+        (
+            "set[Text]",
+            r#"default {"a",1}"#,
+            Some("E_CONSTANT_OPERAND_TYPE"),
+        ),
+        ("set[Text]", r#"default {"a",Missing}"#, Some("E_NAME")),
+    ] {
+        let field = format!("x:{ty} {policy}");
+        let usage = format!("use {ty} as x {{{policy}}}");
+        for body in [
+            format!("record R {{id:Text {field}}}"),
+            format!("record R {{id:Text {usage}}}"),
+            format!("trait A {{id:Text {field}}}"),
+            format!("trait A {{id:Text {usage}}}"),
+            format!("record R {{id:Text}} resource Rows of R {{identity(id) supplied {usage}}}"),
+        ] {
+            let docs = documents(&parser, &body);
+            if let Some(code) = error {
+                invalid(&docs, &body, code);
             } else {
                 checked(&docs);
             }

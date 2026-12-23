@@ -339,7 +339,7 @@ impl ResolvedGraph {
                         .transpose()?;
                     if let Some(list) = &details.rules {
                         let clauses = sequence(&records, list)?;
-                        if kind != Kind::Record || clauses.is_empty() {
+                        if !matches!(kind, Kind::Record | Kind::Trait) || clauses.is_empty() {
                             return Err(bad("unexpected record rules"));
                         }
                         for r in clauses {
@@ -369,7 +369,7 @@ impl ResolvedGraph {
                             | Kind::Trait
                     ) || (!matches!(kind, Kind::Record | Kind::Trait) && !fields.is_empty())
                         || (matches!(kind, Kind::Signature | Kind::Trait | Kind::Primitive)
-                            && (facts.base.is_some() || !facts.requires.is_empty() || details.rules.is_some()))
+                            && (facts.base.is_some() || !facts.requires.is_empty()))
                     {
                         return Err(bad("unsupported type declaration"));
                     }
@@ -650,7 +650,7 @@ impl ResolvedGraph {
             if let View::Type { fields } = &node.view {
                 for &field in fields {
                     if nodes[field].facts.relationship.is_some()
-                        && (node.kind != Kind::Record || !relationship_owners.insert(field))
+                        && (!matches!(node.kind, Kind::Record | Kind::Trait) || !relationship_owners.insert(field))
                     {
                         return Err(bad("invalid relationship field owner"));
                     }
@@ -687,7 +687,7 @@ impl ResolvedGraph {
                 }
                 let record_paths = declarations
                     .iter()
-                    .filter(|&&d| nodes[d].kind == Kind::Record)
+                    .filter(|&&d| matches!(nodes[d].kind, Kind::Record | Kind::Trait))
                     .map(|&d| nodes[d].path.as_slice())
                     .collect::<BTreeSet<_>>();
                 for &member in declarations {
@@ -731,7 +731,7 @@ impl ResolvedGraph {
             let records = declarations
                 .iter()
                 .copied()
-                .filter(|&d| nodes[d].kind == Kind::Record)
+                .filter(|&d| matches!(nodes[d].kind, Kind::Record | Kind::Trait))
                 .map(|d| (nodes[d].path.as_slice(), d))
                 .collect::<BTreeMap<_, _>>();
             for &d in declarations {
@@ -948,7 +948,7 @@ impl ResolvedGraph {
                     }
                     let mut projection = false;
                     if syntax.kind == "path" {
-                        if !is_body && node.kind == Kind::Record {
+                        if !is_body && matches!(node.kind, Kind::Record | Kind::Trait) {
                             projection = rules::key_read(&nodes, index, expr, syntax);
                         }
                         let first = syntax
@@ -1864,7 +1864,11 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
     }
     fn name(n: &Syntax) -> bool {
         n.kind == "name"
-            && matches!(&n.children[..], [leaf] if leaf.text.is_some()
+            && matches!(&n.children[..], [leaf] if leaf.text.as_deref().is_some_and(|text| {
+                let mut bytes = text.bytes();
+                bytes.next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+                    && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            })
             && (matches!(leaf.kind.as_str(), "NAME" | "FIELD_NAME") || token(leaf, "KW_VALUE", "value")))
     }
     fn path(n: &Syntax) -> bool {
@@ -1890,10 +1894,6 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             _ => false,
         }
     }
-    fn negative(n: &Syntax) -> bool {
-        n.kind == "negate" && matches!(n.children.as_slice(), [minus, value]
-            if token(minus, "MINUS", "-") && value.kind == "number" && literal(value))
-    }
     fn operand(n: &Syntax) -> bool {
         if path(n) || literal(n) {
             return true;
@@ -1902,11 +1902,11 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             ("grouped", [a, inner, b]) => {
                 token(a, "LPAR", "(") && predicate(inner) && token(b, "RPAR", ")")
             }
-            ("path", [head, members @ .., part]) if identifier(head) && part.kind == "postfix_part" => {
+            ("path", [head, members @ .., part]) if name(head) && part.kind == "postfix_part" => {
                 if !members.iter().all(|member| {
                     member.kind == "postfix_part"
                         && matches!(member.children.as_slice(), [dot, label]
-                            if token(dot, "DOT", ".") && identifier(label))
+                            if token(dot, "DOT", ".") && name(label))
                 }) {
                     return false;
                 }
@@ -1922,9 +1922,9 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         }
                         arg.kind == "argument"
                             && match arg.children.as_slice() {
-                                [expr] => sequence(expr, true),
+                                [expr] => initializer(expr),
                                 [label, eq, expr] => {
-                                    name(label) && token(eq, "EQUAL", "=") && sequence(expr, true)
+                                    name(label) && token(eq, "EQUAL", "=") && initializer(expr)
                                 }
                                 _ => false,
                             }
@@ -1941,9 +1941,8 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             }
             ("not_expr", [op, nested]) => token(op, "KW_NOT", "not") && condition(nested),
             ("comparison", [a, op, b]) => {
-                operand(a)
-                    && operand(b)
-                    && !(literal(a) && literal(b))
+                value_atom(a)
+                    && value_atom(b)
                     && (token(op, "__ANON_0", "==")
                         || token(op, "__ANON_1", "!=")
                         || token(op, "__ANON_2", "<=")
@@ -1954,26 +1953,16 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             _ => operand(n) && (!literal(n) || matches!(n.kind.as_str(), "true" | "false")),
         }
     }
-    fn sequence(n: &Syntax, argument: bool) -> bool {
+    fn predicate(n: &Syntax) -> bool {
         n.kind == "boolean_sequence" && n.children.len() % 2 == 1
             && n.children.iter().enumerate().all(|(i, part)| {
                 if i % 2 == 1 {
                     return part.kind == "boolean_operator" && matches!(&part.children[..], [op] if token(op, "KW_AND", "and") || token(op, "KW_OR", "or"));
                 }
-                condition(part) || (argument && n.children.len() == 1 && (literal(part) || negative(part)))
+                condition(part)
             })
     }
-    fn predicate(n: &Syntax) -> bool {
-        sequence(n, false)
-    }
     let mut parts = clause.children.as_slice();
-    fn identifier(s: &Syntax) -> bool {
-        name(s) && s.children[0].text.as_deref().is_some_and(|text| {
-            let mut bytes = text.bytes();
-            bytes.next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
-                && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        })
-    }
     // import_syntax and the compiler both bound syntax depth. Check the
     // structure here, leaving selection and default substitution to analysis.
     fn type_expr(s: &Syntax, value_allowed: bool) -> bool {
@@ -1987,7 +1976,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                     }
                 }),
             ("boolean_sequence", [atom]) => type_path(atom)
-                || (value_allowed && (literal(atom) || negative(atom)))
+                || (value_allowed && matches!(atom.kind.as_str(), "sum" | "product" | "negate" | "concatenation" | "true" | "false" | "number" | "null" | "string") && value_atom(atom))
                 || matches!(atom.children.as_slice(), [open, inner, close]
                     if atom.kind == "grouped" && token(open, "LPAR", "(")
                         && type_expr(inner, value_allowed) && token(close, "RPAR", ")"))
@@ -2017,7 +2006,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
     }
     fn type_path(reference: &Syntax) -> bool {
         let [head, rest @ ..] = reference.children.as_slice() else { return false };
-        if reference.kind != "path" || !identifier(head) {
+        if reference.kind != "path" || !name(head) {
             return false;
         }
         let mut family = head.children[0].text.as_deref();
@@ -2027,7 +2016,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                 return false;
             }
             match part.children.as_slice() {
-                [dot, member] if token(dot, "DOT", ".") && identifier(member) => {
+                [dot, member] if token(dot, "DOT", ".") && name(member) => {
                     family = None;
                     applied = false;
                 }
@@ -2040,8 +2029,14 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
     // A field initializer is a value. Keep its wider syntax separate from
     // conditions so a bare number cannot become a Boolean requirement.
     fn initializer(n: &Syntax) -> bool {
-        sequence(n, true) || (n.kind == "boolean_sequence"
-            && matches!(n.children.as_slice(), [atom] if value_atom(atom)))
+        match (n.kind.as_str(), n.children.as_slice()) {
+            ("conditional", [test, question, yes, colon, no]) => {
+                predicate(test) && token(question, "QMARK", "?") && initializer(yes)
+                    && token(colon, "COLON", ":") && initializer(no)
+            }
+            ("boolean_sequence", [atom]) => value_atom(atom),
+            _ => predicate(n),
+        }
     }
     fn value_atom(n: &Syntax) -> bool {
         match (n.kind.as_str(), n.children.as_slice()) {
@@ -2084,8 +2079,14 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
                         }
                     })
             }
-            ("list_literal", [open, elements @ .., close]) => {
-                token(open, "LSQB", "[") && token(close, "RSQB", "]")
+            ("comparison" | "not_expr" | "evaluate_expr", _) => condition(n),
+            ("list_literal" | "set_literal", [open, elements @ .., close]) => {
+                let delimiters = if n.kind == "set_literal" {
+                    !elements.is_empty() && token(open, "LBRACE", "{") && token(close, "RBRACE", "}")
+                } else {
+                    token(open, "LSQB", "[") && token(close, "RSQB", "]")
+                };
+                delimiters
                     && (elements.is_empty() || elements.len() % 2 == 1)
                     && elements.iter().enumerate().all(|(i, item)| {
                         if i % 2 == 0 { initializer(item) } else { token(item, "COMMA", ",") }
@@ -2101,7 +2102,7 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             && initializer(expr) && token(on, "KW_ON", "on")
             && names.kind == "name_list" && names.children.len() % 2 == 1
             && names.children.iter().enumerate().all(|(i, item)| {
-                if i % 2 == 0 { identifier(item) } else { token(item, "COMMA", ",") }
+                if i % 2 == 0 { name(item) } else { token(item, "COMMA", ",") }
             })
     }
     if clause.kind == "identity_clause" {
@@ -2113,11 +2114,11 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         let [keyword, a, separator, b, suffix @ ..] = parts else { return false };
         if use_field {
             if !token(keyword, "KW_USE", "use") || !type_expr(a, false)
-                || !token(separator, "KW_AS", "as") || !identifier(b)
+                || !token(separator, "KW_AS", "as") || !name(b)
             {
                 return false;
             }
-        } else if !token(keyword, "KW_IDENTITY", "identity") || !identifier(a)
+        } else if !token(keyword, "KW_IDENTITY", "identity") || !name(a)
             || !token(separator, "COLON", ":") || !type_expr(b, false)
         {
             return false;

@@ -5,7 +5,7 @@ mod proofs;
 use crate::cst::{after_token, descendant_tokens, position};
 use crate::declarations::{
     kinds::Kind,
-    model::{Diagnostics, Id, ScopeRole},
+    model::{Diagnostics, Id, ScopeId, ScopeRole},
 };
 use crate::templates::Category;
 use serde_json::{Value as Json, json};
@@ -479,6 +479,7 @@ impl<'a> Library<'a> {
                     // application. Dependent member references in its base
                     // still have to report pending obligations.
                     if !self.selected
+                        || kind == Kind::Trait
                         || !s
                             .formals
                             .iter()
@@ -582,11 +583,9 @@ impl<'a> Library<'a> {
             }
         }
         if kind == Kind::Field {
-            let modifiers = if g.is(at, "use_field") {
-                g.first(at, "field_block").unwrap_or(at)
-            } else {
-                at
-            };
+            // Ordinary fields own their modifiers directly. A use or
+            // relationship declaration has the same modifiers in a block.
+            let modifiers = g.first(at, "field_block").unwrap_or(at);
             for policy in g.named(modifiers, "assignment_policy") {
                 if let Some(expr) = after_token(policy, "assigned") {
                     jobs.push((expr, scope, "field assignment"));
@@ -707,15 +706,24 @@ impl<'a> Library<'a> {
             // or layout still requires validation and falls through to rejection.
         } else if kind == Kind::Trait
             && g.first(at, "record_body").is_some_and(|body| nodes(body).all(|part| {
-                matches!(g.rule(part), "field_decl" | "use_field")
-                    || (g.is(part, "record_member")
-                        && nodes(part).count() == 1
-                        && nodes(part).all(|n| matches!(g.rule(n), "field_decl" | "use_field")))
+                // Documentation wraps one declaration. Non-declaration
+                // clauses still need their own checker before admission.
+                let member = if g.is(part, "record_member") {
+                    let mut children = nodes(part);
+                    let Some(child) = children.next() else { return false };
+                    if children.next().is_some() {
+                        return false;
+                    }
+                    child
+                } else {
+                    part
+                };
+                matches!(g.rule(member), "field_decl" | "use_field" | "relationship_decl" | "derived_decl" | "rule_decl")
             }))
-            && nodes(at).all(|n| matches!(g.rule(n), "name" | "template_parameters" | "record_body"))
+            && nodes(at).all(|n| matches!(g.rule(n), "name" | "template_parameters" | "record_body"
+                | "template_requires_clause" | "template_requires_all_clause"))
         {
-            // Like stored record fields, these are individually collected
-            // declarations checked by the library and selected member walks.
+            // Member declarations and template guards have independent jobs.
         } else if runtime && kind == Kind::Predicate {
             // Checked above, including unused predicates.
         } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
@@ -772,10 +780,6 @@ impl<'a> Library<'a> {
         }
         let mut field_type = None;
         for (site, scope, role) in jobs {
-            if role == "field assignment" && analysis::calls::runtime_default(&self.session, scope, site) {
-                self.assignment_call(id, env, depth, site);
-                continue;
-            }
             if role == "selection" && self.navigation(id, env, scope, site) {
                 continue;
             }
@@ -785,45 +789,18 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
-            if !self.selected
-                && role == "field default"
-                && analysis::calls::runtime_default(&self.session, scope, site)
-            {
-                // validate_library_body already checked this runtime call.
+            if matches!(role, "field default" | "field assignment") {
+                for (call, required) in self.field_policy(id, env, depth, site, role, field_type, &mut fact) {
+                    self.assignment_call(id, env, depth, call, required);
+                }
                 continue;
             }
-            if self.selected
-                && matches!(role, "expression" | "field default")
-                && !g.is(at, "use_field")
+            if self.selected && role == "expression" && !g.is(at, "use_field")
                 && analysis::is_call(&self.session, site)
             {
                 continue;
             }
-            // The declaration already reported its missing type. Absence
-            // has no independent operand to evaluate as a constant.
-            if role == "field default" && field_type.is_none() && g.is(self.default_atom(site), "null") {
-                continue;
-            }
-            let result = if role == "field default"
-                && let Some(ty) = field_type
-            {
-                if self.required_default(id, site, scope, env, ty, &fact) {
-                    continue;
-                }
-                if let Some(admitted) = self.contextual_default(id, site, scope, env, ty, &fact) {
-                    if let Some(value) = admitted {
-                        self.observe(id, site, role, value, env, depth, &mut fact);
-                    }
-                    continue;
-                }
-                let Some(constraint) = self.default_constraint(id, site, env, ty, &fact) else {
-                    continue;
-                };
-                let Some(result) = self.default_value(site, scope, env, constraint) else {
-                    continue;
-                };
-                result
-            } else if role == "guard" {
+            let result = if role == "guard" {
                 self.session.condition(site, scope, env)
             } else {
                 self.session.resolve_scheduled(site, scope, env)
@@ -831,9 +808,9 @@ impl<'a> Library<'a> {
             match result {
                 Err(d) => self.record(id, d),
                 Ok(t) => {
-                    if !self.selected
-                        && role == "expression"
-                        && matches!(kind, Kind::Type | Kind::Intent)
+                    if role == "expression"
+                        && ((!self.selected && matches!(kind, Kind::Type | Kind::Intent))
+                            || (kind == Kind::Field && g.is(at, "use_field")))
                     {
                         let value = self.session.store.unalias(t);
                         let valid = match *self.session.store.term(value) {
@@ -898,6 +875,28 @@ impl<'a> Library<'a> {
         data
     }
 
+    fn identity_type(&mut self, id: SymbolId, ty: &'a Value, scope: ScopeId, env: EnvironmentId) {
+        match self.session.resolve_scheduled(ty, scope, env) {
+            Err(d) => self.record(id, d),
+            Ok(t)
+                if !matches!(
+                    self.session
+                        .store
+                        .category(self.session.store.unalias(t)),
+                    Some(Category::Type | Category::Intent)
+                ) =>
+            {
+                self.fail(
+                    id,
+                    ty,
+                    "E_TYPE",
+                    "expected identity type",
+                )
+            }
+            _ => {}
+        }
+    }
+
     fn keys(&mut self, id: SymbolId, site: &Value, t: TermId, env: EnvironmentId, fact: &Json) {
         let core = &self.session.core;
         let Some(node) = core.symbol(id).origin.node() else {
@@ -942,9 +941,16 @@ impl<'a> Library<'a> {
         let source = core.symbol(id).kind() == Kind::Source;
         let mut stack = vec![node];
         let mut clauses = vec![];
+        let mut typed = vec![];
         while let Some(at) = stack.pop() {
             match g.rule(at) {
                 "identity_clause" | "unique_clause" | "collection_key" => {
+                    if !self.selected && g.is(at, "identity_clause")
+                        && g.first(node, "type_ref").is_some()
+                        && let Some(ty) = g.first(at, "type_ref")
+                    {
+                        typed.push(ty);
+                    }
                     if let Some(paths) = g.first(at, "path_list") {
                         let role = if source {
                             KeyRole::Collection
@@ -969,6 +975,10 @@ impl<'a> Library<'a> {
         {
             self.fail(id, site, "E_TYPE", "expected a row type");
             return;
+        }
+        let scope = core.symbol(id).members().unwrap_or(core.symbol(id).scope);
+        for ty in typed.into_iter().rev() {
+            self.identity_type(id, ty, scope, env);
         }
         for (paths, role) in clauses {
             let mut unique = HashSet::new();
@@ -1704,6 +1714,22 @@ fn constant(v: &garns_values::Constant) -> Json {
     }
 }
 
+// Specialization applies to modules. A record with a fixed, unconstrained
+// type signature has no candidate choice left once its provider is known.
+pub(super) fn open_record_constructor(session: &Session<'_>, symbol: SymbolId, arity: usize) -> bool {
+    use crate::declarations::{kinds::ParameterKind, model::FormalRole};
+    let record = session.core.symbol(symbol);
+    record.kind() == Kind::Record && arity != 0 && record.formals.len() == arity
+        && record.origin.node().is_some_and(|at| !nodes(at).any(|n| {
+            matches!(session.core.grammar().rule(n), "template_requires_clause" | "template_requires_all_clause")
+        }))
+        && record.formals.iter().all(|&formal| {
+            matches!(&session.core.symbol(formal).entity, Entity::Formal(f)
+                if f.role == FormalRole::Tagged(ParameterKind::Type)
+                    && f.constraint.is_none() && f.default.is_none())
+        })
+}
+
 // Walk fixed constructor arguments in publication order. Only an owner's
 // own open formals can be retained symbolically. Admission is independently
 // checked by proved_declaration_type, including defaults and inverse roles.
@@ -1741,8 +1767,11 @@ pub(super) fn symbolic_record_field(
         }
         todo.push((item, true));
         match store.term(item) {
-            Term::Variable { symbol, .. } if record.formals.contains(symbol)
-                && env.is_none_or(|e| store.binding(e, *symbol).is_none()) => {
+            // Admission is local to the owner. Publication also sees an
+            // already-admitted caller formal after substituting a nested field.
+            Term::Variable { symbol, .. } if env.is_none_or(|e| {
+                record.formals.contains(symbol) && store.binding(e, *symbol).is_none()
+            }) => {
                 open = true;
             }
             Term::Pack(pack) => todo.extend(store.elements(*pack).map(|a| (a, false))),
@@ -1757,7 +1786,9 @@ pub(super) fn symbolic_record_field(
                     _ => unreachable!(),
                 };
                 let Term::Family { symbol, .. } = store.term(family) else { return None };
-                if session.core.symbol(*symbol).kind() != Kind::BuiltinType {
+                if session.core.symbol(*symbol).kind() != Kind::BuiltinType
+                    && !open_record_constructor(session, *symbol, store.len(args))
+                {
                     return None;
                 }
                 todo.extend(store.elements(args).map(|a| (a, false)));

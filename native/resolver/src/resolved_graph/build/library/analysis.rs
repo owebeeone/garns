@@ -319,16 +319,16 @@ impl<'a> Library<'a> {
                 }
                 self.results.external.extend(walk.external);
             }
-            Kind::Target | Kind::Record => {
+            Kind::Target | Kind::Record | Kind::Trait => {
                 let body = if s.kind() == Kind::Target {
                     g.first(at, "resource_extent")
                         .and_then(|e| g.first(e, "resource_body"))
                 } else {
-                    g.first(at, "record_extent")
-                        .and_then(|e| g.first(e, "record_body"))
+                    g.first(g.first(at, "record_extent").unwrap_or(at), "record_body")
                 };
                 if let Some(body) = body {
                     for clause in nodes(body) {
+                        let clause = g.first(clause, "rule_decl").unwrap_or(clause);
                         if g.is(clause, "change_handler") {
                             let mut effects = nodes(clause).collect::<Vec<_>>();
                             while let Some(part) = effects.pop() {
@@ -545,25 +545,7 @@ impl<'a> Library<'a> {
                                     if g.first(at, "type_ref").is_some()
                                         && let Some(ty) = g.first(clause, "type_ref")
                                     {
-                                        match self.session.resolve_scheduled(ty, scope, env) {
-                                            Err(d) => self.record(id, d),
-                                            Ok(t)
-                                                if !matches!(
-                                                    self.session
-                                                        .store
-                                                        .category(self.session.store.unalias(t)),
-                                                    Some(Category::Type | Category::Intent)
-                                                ) =>
-                                            {
-                                                self.fail(
-                                                    id,
-                                                    ty,
-                                                    "E_TYPE",
-                                                    "expected identity type",
-                                                )
-                                            }
-                                            _ => {}
-                                        }
+                                        self.identity_type(id, ty, scope, env);
                                     }
                                 }
                                 "unique_clause" => {
@@ -675,12 +657,11 @@ impl<'a> Library<'a> {
                     self.configuration(id, env, part, &mut walk);
                 }
             }
-            if kind == Kind::Record
-                && let Some(body) = g
-                    .first(at, "record_extent")
-                    .and_then(|e| g.first(e, "record_body"))
+            if matches!(kind, Kind::Record | Kind::Trait)
+                && let Some(body) = g.first(g.first(at, "record_extent").unwrap_or(at), "record_body")
             {
                 for item in nodes(body) {
+                    let item = g.first(item, "rule_decl").unwrap_or(item);
                     if g.is(item, "rule_decl") {
                         self.row_guard(id, env, item, Some(&mut walk));
                     } else if g.is(item, "conformance") {
