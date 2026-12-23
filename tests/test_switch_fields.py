@@ -11,8 +11,8 @@ from garns.resolved_graph import GraphError, from_documents, from_graph_json, re
 ROOT = " create App as app build mainBuild {world app}"
 
 
-def graphs(body):
-    source = "world App {" + body + "}" + ROOT
+def graphs(body, prefix=""):
+    source = prefix + "world App {" + body + "}" + ROOT
     with tempfile.TemporaryDirectory() as folder:
         entry = Path(folder).resolve() / "a.garns"
         entry.write_text(source, encoding="utf-8")
@@ -86,3 +86,52 @@ class SwitchFields(unittest.TestCase):
         refs[0]["result_type"], refs[1]["result_type"] = refs[1]["result_type"], refs[0]["result_type"]
         with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
             from_graph_json(json.dumps(graph))
+
+    def test_checked_headers(self):
+        for declaration in ("record", "resource"):
+            for flag in ("final", "replaceable", "extern"):
+                with self.subTest(declaration=declaration, flag=flag):
+                    for world in graphs(rows("").replace(declaration, flag + " " + declaration)):
+                        resource, = world.resources()
+                        self.assertEqual(resource.identity_paths, (("id",),))
+                        self.assertEqual(resource.fields()[0].declared_type.name, "Text")
+
+    def test_use_field(self):
+        for world in graphs(rows("use Text as x")):
+            resource, = world.resources()
+            self.assertEqual([(field.name, field.declared_type.name) for field in resource.fields()],
+                             [("id", "Text"), ("x", "Text")])
+            self.assertIsNotNone(resource.fields()[1].origin)
+
+    def test_guarded_row(self):
+        body = ("record R[type T] requires evaluate(true) {id:T} "
+                "resource Rows of R[Text] {identity(id) supplied unique(id)} query q(){select {Rows}}")
+        for world in graphs(body):
+            resource, = world.resources()
+            self.assertEqual(resource.fields()[0].declared_type.name, "Text")
+            self.assertEqual(len(resource.row_type.template_requirements), 1)
+        with self.assertRaisesRegex(GraphError, "E_TEMPLATE_REQUIREMENT"):
+            graphs(body.replace("true", "false"))
+
+    def test_applied_identity(self):
+        for ty in ("list[Text]", "optional[Text]", "list[optional[Text]]"):
+            for world in graphs("record R {id:Text} resource Rows of R {identity " + ty + "}"):
+                resource, = world.resources()
+                self.assertIsNone(resource.identity_paths)
+                self.assertEqual(resource.fields()[0].name, "id")
+
+    def test_numeric_arms(self):
+        for literal in ("0", "1", "2", "9007199254740994"):
+            for branch in ("x:" + literal, literal + ":x"):
+                for world in graphs("record R {x:Float64 derived d:Float64=x>0?" + branch +
+                                    "} resource Rows of R {identity(x) supplied}"):
+                    self.assertEqual(world.resources()[0].fields()[0].declared_type.name, "Float64")
+
+    def test_source_row_bindings(self):
+        for prefix, decl, ty in (
+                ("", "record R[type T] {id:T} ", "R[Text]"),
+                ("module Data {public record R {id:Text}} create Data as d ", "", "d.R")):
+            for world in graphs(decl + "source input of " + ty + " {key(id)} "
+                                "record S {id:Text} resource Rows of S {identity(id) supplied}", prefix):
+                self.assertEqual(world.find(("input",)).kind, "source")
+                self.assertEqual(world.resources()[0].fields()[0].name, "id")

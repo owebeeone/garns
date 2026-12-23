@@ -1354,6 +1354,7 @@ impl ResolvedGraph {
                 return Err(bad("invalid type base"));
             }
             if let Some(row) = node.facts.relation_row
+                && !record_owners.permits(index, row)
                 && !same_owned_component(&nodes, &world_owners, index, row)
             {
                 return Err(bad("relation row owner mismatch"));
@@ -1957,13 +1958,61 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
             bytes.next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
                 && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
         };
-        return matches!(parts, [keyword, ty]
-            if token(keyword, "KW_IDENTITY", "identity") && ty.kind == "type_ref"
-                && matches!(ty.children.as_slice(), [reference] if path(reference)
-                    && reference.children.iter().all(|part| {
-                        let name = if part.kind == "name" { part } else { &part.children[1] };
-                        name.children[0].text.as_deref().is_some_and(valid_name)
-                    })));
+        let [keyword, ty] = parts else { return false };
+        let [reference] = ty.children.as_slice() else { return false };
+        if !token(keyword, "KW_IDENTITY", "identity") || ty.kind != "type_ref" {
+            return false;
+        }
+        let mut todo = vec![reference];
+        while let Some(reference) = todo.pop() {
+            let [head, rest @ ..] = reference.children.as_slice() else { return false };
+            let identifier = |s: &Syntax| name(s) && s.children[0].text.as_deref().is_some_and(valid_name);
+            if reference.kind == "optional_generic"
+                && token(head, "OPTIONAL_APPLY", "optional")
+                && let [args] = rest
+                && args.kind == "bracket_arguments"
+                && let [open, item, close] = args.children.as_slice()
+                && token(open, "LSQB", "[") && token(close, "RSQB", "]")
+                && item.kind == "boolean_sequence" && item.children.len() == 1
+            {
+                todo.push(&item.children[0]);
+                continue;
+            }
+            if reference.kind != "path" || !identifier(head) {
+                return false;
+            }
+            for part in rest {
+                if part.kind != "postfix_part" {
+                    return false;
+                }
+                match part.children.as_slice() {
+                    [dot, member] if token(dot, "DOT", ".") && identifier(member) => {}
+                    [args] if args.kind == "bracket_arguments" => {
+                        let [open, items @ .., close] = args.children.as_slice() else { return false };
+                        if !token(open, "LSQB", "[") || !token(close, "RSQB", "]")
+                            || items.len() % 2 == 0
+                            || (rest.len() == 1 && matches!(head.children[0].text.as_deref(),
+                                Some("list" | "optional" | "set")) && items.len() != 1)
+                        {
+                            return false;
+                        }
+                        for (i, item) in items.iter().enumerate() {
+                            if i % 2 == 1 {
+                                if !token(item, "COMMA", ",") {
+                                    return false;
+                                }
+                            } else if item.kind == "boolean_sequence" && item.children.len() == 1 {
+                                todo.push(&item.children[0]);
+                            } else {
+                                return false;
+                            }
+                        }
+                    }
+                    _ => return false,
+                }
+            }
+        }
+        return true;
     }
     if clause.kind == "rule_decl" {
         if parts.first().is_some_and(|p| token(p, "KW_FINAL", "final")) {
@@ -3086,12 +3135,26 @@ fn exact_union(nodes: &[Node], packs: &[Vec<Target>], target: &Node) -> bool {
     false
 }
 
-fn zero_arm(mut syntax: &Syntax, target: &Node, nodes: &[Node], packs: &[Vec<Target>]) -> bool {
+fn numeric_arm(mut syntax: &Syntax, target: &Node, nodes: &[Node], packs: &[Vec<Target>]) -> bool {
     while syntax.kind == "boolean_sequence" && syntax.children.len() == 1 {
         syntax = &syntax.children[0];
     }
-    syntax.kind == "number" && matches!(syntax.children.as_slice(), [n] if n.text.as_deref() == Some("0"))
-        && (exact_union(nodes, packs, target) || (target.kind == Kind::BuiltinType && target.name == "Float64"))
+    if let [minus, number] = syntax.children.as_slice()
+        && syntax.kind == "negate" && minus.text.as_deref() == Some("-")
+    {
+        syntax = number;
+    }
+    let [leaf] = syntax.children.as_slice() else { return false };
+    let Some(text) = leaf.text.as_deref() else { return false };
+    if syntax.kind != "number" || text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    if target.kind == Kind::BuiltinType && target.name == "Float64" {
+        // Fixed notation exposes rounded units even above 2^53.
+        return text.parse::<f64>().is_ok_and(|v| v.is_finite()
+            && format!("{v:.0}").trim_start_matches('0') == text.trim_start_matches('0'));
+    }
+    text == "0" && exact_union(nodes, packs, target)
 }
 
 fn validate_derived(
@@ -3230,8 +3293,8 @@ fn validate_derived(
                 && matches!(&expr.children[..], [test, yes, no]
                     if test.ty.is_some_and(|t| boolean_guard(nodes, t))
                     && ((yes.ty == Some(ty) && same_carrier(nodes, text_keys, yes.ty, no.ty))
-                        || (yes.ty == Some(ty) && zero_arm(&parts[4], &nodes[ty], nodes, packs))
-                        || (no.ty == Some(ty) && zero_arm(&parts[2], &nodes[ty], nodes, packs)))) =>
+                        || (yes.ty == Some(ty) && numeric_arm(&parts[4], &nodes[ty], nodes, packs))
+                        || (no.ty == Some(ty) && numeric_arm(&parts[2], &nodes[ty], nodes, packs)))) =>
             {
                 if let Some(field) = presence_field(nodes, &expr.children[0]) {
                     let mut branch = vec![&expr.children[1]];
@@ -3255,7 +3318,7 @@ fn validate_derived(
                         || (matches!(op.text.as_deref(),Some("<"|">"|"<="|">="|"=="|"!="))
                             && expr.children.iter().enumerate().any(|(i, child)| child.ty.is_some_and(|t|
                                 nodes[t].kind == Kind::BuiltinType && nodes[t].name == "Float64"
-                                && (expr.children[1-i].ty == Some(t) || zero_arm(if i == 0 { b } else { a }, &nodes[t], nodes, packs)))))) =>
+                                && (expr.children[1-i].ty == Some(t) || numeric_arm(if i == 0 { b } else { a }, &nodes[t], nodes, packs)))))) =>
             {
                 todo.extend(expr.children.iter().zip(parts.iter().step_by(2)));
                 continue;

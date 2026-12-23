@@ -260,3 +260,20 @@ fn a_rule_reads_only_the_required_relationship_identity() {
         reject(changed);
     }
 }
+
+#[test]
+fn applied_identity_rejects_malformed_arguments() {
+    for ty in ["list[Text]", "optional[Text]", "list[optional[Text]]"] {
+        let g = graph("", &format!("record R {{id:Text}} resource Rows of R {{identity {ty}}}"));
+        let encoded = g.to_json().unwrap();
+        assert_eq!(ResolvedGraph::from_json(&encoded).unwrap().to_json().unwrap(), encoded);
+        for (kind, text) in [("LSQB", "("), ("RSQB", ")"), ("NAME", "???")] {
+            let mut doc: serde_json::Value = serde_json::from_str(&encoded).unwrap();
+            let nodes = doc["nodes"].as_object_mut().unwrap();
+            let part = nodes.values_mut().find(|n| n["kind"] == kind
+                && (kind != "NAME" || n["text"] == "Text")).unwrap();
+            part["text"] = text.into();
+            reject(doc);
+        }
+    }
+}

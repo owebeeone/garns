@@ -28,7 +28,7 @@ class Composed(unittest.TestCase):
             for pair in (f"x:{literal}", f"{literal}:x"):
                 good = literal in ("0", "-1", "9007199254740994")
                 self.exercise(f"record R {{x:Float64 n:Integer derived d:Float64=x>0?{pair}}}",
-                              good, literal == "0" if good else None)
+                              good, True if good else None)
 
     def test_presence(self):
         for ty in ("Text", "optional[Text]"):

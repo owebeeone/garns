@@ -541,7 +541,7 @@ impl Builder<'_, '_> {
         if !view.formals.is_empty()
             || view
                 .declaration()
-                .is_none_or(|d| d.modifiers.iter().any(|m| !checked || m != crate::declarations::kinds::Modifier::Extern))
+                .is_none_or(|d| !checked && d.modifiers.iter().next().is_some())
         {
             return Err(self.unsupported(symbol, "resource header is not yet published"));
         }
@@ -590,7 +590,7 @@ impl Builder<'_, '_> {
         if constraints.iter().any(|clause| {
             clause.kind == "identity_clause" && !super::super::import::constraint_shape(clause)
         }) {
-            return Err(self.unsupported(symbol, "expected a static resource identity type"));
+            return Err(self.unsupported(symbol, "unsupported resource identity type"));
         }
         if identities.len() > 1 {
             return Err(self.unsupported(
@@ -704,7 +704,7 @@ impl Builder<'_, '_> {
     // Both resource rows and nested fields must follow the checked term.
     // A bound record belongs to its provider, even when the consumer has
     // another instance of the same declaration with identical arguments.
-    fn record_reference(
+    pub(super) fn record_reference(
         &mut self,
         ty: TermId,
         site: SymbolId,
@@ -802,7 +802,7 @@ impl Builder<'_, '_> {
             || (generic && !self.checked)
             || view
                 .declaration()
-                .is_none_or(|d| d.modifiers.iter().next().is_some())
+                .is_none_or(|d| !self.checked && d.modifiers.iter().next().is_some())
         {
             return Err(self.unsupported(symbol, "selected record header is not yet published"));
         }
@@ -814,7 +814,8 @@ impl Builder<'_, '_> {
             .or_else(|| grammar.first(at, "record_body"));
         if nodes(at)
             .any(|part| !matches!(grammar.rule(part), "name" | "record_extent" | "record_body")
-                && !(generic && grammar.is(part, "template_parameters")))
+                && !(generic && grammar.is(part, "template_parameters"))
+                && !(self.checked && matches!(grammar.rule(part), "template_requires_clause" | "template_requires_all_clause")))
             || extent
                 .is_some_and(|extent| nodes(extent).any(|part| !grammar.is(part, "record_body")))
             || body.is_none_or(|body| {
@@ -833,7 +834,7 @@ impl Builder<'_, '_> {
                     };
                     !grammar.is(part, "field_decl")
                         && !(self.checked
-                            && matches!(grammar.rule(part), "relationship_decl" | "derived_decl" | "rule_decl" | "change_handler"))
+                            && matches!(grammar.rule(part), "relationship_decl" | "use_field" | "derived_decl" | "rule_decl" | "change_handler"))
                 })
             })
         {
@@ -913,6 +914,8 @@ impl Builder<'_, '_> {
                         Value::Token(t) => matches!(t.text.as_str(), "optional" | "key" | "immutable"),
                         Value::Tree(_) => matches!(grammar.rule(part), "field_modifier" | "assignment_policy"),
                     } => false,
+                    Value::Token(t) if self.checked && grammar.is(at, "use_field")
+                        && matches!(t.text.as_str(), "use" | "as") => false,
                     _ if relationship.is_some() && modifier(part) => false,
                     Value::Token(token) => {
                         token.text != ":"
@@ -987,6 +990,9 @@ impl Builder<'_, '_> {
             published.push(node);
         }
         self.nodes[record].view = View::Type { fields: published };
+        if self.checked {
+            self.requirements(symbol, local, owner, record)?;
+        }
         Ok(record)
     }
 

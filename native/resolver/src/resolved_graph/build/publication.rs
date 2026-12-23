@@ -263,14 +263,7 @@ impl<'a> Builder<'_, 'a> {
             Kind::Source | Kind::View => {
                 let row =
                     observed("type").ok_or_else(|| self.unsupported(id, "missing relation row"))?;
-                let symbol = match *self.session.store.term(row) {
-                    Term::Nominal { symbol, .. } | Term::Bound { symbol, .. } => symbol,
-                    _ => return Err(self.unsupported(id, "unpublished relation row type")),
-                };
-                let target = self
-                    .owned
-                    .get(&(symbol, owner))
-                    .copied()
+                let target = self.record_reference(self.session.store.unalias(row), id, env, owner, 0)?
                     .ok_or_else(|| self.unsupported(id, "unpublished relation row"))?;
                 self.nodes[node].facts.relation_row = Some(target);
                 self.nodes[node].facts.keys = g

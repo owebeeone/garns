@@ -265,9 +265,6 @@ impl<'a> Library<'a> {
             if source.symbol() == self.session.core.intrinsic("Float64")
                 && Self::fits_float(token, negative)
             {
-                if token != "0" {
-                    facts.annotations.unsupported = Some("contextual binary64 literal");
-                }
                 return Ok(source);
             }
             let nominal = match source {
