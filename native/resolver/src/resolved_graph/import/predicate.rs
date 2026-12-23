@@ -20,6 +20,7 @@ pub(super) fn bind<'a>(
     expr: &Expr,
     syntax: &'a Syntax,
     aliases: &mut BTreeMap<&'a str, usize>,
+    locals: &[&str],
 ) -> Result<(), Error> {
     let parts = match syntax.children.as_slice() {
         [neg, rest @ ..] if neg.kind == "KW_NOT" && neg.text.as_deref() == Some("not") => rest,
@@ -52,6 +53,7 @@ pub(super) fn bind<'a>(
         .ok_or_else(|| bad("missing predicate source"))?;
     let bound = |n: &str| {
         n == "row"
+            || locals.contains(&n)
             || aliases.contains_key(n)
             || nodes[predicate]
                 .facts

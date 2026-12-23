@@ -148,3 +148,72 @@ fn public_record_of_a_fixed_family_requires_the_exact_argument_contract() {
         assert_eq!(r["exit_code"], 3, "{source}: {r}");
     }
 }
+
+#[test]
+fn generic_inverse_requires_an_identity_after_optional_wrappers() {
+    for ty in [
+        "T",
+        "optional[T]",
+        "optional[optional[T]]",
+        "list[T]",
+        "optional[list[T]]",
+    ] {
+        let text = format!("module M[type T] {{record R {{x:{ty} inverse items}}}}");
+        let report = check(&text);
+        if ty.contains("list") {
+            assert!(
+                report["diagnostics"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|d| d["code"] == "E_INVERSE_ROLE"),
+                "{ty}: {report}"
+            );
+        } else {
+            assert_eq!(report["exit_code"], 3, "{ty}: {report}");
+        }
+    }
+    let proved =
+        check("module M[target K:resource] {record R {x:optional[identity[K]] inverse items}}");
+    assert_eq!(proved["exit_code"], 0, "{proved}");
+}
+
+#[test]
+fn optional_relationship_shorthand_applies_only_at_the_outer_constructor() {
+    let prefix =
+        "module D {public record R {id:Integer} public resource Rows of R {identity(id) supplied}}";
+    for (ty, valid) in [
+        ("optional[A.Rows]", true),
+        ("optional[identity[A.Rows]]", true),
+        ("optional[optional[identity[A.Rows]]]", true),
+        ("optional[optional[A.Rows]]", false),
+    ] {
+        let def =
+            format!("{prefix} module M[component A:D] {{public record E {{identity e:{ty}}}}}");
+        let open = check(&def);
+        assert_eq!(open["exit_code"], if valid { 0 } else { 3 }, "{ty}: {open}");
+        let source = format!(
+            "{def} world W {{create D as d create M[d] as m}} create W as w build mainBuild {{world w}}"
+        );
+        let parser = Parser::embedded().unwrap();
+        let files = [("main.garns".to_owned(), source)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for r in [
+            docs.check(true, 128).unwrap(),
+            docs.analyze("main.garns", 128).unwrap(),
+        ] {
+            assert_eq!(r["passed"], valid, "{ty}: {}", r["diagnostics"]);
+            if !valid {
+                assert!(
+                    r["diagnostics"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|d| d["code"] == "E_ARGUMENT_KIND"),
+                    "{ty}: {}",
+                    r["diagnostics"]
+                );
+            }
+        }
+    }
+}

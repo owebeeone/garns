@@ -824,6 +824,7 @@ impl ResolvedGraph {
                             expr,
                             syntax,
                             &mut aliases,
+                            &locals,
                         )?;
                     }
                     if syntax.kind != "path"
@@ -949,6 +950,7 @@ impl ResolvedGraph {
                         if (predicate || matches!(node.kind, Kind::Type | Kind::Intent))
                             && !source_path && !predicate_row && syntax.children.len() == 1
                             && let Some(name) = first
+                            && !locals.contains(&name)
                             && !node.facts.parameters.iter().any(|&p| nodes[p].name == name)
                             && let Some((_, scope)) = node.path.split_last()
                             && let Some(slot) = query_sources
@@ -1309,7 +1311,13 @@ impl ResolvedGraph {
                     return Err(bad("query has no selected relation"));
                 }
             }
+            let mut previous_end = None;
             for tree in &node.facts.rules {
+                let site = &tree.syntax.origin;
+                if previous_end.is_some_and(|end| end > (site.line, site.column)) {
+                    return Err(bad("record rules out of order"));
+                }
+                previous_end = site.end_line.zip(site.end_column);
                 if !record_rule(&nodes, index, tree) {
                     return Err(bad("invalid record rule binding"));
                 }

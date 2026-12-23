@@ -10,6 +10,8 @@ use crate::templates::{Domain, Segment};
 enum Expected {
     Type,
     Relationship,
+    OptionalRelationship,
+    ExplicitIdentity,
     Target,
 }
 
@@ -45,6 +47,13 @@ impl Library<'_> {
             .union(Domain::only(Category::Intent));
         let expected = if g.is(node, "relationship_decl") {
             Expected::Relationship
+        } else if g
+            .named(node, "field_modifier")
+            .any(|modifier| crate::cst::first_text(modifier) == Some("inverse"))
+        {
+            // A type formal need not be an identity. Optional wrappers do
+            // not discharge the inverse role of an ordinary field.
+            Expected::ExplicitIdentity
         } else {
             Expected::Type
         };
@@ -63,6 +72,11 @@ impl Library<'_> {
                 continue;
             }
             match *store.term(t) {
+                Term::Variable { .. } | Term::Member { .. }
+                    if expected == Expected::ExplicitIdentity =>
+                {
+                    return false;
+                }
                 // A default may still need the particular payload, even when
                 // the outer optional or collection constructor is known.
                 Term::Variable { domain, .. }
@@ -144,6 +158,12 @@ impl Library<'_> {
                         continue;
                     }
                     let input = match (core.symbol(family).name.as_str(), args.len(), expected) {
+                        // Binding permits a bare target only directly inside
+                        // the relationship's outer optional constructor.
+                        ("optional", 1, Expected::Relationship) => Expected::OptionalRelationship,
+                        ("optional", 1, Expected::OptionalRelationship) => {
+                            Expected::ExplicitIdentity
+                        }
                         ("optional", 1, _) => expected,
                         ("identity", 1, _) => Expected::Target,
                         ("list" | "set", 1, Expected::Type) | ("object", 2, Expected::Type) => {

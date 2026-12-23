@@ -791,7 +791,18 @@ impl<'a> Builder<'_, 'a> {
                     .get(&(id, env))
                     .and_then(|m| m.targets.get(&key))
                     .copied()
-                    .or_else(|| self.session.core.lookup(name, scope))
+                    .or_else(|| {
+                        // A checked predicate records nonlocal path targets.
+                        // Every elements have no declaration edge and shadow
+                        // outer names. Direct host calls use a separate walk.
+                        if self.session.core.symbol(id).kind() == Kind::Predicate
+                            && nodes(at).count() == 1
+                            && self.retained.runtime.contains_key(&(id, env))
+                        {
+                            return None;
+                        }
+                        self.session.core.lookup(name, scope)
+                    })
                 {
                     let view = self.session.core.symbol(target);
                     if view.kind() == Kind::Host

@@ -6,6 +6,23 @@ pub(in crate::resolved_graph) fn record_rule(
     record: usize,
     tree: &Expression,
 ) -> bool {
+    let Some(owner) = &nodes[record].origin else {
+        return false;
+    };
+    let site = &tree.syntax.origin;
+    let Some(end) = site.end_line.zip(site.end_column) else {
+        return false;
+    };
+    if site.file != owner.file
+        || (site.line, site.column) <= (owner.line, owner.column)
+        || end < (site.line, site.column)
+        || owner
+            .end_line
+            .zip(owner.end_column)
+            .is_none_or(|limit| end > limit)
+    {
+        return false;
+    }
     let parts = tree.syntax.children.as_slice();
     let parts = if parts.first().is_some_and(|s| s.kind == "KW_FINAL") {
         &parts[1..]
@@ -22,6 +39,19 @@ pub(in crate::resolved_graph) fn record_rule(
     }
     let mut todo = vec![(&tree.root, &tree.syntax, Vec::<&str>::new())];
     while let Some((expr, syntax, scope)) = todo.pop() {
+        if matches!(
+            syntax.kind.as_str(),
+            "rule_decl"
+                | "condition_block"
+                | "boolean_sequence"
+                | "comparison"
+                | "every_expr"
+                | "true"
+                | "false"
+        ) && expr.ty.is_some_and(|ty| !boolean_guard(nodes, ty))
+        {
+            return false;
+        }
         if syntax.kind == "path" {
             let Some(name) = syntax
                 .children

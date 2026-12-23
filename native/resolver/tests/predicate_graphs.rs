@@ -154,3 +154,47 @@ fn every_use_must_be_in_scope() {
     }
     assert_eq!(tested, 2);
 }
+
+#[test]
+fn existential_bindings_respect_enclosing_every_locals() {
+    let parser = Parser::embedded().unwrap();
+    let source = "world W {
+        record R {id:Text} resource Rows of R {identity(id) supplied}
+        predicate P(xs:list[Text])=every x in xs {exists Rows y where true}
+    } create W as w build mainBuild {world w}";
+    let files = [("a".to_owned(), source.to_owned())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let text = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&text).unwrap().to_json().unwrap(),
+        text
+    );
+    let graph: Value = serde_json::from_str(&text).unwrap();
+    for (from, to, diagnostic) in [("y", "x", "E_DUPLICATE"), ("x", "Rows", "E_MEMBER")] {
+        reject(&graph, |nodes| {
+            let site = token(nodes, from, false);
+            nodes[&site]["text"] = to.into();
+        });
+        let changed = if from == "y" {
+            source.replace("Rows y", "Rows x")
+        } else {
+            source.replace("every x", "every Rows")
+        };
+        let files = [("a".to_owned(), changed)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        for report in [
+            docs.check(false, 128).unwrap(),
+            docs.analyze("a", 128).unwrap(),
+        ] {
+            assert!(
+                report["diagnostics"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|d| d["code"] == diagnostic),
+                "{}",
+                report["diagnostics"]
+            );
+        }
+    }
+}

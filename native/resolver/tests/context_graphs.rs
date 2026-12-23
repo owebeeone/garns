@@ -195,3 +195,32 @@ fn context_as_pure_function_input() {
     site["result_type"] = Value::Null;
     reject(&doc);
 }
+
+#[test]
+fn every_element_shadows_context_in_predicate_body() {
+    let source = r#"world W {
+        requires context x:Integer
+        predicate P(xs:list[Text])=every x in xs {x=="ok"}
+    } create W as w build mainBuild {world w}"#;
+    let wire = graph(source).to_json().unwrap();
+    let mut doc: Value = serde_json::from_str(&wire).unwrap();
+    let nodes = &mut doc["nodes"];
+    let context = decl(nodes, "w.x");
+    let ty = nodes[&context]["details"]["declared_type"].clone();
+    let text = decl(nodes, "Text");
+    let local = nodes
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .find(|n| n["syntax_kind"] == "path" && n["view"] == "structural")
+        .unwrap();
+    assert_eq!(local["result_type"]["ref"], text);
+    assert_eq!(
+        ResolvedGraph::from_json(&wire).unwrap().to_json().unwrap(),
+        wire
+    );
+    local["view"] = json!("name");
+    local["name_details"] = json!({"referenced_declaration":{"ref":context}});
+    local["result_type"] = ty;
+    reject(&doc);
+}
