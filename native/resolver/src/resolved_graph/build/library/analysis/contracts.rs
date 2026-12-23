@@ -1,0 +1,474 @@
+//! Library-only contracts. Keep every lookup in the owning declaration
+//! frame. Evidence dependencies name the provider slot, not the shape.
+use super::*;
+use crate::declarations::{
+    kinds::Modifier,
+    references::{Step, spine},
+};
+
+pub(super) fn words(at: &Value) -> Vec<&str> {
+    descendant_tokens(at).map(|t| t.text.as_str()).collect()
+}
+type Check<T> = Result<T, &'static str>;
+const UNSUPPORTED: &str = "E_NATIVE_REPORT_UNSUPPORTED";
+
+impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library) fn header_target(
+        &self,
+        node: &'a Value,
+        scope: ScopeId,
+    ) -> Option<&'a Value> {
+        let g = self.session.core.grammar();
+        let path = spine(g, node).ok()??;
+        let [Step::Runtime { at }] = path.steps.as_slice() else {
+            return None;
+        };
+        if !matches!(path.name?, "context" | "row")
+            || self.session.core.lookup(path.name?, scope)
+                != self.session.core.intrinsic(path.name?)
+            || first_text(at) != Some("(")
+        {
+            return None;
+        }
+        let arg = g.first(at, "argument")?;
+        if nodes(at).count() != 1 || nodes(arg).count() != 1 {
+            return None;
+        }
+        nodes(arg).next()
+    }
+    pub(super) fn declared_row(&mut self, id: SymbolId, env: EnvironmentId) -> Option<rows::Row> {
+        let s = self.session.core.symbol(id);
+        let (ty, scope) = match &s.entity {
+            Entity::Formal(f) => (f.constraint?, f.constraint_scope),
+            _ => (s.declaration()?.declared_type?, s.scope),
+        };
+        let t = self.checked_term(id, ty, scope, env)?;
+        self.row(t, env)
+    }
+    pub(super) fn context_shape(&mut self, id: SymbolId, env: EnvironmentId) -> Option<rows::Row> {
+        let s = self.session.core.symbol(id);
+        let g = self.session.core.grammar();
+        let result = match s.kind() {
+            Kind::Context => (id, env),
+            Kind::Host if crate::cst::has_token(s.origin.node()?, "context") => {
+                self.declared_row(id, env)?
+            }
+            Kind::ContextAlias => {
+                let path = g.first(s.origin.node()?, "path")?;
+                let t = self.checked_term(id, path, s.scope, env)?;
+                self.row(t, env)?
+            }
+            _ => return None,
+        };
+        (self.session.core.symbol(result.0).kind() == Kind::Context).then_some(result)
+    }
+    fn authority_root(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+    ) -> Check<Option<SymbolId>> {
+        let s = self.session.core.symbol(id);
+        let g = self.session.core.grammar();
+        let at = self.default_atom(expr);
+        if matches!(g.rule(at), "true" | "false") {
+            return Ok(None);
+        }
+        let path = spine(g, at).ok().flatten().ok_or(UNSUPPORTED)?;
+        let name = path.name.ok_or(UNSUPPORTED)?;
+        let root = self.session.core.lookup(name, s.scope).ok_or("E_NAME")?;
+        let decl = self.session.core.symbol(root);
+        if path.steps.is_empty() && s.kind() == Kind::View && decl.kind() == Kind::Policy {
+            let node = decl.origin.node().ok_or(UNSUPPORTED)?;
+            if g.first(node, "parameters")
+                .is_some_and(|ps| nodes(ps).next().is_some())
+            {
+                return Err("E_ARITY");
+            }
+            return self.authority_root(root, env, after_token(node, ":").ok_or(UNSUPPORTED)?);
+        }
+        let [Step::Member { name: field, .. }] = path.steps.as_slice() else {
+            return Err(UNSUPPORTED);
+        };
+        let shape = self.context_shape(root, env).ok_or("E_TYPE")?;
+        let t = self.field_term(id, shape, field).ok_or("E_MEMBER")?;
+        if self.row(t, shape.1).map(|r| r.0) != self.session.core.intrinsic("Boolean") {
+            return Err("E_TYPE");
+        }
+        Ok(Some(root))
+    }
+    pub(in crate::resolved_graph::build::library) fn contract_body(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) -> bool {
+        let g = self.session.core.grammar();
+        let result: Check<()> = match self.session.core.symbol(id).kind() {
+            Kind::Policy
+                if nodes(at)
+                    .all(|n| matches!(g.rule(n), "name" | "parameters" | "boolean_sequence")) =>
+            {
+                self.parameters(id, env);
+                after_token(at, ":")
+                    .ok_or(UNSUPPORTED)
+                    .and_then(|e| self.authority_root(id, env, e).map(|_| ()))
+            }
+            Kind::Context => {
+                return g.first(at, "record_body").is_some_and(|b| {
+                    nodes(b).all(|n| matches!(g.rule(n), "field_decl" | "relationship_decl"))
+                }) && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"));
+            }
+            Kind::ContextAlias => self.context_shape(id, env).ok_or("E_TYPE").map(|_| ()),
+            Kind::Member
+                if nodes(at)
+                    .map(|n| g.rule(n))
+                    .eq(["name", "boolean_sequence"]) =>
+            {
+                self.declared_row(id, env)
+                    .filter(|r| self.session.core.symbol(r.0).kind() == Kind::Signature)
+                    .ok_or("E_TYPE")
+                    .map(|_| ())
+            }
+            Kind::Workflow => self.workflow(id, env, at),
+            Kind::Coordination => self.coordination(id, env, at),
+            Kind::Function => self.contextual_function(id, env, at),
+            Kind::Catalogue => self.catalogue_row(id, env).map(|_| ()),
+            _ => return false,
+        };
+        if let Err(code) = result {
+            self.fail(id, at, code, "invalid declaration contract");
+        }
+        true
+    }
+    fn contextual_function(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) -> Check<()> {
+        let g = self.session.core.grammar();
+        if !nodes(at)
+            .map(|n| g.rule(n))
+            .eq(["name", "parameters", "boolean_sequence"])
+        {
+            return Err(UNSUPPORTED);
+        }
+        let params = g.first(at, "parameters").ok_or(UNSUPPORTED)?;
+        let param = g.first(params, "parameter").ok_or(UNSUPPORTED)?;
+        if nodes(params).count() != 1 || nodes(param).count() != 2 {
+            return Err(UNSUPPORTED);
+        }
+        let record = self.default_atom(after_token(param, ":").ok_or(UNSUPPORTED)?);
+        if !g.is(record, "structural_type") {
+            return Err(UNSUPPORTED);
+        }
+        let path = words(after_token(at, "=").ok_or(UNSUPPORTED)?);
+        let [root, ".", field] = path.as_slice() else {
+            return Err(UNSUPPORTED);
+        };
+        if Some(*root) != first_text(param) {
+            return Err("E_NAME");
+        }
+        let mut seen = HashSet::new();
+        for f in nodes(record) {
+            if !g.is(f, "field_decl")
+                || nodes(f).count() != 2
+                || !crate::cst::child_tokens(f)
+                    .map(|t| t.text.as_str())
+                    .eq([":"])
+            {
+                return Err(UNSUPPORTED);
+            }
+            if !seen.insert(first_text(f).ok_or("E_NAME")?) {
+                return Err("E_DUPLICATE");
+            }
+            self.checked_term(
+                id,
+                after_token(f, ":").ok_or(UNSUPPORTED)?,
+                self.session.core.symbol(id).scope,
+                env,
+            )
+            .ok_or("E_TYPE")?;
+        }
+        if !seen.contains(field) {
+            return Err("E_MEMBER");
+        }
+        Ok(())
+    }
+    pub(super) fn catalogue_row(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+    ) -> Check<(rows::Row, TermId)> {
+        let core = &self.session.core;
+        let s = core.symbol(id);
+        let at = s.origin.node().ok_or(UNSUPPORTED)?;
+        let ScopeRole::Owned(owner) = core.scope(s.scope).role else {
+            return Err(UNSUPPORTED);
+        };
+        if s.kind() != Kind::Catalogue || core.symbol(owner).kind() != Kind::Target {
+            return Err("E_TYPE");
+        }
+        let row = self.resource_record((owner, env)).ok_or("E_TYPE")?;
+        let mut keys = HashSet::new();
+        let mut field = None;
+        for prop in nodes(at).skip(1) {
+            if !keys.insert(first_text(prop)) {
+                return Err("E_DUPLICATE");
+            }
+            match words(prop).as_slice() {
+                ["domain", "(", name, ")"] => {
+                    field = Some(self.field_term(id, row, name).ok_or("E_MEMBER")?)
+                }
+                ["value", "row"] | ["membership", "all"] | ["cardinality", "partial_function"] => {}
+                _ => return Err(UNSUPPORTED),
+            }
+        }
+        if keys.len() != 4 {
+            return Err(UNSUPPORTED);
+        }
+        Ok((row, field.ok_or(UNSUPPORTED)?))
+    }
+
+    pub(in crate::resolved_graph::build::library) fn dependencies(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        source: &'a Value,
+    ) -> Check<()> {
+        let s = self.session.core.symbol(id);
+        let scope = s.scope;
+        let g = self.session.core.grammar();
+        let view = s.kind() == Kind::View;
+        let mut required = HashSet::new();
+        if view {
+            if !crate::cst::has_token(at, "contextual") {
+                return Err("E_VIEW_CONTEXT");
+            }
+            if nodes(at).any(|n| {
+                !matches!(
+                    g.rule(n),
+                    "name"
+                        | "type_ref"
+                        | "collection_key"
+                        | "depends_clause"
+                        | "authority_section"
+                        | "query_block"
+                )
+            }) {
+                return Err(UNSUPPORTED);
+            }
+            let clause = g
+                .first(
+                    g.first(at, "query_block").ok_or(UNSUPPORTED)?,
+                    "query_clauses",
+                )
+                .ok_or(UNSUPPORTED)?;
+            if g.first(clause, "join_clause").is_some() {
+                return Err(UNSUPPORTED);
+            }
+            for a in g.named(at, "authority_section") {
+                let conditions = g.first(a, "condition_block").ok_or(UNSUPPORTED)?;
+                for expr in nodes(conditions) {
+                    if let Some(root) = self.authority_root(id, env, expr)? {
+                        required.insert((root, env));
+                    }
+                }
+            }
+        }
+        let t = self
+            .checked_term(id, source, scope, env)
+            .ok_or("E_DEPENDS_ROOT")?;
+        let target = self.row(t, env).ok_or("E_DEPENDS_ROOT")?;
+        if !matches!(
+            self.session.core.symbol(target.0).kind(),
+            Kind::Source | Kind::View | Kind::Target
+        ) {
+            return Err("E_DEPENDS_ROOT");
+        }
+        required.insert(target);
+        for clause in g.named(at, "depends_clause") {
+            for path in g.named(clause, "path") {
+                let t = self
+                    .checked_term(id, path, scope, env)
+                    .ok_or("E_DEPENDS_ROOT")?;
+                let root = self.row(t, env).ok_or("E_DEPENDS_ROOT")?;
+                if !matches!(
+                    self.session.core.symbol(root.0).kind(),
+                    Kind::Source | Kind::View | Kind::Target
+                ) && self.context_shape(root.0, root.1).is_none()
+                {
+                    return Err("E_DEPENDS_ROOT");
+                }
+                required.remove(&root);
+            }
+        }
+        if !required.is_empty() {
+            return Err("E_DEPENDS_MISSING");
+        }
+        Ok(())
+    }
+
+    pub(in crate::resolved_graph::build::library) fn adoption(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) -> Check<()> {
+        if self.selected
+            || self
+                .session
+                .core
+                .grammar()
+                .named(at, "adopt_property")
+                .count()
+                != 2
+        {
+            return Err(UNSUPPORTED);
+        }
+        let g = self.session.core.grammar();
+        let scope = self.session.core.symbol(id).members().ok_or(UNSUPPORTED)?;
+        let target = g
+            .first(at, "name")
+            .and_then(first_text)
+            .ok_or(UNSUPPORTED)?;
+        let resource = self.session.core.lookup(target, scope).ok_or("E_NAME")?;
+        if self.session.core.symbol(resource).kind() != Kind::Target {
+            return Err("E_TYPE");
+        }
+        let site = g.first(at, "type_ref").ok_or(UNSUPPORTED)?;
+        let path = spine(g, site).ok().flatten().ok_or(UNSUPPORTED)?;
+        let Some(Step::Bracket { arguments, .. }) = path.steps.last() else {
+            return Err(UNSUPPORTED);
+        };
+        if arguments.len() != 1 || words(arguments[0]) != [target] {
+            return Err("E_CONSTRAINT");
+        }
+        let t = self.checked_term(id, site, scope, env).ok_or("E_TYPE")?;
+        let (profile, frame) = self.row(t, env).ok_or("E_TYPE")?;
+        let p = self.session.core.symbol(profile);
+        if p.kind() != Kind::Profile {
+            return Err("E_TYPE");
+        }
+        let parent = p.scope;
+        let mut props = g.named(at, "adopt_property");
+        let binding = props.next().ok_or(UNSUPPORTED)?;
+        if words(props.next().ok_or(UNSUPPORTED)?) != ["export", "none"] || props.next().is_some() {
+            return Err(UNSUPPORTED);
+        }
+        let parts = words(binding);
+        let ["context", slot, "=", provider] = parts.as_slice() else {
+            return Err(UNSUPPORTED);
+        };
+        let expected = self.session.core.names(parent).get(slot).ok_or("E_NAME")?;
+        let chosen = self.session.core.lookup(provider, scope).ok_or("E_NAME")?;
+        let alias = self.session.core.lookup(slot, scope).ok_or("E_NAME")?;
+        let shape = self.context_shape(expected, frame).ok_or("E_TYPE")?;
+        let actual = self.context_shape(chosen, env).ok_or("E_TYPE")?;
+        if !self
+            .session
+            .core
+            .symbol(actual.0)
+            .declaration()
+            .is_some_and(|d| d.modifiers.contains(Modifier::Extern))
+        {
+            return Err("E_CONTEXT_TRUST");
+        }
+        if Some(actual) != self.context_shape(alias, env) {
+            return Err("E_CONTEXT_IDENTITY");
+        }
+        let members = self
+            .session
+            .core
+            .symbol(shape.0)
+            .members()
+            .ok_or(UNSUPPORTED)?;
+        let names = self
+            .session
+            .core
+            .names(members)
+            .iter()
+            .map(|(n, _)| n.to_owned())
+            .collect::<Vec<_>>();
+        for name in names {
+            let a = self.field_term(id, actual, &name).ok_or("E_MEMBER")?;
+            let b = self.field_term(id, shape, &name).ok_or("E_MEMBER")?;
+            if !self.session.store.equivalent(a, b) {
+                return Err("E_CONSTRAINT");
+            }
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Library<'a> {
+    pub(super) fn collection_evidence(&mut self, id: SymbolId, env: EnvironmentId) -> bool {
+        let s = self.session.core.symbol(id);
+        let Some(ty) = s.declaration().and_then(|d| d.declared_type) else {
+            return false;
+        };
+        self.session
+            .resolve_scheduled(ty, s.scope, env)
+            .is_ok_and(|t| self.host_evidence(t, env))
+    }
+
+    // Inspect payloads recursively, stopping at identity references.
+    pub(super) fn host_evidence(&mut self, t: TermId, env: EnvironmentId) -> bool {
+        let mut todo = vec![(t, env)];
+        let mut seen = HashSet::new();
+        while let Some((term, frame)) = todo.pop() {
+            let term = self.session.store.unalias(term);
+            if !seen.insert((term, frame)) {
+                continue;
+            }
+            if let Term::Declared { target, .. } = *self.session.store.term(term) {
+                todo.push((target, frame));
+                continue;
+            }
+            if let Some((family, args)) = self.builtin_application(term) {
+                if Some(family) != self.session.core.intrinsic("identity") {
+                    todo.extend(self.session.store.elements(args).map(|t| (t, frame)));
+                }
+                continue;
+            }
+            let Some((id, bound)) = self.row(term, frame) else {
+                continue;
+            };
+            let s = self.session.core.symbol(id);
+            match s.kind() {
+                Kind::Context | Kind::ContextAlias => return true,
+                Kind::Signature
+                    if s.declaration()
+                        .is_some_and(|d| d.modifiers.contains(Modifier::Extern)) =>
+                {
+                    return true;
+                }
+                Kind::Record | Kind::ValueType | Kind::Trait => {
+                    if let Some(scope) = s.members() {
+                        for child in self
+                            .session
+                            .core
+                            .names(scope)
+                            .iter()
+                            .map(|(_, child)| child)
+                            .collect::<Vec<_>>()
+                        {
+                            let field = self.session.core.symbol(child);
+                            if field.kind() == Kind::Field
+                                && let Some(ty) = field.declaration().and_then(|d| d.declared_type)
+                                && let Ok(t) =
+                                    self.session.resolve_scheduled(ty, field.scope, bound)
+                            {
+                                todo.push((t, bound));
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+}

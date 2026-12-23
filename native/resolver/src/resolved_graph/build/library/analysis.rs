@@ -7,9 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) mod calls;
 mod carrier;
 mod construct;
+mod contracts;
 mod coverage;
 mod defaults;
 mod deployment;
+mod effects;
 mod naming;
 mod navigation;
 pub(super) mod references;
@@ -276,6 +278,19 @@ impl<'a> Library<'a> {
     }
 
     pub(super) fn validate_library_body(&mut self, id: SymbolId, env: EnvironmentId, depth: usize) {
+        if matches!(
+            self.session.core.symbol(id).kind(),
+            Kind::Source | Kind::View
+        ) && self.collection_evidence(id, env)
+            && let Some(at) = self.session.core.symbol(id).origin.node()
+        {
+            self.fail(
+                id,
+                at,
+                "E_COLLECTION_DATA",
+                "collection rows cannot contain host evidence",
+            );
+        }
         let s = self.session.core.symbol(id);
         let Some(at) = s.origin.node() else {
             return;

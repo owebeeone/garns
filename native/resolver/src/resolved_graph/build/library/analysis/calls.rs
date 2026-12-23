@@ -206,6 +206,20 @@ impl<'a> Library<'a> {
                             self.record(id, d);
                         }
                     }
+                    if !self.selected
+                        && matches!(
+                            self.session.core.symbol(id).kind(),
+                            Kind::Operation | Kind::Query | Kind::Question | Kind::Workflow
+                        )
+                        && self.host_evidence(t, env)
+                    {
+                        self.fail(
+                            id,
+                            p,
+                            "E_HOST_EVIDENCE_INPUT",
+                            "host evidence cannot be ordinary input",
+                        );
+                    }
                     self.observe_ownership(id, env, "parameter", t);
                     result.push((name.to_owned(), t));
                 }
@@ -648,13 +662,23 @@ impl<'a> Library<'a> {
                     "name" | "type_ref" | "collection_key" | "query_block"
                 )
             }) {
-                self.fail(
-                    id,
-                    at,
-                    "E_NATIVE_REPORT_UNSUPPORTED",
-                    "unchecked view dependency or authority clause",
-                );
-                return;
+                let source = g
+                    .first(at, "query_block")
+                    .and_then(|b| g.first(b, "query_clauses"))
+                    .and_then(|c| g.first(c, "path"));
+                if let Err(code) = source
+                    .filter(|_| !self.selected)
+                    .ok_or("E_NATIVE_REPORT_UNSUPPORTED")
+                    .and_then(|path| self.dependencies(id, env, at, path))
+                {
+                    self.fail(
+                        id,
+                        at,
+                        code,
+                        "unchecked view dependency or authority clause",
+                    );
+                    return;
+                }
             }
             let Some(clauses) = g
                 .first(at, "query_block")
@@ -847,6 +871,16 @@ impl<'a> Library<'a> {
             walk.calls.roots.insert(key(&origin));
         }
         let params = self.parameters(id, env);
+        if !self.selected
+            && kind == Kind::Operation
+            && let Some(body) = g.first(at, "operation_body")
+            && let Some(result) = self.extra_effects(id, env, body, &params)
+        {
+            if let Err(code) = result {
+                self.fail(id, body, code, "invalid operation body");
+            }
+            return;
+        }
         let mut todo: Vec<_> = match kind {
             Kind::Query | Kind::Derived => host_body.into_iter().collect(),
             Kind::Record => g

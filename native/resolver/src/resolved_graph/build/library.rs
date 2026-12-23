@@ -513,7 +513,17 @@ impl<'a> Library<'a> {
                     defaults.push((value, f.constraint_scope, formal));
                 }
                 if let Some(node) = f.constraint {
-                    jobs.push((node, f.constraint_scope, "header"));
+                    let site = if matches!(
+                        f.role,
+                        crate::declarations::model::FormalRole::Tagged(
+                            crate::declarations::kinds::ParameterKind::Policy
+                        )
+                    ) {
+                        self.header_target(node, f.constraint_scope).unwrap_or(node)
+                    } else {
+                        node
+                    };
+                    jobs.push((site, f.constraint_scope, "header"));
                 }
             }
         }
@@ -585,12 +595,9 @@ impl<'a> Library<'a> {
                 }
             }
             for adoption in g.named(body, "adopt_decl") {
-                self.fail(
-                    id,
-                    adoption,
-                    "E_NATIVE_REPORT_UNSUPPORTED",
-                    "resource profile adoption is not yet checked",
-                );
+                if let Err(code) = self.adoption(id, env, adoption) {
+                    self.fail(id, adoption, code, "invalid profile adoption");
+                }
             }
             for requirement in g.named(body, "module_requirement") {
                 let mut operands = Vec::new();
@@ -712,13 +719,21 @@ impl<'a> Library<'a> {
             } else if let Some(body) = g.first(at, "read_body")
                 && let Some(block) = g.first(body, "query_block")
                 && let Some(selection) = g.first(block, "query_selection")
-                && nodes(body)
-                    .all(|n| g.is(n, "query_block") || self.selected && g.is(n, "depends_clause"))
+                && nodes(body).all(|n| {
+                    g.is(n, "query_block")
+                        || (self.selected || kind == Kind::Query) && g.is(n, "depends_clause")
+                })
                 && !crate::cst::has_token(block, "first_of")
                 && nodes(block).count() == 1
                 && nodes(selection).count() == 1
                 && let Some(expr) = nodes(selection).next()
             {
+                if !self.selected
+                    && g.first(body, "depends_clause").is_some()
+                    && let Err(code) = self.dependencies(id, env, body, expr)
+                {
+                    self.fail(id, body, code, "invalid dependency list");
+                }
                 // A scalar parameter shadows a same-named source or view.
                 // Do not record a live dependency on that outer declaration.
                 let atom = self.default_atom(expr);
@@ -749,6 +764,15 @@ impl<'a> Library<'a> {
                 )
             {
                 self.clauses(id, env, depth, &mut fact, clause, &params);
+            } else if !self.selected
+                && kind == Kind::Query
+                && let Some(body) = g.first(at, "read_body")
+                && let Some(result) =
+                    self.extended_selection(id, env, body, &params, depth, &mut fact)
+            {
+                if let Err(code) = result {
+                    self.fail(id, body, code, "invalid query selection");
+                }
             } else if let Some(body) = g.first(at, "read_body")
                 && nodes(body).count() == 1
                 && let Some(block) = g.first(body, "query_block")
@@ -827,6 +851,8 @@ impl<'a> Library<'a> {
         {
             // Declaration collection checks static backend labels. Any mapping
             // or layout still requires validation and falls through to rejection.
+        } else if !self.selected && self.contract_body(id, env, at) {
+            // Checked in the authoring environment.
         } else if self.simple_template_body(id, at) {
             // No executable recipe sections, profile members or field modifiers.
         } else if kind == Kind::Trait
@@ -1340,6 +1366,7 @@ impl<'a> Library<'a> {
             let mut todo = self.bases.get(&owner).cloned().unwrap_or_default();
             let mut seen = HashSet::new();
             let mut target = None;
+            let mut inherited = None;
             while let Some(base) = todo.pop() {
                 if !seen.insert(base) {
                     continue;
@@ -1349,6 +1376,7 @@ impl<'a> Library<'a> {
                     && core.symbol(child).visibility != Visibility::Private
                 {
                     target = core.symbol(child).declaration();
+                    inherited = core.symbol(child).origin.node();
                     break;
                 }
                 if let Some(more) = self.bases.get(&base) {
@@ -1366,6 +1394,37 @@ impl<'a> Library<'a> {
                     "E_OVERRIDE_FORBIDDEN"
                 }
                 Some(t) if t.kind != decl.kind => "E_OVERRIDE_KIND",
+                Some(_)
+                    if !self.selected && matches!(decl.kind, Kind::Operation | Kind::Policy) =>
+                {
+                    let g = core.grammar();
+                    let Some(at) = s.origin.node() else { continue };
+                    let tokens = |n: &Value| {
+                        descendant_tokens(n)
+                            .map(|t| t.text.clone())
+                            .collect::<Vec<_>>()
+                    };
+                    let params = |site| g.first(site, "parameters").map(tokens).unwrap_or_default();
+                    let finals = |site| {
+                        g.first(site, "operation_body")
+                            .into_iter()
+                            .flat_map(nodes)
+                            .filter(|n| crate::cst::has_token(n, "final"))
+                            .map(tokens)
+                            .collect::<Vec<_>>()
+                    };
+                    let Some(parent) = inherited else { continue };
+                    if params(parent) != params(at) {
+                        "E_OVERRIDE_CONTRACT"
+                    } else if finals(parent)
+                        .iter()
+                        .any(|entry| !finals(at).contains(entry))
+                    {
+                        "E_FINAL_CLAUSE"
+                    } else {
+                        continue;
+                    }
+                }
                 _ => continue,
             };
             if let Some(at) = s.origin.node() {

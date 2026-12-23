@@ -117,24 +117,49 @@ async fn contract(cx: &Cx<'_, '_>, id: SymbolId, env: EnvironmentId) -> Eval<(Sl
     let mut deps = Uses::default();
     let constraint = if let Some(node) = f.constraint {
         let at = db.site(node, f.constraint_scope);
-        let deferred = || db.intern(Term::PendingValue { syntax: at.0, environment: env });
-        Some(match cx.expr(at, env).await {
-            Ok(value) => {
-                deps = value.deps;
-                if db.store().contains_dependent(value.term) { deferred() } else { value.term }
-            }
-            // Headers cannot access a component. Defer an applied surface
-            // with a component argument to ordinary slot admission, where
-            // the caller's creation permissions and bindings are available.
-            Err(Stop::Failed(error))
-                if matches!(f.role, FormalRole::Module | FormalRole::Tagged(ParameterKind::Component))
-                    && component_surface_argument(db, at, &error.reported) => deferred(),
-            Err(Stop::Failed(error))
-                if matches!(f.role, FormalRole::Tagged(ParameterKind::Type | ParameterKind::Role))
-                    && instance_constraint(db, at, &error.reported) => deferred(),
-            Err(Stop::Pending(_)) => deferred(),
-            Err(error) => return Err(error),
-        })
+        let deferred = || {
+            db.intern(Term::PendingValue {
+                syntax: at.0,
+                environment: env,
+            })
+        };
+        if f.role == FormalRole::Tagged(ParameterKind::Policy)
+            && super::policy_target(db, at).is_some()
+        {
+            Some(deferred())
+        } else {
+            Some(match cx.expr(at, env).await {
+                Ok(value) => {
+                    deps = value.deps;
+                    if db.store().contains_dependent(value.term) {
+                        deferred()
+                    } else {
+                        value.term
+                    }
+                }
+                // Headers cannot access a component. Defer an applied surface
+                // with a component argument to ordinary slot admission, where
+                // the caller's creation permissions and bindings are available.
+                Err(Stop::Failed(error))
+                    if matches!(
+                        f.role,
+                        FormalRole::Module | FormalRole::Tagged(ParameterKind::Component)
+                    ) && component_surface_argument(db, at, &error.reported) =>
+                {
+                    deferred()
+                }
+                Err(Stop::Failed(error))
+                    if matches!(
+                        f.role,
+                        FormalRole::Tagged(ParameterKind::Type | ParameterKind::Role)
+                    ) && instance_constraint(db, at, &error.reported) =>
+                {
+                    deferred()
+                }
+                Err(Stop::Pending(_)) => deferred(),
+                Err(error) => return Err(error),
+            })
+        }
     } else if decl.origin.node().is_none() && f.role == FormalRole::Tagged(ParameterKind::Target) {
         // The intrinsic identity[R] requires the same admission as a keyed
         // target formal, even for arguments forwarded through other families.

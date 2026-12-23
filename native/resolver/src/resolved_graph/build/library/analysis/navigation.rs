@@ -6,8 +6,8 @@ use crate::declarations::references::{Step, spine};
 
 type Selected = (SymbolId, EnvironmentId);
 
-struct Candidate {
-    source: Selected,
+pub(super) struct Candidate {
+    pub(super) source: Selected,
     field: SymbolId,
 }
 
@@ -237,7 +237,7 @@ impl<'a> Library<'a> {
         results
     }
 
-    fn inverse_matches(
+    pub(super) fn inverse_matches(
         &mut self,
         target: Selected,
         name: &str,

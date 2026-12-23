@@ -4,9 +4,12 @@ use super::*;
 use garns_values::validity::{ValidType, addition_types};
 mod composed;
 mod expressions;
+mod indexing;
 mod operation;
 mod policy;
+mod protocol;
 mod query;
+mod selections;
 use crate::declarations::{kinds::ParameterKind, model::FormalRole};
 
 type Usage<'a> = (SymbolId, &'a Value, &'a Value);
@@ -413,6 +416,7 @@ impl<'a> Library<'a> {
             });
         let existential = s.kind() == Kind::Predicate && g.first(body, "exists_expr").is_some();
         if !projected
+            && (library.is_none() || s.kind() != Kind::Predicate)
             && !existential
             && words.contains(&".")
             && (!words.contains(&"$") || is_call(&self.session, body))
@@ -943,35 +947,57 @@ impl<'a> Library<'a> {
                 }
                 boolean
             }
-            "every_expr" if record || sym.kind() == Kind::Predicate => {
+            "supports_expr" if !self.selected && sym.kind() == Kind::Predicate => {
+                let expr = nodes(at).next().ok_or((at, "E_TYPE"))?;
+                self.runtime_type(id, env, expr, locals, facts)?;
+                boolean
+            }
+            "postfix"
+                if !self.selected
+                    && sym.kind() == Kind::Predicate
+                    && g.first(at, "list_literal").is_some() =>
+            {
+                let mut parts = nodes(at);
+                let item = self.literal_element(id, env, parts.next().unwrap(), locals, facts)?;
+                self.index_steps(id, env, parts, item, locals, facts)?
+            }
+            "every_expr"
+                if record
+                    || sym.kind() == Kind::Predicate
+                    || (!self.selected && facts.input.is_some()) =>
+            {
                 let name = g
                     .first(at, "name")
                     .and_then(first_text)
                     .ok_or((at, "E_NAME"))?;
                 let collection = after_token(at, "in").ok_or((at, "E_TYPE"))?;
-                let input = self.runtime_type(id, env, collection, locals, facts)?;
-                let element = match input {
-                    Operand::Pending => Operand::Pending,
-                    Operand::Applied(_, term) => {
-                        let (family, args) = self
-                            .builtin_application(term)
-                            .ok_or((collection, "E_TYPE"))?;
-                        if !["list", "set"]
-                            .iter()
-                            .any(|n| Some(family) == self.session.core.intrinsic(n))
-                        {
-                            return Err((collection, "E_TYPE"));
+                let literal = self.default_atom(collection);
+                let element = if !self.selected && g.is(literal, "list_literal") {
+                    self.literal_element(id, env, literal, locals, facts)?
+                } else {
+                    match self.runtime_type(id, env, collection, locals, facts)? {
+                        Operand::Pending => Operand::Pending,
+                        Operand::Applied(_, term) => {
+                            let (family, args) = self
+                                .builtin_application(term)
+                                .ok_or((collection, "E_TYPE"))?;
+                            if !["list", "set"]
+                                .iter()
+                                .any(|n| Some(family) == self.session.core.intrinsic(n))
+                            {
+                                return Err((collection, "E_TYPE"));
+                            }
+                            let item = self
+                                .session
+                                .store
+                                .elements(args)
+                                .next()
+                                .ok_or((collection, "E_TYPE"))?;
+                            self.runtime_operand(item, env)
+                                .ok_or((collection, "E_TYPE"))?
                         }
-                        let item = self
-                            .session
-                            .store
-                            .elements(args)
-                            .next()
-                            .ok_or((collection, "E_TYPE"))?;
-                        self.runtime_operand(item, env)
-                            .ok_or((collection, "E_TYPE"))?
+                        _ => return Err((collection, "E_TYPE")),
                     }
-                    _ => return Err((collection, "E_TYPE")),
                 };
                 let mut body = locals.clone();
                 if body.insert(name, element).is_some()
@@ -1041,6 +1067,14 @@ impl<'a> Library<'a> {
             "validation_input" => *locals.get("$").ok_or((at, "E_TYPE"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
+                if !self.selected
+                    && sym.kind() == Kind::Predicate
+                    && let Some(ty) = self.protocol_path(id, env, at, locals, facts)?
+                {
+                    return Ok(ty);
+                }
+                let core = &self.session.core;
+                let sym = core.symbol(id);
                 if let Some(read) =
                     facts
                         .nested
@@ -1140,6 +1174,14 @@ impl<'a> Library<'a> {
                             facts.query_paths.insert(key, (*t, env));
                         }
                         local
+                    } else if !self.selected
+                        && sym.kind() == Kind::Predicate
+                        && nodes(at)
+                            .nth(1)
+                            .is_some_and(|step| g.first(step, "bracket_arguments").is_some())
+                    {
+                        let item = self.index_element(local, env).ok_or((at, "E_INDEX_TYPE"))?;
+                        self.index_steps(id, env, nodes(at).skip(1), item, locals, facts)?
                     } else if sym.kind() == Kind::Predicate
                         && nodes(at).count() == 2
                         && nodes(at).nth(1).and_then(first_text) == Some(".")
