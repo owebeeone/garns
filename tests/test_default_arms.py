@@ -66,3 +66,43 @@ class DefaultArms(unittest.TestCase):
         for ty in ("B", "optional[B]"):
             for val in ('"ab"', '"é"'):
                 self.both(start + f"record R {{x:{ty} default {val}}}", False)
+
+    def test_evaluated_text_length(self):
+        for base in ("Text", "F"):
+            start = f"format F:Text {{}} intent Tiny:{base} requires 1<=length($) and length($)<=6 "
+            for expr, good in (
+                ('"fooABC"', True), ('"fooABCD"', False),
+                ('"foo" + "ABC"', True), ('"foo" ++ "ABCD"', False),
+                ('("fo" ++ "o") + "ABC"', True), ('"" + ""', False),
+                (r'"abcde" + "e" + "\u0301"', True),
+                ('"é" + "世界abc"', True), ('"foo" + 1', False),
+            ):
+                with self.subTest(base=base, expr=expr):
+                    self.both(start + f"record R {{x:Tiny default {expr}}}", good)
+        self.both(start + 'type A=optional[Tiny] record R {x:A default "foo" + "ABC"}')
+        self.both(start + 'type A=optional[Tiny] record R {x:A default "foo" + "ABCD"}', False)
+        self.both(start.replace("F:Text {}", "F:Text {max_bytes 1}") +
+                  'record R {x:Tiny default "a" + "b"}', False)
+
+    def test_bound_text_length(self):
+        for expr in ('T + "ABC"', 'T ++ "ABC"', 'T'):
+            for arg, good in (("foo", True), ("abcd", expr == "T"), ("toolong", False)):
+                src = f"""
+                module M[value T:Text] {{
+                    public intent Tiny:Text requires length($)<=6
+                    public record R {{s:Tiny default {expr}}}
+                }}
+                world W {{create M["x"] as first create M["{arg}"] as second}}
+                create W as w build mainBuild {{world w}}
+                """
+                docs = snapshots({"a": parse_document(src, "a")})
+                with self.subTest(expr=expr, arg=arg):
+                    for report in docs.check(), docs.analyze("a"), docs.analyze("a"), docs.check():
+                        codes = [d["code"] for d in report["diagnostics"]]
+                        self.assertEqual(codes, [] if good else ["E_CONSTRAINT"])
+                        if report["mode"] == "library":
+                            pending = report["dependent_obligations"]
+                            self.assertEqual([p["parameter"] for p in pending], ["T"])
+                        else:
+                            self.assertEqual(report["dependent_obligations"], [])
+                            self.assertEqual(report["complete"], good)

@@ -1,4 +1,4 @@
-//! Closed proofs for stored literals. Unknown predicates, unresolved arms and
+//! Closed proofs for stored constants. Unknown predicates, unresolved arms and
 //! competing numeric destinations retain the normal admission path.
 use super::*;
 use std::cmp::Ordering;
@@ -141,7 +141,10 @@ impl<'a> Library<'a> {
         ty: TermId,
     ) -> Option<Option<TermId>> {
         let atom = self.default_atom(site);
-        let text = self.session.core.grammar().is(atom, "string");
+        let text = matches!(
+            self.session.core.grammar().rule(atom),
+            "string" | "sum" | "concatenation" | "path"
+        );
         if !text && self.number_token(atom).is_none() {
             return None;
         }
@@ -185,30 +188,42 @@ impl<'a> Library<'a> {
             }
             let req = after_token(node, "requires")?;
             let base = self.checked_term(id, decl.declaration()?.declared_type?, local, frame)?;
-            let (fmt, bound) = self.transparent_row(base, frame)?;
-            let format = self.session.core.symbol(fmt);
-            // A logical length proof cannot establish encoded byte limits
-            // or other independent format restrictions.
-            if format.kind() != Kind::Format
-                || self
-                    .session
-                    .core
-                    .grammar()
-                    .named(format.origin.node()?, "format_property")
-                    .any(|prop| first_text(prop) != Some("canonical"))
-            {
-                return None;
+            let (owner, bound) = self.transparent_row(base, frame)?;
+            let scalar = if Some(owner) == self.session.core.intrinsic("Text") {
+                base
+            } else {
+                let format = self.session.core.symbol(owner);
+                // Logical length cannot prove independent format restrictions.
+                if format.kind() != Kind::Format
+                    || self
+                        .session
+                        .core
+                        .grammar()
+                        .named(format.origin.node()?, "format_property")
+                        .any(|prop| first_text(prop) != Some("canonical"))
+                {
+                    return None;
+                }
+                let scalar = self.checked_term(
+                    id,
+                    format.declaration()?.declared_type?,
+                    format.members().unwrap_or(format.scope),
+                    bound,
+                )?;
+                if Some(self.transparent_row(scalar, bound)?.0)
+                    != self.session.core.intrinsic("Text")
+                {
+                    return None;
+                }
+                scalar
+            };
+            // Use the evaluated, normalized value in this instance. A pending
+            // term carries its dependencies back to the default checker.
+            let value = self.session.field_default(site, scope, env, scalar).ok()?;
+            if self.session.store.contains_dependent(value) {
+                return Some(Some(value));
             }
-            let scalar = self.checked_term(
-                id,
-                format.declaration()?.declared_type?,
-                format.members().unwrap_or(format.scope),
-                bound,
-            )?;
-            if Some(self.transparent_row(scalar, bound)?.0) != self.session.core.intrinsic("Text") {
-                return None;
-            }
-            let Constant::Text(s) = string_constant(atom)? else {
+            let Constant::Text(s) = self.session.constant_value(value)? else {
                 return None;
             };
             let len = Exact::new(&s.as_str().chars().count().to_string(), false)?;
@@ -221,13 +236,7 @@ impl<'a> Library<'a> {
                 );
                 return Some(None);
             }
-            return Some(match self.session.field_default(site, scope, env, scalar) {
-                Ok(t) => Some(t),
-                Err(d) => {
-                    self.record(id, d);
-                    None
-                }
-            });
+            return Some(Some(value));
         }
 
         let (options, rule) = if let Some(options) = self.alternatives(dest, false) {

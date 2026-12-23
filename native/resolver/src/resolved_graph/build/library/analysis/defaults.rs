@@ -903,6 +903,12 @@ impl<'a> Library<'a> {
             return Some(None);
         }
         if let Some(result) = self.proven_default(id, site, scope, env, ty) {
+            // A bare value parameter and a compound pending expression both
+            // need their length checked again in the concrete instance.
+            if result.is_some_and(|t| self.session.store.contains_dependent(t)) {
+                self.obligation(id, site, "field default", None, fact);
+                return Some(None);
+            }
             return Some(result);
         }
         if self.numeric_default(id, site, env, ty, fact) {
