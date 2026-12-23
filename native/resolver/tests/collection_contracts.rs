@@ -304,6 +304,17 @@ fn named_provider_identity_keys() {
         let module = format!("{base} {route} {{public override source S of K {{key(id)}}}}");
         check_override(&module, None);
         round_trip(&format!("{module} {app}"));
+        let alias = if route.contains("Mid") {
+            "mid.bb"
+        } else {
+            "bb"
+        };
+        let qualified = module.replace(
+            "override source S of K",
+            &format!("override source S of {alias}.K"),
+        );
+        check_override(&qualified, None);
+        round_trip(&format!("{qualified} {app}"));
         let other = module.replace(
             "public override source S of K",
             "public create Base as fresh public override source S of fresh.K",
@@ -315,6 +326,12 @@ fn named_provider_identity_keys() {
                 "public override source S of K",
                 "public record Own {id:identity[Rows]} public override source S of Own",
             );
+        let qualified = own.replace(
+            "record Own {id:identity[Rows]",
+            &format!("record Own {{id:identity[{alias}.Rows]"),
+        );
+        check_override(&qualified, None);
+        round_trip(&format!("{qualified} {app}"));
         check_override(&own, None);
         round_trip(&format!("{own} {app}"));
         check_override(

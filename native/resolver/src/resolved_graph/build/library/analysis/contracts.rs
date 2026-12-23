@@ -645,6 +645,7 @@ impl<'a> Library<'a> {
         base: SymbolId,
         bound: EnvironmentId,
         collection: bool,
+        qualified: bool,
     ) -> Option<Vec<rows::Row>> {
         let store = &self.session.store;
         if !collection
@@ -664,7 +665,7 @@ impl<'a> Library<'a> {
             // The engine allocates a named provider beneath the derived
             // instance. Use that exact component, as inherited lookup does.
             if collection
-                && self.session.store.environment_instance(bound).is_some()
+                && (qualified || self.session.store.environment_instance(bound).is_some())
                 && let Some(name) = g.first(clause, "name")
             {
                 let component = self.session.resolve_scheduled(name, scope, bound).ok()?;
@@ -715,7 +716,7 @@ impl<'a> Library<'a> {
             let mut roots = vec![];
             for frame in frames {
                 let bases = self
-                    .override_parents(owner, frame, true)
+                    .override_parents(owner, frame, true, false)
                     .ok_or("E_OVERRIDE_CONTRACT")?;
                 roots.push((frame, bases));
             }
@@ -762,7 +763,7 @@ impl<'a> Library<'a> {
                 if !collection && let Some(more) = self.override_bases.get(&(base, bound)) {
                     work.extend(more);
                 } else if seen.len() < self.limit
-                    && let Some(more) = self.override_parents(base, bound, collection)
+                    && let Some(more) = self.override_parents(base, bound, collection, false)
                 {
                     work.extend(more);
                 }
@@ -807,9 +808,54 @@ impl<'a> Library<'a> {
             let Some(required) = self.parameter_contract(parent, bound) else {
                 return Err("E_OVERRIDE_CONTRACT");
             };
-            if actual.len() != required.len()
-                || actual.iter().zip(required).any(|((a, left), (b, right))| {
-                    *a != b || !self.session.store.equivalent(*left, right)
+            let mut required = vec![required];
+            // Without a derived instance, unqualified lookup enters a lexical
+            // frame but a written base label selects a component. The traversal
+            // above has already proved one bound origin. Admit only that same
+            // declaration reached via its named inheritance edges.
+            if collection
+                && self.session.store.environment_instance(frame).is_none()
+                && actual
+                    .iter()
+                    .zip(&required[0])
+                    .any(|((_, a), (_, b))| !self.session.store.equivalent(*a, *b))
+            {
+                let mut work = self
+                    .override_parents(owner, frame, true, true)
+                    .unwrap_or_default();
+                let mut seen = HashSet::new();
+                while let Some((base, env)) = work.pop() {
+                    if !seen.insert((base, env)) {
+                        continue;
+                    }
+                    let core = &self.session.core;
+                    if let Some(candidate) = core
+                        .symbol(base)
+                        .members()
+                        .and_then(|scope| core.names(scope).get(&name))
+                        && core.symbol(candidate).visibility != Visibility::Private
+                    {
+                        if candidate == parent
+                            && let Some(key) = self.parameter_contract(parent, env)
+                        {
+                            required.push(key);
+                        }
+                        continue;
+                    }
+                    if seen.len() < self.limit
+                        && let Some(more) = self.override_parents(base, env, true, true)
+                    {
+                        work.extend(more);
+                    }
+                }
+            }
+            if actual.len() != required[0].len()
+                || actual.iter().enumerate().any(|(i, (a, left))| {
+                    !required.iter().any(|key| {
+                        key.get(i).is_some_and(|(b, right)| {
+                            a == b && self.session.store.equivalent(*left, *right)
+                        })
+                    })
                 })
             {
                 return Err("E_OVERRIDE_CONTRACT");
