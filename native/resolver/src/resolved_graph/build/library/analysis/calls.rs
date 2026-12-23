@@ -188,18 +188,20 @@ impl<'a> Library<'a> {
                     && let Some(ty) = after_token(p, ":")
                     && g.is(self.default_atom(ty), "structural_type")
                 {
-                    let mut prohibited = false;
+                    let mut invalid = false;
                     for field in g.named(self.default_atom(ty), "field_decl") {
-                        if let Some(site) = after_token(field, ":")
-                            && let Some(term) = self.checked_term(id, site, scope, env)
-                            && self.host_evidence(term, env)
-                        {
+                        let Some(site) = after_token(field, ":") else { continue };
+                        let Some(term) = self.checked_term(id, site, scope, env) else {
+                            invalid = true;
+                            continue;
+                        };
+                        if self.host_evidence(term, env) {
                             self.fail(id, field, "E_HOST_EVIDENCE_INPUT",
                                 "host evidence cannot be ordinary input");
-                            prohibited = true;
+                            invalid = true;
                         }
                     }
-                    if prohibited {
+                    if invalid {
                         continue;
                     }
                 }
@@ -781,6 +783,21 @@ impl<'a> Library<'a> {
         None
     }
 
+    fn removal_target(&self, ty: TermId, env: EnvironmentId) -> Option<(SymbolId, EnvironmentId)> {
+        let Term::Application {
+            family, arguments, ..
+        } = *self.session.store.term(ty)
+        else {
+            return None;
+        };
+        if self.label(family, env) != "identity" {
+            return None;
+        }
+        let arg = self.session.store.elements(arguments).next()?;
+        self.row(arg, env)
+            .filter(|(relation, _)| self.session.core.symbol(*relation).kind() == Kind::Target)
+    }
+
     // Mutation syntax binds only the targets before the filter or payload.
     // Parameters shadow module names, including aliases of a collection.
     fn read_only_mutation(
@@ -802,18 +819,22 @@ impl<'a> Library<'a> {
         let scope = self.session.core.symbol(id).scope;
         let mut rejected = false;
         let mut unresolved = vec![];
+        let mut parameters = vec![];
         for target in targets {
             let path = self.default_atom(target);
             let Ok(Some(reference)) = spine(g, path) else {
                 continue;
             };
             let Some(name) = reference.name else { continue };
-            if params.iter().any(|(n, _)| n == name)
-                || !reference
-                    .steps
-                    .iter()
-                    .all(|s| matches!(s, Step::Member { .. }))
+            if !reference
+                .steps
+                .iter()
+                .all(|s| matches!(s, Step::Member { .. }))
             {
+                continue;
+            }
+            if let Some((_, ty)) = params.iter().find(|(n, _)| n == name) {
+                parameters.push((path, *ty));
                 continue;
             }
             let term = match self.session.resolve_scheduled(path, scope, env) {
@@ -843,6 +864,31 @@ impl<'a> Library<'a> {
         // When an effect has no read-only targets its normal checker owns
         // the diagnostic. Otherwise keep unrelated failures on sibling targets.
         if rejected {
+            let update = g.is(effect, "set_effect");
+            let filtered = crate::cst::has_token(effect, "where");
+            for (path, ty) in parameters {
+                if filtered {
+                    let code = if update {
+                        "E_NATIVE_REPORT_UNSUPPORTED"
+                    } else {
+                        "E_TYPE"
+                    };
+                    self.fail(
+                        id,
+                        path,
+                        code,
+                        "filtered mutation of an operation parameter",
+                    );
+                } else if update {
+                    if self.endpoint(ty, env, false).is_none()
+                        || self.optional_payload(ty).is_some()
+                    {
+                        self.fail(id, path, "E_TYPE", "expected a required identity parameter");
+                    }
+                } else if self.removal_target(ty, env).is_none() {
+                    self.fail(id, path, "E_TYPE", "remove requires an identity parameter");
+                }
+            }
             for diagnostic in unresolved {
                 self.record(id, diagnostic);
             }
@@ -1330,13 +1376,7 @@ impl<'a> Library<'a> {
                     let words: Vec<_> = descendant_tokens(node).skip(1).collect();
                     if let [name] = words.as_slice()
                         && let Some((_, ty)) = params.iter().find(|(n, _)| *n == name.text)
-                        && let Term::Application {
-                            family, arguments, ..
-                        } = *self.session.store.term(*ty)
-                        && self.label(family, env) == "identity"
-                        && let Some(arg) = { self.session.store.elements(arguments).next() }
-                        && let Some((relation, bound)) = self.row(arg, env)
-                        && self.session.core.symbol(relation).kind() == Kind::Target
+                        && let Some((relation, bound)) = self.removal_target(*ty, env)
                     {
                         self.schedule_relation(relation, bound, depth);
                         let target = key(&self.selection(relation, bound));

@@ -242,7 +242,7 @@ struct Library<'a> {
     query_calls: Vec<(SymbolId, EnvironmentId, &'a Value, &'a Value)>,
     observations: Vec<(String, TermId, (usize, usize))>,
     bases: Map<SymbolId, Vec<SymbolId>>,
-    shared_bases: Map<SymbolId, HashSet<SymbolId>>,
+    shared_bases: Map<SymbolId, HashSet<(SymbolId, bool)>>,
     // Named bases participate in override checks without publishing their
     // members a second time in the selected graph.
     override_bases: Map<(SymbolId, EnvironmentId), Vec<(SymbolId, EnvironmentId)>>,
@@ -994,11 +994,7 @@ impl<'a> Library<'a> {
             {
                 continue;
             }
-            let result = if role == "guard" {
-                self.session.condition(site, scope, env).map_err(|d| vec![d])
-            } else {
-                self.session.resolve_diagnostics(site, scope, env)
-            };
+            let result = self.session.resolve_diagnostics(site, scope, env, role == "guard");
             match result {
                 Err(errors) => {
                     for d in errors {
@@ -1417,6 +1413,39 @@ impl<'a> Library<'a> {
         KeyState::Invalid
     }
 
+    // This only refines an already rejected override. Sharing a provider
+    // makes its visible members readable without making them replaceable.
+    fn shared_provider(&self, owner: SymbolId, name: &str) -> bool {
+        use crate::declarations::kinds::Visibility;
+        let core = &self.session.core;
+        let mut work = vec![(owner, false)];
+        let mut seen = HashSet::new();
+        while let Some((base, shared)) = work.pop() {
+            if !seen.insert((base, shared)) {
+                continue;
+            }
+            if shared && let Some(child) = core.symbol(base).members()
+                .and_then(|scope| core.names(scope).get(name))
+            {
+                if core.symbol(child).visibility == Visibility::Public {
+                    return true;
+                }
+                continue;
+            }
+            if let Some(parents) = self.bases.get(&base) {
+                work.extend(parents.iter().map(|&parent| (parent, shared)));
+            }
+            if let Some(edges) = self.shared_bases.get(&base) {
+                for &(parent, public) in edges {
+                    if base == owner || public {
+                        work.push((parent, true));
+                    }
+                }
+            }
+        }
+        false
+    }
+
     fn overrides(&mut self) {
         use crate::declarations::kinds::{Modifier, Visibility};
         let mut errors = vec![];
@@ -1462,13 +1491,7 @@ impl<'a> Library<'a> {
                 }
             }
             let code = match target {
-                None if written && self.shared_bases.get(&owner).is_some_and(|bases| {
-                    bases.iter().any(|&base| {
-                        core.symbol(base).members()
-                            .and_then(|scope| core.names(scope).get(&s.name))
-                            .is_some_and(|item| core.symbol(item).visibility != Visibility::Private)
-                    })
-                }) => "E_SHARED_OVERRIDE",
+                None if written && self.shared_provider(owner, &s.name) => "E_SHARED_OVERRIDE",
                 None if written => "E_OVERRIDE_MISSING",
                 Some(_) if s.origin.node().is_some_and(|n| core.grammar().is(n, "base_spec")) => "E_INHERITANCE_ALIAS",
                 Some(_) if !written => "E_OVERRIDE_REQUIRED",
@@ -1677,7 +1700,16 @@ impl<'a> Library<'a> {
                     "shared inheritance requires a selected component",
                 );
             } else if let Some((base, _)) = self.override_base(t) {
-                self.shared_bases.entry(id).or_default().insert(base);
+                let core = &self.session.core;
+                let g = core.grammar();
+                let public = core.symbol(id).origin.node().is_some_and(|at| {
+                    let body = g.first(at, "module_body").unwrap_or(at);
+                    g.named(body, "shared_inherit").any(|edge| {
+                        g.first(edge, "path").is_some_and(|p| std::ptr::eq(p, site))
+                            && g.first(edge, "visibility").and_then(crate::cst::first_text) == Some("public")
+                    })
+                });
+                self.shared_bases.entry(id).or_default().insert((base, public));
             }
             return;
         }

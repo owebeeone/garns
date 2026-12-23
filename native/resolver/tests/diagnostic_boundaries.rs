@@ -74,3 +74,34 @@ fn evidence_is_supplied() {
         assert_eq!(errors[0]["code"], expected, "{body}");
     }
 }
+
+#[test]
+fn shared_provider_visibility_and_structural_error_sites() {
+    let parser = Parser::embedded().unwrap();
+    let base = "module Base {public replaceable type Item=Text} create Base as b";
+    for (mid, code) in [
+        ("module Mid inherits Base {}", "E_SHARED_OVERRIDE"),
+        ("module Mid {public shared inherit b}", "E_SHARED_OVERRIDE"),
+        (
+            "module Mid {private shared inherit b}",
+            "E_OVERRIDE_MISSING",
+        ),
+        ("module Mid {private type Item=Text}", "E_OVERRIDE_MISSING"),
+        ("module Mid {}", "E_OVERRIDE_MISSING"),
+    ] {
+        let source = format!(
+            "{base} {mid} create Mid as mid module Child {{public shared inherit mid public override type Item=Integer}}"
+        );
+        let files = [("main.garns".into(), source)];
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let r = docs.check(false, 128).unwrap();
+        assert_eq!(r["diagnostics"][0]["code"], code, "{mid} {r}");
+    }
+    let source = "module M {public operation f(x:{field:Missing}) {}}";
+    let files = [("main.garns".into(), source.into())];
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let report = docs.check(false, 128).unwrap();
+    let errors = report["diagnostics"].as_array().unwrap();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0]["column"], source.find("Missing").unwrap() + 1);
+}

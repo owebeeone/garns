@@ -164,3 +164,67 @@ fn query_comparison_reason() {
         "nominal",
     );
 }
+
+#[test]
+fn read_only_recovery_preserves_parameter_errors() {
+    let run = |effect: &str| {
+        check(&format!(
+            "module M {{{DATA} resource Items of R {{identity(id) supplied}} operation w(p:Text,q:identity[Items]) {{effects {{{effect}}}}}}}"
+        ))
+    };
+    for (verb, suffix, code, message) in [
+        (
+            "remove",
+            " where true",
+            "E_TYPE",
+            "filtered mutation of an operation parameter",
+        ),
+        (
+            "set",
+            " where true {name=\"x\"}",
+            "E_NATIVE_REPORT_UNSUPPORTED",
+            "filtered mutation of an operation parameter",
+        ),
+        (
+            "remove",
+            "",
+            "E_TYPE",
+            "remove requires an identity parameter",
+        ),
+        (
+            "set",
+            " {name=\"x\"}",
+            "E_TYPE",
+            "expected a required identity parameter",
+        ),
+    ] {
+        for targets in ["p", "S", "S,p", "p,S", "missing,p,S"] {
+            let effect = format!("{verb} {targets}{suffix}");
+            let ds = run(&effect);
+            let count = |c: &str| ds.iter().filter(|d| d["code"] == c).count();
+            assert_eq!(
+                count("E_COLLECTION_READ_ONLY"),
+                usize::from(targets.contains('S')),
+                "{effect} {ds:?}"
+            );
+            assert_eq!(
+                count("E_NAME"),
+                usize::from(targets.contains("missing")),
+                "{effect} {ds:?}"
+            );
+            assert_eq!(
+                ds.iter()
+                    .filter(|d| d["code"] == code && d["message"] == message)
+                    .count(),
+                usize::from(targets.contains('p')),
+                "{effect} {ds:?}"
+            );
+        }
+    }
+    assert!(run("remove q").is_empty());
+    for effect in ["remove S,q", "set q,S {name=\"x\"}"] {
+        let ds = run(effect);
+        assert_eq!(ds.len(), 1, "{effect} {ds:?}");
+        assert_eq!(ds[0]["code"], "E_COLLECTION_READ_ONLY");
+    }
+}

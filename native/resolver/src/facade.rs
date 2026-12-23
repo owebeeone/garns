@@ -102,10 +102,17 @@ impl<'a> Session<'a> {
         at: &'a Value,
         scope: ScopeId,
         env: EnvironmentId,
+        guard: bool,
     ) -> Result<TermId, Vec<Diagnostic>> {
         let mut others = Vec::new();
         self.query(|db| {
-            db.resolve_in(db.site(at, scope), env).map_err(|error| {
+            let site = db.site(at, scope);
+            let result = if guard {
+                db.condition_in(site, env)
+            } else {
+                db.resolve_in(site, env)
+            };
+            result.map_err(|error| {
                 let (primary, rest) = db.argument_diagnostics(error, env);
                 others.extend(rest.into_iter().map(|d| report(db, d)));
                 primary
@@ -173,15 +180,6 @@ impl<'a> Session<'a> {
         formal: garns_decl::declarations::model::SymbolId,
     ) -> Result<TermId, Diagnostic> {
         self.query(|db| db.default_argument(db.site(at, scope), env, formal))
-    }
-
-    pub(crate) fn condition(
-        &mut self,
-        at: &'a Value,
-        scope: ScopeId,
-        env: EnvironmentId,
-    ) -> Result<TermId, Diagnostic> {
-        self.query(|db| db.condition_in(db.site(at, scope), env))
     }
 
     pub(crate) fn apply_scheduled(

@@ -15,27 +15,46 @@ impl<'a> Db<'a> {
         let mut members = Vec::new();
         for (index, (_, stop)) in errors.iter().enumerate() {
             let Stop::Failed(f) = stop else { continue };
+            let d = self.diagnostic(&f.reported);
+            if let Detail::Arguments(group) = d.2 {
+                if f.reasons.conditions().iter().all(|c| {
+                    matches!(c.kind, ConditionKind::AnyOf(dep) if dep == Dep::default()
+                        || index == 0 && c.fault == f.reported && d.0 == FaultKind::Arity)
+                }) {
+                    let ids = self.ids.borrow();
+                    members.extend(
+                        ids.argument_groups
+                            .get(group)
+                            .iter()
+                            .map(|&item| (index, item)),
+                    );
+                }
+                continue;
+            }
             let Some(c) = f.reasons.single_condition() else {
                 continue;
             };
             if c.fault != f.reported
-                || !matches!(c.kind,ConditionKind::AnyOf(dep) if dep==Dep::default() || index==0 && self.fault(&c.fault)==FaultKind::Arity)
+                || !matches!(c.kind, ConditionKind::AnyOf(dep)
+                    if dep == Dep::default() || index == 0 && d.0 == FaultKind::Arity)
             {
                 continue;
             }
-            let d = self.diagnostic(&f.reported);
             if matches!(
                 d.0,
                 FaultKind::Arity | FaultKind::ArgumentKind | FaultKind::Name
             ) && d.1.0 != 0
-                && !matches!(d.2, Detail::Arguments(_))
             {
                 members.push((index, d));
             }
         }
-        if members.len() < 2 {
+        if members.first().map(|m| m.0) == members.last().map(|m| m.0) {
             return;
         }
+        // Multiple operands may refer to the same cached nested failure.
+        // Keep its diagnostic positions once, in first occurrence order.
+        let mut seen = std::collections::HashSet::new();
+        members.retain(|(_, d)| seen.insert(*d));
         let (index, (_, site, _)) = members[0];
         let group = self
             .ids
@@ -44,7 +63,32 @@ impl<'a> Db<'a> {
             .intern(members.into_iter().map(|(_, d)| d).collect())
             .0;
         if let Stop::Failed(f) = &mut errors[index].1 {
+            let original = f.reported.clone();
             self.reposition(f, site, Detail::Arguments(group));
+            // An enclosing classification may choose from the causal
+            // rows again. Only replace the original presentation, never
+            // reclassify or discard any condition of the inner group.
+            if f.reasons.single_condition().is_none() {
+                let rows = f
+                    .reasons
+                    .conditions()
+                    .iter()
+                    .map(|c| {
+                        let fault = if c.fault == original {
+                            f.reported.clone()
+                        } else {
+                            c.fault.clone()
+                        };
+                        let ConditionKind::AnyOf(dep) = c.kind else {
+                            return None;
+                        };
+                        Some(q::Failure::one(fault, dep))
+                    })
+                    .collect::<Option<Vec<_>>>();
+                if let Some(rows) = rows {
+                    f.reasons = self.store().db.and_all(&rows);
+                }
+            }
         }
     }
 
@@ -111,11 +155,28 @@ impl<'a> Db<'a> {
         let [Step::Bracket { arguments, .. }] = path.steps.as_slice() else {
             return None;
         };
-        if self.core.lookup(path.name?, decl.scope) != Some(owner)
-            || arguments
-                .iter()
-                .take(index + 1)
-                .any(|arg| self.g().is(arg, "pack_expansion"))
+        let mut head = self.core.lookup(path.name?, decl.scope)?;
+        let mut seen = std::collections::HashSet::new();
+        while head != owner {
+            let alias = self.symbol(head);
+            if alias.kind() != Kind::NameAlias || !alias.formals.is_empty() || !seen.insert(head) {
+                return None;
+            }
+            let at = alias.origin.node()?;
+            let target = self
+                .g()
+                .first(at, "path")
+                .or_else(|| after_token(at, "="))?;
+            let name = spine(self.g(), target).ok()??;
+            if !name.steps.is_empty() {
+                return None;
+            }
+            head = self.core.lookup(name.name?, alias.scope)?;
+        }
+        if arguments
+            .iter()
+            .take(index + 1)
+            .any(|arg| self.g().is(arg, "pack_expansion"))
         {
             return None;
         }
