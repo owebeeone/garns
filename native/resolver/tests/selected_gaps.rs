@@ -157,3 +157,32 @@ fn captured_base_does_not_add_an_extra_query_target() {
         1
     );
 }
+
+#[test]
+fn import_namespaces_and_aliases_keep_the_exact_member() {
+    let m = "module M {public record R {id:Text} public source S of R {key(id)} public source T of R {key(id)}}";
+    let entry = "create W as w build mainBuild {world w}";
+    let parser = Parser::embedded().unwrap();
+    for (inputs,body) in [
+    (vec![],format!("{m} world W {{create M as app alias app as foo query q(){{select {{foo.S}}}} query r(){{select {{app.T}}}}}}")),
+    (vec![],format!("{m} create M as app alias app as foo world W {{query q(){{select {{foo.S}}}} query r(){{select {{app.T}}}}}}")),
+    (vec![("f.garns".into(),format!("{m} create M as m export alias m.S as X export alias m.T as Y"))],r#"import "f.garns" as F world W {query q(){select {F.X}} query r(){select {F.Y}}}"#.into()),
+    (vec![("f.garns".into(),format!("{m} export create M as d")),("g.garns".into(),format!("{} export create N as d",m.replace("module M","module N")))],r#"import "f.garns" as F import "g.garns" as G world W {query q(){select {F.d.S}} query r(){select {G.d.S}}}"#.into()),
+ ] {
+ let mut files=inputs;
+ files.push(("a".into(),format!("{body} {entry}")));
+ let docs=ApplicationDocuments::parse(&parser,&files).unwrap();
+ let j=docs.checked_graph("a",128).unwrap().to_json().unwrap();
+ assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(),j);
+ let doc:serde_json::Value=serde_json::from_str(&j).unwrap();
+ let nodes=doc["nodes"].as_object().unwrap();
+ let paths:Vec<_>=nodes.iter().filter(|(_,v)|v["view"]=="name" && v["syntax_kind"]=="path").map(|(id,v)|(id,&v["name_details"]["referenced_declaration"]["ref"])).collect();
+ assert_eq!(paths.len(),2);
+ assert_ne!(paths[0].1,paths[1].1);
+ for i in 0..2 {
+ let mut changed=doc.clone();
+ changed["nodes"][paths[i].0]["name_details"]["referenced_declaration"]["ref"]=paths[1-i].1.clone();
+ assert!(ResolvedGraph::from_json(&changed.to_string()).is_err(),"{body}");
+ }
+ }
+}

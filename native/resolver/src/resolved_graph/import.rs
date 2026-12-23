@@ -1199,9 +1199,11 @@ impl ResolvedGraph {
                                     part,
                                     projection || source_path || writes.target(expr)
                                         || (node.kind == Kind::Query && syntax.kind == "path"
-                                            && i > 0 && i + 1 == expr.children.len()
+                                            && expr.children.len() > 1
                                             && matches!(expr.link, Link::Name(t) if matches!(nodes[t].kind, Kind::Source | Kind::View | Kind::Target))
-                                            && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module)),
+                                            && ((i + 1 == expr.children.len()
+                                                && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module || matches!(expr.link, Link::Name(t) if t == m)))
+                                                || (i == 0 && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module)))),
                                     node.kind == Kind::Query && projection_label(syntax, i),
                                     (node.kind == Kind::View && (syntax.kind == "depends_clause"
                                         || syntax.kind == "authority_section" || source_path
@@ -1347,21 +1349,18 @@ impl ResolvedGraph {
                         } else {
                             if expr.projection.is_none() && syntax.children.len() > 1 {
                                 let inventory = query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners));
-                                // Existential sources retain additional provider markers.
-                                // Ordinary imported aliases may lack a graph-local creation
-                                // path. Only compare a declaration we can resolve here.
-                                let bindings = expr.children.last()
-                                    .filter(|last| matches!(last.link, Link::Name(_))).map(|_| expr);
-                                let resolved = inventory.resolve_path(&nodes, world_owners[index], index, syntax, bindings)
-                                    .or_else(|| bindings.is_none().then(|| inventory.imported_relation(&nodes, syntax)).flatten());
-                                let external = bindings.is_some()
-                                    && world_owners[target].is_none()
-                                    && matches!(expr.children.last().map(|e| &e.link),
-                                        Some(Link::Name(marker)) if nodes[*marker].kind == Kind::Module
-                                        && nodes[*marker].path.split_last().map(|(_, p)|p) == nodes[target].path.split_last().map(|(_,p)|p));
-                                if resolved.is_some_and(|selected| selected != target)
-                                    || resolved.is_none() && !external
+                                let bound = expr.children.last().filter(|last| matches!(last.link, Link::Name(_)));
+                                if let Some(Link::Name(member)) = bound.map(|last| &last.link)
+                                    && matches!(nodes[*member].kind, Kind::Target | Kind::View | Kind::Source)
                                 {
+                                    if *member != target
+                                        || !matches!(expr.children.first().map(|head| &head.link),
+                                            Some(Link::Name(m)) if matches!(nodes[*m].kind, Kind::Module | Kind::World)
+                                                && nodes[*m].path.split_last().map(|(_,p)|p) == nodes[target].path.split_last().map(|(_,p)|p))
+                                    {
+                                        return Err(bad("wrong qualified query member"));
+                                    }
+                                } else if inventory.resolve_path(&nodes, world_owners[index], index, syntax, bound.map(|_| expr)) != Some(target) {
                                     return Err(bad("redirected qualified query selection"));
                                 }
                             }
@@ -2802,28 +2801,6 @@ impl<'a> SourceIndex<'a> {
         selected
     }
 
-    // An import qualifier is lexical to the reader file. Detached
-    // creations are inventoried under the exported creation path alone.
-    fn imported_relation(&self, nodes: &[Node], path: &Syntax) -> Option<usize> {
-        let [_, middle @ .., last] = path.children.as_slice() else { return None; };
-        if middle.is_empty() {
-            return None;
-        }
-        let label = |s: &Syntax| {
-            let [dot, name] = s.children.as_slice() else { return None; };
-            if dot.text.as_deref() != Some(".") || name.kind != "name" {
-                return None;
-            }
-            name.children.first()?.text.clone()
-        };
-        let prefix = middle.iter().map(label).collect::<Option<Vec<_>>>()?;
-        let id = self.member(None, &prefix, &label(last)?)?;
-        match nodes[id].view {
-            View::Alias { target } => Some(target),
-            _ => Some(id),
-        }
-    }
-
     fn resolve(
         &self,
         nodes: &[Node],
@@ -3095,7 +3072,7 @@ impl<'a> SourceIndex<'a> {
         let member = selected?;
         let target = match nodes[member].view {
             View::Resource { .. } => member,
-            _ if bindings.is_none() && matches!(nodes[member].kind, Kind::Source | Kind::View) => member,
+            _ if matches!(nodes[member].kind, Kind::Source | Kind::View) => member,
             View::Type { .. }
                 if nodes[member].kind == Kind::Enum && parts.len() < path.children.len() => member,
             View::Alias { target } if nodes[member].kind == Kind::NameAlias => target,

@@ -686,7 +686,14 @@ impl<'a> Builder<'_, 'a> {
                         let qualifier = nodes(at).nth(expr.children.len() - 2)
                             .and_then(|part| crate::cst::descendant_tokens(part).last())
                             .map(|t| t.text.as_str());
-                        if !path.iter().rev().skip(1).any(|n| Some(n.as_str()) == qualifier) {
+                        let lexical = self.session.core.lookup(name, scope)
+                            .map(|head| self.session.core.symbol(head).kind());
+                        if matches!(lexical, Some(Kind::Package | Kind::NameAlias)) {
+                            // The namespace is local to the importing file. Keep both
+                            // its provider and the exact member selected at the use.
+                            expr.children[0].link = Link::Name(provider);
+                            expr.children.last_mut().unwrap().link = Link::Name(dest);
+                        } else if !path.iter().rev().skip(1).any(|n| Some(n.as_str()) == qualifier) {
                             self.source_bindings(id, owner, provider, &mut expr, vec![])?;
                         }
                     }
