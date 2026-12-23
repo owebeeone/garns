@@ -42,6 +42,22 @@ fn validity(db: &Db<'_>, ty: TermId) -> ValidType {
     identity(db, ty).0
 }
 
+// A value declaration can share a record's representation without being
+// a record. Keep that boundary for callable probes, which check structural
+// compatibility after scalar and list classification.
+fn declared_validity(db: &Db<'_>, declared: TermId) -> ValidType {
+    let (mut validity, root) = identity(db, declared);
+    if validity.lists == 0
+        && declared != root
+        && matches!(validity.leaf, Some(Leaf::Entity(_)))
+        && db.store().category(root) == Some(Category::Record)
+    {
+        let target = crate::compatible::record_target(db, declared);
+        validity.leaf = Some(Leaf::Entity(db.validity_id(ValidityEntity::ValueOf(target))));
+    }
+    validity
+}
+
 fn identity(db: &Db<'_>, mut ty: TermId) -> (ValidType, TermId) {
     let mut lists = 0;
     let leaf = loop {
@@ -86,7 +102,7 @@ fn pending(db: &Db<'_>, term: TermId) -> ValidType {
 
 pub(super) fn call_result(db: &Db<'_>, result: Fact) -> Input {
     Input {
-        ty: validity(db, result.term),
+        ty: declared_validity(db, result.term),
         pending: db.store().contains_dependent(result.term),
         deps: result.deps,
         value: None,
@@ -116,7 +132,7 @@ pub(super) async fn describe_fact(cx: &Cx<'_, '_>, fact: Fact) -> Eval<Input> {
             let site = db.site(at, decl.members().unwrap_or(decl.scope));
             let declared = cx.expr(site, env).await?;
             deps[Facet::Type] = db.union(deps[Facet::Kind], declared.deps[Facet::Value]);
-            (validity(db, declared.term), db.store().contains_dependent(declared.term))
+            (declared_validity(db, declared.term), db.store().contains_dependent(declared.term))
         } else {
             (ValidType { lists: 0, leaf: Some(Leaf::Entity(db.validity_id(ValidityEntity::Declaration(term)))) }, false)
         }

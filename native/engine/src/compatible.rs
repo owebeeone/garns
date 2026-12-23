@@ -122,7 +122,7 @@ pub(crate) async fn check(
 
 // Name aliases and transparent type declarations do not introduce
 // fields. Value declarations and intents still have their own domains.
-fn record_target(db: &Db<'_>, mut term: TermId) -> TermId {
+pub(crate) fn record_target(db: &Db<'_>, mut term: TermId) -> TermId {
     loop {
         term = db.unalias(term);
         match db.node(term) {

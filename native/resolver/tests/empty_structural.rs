@@ -131,3 +131,39 @@ fn explicit_type_default_and_selected_build() {
         }
     }
 }
+
+#[test]
+fn supports_checks_the_declared_record_operand() {
+    let parser = Parser::embedded().unwrap();
+    for (decl, operand, selected) in [
+        ("value V=R requires value v:V", "M.v", 2),
+        ("value V=R requires pure function f():V", "M.f()", 2),
+        ("value V=R requires value v:R", "M.v", 3),
+        ("type V=R requires value v:V", "M.v", 3),
+        ("type V=R requires pure function f():V", "M.f()", 3),
+    ] {
+        let source = format!(
+            "module P {{public record R {{x:Text}} public {decl} public predicate check(x:{{}})=true}}
+module F[module M] {{}}
+specialize[module M] module F[M] requires supports(M.check({operand})) {{}}
+world W {{public create F[P] as x}} create W as w build mainBuild {{world w}}"
+        );
+        let docs = ApplicationDocuments::parse(&parser, &[("main".into(), source)]).unwrap();
+        for report in [
+            docs.check(false, 128).unwrap(),
+            docs.analyze("main", 128).unwrap(),
+        ] {
+            assert_eq!(report["exit_code"], 0, "{decl}: {}", report["diagnostics"]);
+            let mut choices = report["template_applications"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|app| app["family"]["name"] == "F")
+                .peekable();
+            assert!(choices.peek().is_some(), "{decl}");
+            for choice in choices {
+                assert_eq!(choice["selected"]["line"], selected, "{decl}");
+            }
+        }
+    }
+}
