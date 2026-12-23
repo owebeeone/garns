@@ -71,3 +71,33 @@ fn file_alias_cannot_launder_world_access() {
         );
     }
 }
+
+#[test]
+fn inspection_and_authored_paths_do_not_share_permission() {
+    use garns_engine::db::Db;
+    use garns_kernel::FaultKind;
+    use garns_resolver::{cst::after_token, declarations::Core};
+    let parser = Parser::embedded().unwrap();
+    let source = "world W {public type Id=Text} create W as root module D {type K=root.Id}";
+    let docs = vec![("a".to_owned(), parser.parse(source).ok().unwrap().0)];
+    for inspect_first in [true, false] {
+        let mut core = Core::new(&parser, &docs).unwrap();
+        core.link_all();
+        let db = Db::library(core, 128).unwrap();
+        let scope = db.core.file_scopes().next().unwrap().1;
+        let module = db.symbol(db.core.lookup("D", scope).unwrap());
+        let alias = db.symbol(db.core.lookup("K", module.members().unwrap()).unwrap());
+        let rhs = after_token(alias.origin.node().unwrap(), "=").unwrap();
+        let site = db.site(rhs, alias.members().unwrap());
+        for inspect in [inspect_first, !inspect_first, inspect_first] {
+            if inspect {
+                db.resolve(site).unwrap();
+            } else {
+                assert_eq!(
+                    db.resolve_in(site, db.empty()).unwrap_err().0,
+                    FaultKind::WorldDependency
+                );
+            }
+        }
+    }
+}
