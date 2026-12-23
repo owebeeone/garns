@@ -53,3 +53,18 @@ class RecordRuleGraphs(unittest.TestCase):
                     expr["result_type"] = {"ref": types["Text"]}
                 with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
                     from_graph_json(json.dumps(data))
+
+    def test_negation_cannot_publish_a_non_boolean_result(self):
+        for operand in ("flag", "(x>=0)"):
+            with self.subTest(operand=operand):
+                source = ("world W {record R {x:Integer flag:Boolean rule:not "
+                          + operand + "}} create W as w build mainBuild {world w}")
+                text = resolve_application_sources({"a": source}, "a").to_json()
+                self.assertEqual(from_graph_json(text).to_json(), text)
+                data = json.loads(text)
+                nodes = data["nodes"]
+                integer = next(k for k, v in nodes.items() if v.get("name") == "Integer")
+                expr = next(v for v in nodes.values() if v.get("syntax_kind") == "not_expr")
+                expr["result_type"] = {"ref": integer}
+                with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                    from_graph_json(json.dumps(data))
