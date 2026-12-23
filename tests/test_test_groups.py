@@ -8,6 +8,14 @@ from unittest.mock import patch
 from tools import run_tests
 
 
+CORPUS_CLASSES = {
+    'InventoryGenerators',
+    'PublicApplicationCorpusTests',
+    'ReadEvidenceTests',
+    'RelationshipTranslations',
+}
+
+
 class TestGroupSelection(unittest.TestCase):
     def test_default_discovery_contains_no_database_or_slow_corpus_cases(self):
         with patch('sqlite3.connect', side_effect=AssertionError('discovery opened a database')):
@@ -18,14 +26,13 @@ class TestGroupSelection(unittest.TestCase):
         self.assertFalse(any('SQLiteMigrationTests' in name for name in ids))
         self.assertFalse(any('PostgreSQLLiveTests' in name for name in ids))
         self.assertFalse(any('MongoDBLiveTests' in name for name in ids))
-        self.assertFalse(any('RelationshipTranslations' in name for name in ids))
-        self.assertFalse(any('PublicApplicationCorpusTests' in name for name in ids))
+        self.assertEqual({name.split('.')[-2] for name in ids} & CORPUS_CLASSES, set())
 
     def test_groups_discover_only_their_explicit_cases(self):
         expected = {'sqlite': ('SQLiteMigrationTests', 24),
                     'postgresql': ('PostgreSQLLiveTests', 15),
                     'mongodb': ('MongoDBLiveTests', 13),
-                    'corpus': ({'PublicApplicationCorpusTests', 'RelationshipTranslations'}, None)}
+                    'corpus': (CORPUS_CLASSES, None)}
         for group, (classname, count) in expected.items():
             with self.subTest(group=group):
                 ids = [case.id() for case in run_tests.cases(run_tests.build_suite([group]))]
