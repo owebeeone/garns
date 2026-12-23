@@ -67,6 +67,15 @@ impl Db<'_> {
         Some(())
     }
 
+    // Empty runtime collections can have entity elements. A list used in
+    // template identity must also have a representable constant descriptor.
+    pub(crate) fn publishable_argument(&self, term: TermId) -> bool {
+        let Term::Constant { ty, .. } = self.node(self.unalias(term)) else {
+            return true;
+        };
+        self.list_identity(ty, &mut Map::default()).is_some()
+    }
+
     // Cache inner list types as well, so a deeply nested value takes one
     // traversal of the applied list types even when an inner list is empty.
     fn list_identity(&self, mut ty: TermId, types: &mut Map<TermId, ConstantType>) -> Option<ConstantType> {

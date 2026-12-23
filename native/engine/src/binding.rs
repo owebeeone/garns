@@ -524,9 +524,25 @@ async fn evaluate(cx: &Cx<'_, '_>, term: TermId, env: EnvironmentId) -> Eval<Fac
     }
 }
 
+/// Keep field defaults separate from arguments recorded in instance identities.
+pub(crate) async fn admit(
+    cx: &Cx<'_, '_>,
+    slot: &Slot,
+    actual: Fact,
+    context: EnvironmentId,
+    site: q::Site,
+) -> Eval<()> {
+    check_slot(cx, slot, actual, context, site).await?;
+    let db = cx.db();
+    if !db.publishable_argument(actual.term) {
+        return Err(db.fail(FaultKind::ConstantOperandType, site, actual.deps[Facet::Type]));
+    }
+    Ok(())
+}
+
 /// Check the kind and nested signature before requesting semantic compatibility.
 /// Captures already denote terms and must never be implicitly applied here.
-pub(crate) async fn admit(
+pub(crate) async fn check_slot(
     cx: &Cx<'_, '_>,
     slot: &Slot,
     actual: Fact,

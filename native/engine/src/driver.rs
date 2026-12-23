@@ -104,7 +104,11 @@ pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
                     _ => unreachable!(),
                 };
                 let value = crate::binding::form(&cx, k.site, env, Some(&slot), env).await?;
-                crate::binding::admit(&cx, &slot, value, env, k.site).await?;
+                if matches!(k.mode, q::ReferenceMode::FieldDefault(_)) {
+                    crate::binding::check_slot(&cx, &slot, value, env, k.site).await?;
+                } else {
+                    crate::binding::admit(&cx, &slot, value, env, k.site).await?;
+                }
                 Ok(value)
             }.await;
             Answer::new(k, db.encode(answer), false)

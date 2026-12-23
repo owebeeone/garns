@@ -37,6 +37,27 @@ class EmptyLists(unittest.TestCase):
         self.both('record R {x:list[Integer] default ["a"]}', "E_CONSTANT_OPERAND_TYPE")
         self.both("type J=Text|object[Text,J] record R {x:J default []}", "E_CONSTRAINT")
 
+    def test_constant_list_arguments_need_a_materializable_element_type(self):
+        prefix = ("module Types {public intent Limit:Integer requires $>=0 "
+                  "public record R {id:Integer} public type Id=Integer} "
+                  "module F[type T,value V:list[T]] {} ")
+        error = "E_CONSTANT_OPERAND_TYPE"
+        for specialization in ("", "specialize[type U] module F[U,[]] {} "):
+            declarations = prefix + specialization
+            for ty, value, expected in [
+                ("Types.Limit", "[]", error), ("Types.R", "[]", error),
+                ("list[Types.Limit]", "[]", error), ("list[Types.Limit]", "[[]]", error),
+                ("Types.Id", "[]", None), ("list[Integer]", "[[]]", None),
+                ("Boolean", "[]", None), ("Text", "[]", None),
+            ]:
+                with self.subTest(ty=ty, value=value, specialization=specialization):
+                    use = f"create F[{ty},{value}] as selected"
+                    self.both(use, expected, declarations)
+                    if expected:
+                        report = docs(declarations + "export " + use).check(True)
+                        self.assertEqual(report["exit_code"], 1)
+                        self.assertEqual([d["code"] for d in report["diagnostics"]], [expected])
+
     def test_plain_and_optional(self):
         for ty in ("list[Text]", "optional[list[Integer]]", "optional L", "L|Text", "Text|L"):
             self.both("type L=list[Text] record R {x:" + ty + " default []}")
