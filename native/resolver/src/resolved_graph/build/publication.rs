@@ -187,6 +187,16 @@ impl<'a> Builder<'_, 'a> {
         at: &Value,
         scope: ScopeId,
     ) -> Result<usize, Error> {
+        if matches!(self.session.store.term(t), Term::PendingApplication { .. })
+            && let Some((formal, constructors)) =
+                super::library::symbolic_record_field(self.session, site, t)
+        {
+            let mut ty = self.formal(formal);
+            for name in constructors.into_iter().rev() {
+                ty = self.applied_builtin(name, ty)?;
+            }
+            return Ok(ty);
+        }
         let Target::Declaration(ty) = self.selected_target(t, site, owner)? else {
             return Err(self.unsupported(site, "expected declared field type"));
         };

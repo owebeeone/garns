@@ -582,7 +582,12 @@ impl<'a> Library<'a> {
             }
         }
         if kind == Kind::Field {
-            for modifier in g.named(at, "field_modifier") {
+            let modifiers = if g.is(at, "use_field") {
+                g.first(at, "field_block").unwrap_or(at)
+            } else {
+                at
+            };
+            for modifier in g.named(modifiers, "field_modifier") {
                 if let Some(expr) = after_token(modifier, "default") {
                     jobs.push((expr, scope, "field default"));
                 }
@@ -696,10 +701,15 @@ impl<'a> Library<'a> {
             // Declaration collection checks static backend labels. Any mapping
             // or layout still requires validation and falls through to rejection.
         } else if kind == Kind::Trait
-            && g.first(at, "record_body").is_some_and(|body| nodes(body).next().is_none())
+            && g.first(at, "record_body").is_some_and(|body| nodes(body).all(|part| {
+                g.is(part, "field_decl")
+                    || (g.is(part, "record_member")
+                        && nodes(part).map(|n| g.rule(n)).eq(["field_decl"]))
+            }))
             && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"))
         {
-            // An empty marker has no field declarations or guards to check.
+            // Like stored record fields, these are individually collected
+            // declarations checked by the library and selected member walks.
         } else if runtime && kind == Kind::Predicate {
             // Checked above, including unused predicates.
         } else if !self.selected && matches!(kind, Kind::View | Kind::Store) {
@@ -774,6 +784,7 @@ impl<'a> Library<'a> {
             }
             if self.selected
                 && matches!(role, "expression" | "field default")
+                && !g.is(at, "use_field")
                 && analysis::is_call(&self.session, site)
             {
                 continue;
@@ -1477,7 +1488,13 @@ impl<'a> Library<'a> {
                     .all(|&p| self.session.store.binding(env, p).is_none());
             // Proving admission does not replace the symbolic term. Actual
             // applications still bind and check it in their own frames.
-            let proved = !self.selected && role == "type" && self.proved_declaration_type(id, env, t);
+            let symbolic = self.publish_records
+                && matches!(term, Term::PendingApplication { .. })
+                && symbolic_record_field(&self.session, id, t).is_some_and(|(formal, _)| {
+                    self.session.store.binding(env, formal).is_none()
+                });
+            let proved = (!self.selected || symbolic)
+                && role == "type" && self.proved_declaration_type(id, env, t);
             if !open_definition && !proved {
                 self.obligation(id, site, role, member, fact);
             }
@@ -1676,5 +1693,48 @@ fn constant(v: &garns_values::Constant) -> Json {
         Boolean(b) => json!(b),
         Text(s) => json!(s.as_str()),
         List(l) => Json::Array(l.items().iter().map(constant).collect()),
+    }
+}
+
+// Only fixed unary builtins over the record's own formal have this
+// symbolic representation. A selected argument, unresolved member,
+// user family, or unknown pack must still follow normal admission.
+pub(super) fn symbolic_record_field(
+    session: &Session<'_>,
+    field: SymbolId,
+    mut term: TermId,
+) -> Option<(SymbolId, Vec<&'static str>)> {
+    use crate::templates::Segment;
+    let decl = session.core.symbol(field);
+    if decl.kind() != Kind::Field {
+        return None;
+    }
+    let ScopeRole::Owned(owner) = session.core.scope(decl.scope).role else {
+        return None;
+    };
+    let record = session.core.symbol(owner);
+    if record.kind() != Kind::Record || record.formals.is_empty() {
+        return None;
+    }
+    let mut constructors = Vec::new();
+    loop {
+        match session.store.term(session.store.unalias(term)) {
+            Term::Variable { symbol, .. } if record.formals.contains(symbol) => {
+                return Some((*symbol, constructors));
+            }
+            Term::PendingApplication { family, segments } => {
+                let [Segment::Known(args)] = segments.as_slice() else { return None };
+                let Term::Family { symbol, .. } = session.store.term(*family) else { return None };
+                let name = ["optional", "list", "set"].into_iter()
+                    .find(|name| session.core.intrinsic(name) == Some(*symbol))?;
+                let mut args = session.store.elements(*args);
+                term = args.next()?;
+                if args.next().is_some() {
+                    return None;
+                }
+                constructors.push(name);
+            }
+            _ => return None,
+        }
     }
 }

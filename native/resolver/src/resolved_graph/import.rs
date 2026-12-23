@@ -367,7 +367,7 @@ impl ResolvedGraph {
                             | Kind::Primitive
                             | Kind::Signature
                             | Kind::Trait
-                    ) || (kind != Kind::Record && !fields.is_empty())
+                    ) || (!matches!(kind, Kind::Record | Kind::Trait) && !fields.is_empty())
                         || (matches!(kind, Kind::Signature | Kind::Trait | Kind::Primitive)
                             && (facts.base.is_some() || !facts.requires.is_empty() || details.rules.is_some()))
                     {
@@ -1952,67 +1952,117 @@ pub(super) fn constraint_shape(clause: &Syntax) -> bool {
         sequence(n, false)
     }
     let mut parts = clause.children.as_slice();
-    if clause.kind == "identity_clause" {
-        let valid_name = |text: &str| {
+    fn identifier(s: &Syntax) -> bool {
+        name(s) && s.children[0].text.as_deref().is_some_and(|text| {
             let mut bytes = text.bytes();
             bytes.next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
                 && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        };
-        let [keyword, ty] = parts else { return false };
-        let [reference] = ty.children.as_slice() else { return false };
-        if !token(keyword, "KW_IDENTITY", "identity") || ty.kind != "type_ref" {
+        })
+    }
+    // import_syntax and the compiler both bound syntax depth. Check the
+    // structure here, leaving selection and default substitution to analysis.
+    fn type_expr(s: &Syntax, value_allowed: bool) -> bool {
+        match (s.kind.as_str(), s.children.as_slice()) {
+            ("type_expr", items) => items.len() >= 3 && items.len() % 2 == 1
+                && items.iter().enumerate().all(|(i, item)| {
+                    if i % 2 == 0 {
+                        item.kind == "boolean_sequence" && type_expr(item, false)
+                    } else {
+                        token(item, "VBAR", "|")
+                    }
+                }),
+            ("boolean_sequence", [atom]) => type_path(atom)
+                || (value_allowed && literal(atom))
+                || matches!(atom.children.as_slice(), [keyword, args]
+                    if atom.kind == "optional_generic" && token(keyword, "OPTIONAL_APPLY", "optional")
+                        && arguments(args, Some("optional"))),
+            _ => false,
+        }
+    }
+    fn arguments(args: &Syntax, family: Option<&str>) -> bool {
+        let [open, items @ .., close] = args.children.as_slice() else { return false };
+        if args.kind != "bracket_arguments" || !token(open, "LSQB", "[") || !token(close, "RSQB", "]") {
             return false;
         }
-        let mut todo = vec![reference];
-        while let Some(reference) = todo.pop() {
-            let [head, rest @ ..] = reference.children.as_slice() else { return false };
-            let identifier = |s: &Syntax| name(s) && s.children[0].text.as_deref().is_some_and(valid_name);
-            if reference.kind == "optional_generic"
-                && token(head, "OPTIONAL_APPLY", "optional")
-                && let [args] = rest
-                && args.kind == "bracket_arguments"
-                && let [open, item, close] = args.children.as_slice()
-                && token(open, "LSQB", "[") && token(close, "RSQB", "]")
-                && item.kind == "boolean_sequence" && item.children.len() == 1
-            {
-                todo.push(&item.children[0]);
-                continue;
-            }
-            if reference.kind != "path" || !identifier(head) {
+        let arity = match family {
+            Some("optional" | "list" | "set" | "identity") => Some(1),
+            Some("object") => Some(2),
+            _ => None,
+        };
+        if items.is_empty() {
+            return arity.is_none();
+        }
+        items.len() % 2 == 1 && arity.is_none_or(|n| items.len() == n * 2 - 1)
+            && items.iter().enumerate().all(|(i, item)| {
+                if i % 2 == 0 { type_expr(item, arity.is_none()) } else { token(item, "COMMA", ",") }
+            })
+    }
+    fn type_path(reference: &Syntax) -> bool {
+        let [head, rest @ ..] = reference.children.as_slice() else { return false };
+        if reference.kind != "path" || !identifier(head) {
+            return false;
+        }
+        let mut family = head.children[0].text.as_deref();
+        let mut applied = false;
+        for part in rest {
+            if part.kind != "postfix_part" {
                 return false;
             }
-            for part in rest {
-                if part.kind != "postfix_part" {
-                    return false;
+            match part.children.as_slice() {
+                [dot, member] if token(dot, "DOT", ".") && identifier(member) => {
+                    family = None;
+                    applied = false;
                 }
-                match part.children.as_slice() {
-                    [dot, member] if token(dot, "DOT", ".") && identifier(member) => {}
-                    [args] if args.kind == "bracket_arguments" => {
-                        let [open, items @ .., close] = args.children.as_slice() else { return false };
-                        if !token(open, "LSQB", "[") || !token(close, "RSQB", "]")
-                            || items.len() % 2 == 0
-                            || (rest.len() == 1 && matches!(head.children[0].text.as_deref(),
-                                Some("list" | "optional" | "set")) && items.len() != 1)
-                        {
-                            return false;
-                        }
-                        for (i, item) in items.iter().enumerate() {
-                            if i % 2 == 1 {
-                                if !token(item, "COMMA", ",") {
-                                    return false;
-                                }
-                            } else if item.kind == "boolean_sequence" && item.children.len() == 1 {
-                                todo.push(&item.children[0]);
-                            } else {
-                                return false;
-                            }
-                        }
-                    }
-                    _ => return false,
-                }
+                [args] if !applied && arguments(args, family) => applied = true,
+                _ => return false,
             }
         }
-        return true;
+        true
+    }
+    if clause.kind == "identity_clause" {
+        return matches!(parts, [keyword, ty] if token(keyword, "KW_IDENTITY", "identity")
+            && ty.kind == "type_ref" && matches!(ty.children.as_slice(), [reference] if type_path(reference)));
+    }
+    if matches!(clause.kind.as_str(), "relationship_decl" | "use_field") {
+        let use_field = clause.kind == "use_field";
+        let [keyword, a, separator, b, suffix @ ..] = parts else { return false };
+        if use_field {
+            if !token(keyword, "KW_USE", "use") || !type_expr(a, false)
+                || !token(separator, "KW_AS", "as") || !identifier(b)
+            {
+                return false;
+            }
+        } else if !token(keyword, "KW_IDENTITY", "identity") || !identifier(a)
+            || !token(separator, "COLON", ":") || !type_expr(b, false)
+        {
+            return false;
+        }
+        let mut tail = suffix;
+        if let [block, rest @ ..] = tail && block.kind == "field_block" {
+            let [open, modifiers @ .., close] = block.children.as_slice() else { return false };
+            if !token(open, "LBRACE", "{") || !token(close, "RBRACE", "}") {
+                return false;
+            }
+            let mut separator_allowed = false;
+            for m in modifiers {
+                if separator_allowed && m.text.as_deref() == Some(";") {
+                    separator_allowed = false;
+                    continue;
+                }
+                if !(token(m, "KW_OPTIONAL", "optional") || token(m, "KW_KEY", "key")
+                    || token(m, "KW_IMMUTABLE", "immutable")
+                    || (m.kind == "field_modifier" && matches!(m.children.as_slice(), [kw, arg]
+                        if ((token(kw, "KW_INVERSE", "inverse") || token(kw, "KW_DELETION", "deletion")) && path(arg))
+                        || (token(kw, "KW_DEFAULT", "default") && predicate(arg)))))
+                {
+                    return false;
+                }
+                separator_allowed = true;
+            }
+            tail = rest;
+        }
+        return tail.is_empty() || (use_field && matches!(tail, [kw, expr]
+            if token(kw, "KW_REQUIRES", "requires") && predicate(expr)));
     }
     if clause.kind == "rule_decl" {
         if parts.first().is_some_and(|p| token(p, "KW_FINAL", "final")) {
@@ -3154,7 +3204,9 @@ fn numeric_arm(mut syntax: &Syntax, target: &Node, nodes: &[Node], packs: &[Vec<
         return text.parse::<f64>().is_ok_and(|v| v.is_finite()
             && format!("{v:.0}").trim_start_matches('0') == text.trim_start_matches('0'));
     }
-    text == "0" && exact_union(nodes, packs, target)
+    // The checker proved the literal against the selected intent. Import
+    // validates its carrier without executing user constraints.
+    exact_union(nodes, packs, target)
 }
 
 fn validate_derived(

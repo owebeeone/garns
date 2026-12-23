@@ -358,7 +358,7 @@ impl Builder<'_, '_> {
                 let inherited = bound != environment;
                 let environment = bound;
                 match self.session.core.symbol(symbol).kind() {
-                    Kind::Record => {
+                    Kind::Record | Kind::Trait => {
                         let record = self.owned_record(symbol, environment, owner)?;
                         declarations.push(record);
                         if let View::Type { fields } = &self.nodes[record].view {
@@ -564,7 +564,7 @@ impl Builder<'_, '_> {
             .ok_or_else(|| self.unsupported(symbol, "resource has no supported body"))?;
         if nodes(body).any(|part| {
             !grammar.is(part, "identity_clause")
-                && !(checked && matches!(grammar.rule(part), "unique_clause" | "rule_decl"))
+                && !(checked && matches!(grammar.rule(part), "unique_clause" | "rule_decl" | "relationship_decl" | "use_field"))
         }) {
             return Err(self.unsupported(symbol, "resource constraints are not yet published"));
         }
@@ -588,9 +588,10 @@ impl Builder<'_, '_> {
             .map(|part| syntax(grammar, part, self.session.core.scope_file(scope)))
             .collect::<Result<Vec<_>, _>>()?;
         if constraints.iter().any(|clause| {
-            clause.kind == "identity_clause" && !super::super::import::constraint_shape(clause)
+            matches!(clause.kind.as_str(), "identity_clause" | "relationship_decl" | "use_field")
+                && !super::super::import::constraint_shape(clause)
         }) {
-            return Err(self.unsupported(symbol, "unsupported resource identity type"));
+            return Err(self.unsupported(symbol, "unsupported resource member syntax"));
         }
         if identities.len() > 1 {
             return Err(self.unsupported(
@@ -798,7 +799,7 @@ impl Builder<'_, '_> {
             ));
         }
         let view = self.session.core.symbol(symbol);
-        if view.kind() != Kind::Record
+        if !(view.kind() == Kind::Record || (self.checked && view.kind() == Kind::Trait))
             || (generic && !self.checked)
             || view
                 .declaration()
@@ -858,7 +859,11 @@ impl Builder<'_, '_> {
                 .ok_or_else(|| self.unsupported(symbol, "missing concrete record argument"))?;
             arguments.push(self.publish_term(actual, symbol)?);
         }
-        let record = self.append(symbol, View::Type { fields: Vec::new() });
+        let record = if self.session.core.symbol(symbol).kind() == Kind::Trait {
+            self.allocate_owned(symbol, owner)
+        } else {
+            self.append(symbol, View::Type { fields: Vec::new() })
+        };
         self.owned_records.insert((symbol, environment), record);
         self.work.record_visits += 1;
         let lexical = self.nodes[owner].context.role == "definition";
@@ -899,36 +904,19 @@ impl Builder<'_, '_> {
                 .get(&(field, environment))
                 .or_else(|| self.retained.relationships.get(&(field, local)))
                 .cloned();
-            let modifier = |part: &Value| match part {
-                Value::Token(t) => matches!(t.text.as_str(), "optional" | "{" | "}" | ";"),
-                Value::Tree(_) => {
-                    grammar.is(part, "field_modifier")
-                        && matches!(crate::cst::first_text(part), Some("inverse" | "deletion" | "default"))
-                }
-            };
-            if view.kind() != Kind::Field
-                || children(at).iter().any(|part| match part {
-                    // Field views expose the checked declared type. Modifiers
-                    // do not introduce additional members or identity paths.
-                    _ if self.checked && grammar.is(at, "field_decl") && match part {
-                        Value::Token(t) => matches!(t.text.as_str(), "optional" | "key" | "immutable"),
-                        Value::Tree(_) => matches!(grammar.rule(part), "field_modifier" | "assignment_policy"),
-                    } => false,
-                    Value::Token(t) if self.checked && grammar.is(at, "use_field")
-                        && matches!(t.text.as_str(), "use" | "as") => false,
-                    _ if relationship.is_some() && modifier(part) => false,
-                    Value::Token(token) => {
-                        token.text != ":"
-                            && !(relationship.is_some()
-                                && grammar.is(at, "relationship_decl")
-                                && token.text == "identity")
-                    }
-                    Value::Tree(_) if relationship.is_some() && grammar.is(part, "field_block") => {
-                        !children(part).iter().all(modifier)
-                    }
-                    Value::Tree(_) => !std::ptr::eq(part, name) && !std::ptr::eq(part, declared),
+            // The checked route already validated the member and retained
+            // its type and relationship. Suffixes don't change field identity.
+            // The unchecked route supports only plain name/type declarations.
+            let supported = if self.checked {
+                matches!(grammar.rule(at), "field_decl" | "use_field")
+                    || (grammar.is(at, "relationship_decl") && relationship.is_some())
+            } else {
+                grammar.is(at, "field_decl") && children(at).iter().all(|part| match part {
+                    Value::Token(token) => token.text == ":",
+                    Value::Tree(_) => std::ptr::eq(part, name) || std::ptr::eq(part, declared),
                 })
-            {
+            };
+            if view.kind() != Kind::Field || !supported {
                 return Err(self.unsupported(field, "selected field form is not yet published"));
             }
             let scope = view.scope;

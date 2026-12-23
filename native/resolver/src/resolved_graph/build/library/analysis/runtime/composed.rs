@@ -284,9 +284,6 @@ impl<'a> Library<'a> {
                     .proven_default(id, literal, self.session.core.symbol(id).scope, env, ty)
                     .is_some()
             {
-                if token != "0" {
-                    facts.annotations.unsupported = Some("contextual exact union literal");
-                }
                 return Ok(source);
             }
         }

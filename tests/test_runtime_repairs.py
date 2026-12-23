@@ -47,7 +47,8 @@ class RuntimeRepairs(unittest.TestCase):
 
     def test_marker(self):
         self.assertEqual(self.verify("trait Marker {}").analyze("a")["exit_code"], 0)
-        self.verify("trait Marker {x:Missing}", "E_NATIVE_REPORT_UNSUPPORTED")
+        self.verify("trait Marker {x:Missing}", "E_NAME")
+        self.verify("trait Marker {x:Text}")
 
     query = ("record R {id:Text} resource Rows of R {identity(id) supplied} "
              "record S {id:Integer parent:identity[Rows]} resource Links of S {identity(id) supplied} "

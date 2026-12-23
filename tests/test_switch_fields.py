@@ -135,3 +135,56 @@ class SwitchFields(unittest.TestCase):
                                 "record S {id:Text} resource Rows of S {identity(id) supplied}", prefix):
                 self.assertEqual(world.find(("input",)).kind, "source")
                 self.assertEqual(world.resources()[0].fields()[0].name, "id")
+
+    def test_checked_suffixes(self):
+        for suffix in ("{}", "{optional}", "requires true"):
+            for world in graphs(rows("use Text as x " + suffix)):
+                fields = world.resources()[0].fields()
+                self.assertEqual([(f.name, f.declared_type.name) for f in fields],
+                                 [("id", "Text"), ("x", "Text")])
+                self.assertIsNotNone(fields[1].origin)
+        for flag in ("optional", "immutable", "key"):
+            for world in graphs(rows("identity parent:identity[Rows] {" + flag + "}")):
+                resource, = world.resources()
+                parent = resource.fields()[1]
+                self.assertEqual(parent.name, "parent")
+                self.assertEqual(parent.relationship_target.identity, resource.identity)
+                self.assertEqual(parent.declared_type.name, "identity")
+
+    def test_resource_member_inventory(self):
+        for member, kind in [("identity parent:Rows", "relationship_decl"),
+                             ("use Text as x", "use_field")]:
+            body = ("record R {id:Text} resource Rows of R {identity(id) supplied " + member + "}")
+            for world in graphs(body):
+                resource, = world.resources()
+                self.assertEqual([f.name for f in resource.fields()], ["id"])
+                self.assertEqual(resource.constraints()[0]["node"], kind)
+
+    def test_identity_arguments(self):
+        for decl, ty, changed, wrong in [
+                ("", "list[Text|Integer]", "VBAR", ","),
+                ("alias Id[value n:Integer]=Text ", "Id[1]", "NUMBER", "x"),
+                ("alias Id[type T=Text]=Text ", "Id[]", "RSQB", ")")]:
+            body = decl + "record R {id:Text} resource Rows of R {identity " + ty + "}"
+            for world in graphs(body):
+                resource, = world.resources()
+                self.assertIsNone(resource.identity_paths)
+                self.assertEqual(resource.fields()[0].declared_type.name, "Text")
+            source = "world App {" + body + "}" + ROOT
+            with tempfile.TemporaryDirectory() as folder:
+                entry = Path(folder).resolve() / "a.garns"
+                entry.write_text(source, encoding="utf-8")
+                graph = json.loads(resolve_garns(entry).to_json())
+            token = next(n for n in graph["nodes"].values() if n.get("kind") == changed)
+            token["text"] = wrong
+            with self.assertRaisesRegex(ValueError, "E_GRAPH_FORMAT"):
+                from_graph_json(json.dumps(graph))
+
+    def test_proven_exact_fallback(self):
+        body = ("enum E {a} type U=ExactNumber|E intent Price:U requires $==E.a or ($<10) "
+                "record R {id:Text x:optional[Price] derived d=present(x)?x:1} "
+                "resource Rows of R {identity(id) supplied}")
+        for world in graphs(body):
+            self.assertEqual(world.resources()[0].fields()[0].name, "id")
+        with self.assertRaisesRegex(GraphError, "E_CONSTRAINT"):
+            graphs(body.replace("x:1}", "x:10}"))

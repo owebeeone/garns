@@ -474,6 +474,7 @@ impl<'a> Library<'a> {
                     | Kind::Module
                     | Kind::Signature
                     | Kind::Record
+                    | Kind::Trait
                     | Kind::Target
             ) {
                 let formals = s.formals.clone();
@@ -587,7 +588,9 @@ impl<'a> Library<'a> {
                                     }
                                 }
                                 "rule_decl" => self.row_guard(id, env, clause, Some(&mut walk)),
-                                "relationship_decl" => {}
+                                // Both forms are collected as fields and checked in the
+                                // target's member frame, including the declared use type.
+                                "relationship_decl" | "use_field" => {}
                                 _ => self.fail(
                                     id,
                                     clause,
