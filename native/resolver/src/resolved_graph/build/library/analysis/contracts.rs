@@ -491,36 +491,132 @@ impl<'a> Library<'a> {
 // Resolve both parameter lists at their own declaration scopes with the
 // actual base bindings. Name shadowing must not change the base contract.
 impl<'a> Library<'a> {
+    // A dependent application does not select a body. For a fixed
+    // type-only base its admitted arguments can still substitute into
+    // the declared parameter types. Keep this frame local to comparison.
+    pub(in crate::resolved_graph::build::library) fn override_base(
+        &mut self,
+        t: TermId,
+    ) -> Option<rows::Row> {
+        use crate::declarations::{kinds::ParameterKind, model::FormalRole};
+        use crate::templates::Segment;
+        let t = self.session.store.unalias(t);
+        if let Some(pair) = crate::application::context(&mut self.session, t) {
+            return Some(pair);
+        }
+        let store = &self.session.store;
+        let Term::PendingApplication {
+            family,
+            ref segments,
+        } = *store.term(t)
+        else {
+            return None;
+        };
+        let [Segment::Known(pack)] = segments.as_slice() else {
+            return None;
+        };
+        let Term::Family {
+            symbol,
+            environment,
+            ..
+        } = *store.term(family)
+        else {
+            return None;
+        };
+        let base = self.session.core.symbol(symbol);
+        if base.kind() != Kind::Module
+            || base.declaration()?.declaration_only
+            || !nominal_base(&self.session, symbol)
+            || pending_input(&self.session, t)
+            || store.len(*pack) != base.formals.len()
+            || !base.formals.iter().all(|&f| {
+                matches!(&self.session.core.symbol(f).entity, Entity::Formal(param)
+                    if param.role == FormalRole::Tagged(ParameterKind::Type)
+                        && param.constraint.is_none())
+            })
+            || !store
+                .elements(*pack)
+                .any(|arg| store.contains_dependent(arg))
+        {
+            return None;
+        }
+        let bindings = base
+            .formals
+            .iter()
+            .copied()
+            .zip(store.elements(*pack))
+            .collect();
+        Some((
+            symbol,
+            self.session
+                .store
+                .owned_environment(environment, symbol, bindings),
+        ))
+    }
+
+    // Intermediate bases in a symbolic frame were never instantiated.
+    // Resolve their headers with the incoming substitution. The original
+    // unbound frame would refer to a different declaration's formals.
+    fn symbolic_parents(&mut self, base: SymbolId, bound: EnvironmentId) -> Option<Vec<rows::Row>> {
+        let store = &self.session.store;
+        if !store
+            .bindings(bound)
+            .iter()
+            .any(|&(_, term)| store.contains_dependent(term))
+        {
+            return None;
+        }
+        let owner = self.session.core.symbol(base);
+        let at = owner.origin.node()?;
+        let scope = owner.members()?;
+        let g = self.session.core.grammar();
+        let mut parents = vec![];
+        for clause in g.named(at, "base_spec") {
+            let site = g.first(clause, "type_ref")?;
+            let t = self.session.resolve_scheduled(site, scope, bound).ok()?;
+            parents.push(self.override_base(t)?);
+        }
+        Some(parents)
+    }
+
     pub(in crate::resolved_graph::build::library) fn override_parameters(
         &mut self,
         owner: SymbolId,
         child: SymbolId,
     ) -> bool {
         use crate::declarations::kinds::Visibility;
-        let core = &self.session.core;
-        let name = &core.symbol(child).name;
+        let name = self.session.core.symbol(child).name.clone();
+        let roots = self
+            .retained
+            .bases
+            .iter()
+            .filter_map(|(&(declaration, frame), parents)| {
+                (declaration == owner).then(|| (frame, parents.clone()))
+            })
+            .collect::<Vec<_>>();
         let mut pairs = Vec::new();
-        for (&(declaration, frame), parents) in self.retained.bases.iter() {
-            if declaration != owner {
-                continue;
-            }
+        for (frame, mut work) in roots {
             let before = pairs.len();
-            let mut work = parents.clone();
             let mut seen = HashSet::new();
             while let Some((base, bound)) = work.pop() {
                 if !seen.insert((base, bound)) {
                     continue;
                 }
+                let core = &self.session.core;
                 if let Some(parent) = core
                     .symbol(base)
                     .members()
-                    .and_then(|scope| core.names(scope).get(name))
+                    .and_then(|scope| core.names(scope).get(&name))
                     && core.symbol(parent).visibility != Visibility::Private
                 {
                     pairs.push((frame, parent, bound));
                     break;
                 }
                 if let Some(more) = self.retained.bases.get(&(base, bound)) {
+                    work.extend(more);
+                } else if seen.len() < self.limit
+                    && let Some(more) = self.symbolic_parents(base, bound)
+                {
                     work.extend(more);
                 }
             }

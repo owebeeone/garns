@@ -296,3 +296,45 @@ fn unions_preserve_runtime_evidence_boundaries() {
         None,
     );
 }
+
+#[test]
+fn open_override_contracts_survive_transitive_substitution_and_creation() {
+    let parser = Parser::embedded().unwrap();
+    for (kind, body) in [("operation", "{}"), ("policy", ":true")] {
+        for (parents, base) in [
+            ("", "Base[U]"),
+            ("module Via[type V] inherits Base[V] {}", "Via[U]"),
+        ] {
+            for creation in ["", " create Child[Integer] as app"] {
+                for (parent, child, valid) in [
+                    ("Text", "Text", true),
+                    ("T", "U", true),
+                    ("T", "Integer", false),
+                    ("Integer", "U", false),
+                    ("Integer", "Text", false),
+                ] {
+                    let source=format!("module Base[type T] {{public replaceable {kind} P(k:{parent}){body}}} {parents}
+                        module Child[type U] inherits {base} {{public override {kind} P(k:{child}){body}}}{creation}");
+                    let docs =
+                        ApplicationDocuments::parse(&parser, &[("main".into(), source.clone())])
+                            .unwrap();
+                    for strict in [false, true] {
+                        let report = docs.check(strict, 128).unwrap();
+                        if valid {
+                            assert_eq!(report["exit_code"], 0, "{source} {report}");
+                        } else {
+                            assert!(
+                                report["diagnostics"]
+                                    .as_array()
+                                    .unwrap()
+                                    .iter()
+                                    .any(|d| d["code"] == "E_OVERRIDE_CONTRACT"),
+                                "{source} {report}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

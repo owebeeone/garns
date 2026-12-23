@@ -1620,7 +1620,7 @@ impl<'a> Library<'a> {
                 if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
                     if !self.selected
-                        && let Some((base, mut frame)) = crate::application::context(&mut self.session, t)
+                        && let Some((base, mut frame)) = self.override_base(t)
                     {
                         if let Some(instance) = self.session.store.environment_instance(env) {
                             frame = self.inherited_environment(t, base, frame, instance);
