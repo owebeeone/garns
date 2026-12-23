@@ -415,7 +415,9 @@ impl<'a> Library<'a> {
                 })
             });
         let existential = s.kind() == Kind::Predicate && g.first(body, "exists_expr").is_some();
-        if !projected
+        let protocol = s.kind() == Kind::Predicate
+            && self.protocol_method(id, self.default_atom(body));
+        if !projected && !protocol
             && (library.is_none() || s.kind() != Kind::Predicate)
             && !existential
             && words.contains(&".")
@@ -1092,8 +1094,8 @@ impl<'a> Library<'a> {
             "validation_input" => *locals.get("$").ok_or((at, "E_VALIDATION_INPUT"))?,
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
-                if !self.selected
-                    && sym.kind() == Kind::Predicate
+                if sym.kind() == Kind::Predicate
+                    && (!self.selected || self.protocol_method(id, at))
                     && let Some(ty) = self.protocol_path(id, env, at, locals, facts)?
                 {
                     return Ok(ty);

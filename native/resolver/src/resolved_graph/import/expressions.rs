@@ -101,7 +101,7 @@ impl<'a> Reader<'a> {
                         Kind::Type,
                         Kind::Enum,
                         Kind::Intent,
-                        Kind::Record,
+                        Kind::Record, Kind::Context,
                         Kind::ValueType,
                         Kind::Primitive,
                         Kind::Format,

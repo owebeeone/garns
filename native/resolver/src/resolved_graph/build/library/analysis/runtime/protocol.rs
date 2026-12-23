@@ -1,10 +1,35 @@
-//! Non-scalar references admitted only during whole-library checking.
+//! Non-scalar references and signature method calls.
 //! Keep identity, instance and declaration frames until the last projection.
 use super::*;
 use crate::declarations::references::{Step, spine};
 
 type Checked<'a, T> = Result<T, (&'a Value, &'static str)>;
 impl<'a> Library<'a> {
+    pub(super) fn protocol_method(&self, id: SymbolId, at: &'a Value) -> bool {
+        let core = &self.session.core;
+        let Ok(Some(path)) = spine(core.grammar(), at) else {
+            return false;
+        };
+        let Some(provider) = path
+            .name
+            .and_then(|name| core.lookup(name, core.symbol(id).scope))
+        else {
+            return false;
+        };
+        matches!(
+            (core.symbol(provider).kind(), path.steps.as_slice()),
+            (Kind::Member, [Step::Member { .. }, Step::Runtime { .. }])
+                | (
+                    Kind::Host,
+                    [
+                        Step::Member { .. },
+                        Step::Member { .. },
+                        Step::Runtime { .. }
+                    ]
+                )
+        )
+    }
+
     pub(super) fn protocol_path(
         &mut self,
         id: SymbolId,
@@ -158,6 +183,7 @@ impl<'a> Library<'a> {
         if first_text(call) != Some("(") {
             return Err((call, "E_TYPE"));
         }
+        let key = (id, env, std::ptr::from_ref(at) as usize);
         let signature = match prefix {
             [] if decl.kind() == Kind::Member => {
                 self.declared_row(symbol, env).ok_or((at, "E_TYPE"))?
@@ -165,6 +191,13 @@ impl<'a> Library<'a> {
             [Step::Member { name: proof, .. }] if decl.kind() == Kind::Host => {
                 let shape = self.context_shape(symbol, env).ok_or((at, "E_TYPE"))?;
                 let ty = self.field_term(id, shape, proof).ok_or((at, "E_MEMBER"))?;
+                let core = &self.session.core;
+                let field = core
+                    .symbol(shape.0)
+                    .members()
+                    .and_then(|m| core.names(m).get(proof))
+                    .ok_or((at, "E_MEMBER"))?;
+                self.retained.projections.insert(key, (field, false));
                 self.row(ty, shape.1).ok_or((at, "E_TYPE"))?
             }
             _ => return Ok(None),
@@ -178,7 +211,13 @@ impl<'a> Library<'a> {
             .members()
             .and_then(|m| core.names(m).get(name))
             .ok_or((at, "E_MEMBER"))?;
-        if core.symbol(method).kind() != Kind::Method {
+        // Associated targets also use the Method symbol kind. They are
+        // never callable, and predicates require nonthrowing functions.
+        if core.symbol(method).kind() != Kind::Method
+            || !core.symbol(method).origin.node().is_some_and(|node| {
+                first_text(node) == Some("function") && !crate::cst::has_token(node, "throws")
+            })
+        {
             return Err((at, "E_TYPE"));
         }
         let params = self.parameters(method, signature.1);
@@ -189,7 +228,7 @@ impl<'a> Library<'a> {
             if !g.is(arg, "argument") || nodes(arg).count() != 1 {
                 return Err((arg, "E_ARGUMENT_KIND"));
             }
-            let (symbol, _) = self.row(term, signature.1).ok_or((arg, "E_TYPE"))?;
+            let (symbol, frame) = self.row(term, signature.1).ok_or((arg, "E_TYPE"))?;
             let core = &self.session.core;
             if core.symbol(symbol).kind() != Kind::Enum {
                 return Err((arg, "E_TYPE"));
@@ -204,7 +243,18 @@ impl<'a> Library<'a> {
             {
                 return Err((arg, "E_TYPE"));
             }
+            let value = nodes(arg).next().ok_or((arg, "E_ARGUMENT_KIND"))?;
+            let path = self.default_atom(value);
+            self.retained.enum_values.insert(
+                (id, env, std::ptr::from_ref(path) as usize),
+                (variant, symbol, frame),
+            );
         }
+        self.retained.references.insert(key, (symbol, env));
+        self.retained.calls.insert(
+            (id, env, std::ptr::from_ref(*call) as usize),
+            (method, signature.1),
+        );
         let decl = self.session.core.symbol(method);
         let result = decl
             .declaration()

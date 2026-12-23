@@ -899,7 +899,14 @@ impl<'a> Library<'a> {
             self.catalogue(id, env, at);
         } else if !self.selected && matches!(kind, Kind::Replica | Kind::Projection) {
             self.check_copy(id, env, at);
-        } else if !self.selected && self.contract_body(id, env, at) {
+        } else if (!self.selected
+            || matches!(kind, Kind::Policy | Kind::Context | Kind::Member)
+            || kind == Kind::Function && g.first(at, "parameters").is_some_and(|params| {
+                g.named(params, "parameter").any(|p| after_token(p, ":")
+                    .is_some_and(|ty| g.is(self.default_atom(ty), "structural_type")))
+            }))
+            && self.contract_body(id, env, at)
+        {
             // Checked in the authoring environment.
         } else if self.simple_template_body(id, at) {
             // No executable recipe sections, profile members or field modifiers.
@@ -1515,7 +1522,7 @@ impl<'a> Library<'a> {
                 }
                 Some(t) if t.kind != decl.kind => "E_OVERRIDE_KIND",
                 Some(_)
-                    if !self.selected && matches!(decl.kind, Kind::Operation | Kind::Policy) =>
+                    if decl.kind == Kind::Policy || (!self.selected && decl.kind == Kind::Operation) =>
                 {
                     let g = core.grammar();
                     let Some(at) = s.origin.node() else { continue };
@@ -1645,7 +1652,7 @@ impl<'a> Library<'a> {
             if role == "type" {
                 self.retained.types.insert((id, env), declared);
             }
-            if matches!(role, "selection" | "depends")
+            if matches!(role, "selection" | "depends" | "property")
                 && let Some(target) = self.row(t, env)
             {
                 let mut source = site;
@@ -1750,7 +1757,7 @@ impl<'a> Library<'a> {
                 let derived_kind = self.session.core.symbol(id).kind();
                 if base_kind == derived_kind || (derived_kind == Kind::World && base_kind == Kind::Module) {
                     self.bases.entry(id).or_default().push(symbol);
-                    if !self.selected && let Some((base, mut frame)) = self.override_base(t) {
+                    if let Some((base, mut frame)) = self.override_base(t) {
                         if let Some(instance) = self.session.store.environment_instance(env) {
                             frame = self.inherited_environment(t, base, frame, instance);
                         }

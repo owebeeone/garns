@@ -475,6 +475,7 @@ impl<'a> Library<'a> {
                     | Kind::World
                     | Kind::Module
                     | Kind::Signature
+                    | Kind::Context
                     | Kind::Record
                     | Kind::Trait
                     | Kind::Target

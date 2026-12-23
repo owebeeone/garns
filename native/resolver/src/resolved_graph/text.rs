@@ -345,11 +345,21 @@ impl Writer<'_> {
             .sources
             .get(&tree.syntax.origin.file)
             .ok_or_else(|| bad("missing expression source"))?;
+        // The contextual body includes the key clause. Its syntax occurrence
+        // must remain distinct from the relation's standalone key inventory.
+        let declaration = &self.declarations[owner];
+        let body_owner;
+        let occurrence = if tree.syntax.kind == "view_decl" {
+            body_owner = format!("{declaration}/body");
+            &body_owner
+        } else {
+            declaration
+        };
         let syntax = emit_syntax(
             self.ids,
             self.nodes,
             &tree.syntax,
-            &self.declarations[owner],
+            occurrence,
             source,
         )?;
         self.expression(&tree.root, &tree.syntax, syntax)
@@ -481,6 +491,7 @@ impl Writer<'_> {
         } else if !matches!(node.view, View::Field { .. }) && matches!(
             node.kind,
             Kind::Derived
+                | Kind::Policy
                 | Kind::Predicate
                 | Kind::Host
                 | Kind::Query

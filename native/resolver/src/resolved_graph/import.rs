@@ -9,6 +9,7 @@ use super::*;
 
 mod expressions;
 mod enums;
+mod evidence;
 mod record_rows;
 mod keyless;
 mod predicate;
@@ -358,7 +359,7 @@ impl ResolvedGraph {
                         .collect::<Result<Vec<_>, _>>()?;
                     if !matches!(
                         kind,
-                        Kind::Record
+                        Kind::Record | Kind::Context
                             | Kind::BuiltinType
                             | Kind::Type
                             | Kind::Enum
@@ -369,8 +370,8 @@ impl ResolvedGraph {
                             | Kind::Signature
                             | Kind::Trait
                             | Kind::Parameter
-                    ) || (!matches!(kind, Kind::Record | Kind::Trait | Kind::Parameter) && !fields.is_empty())
-                        || kind == Kind::Parameter && (facts.base.is_some() || !facts.requires.is_empty())
+                    ) || (!matches!(kind, Kind::Record | Kind::Trait | Kind::Parameter | Kind::Context) && !fields.is_empty())
+                        || kind == Kind::Parameter && !facts.requires.is_empty()
                         || (matches!(kind, Kind::Signature | Kind::Trait | Kind::Primitive)
                             && (facts.base.is_some() || !facts.requires.is_empty()))
                     {
@@ -424,6 +425,7 @@ impl ResolvedGraph {
                         kind,
                         Kind::BuiltinFunction
                             | Kind::Derived
+                            | Kind::Policy
                             | Kind::Predicate
                             | Kind::Host
                             | Kind::Function
@@ -463,7 +465,7 @@ impl ResolvedGraph {
                         || (kind == Kind::Derived && !facts.parameters.is_empty())
                         || (matches!(
                             kind,
-                            Kind::Derived | Kind::Query | Kind::Predicate | Kind::Operation
+                            Kind::Derived | Kind::Query | Kind::Policy | Kind::Predicate | Kind::Operation
                         ) && c.body.is_none())
                     {
                         return Err(bad("invalid callable implementation"));
@@ -521,7 +523,7 @@ impl ResolvedGraph {
                     }
                 }
                 r::DeclarationView::Field => {
-                    if !matches!(kind, Kind::Field | Kind::Host) {
+                    if !matches!(kind, Kind::Field | Kind::Host | Kind::Member) {
                         return Err(bad("field view has the wrong declaration kind"));
                     }
                     let field = declaration
@@ -800,10 +802,12 @@ impl ResolvedGraph {
         // Validate linked categories only after every identity exists. This
         // avoids recursive graph reconstruction and preserves shared links.
         for (index, node) in nodes.iter().enumerate() {
-            if node.kind == Kind::Parameter && matches!(node.view, View::Type { .. })
-                && !parameter_owner.get(&index).is_some_and(|&owner| nodes[owner].kind == Kind::Operation)
-            {
-                return Err(bad("structural parameter outside operation"));
+            if node.kind == Kind::Parameter && let View::Type { fields } = &node.view {
+                match parameter_owner.get(&index).map(|&owner| nodes[owner].kind) {
+                    Some(Kind::Method) if fields.is_empty() && node.facts.base.is_some() => {}
+                    Some(Kind::Operation | Kind::Function) if node.facts.base.is_none() => {}
+                    _ => return Err(bad("invalid callable parameter type owner")),
+                }
             }
             for &(formal, _) in &node.context.bindings {
                 if nodes[formal].kind != Kind::Parameter {
@@ -833,6 +837,7 @@ impl ResolvedGraph {
                     }
                     validate_derived(&nodes, record, tree, &text_keys, &packs, &derived_owners)?;
                 }
+                let mut method_enums = BTreeSet::new();
                 let mut parameter_receivers = BTreeMap::new();
                 let mut writes = keyless::Writes::default();
                 let predicate = is_body && node.kind == Kind::Predicate;
@@ -846,7 +851,15 @@ impl ResolvedGraph {
                     if syntax.kind != "path" && matches!(expr.link, Link::Name(id) if nodes[id].kind == Kind::EnumVariant) {
                         return Err(bad("variant binding outside a path"));
                     }
+                    let evidence = if syntax.kind == "path" {
+                        evidence::validate(&nodes, &world_owners,
+                            query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
+                            index, expr, syntax, &mut method_enums)?
+                    } else {
+                        false
+                    };
                     if !enum_owners.is_empty() && !label && syntax.kind == "path"
+                        && !method_enums.contains(&std::ptr::from_ref(expr))
                         && (node.kind != Kind::Query || !is_body)
                     {
                         enums::validate(
@@ -880,6 +893,7 @@ impl ResolvedGraph {
                     }
                     if let Link::Name(slot) = expr.link
                         && nodes[slot].kind == Kind::Host
+                        && !evidence && !projected_part
                     {
                         validate_context_read(
                             &nodes, &world_owners,
@@ -971,7 +985,7 @@ impl ResolvedGraph {
                             _ => {}
                         }
                     }
-                    let mut projection = false;
+                    let mut projection = evidence;
                     if syntax.kind == "path" {
                         if !is_body && matches!(node.kind, Kind::Record | Kind::Trait) {
                             projection = rules::key_read(&nodes, index, expr, syntax);
@@ -1040,7 +1054,7 @@ impl ResolvedGraph {
                             }
                         }
                         if is_body
-                            && matches!(node.kind, Kind::Predicate | Kind::Operation)
+                            && matches!(node.kind, Kind::Predicate | Kind::Operation | Kind::Function)
                             && !projection
                             && syntax
                                 .children
@@ -1057,7 +1071,7 @@ impl ResolvedGraph {
                             let [root, suffix] = expr.children.as_slice() else {
                                 return Err(bad("invalid predicate projection"));
                             };
-                            let row = if node.kind == Kind::Operation {
+                            let row = if matches!(node.kind, Kind::Operation | Kind::Function) {
                                 if root.ty.is_some() || !matches!(nodes[param].view, View::Type { .. }) {
                                     return Err(bad("missing structural input"));
                                 }
@@ -1380,7 +1394,7 @@ impl ResolvedGraph {
             }
             if let Some(base) = node.facts.base
                 && (base == index
-                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format))
+                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format | Kind::Parameter))
             {
                 return Err(bad("invalid type base"));
             }
@@ -1463,7 +1477,7 @@ impl ResolvedGraph {
                                     | Kind::Enum
                                     | Kind::Intent
                                     | Kind::ValueType
-                                    | Kind::Signature
+                                    | Kind::Signature | Kind::Context | Kind::Method | Kind::Member | Kind::Policy
                                     | Kind::Trait
                                     | Kind::Format
                                     | Kind::Primitive
@@ -1571,8 +1585,10 @@ impl ResolvedGraph {
                 View::Field { declared_type } => {
                     let ty = &nodes[*declared_type];
                     let identity = ty.kind == Kind::BuiltinType && ty.name == "identity";
-                    if node.kind == Kind::Host {
-                        if !matches!(ty.view, View::Type { .. })
+                    if matches!(node.kind, Kind::Host | Kind::Member) {
+                        if node.kind == Kind::Member && ty.kind != Kind::Signature
+                            || matches!(ty.kind,Kind::Context|Kind::Signature) && !same_owned_component(&nodes,&world_owners,index,*declared_type)
+                            || !matches!(ty.view, View::Type { .. })
                             || !node.context.arguments.is_empty()
                             || node.origin.is_none()
                         {

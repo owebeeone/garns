@@ -289,6 +289,7 @@ enum SourceBinding {
 
 #[derive(Default)]
 struct Retained {
+    method_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
     inline_fields: Map<(SymbolId, EnvironmentId, usize), Vec<(String, TermId)>>,
     data_contexts: Map<(SymbolId, EnvironmentId), TermId>,
     relationships: Map<(SymbolId, EnvironmentId), CheckedRelationship>,

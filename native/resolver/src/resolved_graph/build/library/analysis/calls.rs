@@ -195,7 +195,7 @@ impl<'a> Library<'a> {
         true
     }
 
-    // Structural labels are local to this parameter. For operations keep
+    // Structural labels are local to this parameter. For operations and functions keep
     // each resolved field in declaration order for both checking and publication.
     // Other signature kinds still use their ordinary whole-term admission
     // after the existing checks for unresolved types and host evidence.
@@ -209,8 +209,8 @@ impl<'a> Library<'a> {
     ) -> bool {
         let symbol = self.session.core.symbol(id);
         let scope = symbol.scope;
-        let operation = symbol.kind() == Kind::Operation;
-        if operation && (nodes(param).count() != 2 || crate::cst::has_token(param, "bounded")) {
+        let retain_fields = matches!(symbol.kind(), Kind::Operation | Kind::Function);
+        if retain_fields && (nodes(param).count() != 2 || crate::cst::has_token(param, "bounded")) {
             self.fail(
                 id,
                 param,
@@ -236,7 +236,7 @@ impl<'a> Library<'a> {
                 invalid = true;
                 continue;
             }
-            if !operation {
+            if !retain_fields {
                 continue;
             }
             if nodes(field).count() != 2
@@ -265,12 +265,12 @@ impl<'a> Library<'a> {
             self.observe_ownership(id, env, "parameter", term);
             fields.push((label.to_owned(), term));
         }
-        if operation {
+        if retain_fields {
             let key = std::ptr::from_ref(param) as usize;
             self.inline_inputs.insert((id, env, name), key);
             self.retained.inline_fields.insert((id, env, key), fields);
         }
-        operation || invalid
+        retain_fields || invalid
     }
 
     pub(in crate::resolved_graph::build::library) fn parameters(
@@ -296,7 +296,7 @@ impl<'a> Library<'a> {
                 }
                 if let Some(ty) = after_token(p, ":")
                     && g.is(self.default_atom(ty), "structural_type")
-                    && (kind == Kind::Operation
+                    && (matches!(kind, Kind::Operation | Kind::Function)
                         || !self.selected
                             && matches!(kind, Kind::Query | Kind::Question | Kind::Workflow))
                     && self.check_inline_input(id, env, p, name, self.default_atom(ty))
@@ -329,11 +329,7 @@ impl<'a> Library<'a> {
                             self.record(id, d);
                         }
                     }
-                    if !self.selected
-                        && matches!(
-                            self.session.core.symbol(id).kind(),
-                            Kind::Operation | Kind::Query | Kind::Question | Kind::Workflow
-                        )
+                    if matches!(kind, Kind::Operation | Kind::Query | Kind::Question | Kind::Workflow)
                         && self.host_evidence(t, env)
                     {
                         self.fail(
@@ -342,6 +338,9 @@ impl<'a> Library<'a> {
                             "E_HOST_EVIDENCE_INPUT",
                             "host evidence cannot be ordinary input",
                         );
+                    }
+                    if self.selected && kind == Kind::Method {
+                        self.retained.method_inputs.insert((id, env, std::ptr::from_ref(p) as usize), t);
                     }
                     self.observe_ownership(id, env, "parameter", t);
                     result.push((name.to_owned(), t));
@@ -491,7 +490,7 @@ impl<'a> Library<'a> {
             if matches!(
                 self.session.store.category(t),
                 Some(Category::Record | Category::Type | Category::Intent)
-            ) {
+            ) || self.row(t, env).is_some_and(|(owner, _)| self.session.core.symbol(owner).kind() == Kind::Context) {
                 if self.selected {
                     self.retained.data_contexts.insert((id, env), t);
                 }
@@ -1029,7 +1028,6 @@ impl<'a> Library<'a> {
                     .and_then(|b| g.first(b, "query_clauses"))
                     .and_then(|c| g.first(c, "path"));
                 if let Err(code) = source
-                    .filter(|_| !self.selected)
                     .ok_or("E_NATIVE_REPORT_UNSUPPORTED")
                     .and_then(|path| self.dependencies(id, env, at, path))
                 {
@@ -1318,7 +1316,7 @@ impl<'a> Library<'a> {
             && (!self.selected || nodes(body).all(|section| {
                 g.is(section, "authority_section") || first_text(section) == Some("returns")
             }))
-            && let Some(result) = self.extra_effects(id, env, body, &params)
+            && let Some(result) = self.extra_effects(id, env, body, &params, walk)
         {
             if let Err(code) = result {
                 self.fail(id, body, code, "invalid operation body");

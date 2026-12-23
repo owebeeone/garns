@@ -87,6 +87,10 @@ impl<'a> Library<'a> {
         }
         let root = self.session.core.lookup(name, s.scope).ok_or("E_NAME")?;
         let decl = self.session.core.symbol(root);
+        let key = (id, env, std::ptr::from_ref(at) as usize);
+        if self.selected {
+            self.retained.references.insert(key, (root, env));
+        }
         if path.steps.is_empty() && s.kind() == Kind::View && decl.kind() == Kind::Policy {
             let node = decl.origin.node().ok_or(UNSUPPORTED)?;
             if g.first(node, "parameters")
@@ -103,6 +107,12 @@ impl<'a> Library<'a> {
         let t = self.field_term(id, shape, field).ok_or("E_MEMBER")?;
         if self.row(t, shape.1).map(|r| r.0) != self.session.core.intrinsic("Boolean") {
             return Err("E_TYPE");
+        }
+        if self.selected {
+            let core = &self.session.core;
+            let member = core.symbol(shape.0).members()
+                .and_then(|m| core.names(m).get(field)).ok_or("E_MEMBER")?;
+            self.retained.projections.insert(key, (member, false));
         }
         Ok(Some(root))
     }
@@ -125,7 +135,16 @@ impl<'a> Library<'a> {
             }
             Kind::Context => {
                 return g.first(at, "record_body").is_some_and(|b| {
-                    nodes(b).all(|n| matches!(g.rule(n), "field_decl" | "relationship_decl"))
+                    nodes(b).all(|n| {
+                        // The selected graph retains plain fields. A relationship
+                        // or field modifier needs its own publication evidence.
+                        if self.selected {
+                            g.is(n, "field_decl") && nodes(n).count() == 2
+                                && crate::cst::child_tokens(n).map(|t| t.text.as_str()).eq([":"])
+                        } else {
+                            matches!(g.rule(n), "field_decl" | "relationship_decl")
+                        }
+                    })
                 }) && nodes(at).all(|n| matches!(g.rule(n), "name" | "record_body"));
             }
             Kind::ContextAlias => self.context_shape(id, env).ok_or("E_TYPE").map(|_| ()),
@@ -134,10 +153,21 @@ impl<'a> Library<'a> {
                     .map(|n| g.rule(n))
                     .eq(["name", "boolean_sequence"]) =>
             {
-                self.declared_row(id, env)
-                    .filter(|r| self.session.core.symbol(r.0).kind() == Kind::Signature)
-                    .ok_or("E_TYPE")
-                    .map(|_| ())
+                let member = self.session.core.symbol(id);
+                let scope = member.scope;
+                let term = member.declaration().and_then(|d| d.declared_type)
+                    .and_then(|ty| self.checked_term(id, ty, scope, env));
+                if let Some(t) = term
+                    && let Some((owner, _)) = self.row(t, env)
+                    && self.session.core.symbol(owner).kind() == Kind::Signature
+                {
+                    if self.selected {
+                        self.retained.data_contexts.insert((id, env), t);
+                    }
+                    Ok(())
+                } else {
+                    Err("E_TYPE")
+                }
             }
             Kind::Workflow => self.workflow(id, env, at),
             Kind::Coordination => self.coordination(id, env, at),
@@ -202,6 +232,9 @@ impl<'a> Library<'a> {
         }
         if !seen.contains(field) {
             return Err("E_MEMBER");
+        }
+        if self.selected {
+            self.parameters(id, env);
         }
         Ok(())
     }
@@ -313,6 +346,9 @@ impl<'a> Library<'a> {
                 ) && self.context_shape(root.0, root.1).is_none()
                 {
                     return Err("E_DEPENDS_ROOT");
+                }
+                if self.selected {
+                    self.retained.references.insert((id, env, std::ptr::from_ref(path) as usize), root);
                 }
                 required.remove(&root);
             }

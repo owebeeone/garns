@@ -597,6 +597,7 @@ impl Declaration {
                 | Kind::Recipe
                 | Kind::Operation
                 | Kind::Derived
+                | Kind::Policy
                 | Kind::Predicate
                 | Kind::Host
                 | Kind::Function

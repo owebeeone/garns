@@ -324,7 +324,7 @@ impl Builder<'_, '_> {
                         self.session.core.symbol(symbol).kind(),
                         Kind::Source
                             | Kind::Primitive
-                            | Kind::Signature
+                            | Kind::Signature | Kind::Member | Kind::Policy | Kind::Context
                             | Kind::Trait
                             | Kind::Task
                             | Kind::Value
@@ -467,6 +467,9 @@ impl Builder<'_, '_> {
                     _ if self.owned.contains_key(&(symbol, owner)) => {
                         let node = self.owned[&(symbol, owner)];
                         declarations.push(node);
+                        if matches!(self.nodes[node].kind, Kind::Context | Kind::Signature) {
+                            self.evidence_members(symbol, environment, owner, node, &mut declarations, delayed)?;
+                        }
                         delayed.push((symbol, environment, owner, node));
                     }
                     _ => {

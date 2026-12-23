@@ -231,6 +231,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         body: &'a Value,
         params: &Parameters,
+        walk: &mut Walk,
     ) -> Option<Check<()>> {
         let g = self.session.core.grammar();
         let parts = nodes(body).collect::<Vec<_>>();
@@ -240,7 +241,33 @@ impl<'a> Library<'a> {
         if g.is(first, "authority_section") && tail.is_empty() {
             let block = g.first(first, "condition_block")?;
             for expr in nodes(block) {
-                self.operation_guard(id, env, expr, params);
+                use crate::declarations::references::{Step, spine};
+                // A direct predicate guard contributes a call edge to
+                // the consumer, including transitive host dependencies.
+                if let Ok(Some(path)) = spine(g, self.default_atom(expr))
+                    && let [Step::Runtime { at: call }] = path.steps.as_slice()
+                    && first_text(call) == Some("(")
+                    && nodes(call).next().is_none()
+                    && let Some(name) = path.name
+                    && !params.iter().any(|(p, _)| p == name)
+                    && !self.inline_inputs.contains_key(&(id, env, name))
+                    && let Some(predicate) = self.session.core.lookup(name, self.session.core.symbol(id).scope)
+                    && self.session.core.symbol(predicate).kind() == Kind::Predicate
+                {
+                    if !self.parameters(predicate, env).is_empty() {
+                        return Some(Err("E_ARGUMENT_KIND"));
+                    }
+                    self.retained.calls.insert(
+                        (id, env, std::ptr::from_ref(*call) as usize), (predicate, env),
+                    );
+                    walk.calls.edges.push(Access {
+                        origin: self.selection(id, env),
+                        target: calls::key(&self.selection(predicate, env)),
+                        position: references::access_position(expr),
+                    });
+                } else {
+                    self.operation_guard(id, env, expr, params);
+                }
             }
             return Some(Ok(()));
         }

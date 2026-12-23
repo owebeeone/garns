@@ -3,6 +3,7 @@
 use super::*;
 use crate::cst::{after_token, first_text};
 mod field_types;
+mod evidence;
 
 impl<'a> Builder<'_, 'a> {
     pub(super) fn allocate_owned(&mut self, symbol: SymbolId, owner: usize) -> usize {
@@ -10,7 +11,7 @@ impl<'a> Builder<'_, 'a> {
             return node;
         }
         let view = match self.session.core.symbol(symbol).kind() {
-            Kind::Primitive | Kind::Trait | Kind::Signature | Kind::Format | Kind::Enum | Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
+            Kind::Context | Kind::Primitive | Kind::Trait | Kind::Signature | Kind::Format | Kind::Enum | Kind::Type | Kind::Intent | Kind::ValueType => View::Type { fields: vec![] },
             _ => View::Base,
         };
         let node = self.append(symbol, view);
@@ -228,6 +229,12 @@ impl<'a> Builder<'_, 'a> {
                         self.nodes[node].facts.base = Some(base);
                     }
                 }
+                if kind == Kind::Format {
+                    for prop in g.named(at, "format_property").filter(|p| first_text(p) == Some("canonical")) {
+                        let tree = self.expression(id, env, owner, node, prop)?;
+                        self.nodes[node].facts.requires.push(tree);
+                    }
+                }
                 if let Some(expr) = after_token(at, "requires") {
                     let tree = self.expression(id, env, owner, node, expr)?;
                     self.nodes[node].facts.requires.push(tree);
@@ -243,7 +250,12 @@ impl<'a> Builder<'_, 'a> {
                     .named(at, "collection_key")
                     .map(|k| application::syntax(g, k, self.session.core.scope_file(scope)))
                     .collect::<Result<Vec<_>, _>>()?;
-                body = g.first(at, "query_block");
+                // A contextual view needs the dependency and authority sections too.
+                body = if g.first(at, "authority_section").is_some() {
+                    Some(at)
+                } else {
+                    g.first(at, "query_block")
+                };
             }
             Kind::NameAlias => {
                 if let Some(t) = observed("alias") {
@@ -254,7 +266,8 @@ impl<'a> Builder<'_, 'a> {
                     };
                 }
             }
-            Kind::Predicate
+            Kind::Policy
+            | Kind::Predicate
             | Kind::Derived
             | Kind::Host
             | Kind::Query
@@ -281,6 +294,13 @@ impl<'a> Builder<'_, 'a> {
                         // The anonymous shape belongs to this argument, never to the
                         // enclosing module's declaration namespace.
                         let site = (id, env, std::ptr::from_ref(p) as usize);
+                        if let Some(&term) = self.retained.method_inputs.get(&site) {
+                            let Target::Declaration(ty) = self.selected_target(term, id, owner)? else {
+                                return Err(self.unsupported(id, "missing method argument type"));
+                            };
+                            self.nodes[param].facts.base = Some(ty);
+                            self.nodes[param].view = View::Type { fields: vec![] };
+                        }
                         if let Some(shape) = self.retained.inline_fields.get(&site).cloned() {
                             let mut fields = Vec::with_capacity(shape.len());
                             for (label, term) in shape {
@@ -305,9 +325,13 @@ impl<'a> Builder<'_, 'a> {
                         self.nodes[node].facts.parameters.push(param);
                     }
                 }
-                body = after_token(at, "=")
+                body = if kind == Kind::Policy {
+                    after_token(at, ":")
+                } else {
+                    after_token(at, "=")
                     .or_else(|| g.first(at, "read_body"))
-                    .or_else(|| g.first(at, "operation_body"));
+                    .or_else(|| g.first(at, "operation_body"))
+                };
             }
             Kind::Concept => body = after_token(at, "="),
             _ => {}
@@ -633,6 +657,9 @@ impl<'a> Builder<'_, 'a> {
                         .get(&(target, provider))
                         .ok_or_else(|| self.unsupported(target, "missing selected relation"))?;
                     expr.link = Link::Name(dest);
+                    if self.evidence_path(id, env, at, dest, &mut expr)? {
+                        return Ok(expr);
+                    }
                     if let Some(bindings) = self.retained.sources.get(&(id, env, key)).cloned() {
                         self.source_bindings(id, owner, provider, &mut expr, bindings)?;
                     }
