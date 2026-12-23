@@ -122,3 +122,92 @@ fn contextual_view_reads_its_own_policy_and_field() {
         name,
     );
 }
+
+#[test]
+fn view_alias_and_dependency_only_syntax() {
+    graph(&POLICY_VIEW.replace(
+        "as s show id=s.id,name=s.name",
+        "as Allowed show id=Allowed.id,name=Allowed.name",
+    ));
+    let json = graph(&POLICY_VIEW.replace("authority {Allowed}", ""));
+    assert!(json.contains("KW_DEPENDS"));
+    let doc: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let nodes = doc["nodes"].as_object().unwrap();
+    for (name, count) in [("S", 2), ("Caller", 2)] {
+        let key = nodes
+            .iter()
+            .find(|(_, v)| v["path"] == serde_json::json!(["w", "app", name]))
+            .unwrap()
+            .0;
+        assert_eq!(
+            nodes
+                .values()
+                .filter(|v| v["name_details"]["referenced_declaration"]["ref"] == *key)
+                .count(),
+            count,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn sibling_instances_cannot_replace_local_types_or_sources() {
+    for (source, links) in [
+        (
+            PROOF_PREDICATE,
+            vec![
+                ("Evidence", "/details/declared_type/ref"),
+                ("Evidence.valid", "/call/callee/ref"),
+            ],
+        ),
+        (
+            MEMBER_PREDICATE,
+            vec![
+                ("Action", "/details/base_type/ref"),
+                ("Action", "/result_type/ref"),
+                ("Action.go", "/name_details/referenced_declaration/ref"),
+            ],
+        ),
+        (
+            POLICY_VIEW,
+            vec![("S", "/name_details/referenced_declaration/ref")],
+        ),
+    ] {
+        let source=source.replace("as app}", "as app public create A as other}").replace("as app public query","as app public create M as other public query readOther() {select {other.V}} public query");
+        let original: serde_json::Value = serde_json::from_str(&graph(&source)).unwrap();
+        let lookup = |owner: &str, tail: &str| {
+            original["nodes"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .find(|(_, v)| {
+                    v["path"]
+                        == serde_json::json!(
+                            format!("w.{owner}.{tail}").split('.').collect::<Vec<_>>()
+                        )
+                })
+                .unwrap()
+                .0
+                .clone()
+        };
+        for occurrence in 0..if links.len() == 1 { 2 } else { 1 } {
+            let mut doc = original.clone();
+            for &(name, path) in &links {
+                let key = lookup("app", name);
+                let edge = doc["nodes"]
+                    .as_object_mut()
+                    .unwrap()
+                    .values_mut()
+                    .filter_map(|v| v.pointer_mut(path))
+                    .filter(|v| **v == key)
+                    .nth(occurrence)
+                    .unwrap();
+                *edge = lookup("other", name).into();
+            }
+            assert!(
+                ResolvedGraph::from_json(&doc.to_string()).is_err(),
+                "{links:?} {occurrence}"
+            );
+        }
+    }
+}

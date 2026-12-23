@@ -672,6 +672,7 @@ impl<'a> Library<'a> {
             }
             self.observations.clear();
             self.visit(id, env, depth, handled, Some(&mut walk));
+            self.evidence_reads(id, env, at, &mut walk);
             for (host, bound, site, call) in std::mem::take(&mut self.query_calls) {
                 self.bound_rule_call(id, env, (host, bound), site, call, &mut walk);
             }
@@ -845,6 +846,7 @@ impl<'a> Library<'a> {
         }
         self.queue.clear();
         self.view_cycles(&walk.calls);
+        walk.calls.roots.extend(walk.reads.iter().map(|r| r.target.clone()));
         walk.calls.finish();
         if walk.worlds.is_empty() && self.errors.as_slice().len() == errors_before {
             self.fail(

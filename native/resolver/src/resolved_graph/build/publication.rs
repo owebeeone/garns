@@ -251,7 +251,7 @@ impl<'a> Builder<'_, 'a> {
                     .map(|k| application::syntax(g, k, self.session.core.scope_file(scope)))
                     .collect::<Result<Vec<_>, _>>()?;
                 // A contextual view needs the dependency and authority sections too.
-                body = if g.first(at, "authority_section").is_some() {
+                body = if g.first(at, "authority_section").is_some() || g.first(at,"depends_clause").is_some() {
                     Some(at)
                 } else {
                     g.first(at, "query_block")

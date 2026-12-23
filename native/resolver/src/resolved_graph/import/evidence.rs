@@ -8,6 +8,29 @@ fn name(s: &Syntax) -> Option<&str> {
     leaf.text.as_deref()
 }
 
+// Repeated instances share declaration origins. A reference to a locally
+// instantiated type must not silently move to a sibling copy of that type.
+fn check_type(
+    nodes: &[Node],
+    worlds: &[Option<usize>],
+    index: &SourceIndex<'_>,
+    owner: usize,
+    target: usize,
+) -> Result<(), Error> {
+    let scope = nodes[owner]
+        .path
+        .split_last()
+        .ok_or_else(|| bad("missing provider scope"))?
+        .1;
+    if let Some(local) = index.member(worlds[owner], scope, &nodes[target].name)
+        && local != target
+        && nodes[local].origin == nodes[target].origin
+    {
+        return Err(bad("redirected evidence type"));
+    }
+    Ok(())
+}
+
 pub(super) fn validate(
     nodes: &[Node],
     worlds: &[Option<usize>],
@@ -15,6 +38,7 @@ pub(super) fn validate(
     reader: usize,
     expr: &Expr,
     path: &Syntax,
+    view_ref: bool,
     enums: &mut BTreeSet<*const Expr>,
 ) -> Result<bool, Error> {
     let scope = nodes[reader]
@@ -26,7 +50,8 @@ pub(super) fn validate(
     let lexical = first.and_then(|n| index.member(worlds[reader], scope, n));
     let needs_provider = match nodes[reader].kind {
         Kind::Policy => true,
-        Kind::View => lexical.is_some_and(|n| matches!(nodes[n].kind, Kind::Policy | Kind::Context)
+        Kind::View => view_ref && lexical.is_some_and(|n| matches!(nodes[n].kind, Kind::Policy | Kind::Context)
+            || (path.children.len()==1 && matches!(nodes[n].kind, Kind::View | Kind::Source | Kind::Target))
             || matches!(nodes[n].view, View::Field{declared_type} if nodes[declared_type].kind==Kind::Context)),
         Kind::Format => lexical.is_some_and(|n| nodes[n].kind == Kind::Member),
         Kind::Predicate => {
@@ -102,6 +127,7 @@ pub(super) fn validate(
         View::Field { declared_type } => declared_type,
         _ => slot,
     };
+    check_type(nodes, worlds, index, slot, ty)?;
     let mut pos = 1;
     if nodes[ty].kind == Kind::Context && path.children.len() > 1 {
         let part = &path.children[1];
@@ -122,6 +148,7 @@ pub(super) fn validate(
         let View::Field { declared_type } = nodes[*field].view else {
             return Err(bad("untyped evidence field"));
         };
+        check_type(nodes, worlds, index, ty, declared_type)?;
         ty = declared_type;
         pos += 1;
     }
@@ -156,6 +183,7 @@ pub(super) fn validate(
                 .facts
                 .base
                 .ok_or_else(|| bad("missing method parameter type"))?;
+            check_type(nodes, worlds, index, ty, expected)?;
             if nodes[expected].kind != Kind::Enum || worlds[expected] != worlds[method] {
                 return Err(bad("wrong evidence argument type"));
             }

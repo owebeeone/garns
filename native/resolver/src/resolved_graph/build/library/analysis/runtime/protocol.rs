@@ -233,18 +233,24 @@ impl<'a> Library<'a> {
             if core.symbol(symbol).kind() != Kind::Enum {
                 return Err((arg, "E_TYPE"));
             }
+            let value = nodes(arg).next().ok_or((arg, "E_ARGUMENT_KIND"))?;
+            let path = self.default_atom(value);
+            let Some(label) = spine(g, path).ok().flatten().and_then(|p| p.name) else {
+                return Err((arg, "E_TYPE"));
+            };
+            if locals.contains_key(label) {
+                return Err((arg, "E_TYPE"));
+            }
             let variant = core
                 .symbol(symbol)
                 .members()
-                .and_then(|m| core.names(m).get(first_text(arg)?))
+                .and_then(|m| core.names(m).get(label))
                 .ok_or((arg, "E_NAME"))?;
             if descendant_tokens(arg).count() != 1
                 || core.symbol(variant).kind() != Kind::EnumVariant
             {
                 return Err((arg, "E_TYPE"));
             }
-            let value = nodes(arg).next().ok_or((arg, "E_ARGUMENT_KIND"))?;
-            let path = self.default_atom(value);
             self.retained.enum_values.insert(
                 (id, env, std::ptr::from_ref(path) as usize),
                 (variant, symbol, frame),

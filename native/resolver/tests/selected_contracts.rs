@@ -90,10 +90,65 @@ fn selected_contract_failures() {
 
 #[test]
 fn ordinary_helper_and_unused_signature_remain_selectable() {
-    let source =
-        "module A {public signature S {x:Text}
+    let source = "module A {public signature S {x:Text}
         protected contextual label(x:Text)=x}
         world W {public create A as app} create W as w build mainBuild {world w}";
     let report = analyze(source);
     assert_eq!(report["exit_code"], 0, "{}", report["diagnostics"]);
+}
+
+#[test]
+fn method_operands_are_not_unconditionally_enum_labels() {
+    for source in [
+        MEMBER.replace("P()", "P(go:Text)"),
+        MEMBER.replace("go", "true"),
+    ] {
+        let report = analyze(&source);
+        assert!(
+            !report["diagnostics"].as_array().unwrap().is_empty(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn required_context_reachability() {
+    for (source, consumer, origin, host, label) in [
+        (
+            REQUIRED,
+            "public query accessRows() {select {app.V}}",
+            "V",
+            "Caller",
+            "Caller(): Evidence",
+        ),
+        (
+            EVIDENCE,
+            "public operation run() {authority {P()}}",
+            "P",
+            "trusted",
+            "trusted(): Caller",
+        ),
+    ] {
+        let used = analyze(source);
+        let edges = &used["reference_edges"];
+        assert!(
+            edges
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|e| e["origin"]["name"] == origin
+                    && e["target"]["name"] == host
+                    && e["signature"]["label"] == label),
+            "{edges}"
+        );
+        let unused = analyze(&source.replace(consumer, ""));
+        assert_eq!(unused["coverage_complete"], false);
+        assert!(
+            unused["reference_groups"]
+                .to_string()
+                .contains("E_REFERENCE_FUNCTION"),
+            "{}",
+            unused["reference_groups"]
+        );
+    }
 }

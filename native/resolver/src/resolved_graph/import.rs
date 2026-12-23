@@ -854,7 +854,7 @@ impl ResolvedGraph {
                     let evidence = if syntax.kind == "path" {
                         evidence::validate(&nodes, &world_owners,
                             query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
-                            index, expr, syntax, &mut method_enums)?
+                            index, expr, syntax, source_path, &mut method_enums)?
                     } else {
                         false
                     };
@@ -1157,7 +1157,10 @@ impl ResolvedGraph {
                                     part,
                                     projection || source_path || writes.target(expr),
                                     node.kind == Kind::Query && projection_label(syntax, i),
-                                    (node.kind == Kind::Query || predicate)
+                                    (node.kind == Kind::View && (syntax.kind == "depends_clause"
+                                        || syntax.kind == "authority_section" || source_path
+                                        || (syntax.kind == "query_clauses" && i == 0 && part.kind == "path")))
+                                        || (node.kind == Kind::Query || predicate)
                                         && syntax.kind == "exists_expr"
                                         && i == 0
                                         && part.kind == "path",

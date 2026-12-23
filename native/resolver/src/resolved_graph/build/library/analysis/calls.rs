@@ -119,6 +119,11 @@ impl Calls {
     pub fn finish(&mut self) {
         loop {
             let count = self.roots.len();
+            for (from, to) in &self.views {
+                if self.roots.contains(from) {
+                    self.roots.insert(to.clone());
+                }
+            }
             for Access {
                 origin: from,
                 target: to,
@@ -349,6 +354,40 @@ impl<'a> Library<'a> {
         }
         result
     }
+    // A dependency names a provider but only an executable read uses it.
+    pub(super) fn evidence_reads(
+        &self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &Value,
+        walk: &mut Walk,
+    ) {
+        let core = &self.session.core;
+        let mut pending = match core.symbol(id).kind() {
+            Kind::View => core
+                .grammar()
+                .named(at, "authority_section")
+                .collect::<Vec<_>>(),
+            Kind::Policy => after_token(at, ":").into_iter().collect(),
+            Kind::Predicate => after_token(at, "=").into_iter().collect(),
+            _ => return,
+        };
+        while let Some(site) = pending.pop() {
+            if let Some(&(target, bound)) =
+                self.retained
+                    .references
+                    .get(&(id, env, std::ptr::from_ref(site) as usize))
+                && matches!(core.symbol(target).kind(), Kind::Host | Kind::Policy)
+            {
+                walk.calls.edges.push(Access {
+                    origin: self.selection(id, env),
+                    target: key(&self.selection(target, bound)),
+                    position: references::access_position(site),
+                });
+            }
+            pending.extend(nodes(site));
+        }
+    }
     fn slot(
         &mut self,
         host: SymbolId,
@@ -493,6 +532,9 @@ impl<'a> Library<'a> {
             ) || self.row(t, env).is_some_and(|(owner, _)| self.session.core.symbol(owner).kind() == Kind::Context) {
                 if self.selected {
                     self.retained.data_contexts.insert((id, env), t);
+                    if self.row(t, env).is_some_and(|(owner, _)| self.session.core.symbol(owner).kind() == Kind::Context) {
+                        self.slot(id, id, env, env, walk);
+                    }
                 }
                 return vec![];
             }
