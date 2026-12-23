@@ -16,6 +16,54 @@ from garns._reports import validate_report
 CORPUS = Path(__file__).resolve().parents[1] / "examples/public-applications"
 
 
+def assert_read_evidence(case, report):
+    """Only a library declaration may rely on a separate concrete instance."""
+    case.assertTrue(report["complete"])
+    case.assertEqual(report["dependent_obligations"], [])
+    concrete = set()
+    open_reads = []
+    for row in report["read_dependencies"]:
+        read = row["read"]
+        key = (read["declaration"], read["kind"], read["name"])
+        case.assertIsInstance(read["instance"], list)
+        if row["fully_instantiated"]:
+            if read["instance"]:
+                concrete.add(key)
+            continue
+        case.assertEqual(report["mode"], "library", key)
+        case.assertEqual(read["instance"], [], key)
+        case.assertEqual(read["bindings"], {}, key)
+        case.assertEqual(read["arguments"], [], key)
+        open_reads.append(key)
+    for key in open_reads:
+        case.assertIn(key, concrete, f"No concrete instance for {key}")
+
+
+class ReadEvidenceTests(unittest.TestCase):
+    def test_open_declaration_needs_its_own_concrete_read(self):
+        declaration = dict(declaration="M.read", kind="query", name="read",
+                           instance=[], bindings={}, arguments=[])
+        first = dict(read=declaration, fully_instantiated=False)
+        bound = dict(read=dict(declaration, instance=["a"]), fully_instantiated=True)
+        report = dict(mode="library", complete=True, dependent_obligations=[],
+                      read_dependencies=[first, bound])
+        assert_read_evidence(self, report)
+        for change in (dict(declaration="N.read"), dict(kind="question"),
+                       dict(name="other"), dict(instance=[])):
+            other = dict(bound, read=dict(bound["read"], **change))
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                assert_read_evidence(self, dict(report, read_dependencies=[first, other]))
+        for change in (dict(mode="analysis"), dict(dependent_obligations=[{}]),
+                       dict(complete=False), dict(read_dependencies=[first])):
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                assert_read_evidence(self, dict(report, **change))
+        for change in (dict(instance=["b"]), dict(arguments=["Text"]),
+                       dict(bindings={"T": "Text"})):
+            unresolved = dict(first, read=dict(declaration, **change))
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                assert_read_evidence(self, dict(report, read_dependencies=[bound, unresolved]))
+
+
 class PublicApplicationCorpusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -73,15 +121,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                 validate_report(report, "library")
                 self.assertEqual(report["diagnostics"], [])
                 self.assertTrue(report["passed"])
-                for read in report["read_dependencies"]:
-                    self.assertTrue(read["fully_instantiated"], read)
-                self.assertLessEqual(
-                    len(report["dependent_obligations"]),
-                    app["frontend"]["dependent_obligations"],
-                )
-                if app["frontend"]["complete"]:
-                    self.assertTrue(report["complete"])
-                    self.assertEqual(report["dependent_obligations"], [])
+                assert_read_evidence(self, report)
                 for family in app["frontend"].get("selected_specializations", []):
                     self.assertTrue(any(
                         selection["family"]["kind"] == "module" and selection["family"]["name"] == family
@@ -99,9 +139,8 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     )
                     self.assertEqual(strict.returncode, 0, strict.stderr[:2000] + strict.stdout[:1000])
                     strict_report = validate_report(json.loads(strict.stdout), "library")
-                    self.assertTrue(strict_report["complete"])
+                    assert_read_evidence(self, strict_report)
                     self.assertEqual(strict_report["diagnostics"], [])
-                    self.assertEqual(strict_report["dependent_obligations"], [])
 
     def test_each_application_has_complete_default_analysis_targets(self):
         manifest = json.loads((CORPUS / 'coverage.json').read_text())
@@ -115,7 +154,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     capture_output=True, text=True,
                     timeout=app['frontend'].get('timeout_seconds', 120))
                 report = validate_report(json.loads(result.stdout), 'analysis')
-                self.assertTrue(report['complete'])
+                assert_read_evidence(self, report)
                 self.assertEqual(report['diagnostics'], [])
                 self.assertEqual(report['coverage_status'], 'checked')
                 errors = [group for group in report['reference_groups']
