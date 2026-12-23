@@ -60,16 +60,29 @@ between tokens. Reparse the proposed output before returning it.
 Compare node structure, token kinds and spellings, comment placement and
 documentation ownership, allowing location and source digest changes
 and only the verified operator normalization below.
-Fail closed on invalid input, unsupported syntax or mismatch. No resolver,
-application execution, import loading or Python grammar fallback is needed."""
-    concatenation = """Owner ruling in text-addition.gyld.py. Always emit + for
-a parsed ++ concatenation operator. Preserve ++ inside strings, comments and
+Fail closed on invalid input, unsupported syntax or mismatch. Ordinary layout needs
+only syntax. Never execute an application or fall back to a Python grammar."""
+    concatenation = """Owner ruling in text-addition.gyld.py. Successful formatting
+always emits + for a proved text concatenation. Apply the activation and
+eligibility gates below before substitution. Preserve ++ inside strings, comments and
 documentation. Use the original expression tree because ++ binds less tightly
 than +. Insert parentheses where needed, for example a ++ b + c becomes
 a + (b + c). Never collapse unary or binary token boundaries. Compare reparsed
 structure with the expected rewritten tree, preserving operand order, grouping
 and comment attachment. Permit only the specified operator substitution and
 necessary grouping tokens. Refuse unsafe rewrites without touching the source."""
+    eligibility = """Keep canonical operator output disabled until the runtime
+parity condition in text-addition.gyld.py passes. Before then refuse formatting
+that requires the rewrite. For each ++ require proof that both operands are
+Text and the replacement yields the same Text operation in every applicable
+binding. Use native checked facts tied to this exact source and environment.
+A local proof suffices for literal-only text trees where both forms are
+verified in that context. For aliases, generics and runtime names require
+resolved type evidence covering every use. A sampled instance cannot prove a
+generic declaration. Refuse invalid, ambiguous, stale or unavailable evidence,
+including stdin without sufficient context. No type inference from spelling.
+On refusal return a located error (CLI 2) with no formatted source or diff and
+no files written across the invocation. Keep the compiler accepting ++."""
     command = """Propose garns fmt reading stdin or one file to stdout by default.
 Operational modes are --check for CI, --diff for preview and --write for
 explicit file replacement. Accept multiple named files in these modes.
@@ -87,11 +100,19 @@ keyless resources, queries, operations, deployments and comments. Prove the
 source reconstruction step across valid inputs before implementing layout."""
     second = """Build the pure formatter and preview modes first. Use golden
 tests and whitespace variations. On disposable copies classify every corpus
-input by its initial parse result. Require all accepted files to reparse with
+input by its initial parse result. Classify each parsed file as
+eligible or a justified refusal under Design.eligibility. Record the reason
+for each refusal and treat unexpected refusals as failures. Require every
+eligible result to reparse with
 the expected normalized structure and original comments and a byte-identical
 second format. Cover chained and mixed operators, explicit parentheses, embedded
 ++ text and comments, and negative cases where changing grouping alters validity. Invalid
 fixtures must fail without edits. Record every exception and failing path."""
+    rewrite_tests = """In preview, check, diff, write and Python API exercise
+1 ++ 2, integer aliases, unresolved names and mixed types. Require refusal,
+no replacement and unchanged batch files. Test proved text with grouping,
+both Open edX uses and the record fixture in text-addition.gyld.py before
+activation. Require equivalent results and stable second formatting."""
     third = """Compare check and analyze outcomes on equivalent application
 trees, accounting for changed positions and hashes. Compare selected bindings,
 diagnostics and generated artifacts. Test Unicode, CRLF, empty files, long

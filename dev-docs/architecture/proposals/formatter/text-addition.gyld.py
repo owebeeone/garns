@@ -23,3 +23,13 @@ before switching output. Compare normalization, mixed-operand errors, operator
 grouping and selected bindings. Regenerate affected examples on copies and
 compare check and analyze results against the baseline. Keep generation evidence
 in sync with approved source updates. No change to either phase's exit gates."""
+    activation = """Confirmed compatibility blocker for canonical output.
+At c2bb112 native/resolver/src/resolved_graph/build/library/analysis/runtime.rs
+1497–1506 and 1705–1730 checks record concatenation as Text but treats a
+record sum as numeric. In tests/test_expression_rules.py test_calls, x ++ "a"
+works where x + "a" encounters E_TYPE. Preserve the old input syntax.
+Defer activating formatter substitutions and canonical generator emission until
+separately authorized runtime parity work proves both text forms pass check
+and analyze with equivalent meaning and both reject mixed text and integer
+operands. Also require the constant and application checks above. This blocks
+the new output behavior only. No compiler work is authorized by this review."""
