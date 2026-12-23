@@ -1,0 +1,9 @@
+module Catalogue {
+    public record Book {
+        id: Integer
+        title: Text
+    }
+    public resource Books of Book {
+        identity(id) supplied
+    }
+}

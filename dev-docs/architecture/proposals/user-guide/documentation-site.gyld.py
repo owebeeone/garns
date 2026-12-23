@@ -110,13 +110,41 @@ correction and how to verify it. Include installation mismatches, unresolved
 names, incompatible defaults, ambiguous specializations and incomplete bindings."""
 
 
+class Reproducibility(Component):
+    """Owner requirement added after the review of 3271eed. Applies site-wide."""
+    source = """Keep every example as real, versioned source under docs/examples/
+in the documentation tree. Reuse verified guide material through one canonical
+source per example. Render every code snippet from that source. For partial
+snippets identify the excerpt and link directly to the complete runnable case.
+Offer a version-pinned download beside each example with its sources, imports,
+synthetic inputs, commands, expected results and verification script."""
+    reader = """Give readers exact prerequisites and a command to run from the
+unpacked download without a repository checkout or private tooling. Show how to
+generate fresh output and compare it with the published result. Include the
+expected exit status and diagnostic for intentional failures. Report differences
+and return a failing status on any mismatch. Explain any normalization of
+machine-specific paths or other variable output so readers can repeat it."""
+    evidence = """Generate displayed results, configuration files, tables and
+diagnostic excerpts from tested runs. Compare them with independently reviewed
+expectations before rendering. Map each excerpt and output to its example,
+source revision, tool versions and command. Never silently refresh expectations
+when a comparison fails."""
+    gate = """On every documentation build, enumerate all examples and snippets
+across guides, reference and troubleshooting. Fetch each distinct download from
+the staged site, unpack in isolation and run the reader's verification command
+against the named release. Check every rendered excerpt and result against that
+run. Block publication on missing coverage, skipped cases, broken downloads or
+mismatches. Test that changing an expected result causes verification to fail.
+For database writes follow the isolation guidance in documentation-site-verdict.gyld.py.
+Verify generated SQL without executing it unless a disposable target is assured."""
+
+
 class Publication(Component):
     """One maintained source for the repository and the proposed GitHub Pages site."""
     sources = """Start with docs/guide/README.md, examples/guide/ and tools/check_guide.py.
 Audit installation and native-extension claims against the release before reuse.
-Render snippets from tested files or verify them against those files. Link to a
-version-pinned download with all required imports. Use reviewed synthetic examples
-only. Publish from an explicit allowlist, excluding scratch, internal reviews,
+Use reviewed synthetic examples only. Publish from an explicit allowlist.
+Exclude scratch, internal reviews,
 private schemas and unpublished development records."""
     experience = """Offer a short home page, task navigation, an alphabetical index,
 search by keyword and error code, stable section links and a visible version.
@@ -158,5 +186,6 @@ class DocumentationSite(Component):
     journeys = use(Journeys)
     scenarios = use(Scenarios)
     reference = use(Reference)
+    reproducibility = use(Reproducibility)
     publication = use(Publication)
     delivery = use(Delivery)

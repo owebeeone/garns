@@ -1,0 +1,20 @@
+module Network[value Name: Text] {
+    public alias Ssid = Name
+}
+module AccessPoint[public component Profile, value Room: Text] {
+    public alias Location = Room
+}
+create Network["Library"] as Staff
+create Network["Library Guest"] as Guest
+create AccessPoint[Staff, "Lobby"] as Lobby
+create AccessPoint[Staff, "Study"] as Study
+create AccessPoint[Guest, "Cafe"] as Cafe
+
+module View {
+    public alias LobbyName = Lobby.Profile.Ssid
+    public alias LobbyRoom = Lobby.Location
+    public alias StudyName = Study.Profile.Ssid
+    public alias StudyRoom = Study.Location
+    public alias CafeName = Cafe.Profile.Ssid
+    public alias CafeRoom = Cafe.Location
+}

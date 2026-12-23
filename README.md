@@ -1,4 +1,18 @@
-# GARNS parser
+# GARNS
+
+GARNS is a general-purpose, typed configuration language. Define the settings a
+system accepts, share them across components and check the result before another
+program uses it. Database configuration is a major specialization. Libraries can
+use templates, including variadic templates, to introduce their own options.
+
+**[Start here · GARNS user guide](docs/guide/README.md)**
+
+- [Check one setting and fix a typo](docs/guide/01-first.md)
+- [Configure application startup](docs/guide/03-startup.md), [describe a machine fleet](docs/guide/04-fleet.md) or [share a Wi-Fi profile](docs/guide/05-wifi.md)
+- [Check a database schema](docs/guide/06-schema.md) or [build a library of database options](docs/guide/09-options.md)
+- [Read results from a program](docs/guide/10-automation.md) · [Command and syntax reference](docs/guide/reference.md) · [Troubleshooting](docs/guide/errors.md)
+
+## Development and testing
 
 Rust parses, checks and evaluates GARNS. Python provides the public API, file integration and output formatting.
 
@@ -24,9 +38,13 @@ and module-like worlds. It records migration compatibility, selected-identity
 checks and remaining implementation limits. A complete synthetic example is in
 [`tests/composition_fixtures`](tests/composition_fixtures/application.garns).
 
-Run the development tests with their additional dependencies installed.
+From the repository root, activate a Python 3.13 virtual environment as in
+[the setup instructions](docs/guide/01-first.md). Install the additional dependencies below for the development test suite.
 
 ```sh
+uv pip install -r requirements-module-model.txt
+python -m garns check examples/guide/first.garns --require-complete
+python tools/check_guide.py
 python tools/run_tests.py
 ```
 
@@ -88,7 +106,7 @@ count as executable access. Checks preserve selected instance and consumer-targe
 boundaries, and skip unselected template bodies. Required context methods are
 tracked separately for each slot. A detected use does not supply a runtime host
 implementation. Coverage findings are withheld if semantic analysis is incomplete.
-See [reference tracking definitions](dev-docs/ReferenceTrackingDiagnostics.md).
+See the historical [reference tracking definitions](dev-docs/history/2026-11-03-pre-gyld/ReferenceTrackingDiagnostics.md).
 
 Exit codes are 0 for complete analysis with no coverage errors, 1 for errors, 2 for input/internal
 errors and 3 for remaining dependent obligations. Target-selection switches,
@@ -113,11 +131,11 @@ decoded import filename are rejected with `E_IMPORT_PATH`, including escaped
 backslashes. Relative imports are still relative to the importing file's directory;
 native filesystem paths supplied to loading APIs keep their existing handling.
 
-Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy bare-path invocations) checks syntax only, so unresolved names may still parse. `check` follows imports, detects unresolved/duplicate/inaccessible names, checks template arguments and inherited contracts, and emits [`garns.frontend.v2` reports](FRONTEND_REPORT_V2.md) with `--json`. `passed` means no diagnostics; `complete` additionally requires no dependent obligations. Open generic definitions may pass while remaining incomplete. `--require-complete` returns status 3 for that condition, status 1 for semantic diagnostics and status 2 for input/parser errors. Status zero with that flag establishes completion only for the frontend's admitted checks, not runtime executability. The validator does not execute operations or compile a general lowering IR. Promotion preserves the experimental syntax baseline; it does not promise every historical language version. See [promotion evidence](PARSER_PROMOTION.md) for compatibility coverage and [the starting brief](../docs/ParserStartingBrief.md) for the component boundary.
+Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy bare-path invocations) checks syntax only, so unresolved names may still parse. `check` follows imports, detects unresolved/duplicate/inaccessible names, checks template arguments and inherited contracts, and emits [`garns.frontend.v2` reports](FRONTEND_REPORT_V2.md) with `--json`. `passed` means no diagnostics; `complete` additionally requires no dependent obligations. Open generic definitions may pass while remaining incomplete. `--require-complete` returns status 3 for that condition, status 1 for semantic diagnostics and status 2 for input/parser errors. Status zero with that flag establishes completion only for the frontend's admitted checks, not runtime executability. The validator does not execute operations or compile a general lowering IR. Promotion preserves the experimental syntax baseline; it does not promise every historical language version. See [promotion evidence](PARSER_PROMOTION.md) for compatibility coverage and the workspace starting brief (`../docs/ParserStartingBrief.md`) for the component boundary.
 
 ## Diagnostic output
 
-Both commands accept `--diagnostic-format human` (default) or
+The parse, check and analyze commands accept `--diagnostic-format human` (default) or
 `--diagnostic-format jsonl`. JSON Lines writes one self-contained
 `garns.diagnostic.v1` record per diagnostic to **stderr**, without plain-text status
 messages. A successful command with no diagnostics emits no diagnostic records.
@@ -164,22 +182,24 @@ specialization services across every supported template family. Guards filter
 eligibility; existing patterns still determine specificity. The same reference
 documents resolved graph access and standalone-candidate limits.
 
+The archived design notes linked in the following three paragraphs provide historical context.
+
 Stores now use `store main = backend("postgresql", "18.1")` with two literal
-strings. [The old path/number forms are removed](dev-docs/BackendConstructorSyntax.md).
+strings. [The old path/number forms are removed](dev-docs/history/2026-11-03-pre-gyld/BackendConstructorSyntax.md).
 The frontend retains the version as unvalidated external configuration; plugin
 version/capability validation is separate.
 
-The parser accepts [renamer containers and ordinary selected imports in concrete deployments](dev-docs/RenamerParserSyntax.md),
+The parser accepts [renamer containers and ordinary selected imports in concrete deployments](dev-docs/history/2026-11-03-pre-gyld/RenamerParserSyntax.md),
 including resolved, unresolved and unmapped entries. The proposal output destination
 belongs to the renamer, and an initial renamer can contain only that destination.
 Ordinary import selection binds its exported symbol for discovery. The frontend now
-[validates concrete mappings and generates review proposals](dev-docs/RenamerMappingValidation.md).
+[validates concrete mappings and generates review proposals](dev-docs/history/2026-11-03-pre-gyld/RenamerMappingValidation.md).
 Use `analyze main.garns --write-renamer-proposals` to write a new proposal file;
 ordinary analysis stays read-only. Broken paths remain unresolved and new objects
 remain unmapped until reviewed. Package-only imports do not activate renamers.
 Naming validation does not certify a physical schema or database baseline.
 
-[Named ordinary inheritance](dev-docs/NamedInheritancePaths.md) uses
+[Named ordinary inheritance](dev-docs/history/2026-11-03-pre-gyld/NamedInheritancePaths.md) uses
 `inherits Base[Arguments] as name`. At concrete instantiation, inherited branches
 that contribute storage require names. The aliases work in normal member lookup
 and renamer paths, preserve inherited identity, and add no allocation. Type-only

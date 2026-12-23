@@ -1,0 +1,26 @@
+module Catalogue {
+    public record Book {
+        id: Integer
+        title: Text
+    }
+    public resource Books of Book {
+        identity(id) supplied
+    }
+
+    public enum Condition { New, Worn }
+    public record Copy {
+        barcode: Text
+        book: identity[Books]
+        shelf: optional Text
+        state: Condition
+    }
+    public resource Copies of Copy {
+        identity(barcode) supplied
+    }
+
+    public source Incoming of Book { key(id) }
+    public query allBooks() { select { Books } }
+    public query byTitle(wanted: Text) {
+        select { Books as b where b.title == wanted }
+    }
+}

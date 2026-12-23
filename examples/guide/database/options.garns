@@ -1,0 +1,43 @@
+module Schema[value S: Text] {}
+module Prefix[value P: Text] {}
+
+module Table[...Options];
+
+specialize module Table[] {
+    public alias Namespace = "public"
+    public alias Stem = ""
+    public alias HasSchema = false
+    public alias HasPrefix = false
+}
+
+specialize[value S: Text, ...Tail] module Table[Schema[S], Tail...]
+requires not evaluate(Table[Tail...].HasSchema) {
+    public alias Namespace = S
+    public alias Stem = Table[Tail...].Stem
+    public alias HasSchema = true
+    public alias HasPrefix = Table[Tail...].HasPrefix
+}
+
+specialize[value P: Text, ...Tail] module Table[Prefix[P], Tail...]
+requires not evaluate(Table[Tail...].HasPrefix) {
+    public alias Namespace = Table[Tail...].Namespace
+    public alias Stem = P
+    public alias HasSchema = Table[Tail...].HasSchema
+    public alias HasPrefix = true
+}
+
+module Choices[...Names] {
+    public alias Count = pack_length[Names...]
+    public alias First = pack_element[0, Names...]
+}
+
+module View {
+    public alias ChoiceCount = Choices["reading", "archive"].Count
+    public alias FirstName = Choices["reading", "archive"].First
+    public alias DefaultSchema = Table[].Namespace
+    public alias SinglePrefix = Table[Prefix["lib_"]].Stem
+    public alias Books = Table[Schema["reading"], Prefix["lib_"]]
+    public alias BookSchema = Books.Namespace
+    public alias BookPrefix = Books.Stem
+    public alias Reordered = Table[Prefix["lib_"], Schema["reading"]].Namespace
+}

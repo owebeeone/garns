@@ -1,0 +1,17 @@
+import "roles.garns" as Roles select {FrontEnd, Balancer, Worker}
+
+module Defaults {
+    public alias WebPort = 8080
+}
+create FrontEnd["web-a.example", Defaults.WebPort] as Blue
+create FrontEnd["web-b.example", Defaults.WebPort] as Green
+create Balancer[Blue, Green] as Edge
+create Worker[4] as Jobs
+
+module View {
+    public alias FirstHost = Edge.First.Address
+    public alias FirstPort = Edge.First.ListenPort
+    public alias SecondHost = Edge.Second.Address
+    public alias SecondPort = Edge.Second.ListenPort
+    public alias WorkerSlots = Jobs.Concurrency
+}

@@ -1,0 +1,24 @@
+module Catalogue {
+    public record Book { id: Integer; title: Text }
+    public resource Books of Book { identity(id) supplied }
+    public query allBooks() { select { Books } }
+}
+
+module Desk[public component Stock] {}
+
+world Library {
+    public create Catalogue as SharedBooks
+    public create Desk[SharedBooks] as North
+    public create Desk[SharedBooks] as South
+}
+
+create Library as Branch
+
+build mainBuild {
+    world Branch
+    language python
+}
+
+deployment mainDeployment {
+    world Branch
+}

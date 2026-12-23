@@ -1,0 +1,10 @@
+export module FrontEnd[value Host: Text, value Port: Integer] {
+    public alias Address = Host
+    public alias ListenPort = Port
+}
+
+export module Balancer[public component First, public component Second] {}
+
+export module Worker[value Slots: Integer] {
+    public alias Concurrency = Slots
+}

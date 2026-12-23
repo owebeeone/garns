@@ -1,0 +1,18 @@
+module Client[value Retries: Integer, value TimeoutMs: Integer = 1500,
+              value LogLevel: Text = "info"] {
+    public alias RetryLimit = Retries
+    public alias Timeout = TimeoutMs
+    public alias Logging = LogLevel
+}
+
+create Client[0, 250, "debug"] as Development
+create Client[3] as Production
+
+module View {
+    public alias LocalRetries = Development.RetryLimit
+    public alias LocalTimeout = Development.Timeout
+    public alias LocalLog = Development.Logging
+    public alias LiveRetries = Production.RetryLimit
+    public alias LiveTimeout = Production.Timeout
+    public alias LiveLog = Production.Logging
+}
