@@ -2,7 +2,7 @@
 //! application, an explicit child creation or a separate module provider.
 use super::*;
 
-fn contains(parent: &Node, child: &Node) -> bool {
+pub(super) fn contains(parent: &Node, child: &Node) -> bool {
     let (Some(a), Some(b)) = (&parent.origin, &child.origin) else {
         return false;
     };

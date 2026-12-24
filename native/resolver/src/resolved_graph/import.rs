@@ -11,6 +11,7 @@ mod expressions;
 mod enums;
 mod evidence;
 mod record_rows;
+mod ownership;
 mod keyless;
 mod predicate;
 mod rules;
@@ -1198,12 +1199,16 @@ impl ResolvedGraph {
                                     child,
                                     part,
                                     projection || source_path || writes.target(expr)
+                                        || (projected_part && node.kind == Kind::Query
+                                            && syntax.kind == "postfix_part" && part.kind == "name"
+                                            && matches!(expr.link, Link::Name(t) if matches!(nodes[t].kind, Kind::Source | Kind::View | Kind::Target))
+                                            && matches!(child.link, Link::Name(m) if matches!(nodes[m].kind, Kind::Module | Kind::World)))
                                         || (node.kind == Kind::Query && syntax.kind == "path"
                                             && expr.children.len() > 1
                                             && matches!(expr.link, Link::Name(t) if matches!(nodes[t].kind, Kind::Source | Kind::View | Kind::Target))
                                             && ((i + 1 == expr.children.len()
                                                 && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module || matches!(expr.link, Link::Name(t) if t == m)))
-                                                || (i == 0 && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module)))),
+                                                || (i == 0 && matches!(child.link, Link::Name(m) if matches!(nodes[m].kind, Kind::Module | Kind::World))))),
                                     node.kind == Kind::Query && projection_label(syntax, i),
                                     (node.kind == Kind::View && (syntax.kind == "depends_clause"
                                         || syntax.kind == "authority_section" || source_path
@@ -1353,13 +1358,7 @@ impl ResolvedGraph {
                                 if let Some(Link::Name(member)) = bound.map(|last| &last.link)
                                     && matches!(nodes[*member].kind, Kind::Target | Kind::View | Kind::Source)
                                 {
-                                    if *member != target
-                                        || !matches!(expr.children.first().map(|head| &head.link),
-                                            Some(Link::Name(m)) if matches!(nodes[*m].kind, Kind::Module | Kind::World)
-                                                && nodes[*m].path.split_last().map(|(_,p)|p) == nodes[target].path.split_last().map(|(_,p)|p))
-                                    {
-                                        return Err(bad("wrong qualified query member"));
-                                    }
+                                    ownership::qualified_member(&nodes, &world_owners, expr, target, *member)?;
                                 } else if inventory.resolve_path(&nodes, world_owners[index], index, syntax, bound.map(|_| expr)) != Some(target) {
                                     return Err(bad("redirected qualified query selection"));
                                 }

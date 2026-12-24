@@ -692,7 +692,15 @@ impl<'a> Builder<'_, 'a> {
                             // The namespace is local to the importing file. Keep both
                             // its provider and the exact member selected at the use.
                             expr.children[0].link = Link::Name(provider);
-                            expr.children.last_mut().unwrap().link = Link::Name(dest);
+                            let terminal = expr.children.last_mut().unwrap();
+                            terminal.link = Link::Name(dest);
+                            // A member's declaring instance can have the same creation
+                            // path, source span and bindings as another instance. Keep
+                            // its receiver independently of the query's chosen head.
+                            let [label] = terminal.children.as_mut_slice() else {
+                                return Err(self.unsupported(id, "missing qualified member label"));
+                            };
+                            label.link = Link::Name(provider);
                         } else if !path.iter().rev().skip(1).any(|n| Some(n.as_str()) == qualifier) {
                             self.source_bindings(id, owner, provider, &mut expr, vec![])?;
                         }
