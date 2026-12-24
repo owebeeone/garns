@@ -434,17 +434,20 @@ fn source_positions_exclude_captures_and_reject_permuted_formals() {
 #[test]
 fn captured_sources_follow_the_declaring_ancestor() {
     for (formals, actuals) in [("", ""), ("[type T]", "[Text]")] {
-        for nested in [false, true] {
-            let mut inner = format!(
-                "public module Reads{formals} {{query find(){{from D.Rows as r show r}}}}
-                public create Reads{actuals} as inner"
-            );
-            let prefix = if nested {
-                inner = format!("public module Mid {{{inner}}} public create Mid as mid");
-                "mid."
-            } else {
-                ""
-            };
+        let reader =
+            format!("public module Reads{formals} {{query find(){{from D.Rows as r show r}}}}");
+        let create = format!("public create Reads{actuals} as inner");
+        for (inner, prefix) in [
+            (format!("{reader} {create}"), ""),
+            (
+                format!("public module Mid {{{reader} {create}}} public create Mid as mid"),
+                "mid.",
+            ),
+            (
+                format!("{reader} public module Mid {{{create}}} public create Mid as mid"),
+                "mid.",
+            ),
+        ] {
             let mut doc = reopened(&format!("module Data {{public record Row {{id:Text}} public resource Rows of Row {{identity(id) supplied}}}}
                 module Outer[component D:Data] {{{inner}}}
                 world App {{public create Data as first public create Data as D public create Outer[first] as reader public create Outer[D] as other}}"));
@@ -462,7 +465,7 @@ fn captured_sources_follow_the_declaring_ancestor() {
                 }
             }
             reject(&doc);
-            if nested {
+            if !prefix.is_empty() {
                 let nodes = &mut doc["nodes"];
                 let a = decl(nodes, "app.reader.mid.Mid");
                 let b = decl(nodes, "app.other.mid.Mid");

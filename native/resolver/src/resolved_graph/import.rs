@@ -3004,7 +3004,10 @@ impl<'a> SourceIndex<'a> {
                 if outer.file != inner.file || start <= (outer.line, outer.column)
                     || start >= (outer.end_line?, outer.end_column?)
                 {
-                    break;
+                    // A sibling may instantiate the reader without declaring
+                    // its parameters. Keep the lexical child and walk past it.
+                    scope = scope.split_last()?.1;
+                    continue;
                 }
             }
             let mut bindings = declaration.context.bindings.iter()
