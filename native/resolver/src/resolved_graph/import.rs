@@ -3248,6 +3248,14 @@ fn validate_projection(
     let [root, .., suffix] = expr.children.as_slice() else {
         return Err(bad("missing projection suffix"));
     };
+    // The path owns the result. Its suffix and field label are references.
+    // Only predicate and operation receivers carry a separate input type.
+    if (query.kind == Kind::Query && root.ty.is_some())
+        || expr.children[1..].iter().any(|part| part.ty.is_some()
+            || part.children.iter().any(|label| label.ty.is_some()))
+    {
+        return Err(bad("unexpected projection component type"));
+    }
     let Link::Name(member) = suffix.link else {
         return Err(bad("missing projection field"));
     };

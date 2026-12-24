@@ -274,3 +274,45 @@ fn selected_paths_cannot_claim_a_foreign_result_type() {
         assert!(checked > 0);
     }
 }
+
+#[test]
+fn final_filter_type_belongs_to_the_projection() {
+    let parser = Parser::embedded().unwrap();
+    let source = CASES.iter().find(|(k, _)| *k == "80.1").unwrap().1;
+    let files = application(source, "public create A as other");
+    let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+    let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+    assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
+    let doc: serde_json::Value = serde_json::from_str(&j).unwrap();
+    let nodes = doc["nodes"].as_object().unwrap();
+    let mut count = 0;
+    for projection in nodes.values().filter(|e| e["view"] == "projection") {
+        let declared = projection["result_type"]["ref"].as_str().unwrap();
+        assert_eq!(nodes[declared]["name"], "Text");
+        let items =
+            nodes[projection["children"]["ref"].as_str().unwrap()]["representation"]["items"]
+                .as_array()
+                .unwrap();
+        let suffix = items.last().unwrap()["ref"].as_str().unwrap();
+        let field = nodes[suffix]["name_details"]["referenced_declaration"]["ref"]
+            .as_str()
+            .unwrap();
+        let opposite = if nodes[field]["path"][1] == "app" {
+            "other"
+        } else {
+            "app"
+        };
+        let (foreign, _) = nodes
+            .iter()
+            .find(|(_, v)| v["path"] == serde_json::json!(["hostWorld", opposite, "S"]))
+            .unwrap();
+        for part in items {
+            let id = part["ref"].as_str().unwrap();
+            let mut changed = doc.clone();
+            changed["nodes"][id]["result_type"] = serde_json::json!({"ref":foreign});
+            assert!(ResolvedGraph::from_json(&changed.to_string()).is_err());
+        }
+        count += 1;
+    }
+    assert_eq!(count, 2);
+}
