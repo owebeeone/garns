@@ -5,6 +5,11 @@ checking or omit later binding phases. Keep their own contracts in legacy.
 """
 import re
 import unittest
+from pathlib import Path
+
+from garns.constant_types import BooleanValue
+from garns.parser import parse_document
+from garns.resolved_graph import from_documents
 
 import test_frontend
 from test_candidate_carryover import CASES
@@ -35,7 +40,7 @@ class CandidateContracts(unittest.TestCase):
             self.assertGreater(diagnostic['line'], 0)
             self.assertGreater(diagnostic['column'], 0)
 
-    def selects(self, source, family, *origins):
+    def selects(self, source, family, *origins, concrete=None):
         """Zero means primary. Positive indices identify authored specializations."""
         applications = [a for a in self.accepted(source) if a['family']['name'] == family]
         self.assertTrue(applications, source)
@@ -48,7 +53,34 @@ class CandidateContracts(unittest.TestCase):
         expected = {site(applications[0]['family']) if i == 0 else position(starts[i-1])
                     for i in origins}
         self.assertEqual({site(a['selected']) for a in applications}, expected, source)
+        if concrete is not None:
+            self.assertCountEqual(
+                [(tuple(a['result']['path']), site(a['selected'])) for a in applications
+                 if a['result']['path']],
+                [(path, site(applications[0]['family']) if i == 0 else position(starts[i-1]))
+                 for path, i in concrete.items()],
+            )
         return applications
+
+    def selected_world(self, source):
+        path = Path('captures.garns').resolve()
+        document = parse_document(source + ' create App as app build mainBuild {world app}', str(path))
+        return from_documents({path: document}, path).world('App')
+
+    def test_outcome_for_owned_record_types_preserve_component_identity(self):
+        module, creations = self.fixture(178).split(' create ', 1)
+        world = self.selected_world(module + ' world App {public create ' +
+                                    creations.replace(' create ', ' public create ') + '}')
+        types = [world.find((owner, 'Link', 'row')).declared_type for owner in ('a', 'b')]
+        self.assertNotEqual(types[0].identity, types[1].identity)
+        self.assertEqual([t.path for t in types], [('app', 'a', 'Row'), ('app', 'b', 'Row')])
+
+    def test_outcome_for_imports_exports_and_anonymous_rules_do_not_lift_reference_names(self):
+        source = self.fixture(153)
+        sources = {'test.garns': source, 'other.garns': 'export module X {}'}
+        self.accepted(sources)
+        sources['test.garns'] = source[:-1] + ' type Bad=id}'
+        self.rejects(sources, 'NAME')
 
     def analyze(self, source):
         resolver, _ = self.resolve(source)
@@ -432,7 +464,8 @@ class CandidateContracts(unittest.TestCase):
 
     def test_outcome_for_partial_order_prefers_exact_over_partial_and_repeated_variables_unify(self):
         self.selects(self.fixture(180), 'A', 2)
-        self.selects(self.fixture(179), 'A', 0, 1)
+        self.selects(self.fixture(179), 'A', 0, 1,
+                     concrete={('different',): 0, ('same',): 1})
 
     def test_outcome_for_qualified_private_type_is_rejected_even_in_same_source_file(self):
         self.rejects(self.fixture(181), 'VISIBILITY')
@@ -441,7 +474,8 @@ class CandidateContracts(unittest.TestCase):
         self.selects(self.fixture(182), 'A', 0)
 
     def test_outcome_for_successfully_terminating_argument_dependent_recursion(self):
-        self.selects(self.fixture(183), 'A', 0, 1)
+        self.selects(self.fixture(183), 'A', 0, 1,
+                     concrete={('app',): 0, ('app', 'child'): 1})
 
     def test_outcome_for_unsupported_forms_are_errors_not_successful_silent_gaps(self):
         self.selects(self.fixture(185), 'A', 0)
@@ -495,10 +529,14 @@ class CandidateContracts(unittest.TestCase):
         self.assertEqual(len({a['result']['reference_id'] for a in apps}), 1)
 
     def test_receiver_capture_is_part_of_identity(self):
-        apps = self.accepted('module Box[value N:Integer] {} module Outer[value N:Integer] {'
-                             'public concept Positive = evaluate(N>0) public alias result=Positive; '
-                             'public alias A=Box[1+1]; public alias B=Box[2];} '
-                             'create Outer[1] as positive create Outer[-1] as negative')
+        modules = ('module Box[value N:Integer] {} module Outer[value N:Integer] {'
+                   'public concept Positive = evaluate(N>0) public alias result=Positive; '
+                   'public alias A=Box[1+1]; public alias B=Box[2];} ')
+        apps = self.accepted(modules + 'create Outer[1] as positive create Outer[-1] as negative')
+        world = self.selected_world(modules + 'world App {public create Outer[1] as positive '
+                                    'public create Outer[-1] as negative}')
+        self.assertEqual([world.find((owner, 'result')).alias_target.constant_value
+                          for owner in ('positive', 'negative')], [BooleanValue(True), BooleanValue(False)])
         boxes = [a['result']['reference_id'] for a in apps if a['family']['name'] == 'Box']
         self.assertEqual(len(boxes), 2)
         self.assertEqual(boxes[0], boxes[1])
@@ -636,10 +674,14 @@ class CandidateContracts(unittest.TestCase):
             self.rejects(declaration+' create '+access+' as y', 'TEMPLATE_REQUIREMENT')
 
     def test_target_naming_adds_no_created_component(self):
-        self.selects('module Name[public value Name:Text] {} '
+        source = ('module Name[public value Name:Text] {} '
                      'module Data[value Label:Text] {public record Row {Id:Integer} '
                      'public resource Rows of Row target_name Name[Label] {identity(Id) supplied}} '
-                     'export create Data["Legacy"] as selected', 'Data', 0)
+                     'export create Data["Legacy"] as selected')
+        self.selects(source, 'Data', 0)
+        for extra, expected in [('', [['selected']]),
+                                (' create Name["other"] as other', [['selected'], ['other']])]:
+            self.assertCountEqual([a['result']['path'] for a in self.accepted(source + extra)], expected)
 
     def test_filtering_precedes_pattern_specificity_in_both_directions(self):
         for full_flag, partial_flag, marker in [('false', 'true', 'specialize['),
