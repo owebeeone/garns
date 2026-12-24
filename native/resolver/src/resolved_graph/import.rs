@@ -2906,15 +2906,11 @@ impl<'a> SourceIndex<'a> {
         self.resolve_path(nodes, world, query, path, Some(expr))
     }
 
-    // Outer None means inconsistent evidence. Only Some(None) allows
-    // lexical lookup in place of a component argument.
-    fn bound_source(
+    fn creation_at(
         &self,
         nodes: &[Node],
         world: Option<usize>,
         scope: &[String],
-        query: usize,
-        first: &str,
     ) -> Option<Option<usize>> {
         let instance = scope.split_last().and_then(|(name, parent)| {
             self.names.get(&(world, parent))?.get(name.as_str())
@@ -2935,58 +2931,114 @@ impl<'a> SourceIndex<'a> {
             _ if world.is_none() => self.modules.get(&(None, scope)).copied().flatten(),
             _ => None,
         };
-        // Captures include enclosing parameters. Only positions declared
-        // by this module consume its own positional arguments.
-        if let Some(id) = module {
-            let declaration = &nodes[id];
-            let creation = &declaration.context;
-            if creation.arguments.iter().any(|arg| {
-                matches!(arg, Target::Declaration(provider) if nodes[*provider].kind == Kind::Module)
-            }) {
-                let origin = declaration.origin.as_ref()?;
-                let mut positions = BTreeMap::new();
-                for &(formal, actual) in &creation.bindings {
-                    let parameter = &nodes[formal];
-                    let (_, parent) = parameter.path.split_last()?;
-                    if parent.last() != Some(&declaration.name) {
-                        continue;
-                    }
-                    let at = parameter.origin.as_ref()?;
-                    let key = (at.line, at.column);
-                    if at.file == origin.file && key > (origin.line, origin.column)
-                        && key < (origin.end_line?, origin.end_column?)
-                        && positions.insert(key, actual).is_some()
-                    {
-                        return None;
-                    }
-                }
-                if positions.into_values().ne(creation.arguments.iter().copied()) {
-                    return None;
-                }
+        Some(module)
+    }
+
+    // Only formals declared here consume argument positions. A capture
+    // must be checked at the enclosing creation that actually supplied it.
+    fn local_component(
+        declaration: &Node,
+        nodes: &[Node],
+        first: &str,
+    ) -> Option<Option<(usize, Target)>> {
+        let creation = &declaration.context;
+        if !creation.arguments.iter().any(|arg| {
+            matches!(arg, Target::Declaration(provider) if nodes[*provider].kind == Kind::Module)
+        }) {
+            return Some(None);
+        }
+        let origin = declaration.origin.as_ref()?;
+        let mut positions = BTreeMap::new();
+        let mut found = None;
+        for &(formal, actual) in &creation.bindings {
+            let parameter = &nodes[formal];
+            let (_, parent) = parameter.path.split_last()?;
+            if parent.last() != Some(&declaration.name) {
+                continue;
+            }
+            let at = parameter.origin.as_ref()?;
+            let key = (at.line, at.column);
+            if at.file != origin.file || key <= (origin.line, origin.column)
+                || key >= (origin.end_line?, origin.end_column?)
+            {
+                continue;
+            }
+            if positions.insert(key, actual).is_some() {
+                return None;
+            }
+            if parameter.name == first && found.replace((formal, actual)).is_some() {
+                return None;
             }
         }
-        let mut local = nodes[query].context.bindings.iter()
-            .filter(|(formal, _)| nodes[*formal].name == first);
-        let supplied = local.next();
-        let mut required = module.into_iter().flat_map(|id| {
-            nodes[id].context.bindings.iter()
-        }).filter(|(formal, _)| nodes[*formal].name == first);
-        let expected = required.next();
-        if local.next().is_some() || required.next().is_some() {
+        if positions.into_values().ne(creation.arguments.iter().copied()) {
             return None;
         }
-        match (expected, supplied) {
-            (Some(binding @ (_, Target::Declaration(id))), provided)
-                if nodes[*id].kind == Kind::Module =>
-            {
-                if provided != Some(binding) {
+        Some(found)
+    }
+
+    // Outer None means inconsistent evidence. Only Some(None) allows
+    // lexical lookup in place of a component argument.
+    fn bound_source(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        mut scope: &[String],
+        query: usize,
+        first: &str,
+    ) -> Option<Option<usize>> {
+        let mut local = nodes[query].context.bindings.iter()
+            .filter(|(formal, _)| nodes[*formal].name == first);
+        let supplied = local.next().copied();
+        if local.next().is_some() {
+            return None;
+        }
+        let mut captured = false;
+        let mut child = query;
+        while let Some(module) = self.creation_at(nodes, world, scope)? {
+            let declaration = &nodes[module];
+            if child != query {
+                // Creation nesting alone does not imply lexical capture.
+                let outer = declaration.origin.as_ref()?;
+                let inner = nodes[child].origin.as_ref()?;
+                let start = (inner.line, inner.column);
+                if outer.file != inner.file || start <= (outer.line, outer.column)
+                    || start >= (outer.end_line?, outer.end_column?)
+                {
+                    break;
+                }
+            }
+            let mut bindings = declaration.context.bindings.iter()
+                .filter(|(formal, _)| nodes[*formal].name == first);
+            let binding = bindings.next().copied();
+            if bindings.next().is_some() {
+                return None;
+            }
+            if let Some(expected) = Self::local_component(declaration, nodes, first)? {
+                return match expected.1 {
+                    Target::Declaration(id) if nodes[id].kind == Kind::Module => {
+                        if supplied != Some(expected) || (child != query && !captured) {
+                            return None;
+                        }
+                        Some(Some(id))
+                    }
+                    _ => Some(None),
+                };
+            }
+            if matches!(binding, Some((_, Target::Declaration(id))) if nodes[id].kind == Kind::Module) {
+                if binding != supplied || (child != query && !captured) {
                     return None;
                 }
-                Some(Some(*id))
+                captured = true;
+            } else if captured {
+                return None;
             }
-            (_, Some((_, Target::Declaration(id)))) if nodes[*id].kind == Kind::Module => None,
-            _ => Some(None),
+            child = module;
+            scope = scope.split_last()?.1;
         }
+        if matches!(supplied, Some((_, Target::Declaration(id))) if nodes[id].kind == Kind::Module) {
+            return None;
+        }
+        Some(None)
     }
 
     // Without bindings, classify an authored path from the declaration inventory

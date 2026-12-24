@@ -430,3 +430,47 @@ fn source_positions_exclude_captures_and_reject_permuted_formals() {
     nodes[&ids[1]]["formal"] = old;
     reject(&doc);
 }
+
+#[test]
+fn captured_sources_follow_the_declaring_ancestor() {
+    for (formals, actuals) in [("", ""), ("[type T]", "[Text]")] {
+        for nested in [false, true] {
+            let mut inner = format!(
+                "public module Reads{formals} {{query find(){{from D.Rows as r show r}}}}
+                public create Reads{actuals} as inner"
+            );
+            let prefix = if nested {
+                inner = format!("public module Mid {{{inner}}} public create Mid as mid");
+                "mid."
+            } else {
+                ""
+            };
+            let mut doc = reopened(&format!("module Data {{public record Row {{id:Text}} public resource Rows of Row {{identity(id) supplied}}}}
+                module Outer[component D:Data] {{{inner}}}
+                world App {{public create Data as first public create Data as D public create Outer[first] as reader public create Outer[D] as other}}"));
+            let nodes = &mut doc["nodes"];
+            for member in ["Reads", "find"] {
+                let a = decl(nodes, &format!("app.reader.{prefix}inner.{member}"));
+                let b = decl(nodes, &format!("app.other.{prefix}inner.{member}"));
+                let bindings = nodes[&a]["bindings"].clone();
+                nodes[&a]["bindings"] = nodes[&b]["bindings"].clone();
+                nodes[&b]["bindings"] = bindings;
+                if member == "find" {
+                    let body = nodes[&a]["details"]["body"].clone();
+                    nodes[&a]["details"]["body"] = nodes[&b]["details"]["body"].clone();
+                    nodes[&b]["details"]["body"] = body;
+                }
+            }
+            reject(&doc);
+            if nested {
+                let nodes = &mut doc["nodes"];
+                let a = decl(nodes, "app.reader.mid.Mid");
+                let b = decl(nodes, "app.other.mid.Mid");
+                let bindings = nodes[&a]["bindings"].clone();
+                nodes[&a]["bindings"] = nodes[&b]["bindings"].clone();
+                nodes[&b]["bindings"] = bindings;
+                reject(&doc);
+            }
+        }
+    }
+}
