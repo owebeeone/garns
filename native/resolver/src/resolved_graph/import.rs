@@ -2772,6 +2772,7 @@ type Owner<'a> = (Option<usize>, &'a [String]);
 #[derive(Default)]
 struct SourceIndex<'a> {
     components: BTreeSet<&'a [String]>,
+    modules: BTreeMap<Owner<'a>, Option<usize>>,
     names: BTreeMap<Owner<'a>, BTreeMap<&'a str, Option<usize>>>,
     shared: BTreeMap<Owner<'a>, Vec<&'a [String]>>,
 }
@@ -2789,6 +2790,9 @@ impl<'a> SourceIndex<'a> {
                 && let Some((_, path)) = node.path.split_last()
             {
                 index.components.insert(path);
+                index.modules.entry((owners[world], path))
+                    .and_modify(|entry| *entry = None)
+                    .or_insert(Some(world));
             }
             if owners[world].is_none()
                 && matches!(
@@ -3014,9 +3018,36 @@ impl<'a> SourceIndex<'a> {
         let mut actuals = nodes[query].context.bindings.iter()
             .filter(|(formal, _)| nodes[*formal].name == first);
         let component = match actuals.next() {
-            Some((_, Target::Declaration(id))) if !suffix.is_empty()
+            Some((formal, Target::Declaration(id))) if !suffix.is_empty()
                 && nodes[*id].kind == Kind::Module => {
                 if actuals.next().is_some() || detached.is_some() || inherited_head.is_some() {
+                    return None;
+                }
+                // An expression and its local environment can be redirected
+                // together. Anchor both to the enclosing creation.
+                let (name, parent) = scope.split_last()?;
+                let module = if let Some(instance) = self.member(world, parent, name) {
+                    let View::Alias { target } = nodes[instance].view else {
+                        return None;
+                    };
+                    if nodes[instance].kind != Kind::Instance
+                        || nodes[target].kind != Kind::Module
+                        || nodes[target].path.split_last()?.1 != scope
+                    {
+                        return None;
+                    }
+                    target
+                } else if world.is_none() {
+                    self.modules.get(&(None, scope)).copied().flatten()?
+                } else {
+                    return None;
+                };
+                let creation = &nodes[module].context;
+                let position = creation.bindings.iter().position(|(key, _)| key == formal)?;
+                let actual = Target::Declaration(*id);
+                if creation.bindings[position].1 != actual
+                    || creation.arguments.get(position) != Some(&actual)
+                {
                     return None;
                 }
                 Some(*id)
@@ -3033,8 +3064,9 @@ impl<'a> SourceIndex<'a> {
                     }
                     break Some(instance);
                 }
-                if !parent.is_empty() || !self.names.contains_key(&(None, path))
-                    || world.is_some() && self.names.contains_key(&(world, path))
+                if !parent.is_empty() || self.modules.get(&(None, path)) != Some(&Some(provider))
+                    || world.is_some() && (self.names.contains_key(&(world, path))
+                        || self.modules.contains_key(&(world, path)))
                 {
                     return None;
                 }

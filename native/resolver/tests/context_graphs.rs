@@ -300,10 +300,17 @@ fn query_sources_follow_the_bound_component_even_through_nested_instances() {
         .replace("D.Rows", "D.tables.Rows")
         .replace("create Data as first", "create Bundle as first")
         .replace("create Data as second", "create Bundle as second");
-    for (spec, suffix) in [(source, ""), (nested.as_str(), ".tables")] {
+    let detached = nested
+        .replace("public create Bundle as first", "")
+        .replace("world App", "create Bundle as first world App");
+    for (spec, prefix, suffix) in [
+        (source, "app.", ""),
+        (nested.as_str(), "app.", ".tables"),
+        (detached.as_str(), "", ".tables"),
+    ] {
         let mut doc = reopened(spec);
         let nodes = &mut doc["nodes"];
-        let first = decl(nodes, &format!("app.first{suffix}.Rows"));
+        let first = decl(nodes, &format!("{prefix}first{suffix}.Rows"));
         let second = decl(nodes, &format!("app.second{suffix}.Rows"));
         let mut changed = false;
         for node in nodes.as_object_mut().unwrap().values_mut() {
@@ -315,4 +322,31 @@ fn query_sources_follow_the_bound_component_even_through_nested_instances() {
         assert!(changed);
         reject(&doc);
     }
+}
+
+#[test]
+fn query_bindings_cannot_be_swapped_between_creations() {
+    let doc = reopened("module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}}
+        module Reads[component D:Data] {query find(){from D.Rows as r show r}}
+        world App {public create Data as first public create Data as second public create Reads[first] as read public create Reads[second] as other}");
+    let nodes = &doc["nodes"];
+    let read = decl(nodes, "app.read.find");
+    let other = decl(nodes, "app.other.find");
+    let mut altered = doc.clone();
+    altered["nodes"][&read]["bindings"] = nodes[&other]["bindings"].clone();
+    let mut swapped = altered.clone();
+    swapped["nodes"][&other]["bindings"] = nodes[&read]["bindings"].clone();
+    swapped["nodes"][&other]["details"]["body"] = nodes[&read]["details"]["body"].clone();
+    swapped["nodes"][&read]["details"]["body"] = nodes[&other]["details"]["body"].clone();
+    reject(&swapped);
+    for suffix in ["Rows", "Data"] {
+        let first = decl(nodes, &format!("app.first.{suffix}"));
+        let second = decl(nodes, &format!("app.second.{suffix}"));
+        for node in altered["nodes"].as_object_mut().unwrap().values_mut() {
+            if node["name_details"]["referenced_declaration"]["ref"] == first {
+                node["name_details"]["referenced_declaration"]["ref"] = json!(second);
+            }
+        }
+    }
+    reject(&altered);
 }
