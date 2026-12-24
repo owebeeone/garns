@@ -2986,13 +2986,9 @@ impl<'a> SourceIndex<'a> {
         query: usize,
         first: &str,
     ) -> Option<Option<usize>> {
-        let mut local = nodes[query].context.bindings.iter()
-            .filter(|(formal, _)| nodes[*formal].name == first);
-        let supplied = local.next().copied();
-        if local.next().is_some() {
-            return None;
-        }
-        let mut captured = false;
+        // Captures can contain several identically named parameters. Resolve
+        // the nearest declaration first, then check copies by formal identity.
+        let mut readers = vec![query];
         let mut child = query;
         while let Some(module) = self.creation_at(nodes, world, scope)? {
             let declaration = &nodes[module];
@@ -3010,16 +3006,10 @@ impl<'a> SourceIndex<'a> {
                     continue;
                 }
             }
-            let mut bindings = declaration.context.bindings.iter()
-                .filter(|(formal, _)| nodes[*formal].name == first);
-            let binding = bindings.next().copied();
-            if bindings.next().is_some() {
-                return None;
-            }
             if let Some(expected) = Self::local_component(declaration, nodes, first)? {
                 return match expected.1 {
                     Target::Declaration(id) if nodes[id].kind == Kind::Module => {
-                        if supplied != Some(expected) || (child != query && !captured) {
+                        if !readers.iter().all(|&reader| nodes[reader].context.bindings.contains(&expected)) {
                             return None;
                         }
                         Some(Some(id))
@@ -3027,18 +3017,16 @@ impl<'a> SourceIndex<'a> {
                     _ => Some(None),
                 };
             }
-            if matches!(binding, Some((_, Target::Declaration(id))) if nodes[id].kind == Kind::Module) {
-                if binding != supplied || (child != query && !captured) {
-                    return None;
-                }
-                captured = true;
-            } else if captured {
-                return None;
-            }
+            readers.push(module);
             child = module;
             scope = scope.split_last()?.1;
         }
-        if matches!(supplied, Some((_, Target::Declaration(id))) if nodes[id].kind == Kind::Module) {
+        if readers.iter().any(|&reader| {
+            nodes[reader].context.bindings.iter().any(|(formal, actual)| {
+                nodes[*formal].name == first
+                    && matches!(actual, Target::Declaration(id) if nodes[*id].kind == Kind::Module)
+            })
+        }) {
             return None;
         }
         Some(None)

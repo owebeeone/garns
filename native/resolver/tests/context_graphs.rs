@@ -477,3 +477,33 @@ fn captured_sources_follow_the_declaring_ancestor() {
         }
     }
 }
+
+#[test]
+fn captured_source_uses_nearest_formal_even_when_names_repeat() {
+    for (formals, actuals) in [("", ""), ("[type T]", "[Text]")] {
+        let mut doc = reopened(&format!("module Data {{public record Row {{id:Text}} public resource Rows of Row {{identity(id) supplied}}}}
+            module Outer[component D:Data] {{
+                public create Data as second
+                public module Mid[component D:Data] {{
+                    public module Reads{formals} {{query find(){{from D.Rows as r show r}}}}
+                    public create Reads{actuals} as inner
+                }}
+                public create Mid[second] as mid
+            }}
+            world App {{public create Data as first public create Outer[first] as reader}}"));
+        let nodes = &mut doc["nodes"];
+        for suffix in ["Rows", "Data"] {
+            let inner = decl(nodes, &format!("app.reader.second.{suffix}"));
+            let outer = decl(nodes, &format!("app.first.{suffix}"));
+            let mut changed = false;
+            for node in nodes.as_object_mut().unwrap().values_mut() {
+                if node["name_details"]["referenced_declaration"]["ref"] == inner {
+                    node["name_details"]["referenced_declaration"]["ref"] = json!(outer);
+                    changed = true;
+                }
+            }
+            assert!(changed);
+        }
+        reject(&doc);
+    }
+}
