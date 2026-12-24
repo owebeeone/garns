@@ -31,7 +31,7 @@ From this repository root, with the pinned dependencies available:
 
 ```sh
 python -m garns check tests/composition_fixtures/application.garns --json
-python -m unittest discover -s tests -p test_composition_revision.py -v
+python -m unittest discover -s tests -p test_native_composition_revision.py -v
 ```
 
 The example passes the supported check command. Its report retains seven obligations
@@ -85,26 +85,23 @@ cross-store snapshot consistency. Physical realization remains runtime work.
 
 ## Verification and traceability
 
-The focused suite in [`test_composition_revision.py`](tests/test_composition_revision.py)
-contains 39 positive and negative tests. Assertions inspect selected identities and
-captured bindings as well as acceptance and rejection. The CLI integration test
-checks the two-file example through `python -m garns check`.
+The focused suite in [`test_native_composition_revision.py`](tests/test_native_composition_revision.py)
+checks selected identities and captured bindings as well as acceptance and
+rejection. Run `python tools/run_tests.py unit` for the database-free suite
+and `python tools/run_tests.py corpus` for the separate application checks.
+See the [current application results](dev-docs/architecture/proposals/native-migration/phase6/capturedverdict.gyld.py).
 
-The regression command covers every test module except the large public-application
-corpus suite:
+## Historical verification
 
-```sh
-PYTHONPATH=.:tests python -m unittest \
-  test_composition_revision test_frontend test_bundles test_specialization \
-  test_export_instances test_collections test_protocols test_representations \
-  test_public_inventory test_parser test_validation_cli -q
-```
+The original regression command selected the Python composition, frontend,
+bundle, specialization, export, collection, protocol, representation, inventory,
+parser and validation CLI suites.
 
 On 27 October 2026 that command passed all 201 tests. The final selector-world
 compatibility tightening also passed the 61-test composition, representation and
 inventory subset. Python source syntax and workspace diff whitespace checks passed.
 
-The full public-application discovery run was interrupted during corpus syntax
+That original public-application discovery run was interrupted during corpus syntax
 parsing and is not a completed validation. The refreshed
 [GYLD conformance collection](../docs/language/specification/generated/conformance.md)
 links these new tests and pins this compiler. Archived ownership evidence remains

@@ -149,6 +149,14 @@ class Implementation(Component):
 
 
 @model
+class PhaseSixRefresh(Component):
+    """Reader guidance verified after retirement of the Python compiler."""
+    scope = 'The owner requested verification and publication of the user docs. This refresh covers installation, compiler references, examples and their checks. It makes no language changes.'
+    baseline = 'GARNS fc7dccdc0c6ec412eedeaebe1c631256df4e520b. See ../native-migration/phase6/capturedverdict.gyld.py for migration acceptance.'
+    evidence = 'A fresh release wheel installation on macOS arm64 with CPython 3.13.12 passed all 12 checks in python tools/check_guide.py --native, including inherited-name ambiguity, keyless collections and graph reimport. All 13 public applications passed check and analyze. This run did not cover Windows or Linux.'
+
+
+@model
 class UserGuidePlan(Component):
     brief = use(Brief)
     paths = use(ReadingPaths)
@@ -168,3 +176,4 @@ class UserGuidePlan(Component):
     reference = use(Reference)
     delivery = use(Delivery)
     implementation = use(Implementation)
+    phase_six = use(PhaseSixRefresh)

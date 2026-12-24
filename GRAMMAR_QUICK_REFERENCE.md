@@ -1,6 +1,6 @@
 # GARNS grammar quick reference
 
-Current composition syntax after the 27 October 2026 public-corpus migration.
+See the [user guide](docs/guide/README.md) for runnable examples.
 The canonical source is `garns/grammar.lark`; semantic checks use `python -m garns check`.
 The linked GYLD specification in `../docs/language/specification/` distinguishes
 accepted rules, bounded evidence and remaining work.
@@ -9,6 +9,7 @@ accepted rules, bounded evidence and remaining work.
 | --- | --- |
 | Store | `store name = backend("registered-name", "version-text")`. Two literal strings; backend-specific validation is separate. Bare paths/numeric versions are removed. |
 | Module | Reusable declarations, parameters, inheritance and composition. Nested module definitions capture enclosing bindings without creating a component. |
+| Keyless resource | `public keyless resource Tags of Tag {}` allows duplicate rows. Use a filter for update or delete. See the [tag query](docs/guide/08-worlds.md). |
 | Fresh component | `create Definition[arguments] as name`. Inside a module, creation is latent and happens separately for each selected parent. |
 | Export a creation | `export create Definition as name` at file scope. Imports preserve the selected identity. |
 | Share a component | Pass it to a `component` parameter or use `public shared inherit selected [as local]`. Neither creates another owned collection. |

@@ -11,21 +11,17 @@ rustc --version
 cargo --version
 python -m pip install "maturin>=1.9,<2"
 maturin build --release --locked --interpreter python --out .venv/wheels
-python -m pip install --no-index --find-links .venv/wheels garns
+python -m pip install --force-reinstall --no-index --find-links .venv/wheels garns
 python -c "import _garns_native as n; print(n.RESOLVED_GRAPH_API_VERSION)"
 python examples/guide/read_settings.py clients
 ```
 
 Look for graph API version `6`, then a complete result with `LocalRetries` equal to `0` and `LiveRetries` equal to `3`. The last command exercises the actual bindings.
 
-If the extension is missing or incompatible, confirm that `python -m pip --version` points inside the active environment. Rebuild the wheel from the current checkout, then reinstall it.
+The Python package requires a matching native extension. If a command reports a missing extension or an API mismatch, check that `python -m pip --version` points inside the active environment. Start with an empty wheel output directory and repeat the build and reinstall commands above. Restart long-running Python sessions so they load the new binary.
 
-```sh
-python -m pip install --force-reinstall --no-index --find-links .venv/wheels garns
-```
+The distribution name is `garns`. Use `garns.resolved_graph` for the public reader API. The `_garns_native` import above checks the installed binary.
 
-Restart any long-running Python session before importing again. The distribution name is `garns` and the import name is `_garns_native`. For the public reader API use `garns.resolved_graph`.
-
-Tested on macOS with Python 3.13. Windows and Linux builds are unverified here. See the [native component notes](../../native/parser/README.md) for removal and parser selection.
+Tested on macOS with Python 3.13. Windows and Linux builds are unverified here. See the [native component notes](../../native/parser/README.md) for removal and compatibility checks.
 
 [Startup](03-startup.md) · [Fleet](04-fleet.md) · [Wi-Fi](05-wifi.md) · [Database options](09-options.md) · [Automation](10-automation.md)

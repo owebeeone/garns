@@ -1,85 +1,48 @@
-# Optional native parser
+# GARNS native compiler and Python bindings
 
-This component executes the LALR table generated from `garns/grammar.lark`.
-There is no second grammar. Generate after every grammar change:
+Build the `garns` distribution from the **GARNS repository root**. It includes
+the Python package and its required `_garns_native` extension. Follow the
+[installation steps](../../docs/guide/native.md) for the matching wheel.
+A prebuilt wheel requires no local Rust toolchain.
 
-```
-python tools/generate_native_parser.py
-maturin build --release --locked --manifest-path native/parser/Cargo.toml --interpreter <python> --out native/parser/dist
-uv pip install --python <python> ./native/parser/dist/<wheel-file>
-```
+Run these checks with the same interpreter that installed the wheel.
 
-Replace `<python>` with the selected Python interpreter. The installed
-distribution is **garns-native-parser**; `_garns_native` is its import name.
-Use it from that interpreter through `garns.parse_document(source)`; automatic
-engine selection prefers the compatible installed extension. Set
-`GARNS_PARSER_ENGINE=python` to explicitly use Python/Lark instead.
-
-To remove the optional extension from the same interpreter:
-
-```
-uv pip uninstall --python <python> garns-native-parser
+```sh
+python -c "import _garns_native as n; print(n.API_VERSION, n.RESOLVED_GRAPH_API_VERSION)"
+python -c "from garns import parse_document; print(parse_document('world App {}')['schema'])"
 ```
 
-Automatic parsing then uses Python/Lark. If `GARNS_PARSER_ENGINE` was explicitly
-set to `native`, clear that setting (or change it to `auto` or `python`) first;
-forced-native mode deliberately reports an unavailable extension rather than
-falling back. GARNS's Python parser and semantic frontend remain installed.
-Start a fresh Python process after changing the optional installation; already
-imported native modules remain loaded in an existing process.
+Expect `2 6` and `garns.cst.v3`. Parser API, graph API and syntax tree schema
+versions are independent. If loading fails, rebuild and reinstall the package
+and restart the Python process. There is no Python parser fallback.
+Use `uv pip uninstall garns` to remove the package and extension together.
 
-The isolated wheel builds with maturin and Rust (Cargo); GARNS itself retains its
-Python dependency installation. This crate is a member of the Cargo workspace in
-`native/` (`native/Cargo.toml`, with the lock file `native/Cargo.lock` pinning native
-dependencies):
+## Building from source
 
-- `native/syntax` (`garns_syntax`): the table-driven LALR runtime and its CST types,
-  shared by the bindings and the Rust resolver;
-- `native/resolver` (`garns_resolver`): the Rust resolver (pure Rust; see
-  `dev-docs/RustResolver-ImplementationPlan-DRAFT.md`);
-- `native/parser` (this crate): the PyO3 bindings that build `_garns_native`.
+Use Rust 1.96 or newer and the workspace lockfile at `native/Cargo.lock`.
+The [package metadata](../../pyproject.toml) specifies Python 3.10 or newer.
+The extension uses PyO3’s `abi3-py310` feature. Select a wheel built for your
+operating system and architecture. The reader guide uses CPython 3.13.
 
-Rust-only checks run from `native/`: `cargo test --release`. The crates require
-Rust 1.96 or newer (`rust-version` in their manifests). The
-extension is `_garns_native`, while `garns.native_parser` owns compatibility and
-syntax error translation. No Rust toolchain is needed to use a prebuilt wheel.
+- [Syntax](../syntax/) runs the LALR table generated from [the grammar](../../garns/grammar.lark).
+- [Resolver](../resolver/) checks declarations and publishes resolved graphs.
+- [Python bindings](src/) expose the native implementation to the Python package.
+
+For Rust tests, run `cargo test --locked --release --workspace --exclude garns-native-parser`
+from `native/`. Exercise the Python extension through the installed wheel.
+
+## Maintaining the parser table
+
+After changing the grammar, install the pinned generator dependencies with
+`uv pip install -r requirements.txt`, run `python tools/generate_native_parser.py`
+from the member root and rebuild the package. Lark is used for generation.
 
 The generated table stores its SHA256 of normalized UTF-8 grammar text, table
 format version, and Lark generator version. The runtime API version is separate.
 Loading checks API, table format and exact grammar fingerprint before parsing.
-An unavailable/incompatible binary raises `NativeUnavailable`; callers may use
-Python for that case only. A syntax failure or internal native runtime failure
-propagates and must never trigger Python fallback.
-
-The parser returns ordinary Python dict/list/token/span CST data and releases the
-GIL during parsing. Table regex matching errors remain hard runtime errors.
-Regenerate with pinned Lark 1.3.1.
-
-The extension also runs Rust resolver code, not only the parser: the Gate 0
-prototype resolver (`prototype_resolve` and its lazy `ResolvedPrototype` handle) and
-the Phase 2 parity entry point `core_dump`. Both resolve with the GIL released, on a
-thread whose stack is sized for their recursion bound (`garns_resolver::stack`). The
-prototype also renders its results on that thread; a panic, an internal parser
-failure or a resolution thread that cannot start raises `RuntimeError` with an
-`E_INTERNAL` message, never `PanicException`, and invalid input raises `ValueError`.
-`core_dump` raises `ValueError` for every error; a panic on its resolution thread
-carries an `E_INTERNAL` message.
-
-Standard PEP 517 tooling may also build `./native/parser` using its isolated
-`pyproject.toml` (maturin >=1.9,<2). The extension uses PyO3's `abi3-py310` feature: the
-CPython stable ABI with Python 3.10 as its minimum, retaining the extension's
-existing Python requirement. One wheel can run on supported standard CPython
-minor versions from that minimum on the same OS and architecture. GARNS itself
-requires Python 3.11 or later. Separate wheels are still required for each target
-platform/architecture; this does not promise compatibility with free-threaded
-Python or other Python implementations.
-
-Maturin records the stable ABI in the wheel and extension filenames. Install the
-wheel with normal packaging tools; never expose a version-specific build under
-an untagged `_garns_native.so` filename. For compatibility checks, build once and
-install that exact wheel into separate interpreter environments, then run the
-native graph tests in each. The build interpreter is explicitly selected by
-`--interpreter`; the stable ABI minimum is selected by the Cargo feature.
+An absent or incompatible binary raises `NativeUnavailable`. Syntax, limit and
+internal failures propagate to the caller. The native parser releases the GIL
+during parsing and returns the positioned syntax tree to Python.
 
 `python tools/generate_native_parser.py --check` validates the complete committed
 artifact without writing it; use this in CI. `--output <path>` writes an isolated
@@ -92,13 +55,12 @@ Importing the generator performs no compilation, writing, or global patching.
 
 Generator regressions: `python -m unittest discover -s native/parser/tests -v`.
 
-Document parsing enforces a maximum of **128 retained CST node levels** in both
-engines. Genuinely nested expressions beyond this budget receive `E_PARSE_LIMIT`
+Document parsing enforces a maximum of **128 retained CST node levels** in the native
+parser. Genuinely nested expressions beyond this budget receive `E_PARSE_LIMIT`
 (`ParserLimitError`) at offset 0, line 1, column 1, with the message
 `syntax tree exceeds 128-node depth limit`. Boolean chains use a flat retained
 CST, so long conjunctions/disjunctions do not consume nesting depth. This is a document/serialization
-budget, separate from grammar recognition; raw Python `parse_text` still exposes
-its Tree API. Syntax errors take precedence, even in over-budget input.
+budget separate from grammar recognition. Syntax errors take precedence, even in over-budget input.
 
 Native reductions track retained depth (inlined helpers add no level), discard
 bounded over-budget payloads and continue LR recognition. This prevents recursive
@@ -119,20 +81,17 @@ handles are frozen views retaining the Rust arena, not Python graph copies.
 `graph.roots()` enumerates these library roots. Compare `.identity` values to
 check shared nodes; Python wrapper object identity is not significant.
 
-The admitted graph slice includes plain records with scalar builtin field types,
-scalar-valued aliases, closed module applications, captured family contexts and
-mixed complete/failed root outcomes. Arguments, bindings, exact values, identities
-and diagnostics survive import. Worlds/resources, expressions, pending results,
-guarded/inherited modules and parameterized builtin type views are not yet
-published; unsupported coverage raises without invoking the older resolver.
+For a selected application, use `resolve_garns` on the entry file. See the
+[application example](../../docs/guide/08-worlds.md) for a JSON round trip.
+The importer checks that a nested query still refers to the provider selected
+by the declaring module, including when nested parameters share a name.
 
-Graph binding contract version **2** exposes nullable root declarations and
-owned diagnostics plus argument/binding views. Rebuild older graph binaries;
-the Python facade rejects contract version 1. Parser API version 2 and parser
-behavior are unchanged. The same stable-ABI wheel is tested on Python 3.11 and
-3.14; no release or other platform/free-threaded compatibility is claimed.
+For individual library values, use [explicit roots](../../docs/guide/10-automation.md).
+Check each root’s state before reading its declaration. Selecting a whole
+guarded module can still raise `E_GRAPH_UNSUPPORTED` even when its individual
+values resolve. See [troubleshooting](../../docs/guide/errors.md).
 
-Build/install by the commands above. Normal builds do not require Taut because
-the generated Rust/Python transport sources are checked in. Run the real-wheel
-checks with `python -m unittest discover -s tests -p test_resolved_graph_native.py -v`
-from the member repository. See `dev-docs/ResolvedGraph-PythonViews.md` for scope.
+Run `python tools/check_guide.py --native` and
+`python -m unittest discover -s tests -p test_resolved_graph_native.py -v`
+from the member root to verify the installation. Generated transport sources
+are checked in. A normal wheel build does not need Taut.

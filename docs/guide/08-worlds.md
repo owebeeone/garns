@@ -58,4 +58,38 @@ Run the JSON command again. The two targets still share a branch, but the two st
 
 Analysis follows the selected application. It does not generate code, run a migration or deploy anything.
 
+## Check a collection without a row identity
+
+In [tags.garns](../../examples/guide/database/tags.garns), a book has an ID. Each tag points to a book, but the same label can appear twice for one book. The query only asks whether **at least one** tag exists.
+
+```garns
+    record Tag { book: identity[Books] label: Text }
+    keyless resource Tags of Tag {}
+
+    query tagged() {
+        from Books as b
+        where exists Tags t where t.book == b
+    }
+```
+
+Run `python -m garns analyze examples/guide/database/tags.garns`. Expect one target and complete coverage. Remove only `keyless` and repeat. Analysis reports `E_TYPE` because an ordinary resource needs one identity. Restore `keyless` to preserve duplicate links.
+
+You can insert a row without identifying an existing one. An update or delete requires a Boolean filter. Every matching row is in scope, including duplicates. An explicit `true` selects all rows.
+
+## Read the selected application from Python
+
+Run this from the repository root with the guide environment active.
+
+```python
+from pathlib import Path
+from garns.resolved_graph import from_graph_json, resolve_garns
+
+graph = resolve_garns(Path("examples/guide/database/main.garns"))
+saved = graph.to_json()
+restored = from_graph_json(saved)
+print(restored.state, [world.name for world in restored.worlds()])
+```
+
+Expect `complete ['Library']`. The importer checks the saved references, including the providers used by nested queries. Use [the settings reader](10-automation.md) when you only need a few library values.
+
 [Next · Extend a configuration library →](09-options.md) · [Automate analysis](10-automation.md)

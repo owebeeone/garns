@@ -40,7 +40,7 @@ Database modelling is the main specialization covered here. Begin with a single 
 
 ## Find a task
 
-[Change a timeout](03-startup.md) · [Follow an import and select a role](04-fleet.md) · [Rename a shared network](05-wifi.md) · [Add a field](06-schema.md) · [Share a component](08-worlds.md) · [Resolve a pack](09-options.md) · [Fix an ambiguous name](errors.md) · [Check a project in CI](10-automation.md)
+[Preview formatting](../formatter.md) · [Change a timeout](03-startup.md) · [Follow an import and select a role](04-fleet.md) · [Rename a shared network](05-wifi.md) · [Add a field](06-schema.md) · [Share a component](08-worlds.md) · [Resolve a pack](09-options.md) · [Fix an ambiguous name](errors.md) · [Check a project in CI](10-automation.md)
 
 ## How to use the exercises
 

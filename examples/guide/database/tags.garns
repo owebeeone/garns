@@ -1,0 +1,14 @@
+world Library {
+    record Book { id: Integer }
+    resource Books of Book { identity(id) supplied }
+
+    record Tag { book: identity[Books] label: Text }
+    keyless resource Tags of Tag {}
+
+    query tagged() {
+        from Books as b
+        where exists Tags t where t.book == b
+    }
+}
+create Library as library
+build mainBuild { world library }

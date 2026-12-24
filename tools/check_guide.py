@@ -36,6 +36,9 @@ class Pages(unittest.TestCase):
         cases = [(check, "True True")]
         if NATIVE:
             cases.append((graph, "4"))
+            worlds = (GUIDE / "08-worlds.md").read_text(encoding="utf-8")
+            application, = re.findall(r"```python\n(.*?)\n```", worlds, re.S)
+            cases.append((application, "complete ['Library']"))
         for script, expected in cases:
             result = subprocess.run([sys.executable, "-c", script], cwd=ROOT, text=True,
                                     capture_output=True, timeout=70)
@@ -136,9 +139,19 @@ class Exercises(ExampleFiles):
         source.write_text("module A { public type Id = Integer }\n"
                           "module B { public type Id = Text }\n"
                           "module C inherits A, B { public type Key = Id }\n")
-        self.cli(name, status=1, expected=("E_MEMBER", 3, 22))
-        self.edit(name, "Key = Id", "Key = A.Id")
-        self.cli(name)
+        self.cli(name, status=1, expected=("E_AMBIGUOUS", 3, 22))
+        for choice in ("A.Id", "B.Id"):
+            self.edit(name, "Key = Id", f"Key = {choice}")
+            self.cli(name)
+            self.edit(name, f"Key = {choice}", "Key = Id")
+
+    def test_keyless_tags(self):
+        path = "database/tags.garns"
+        report = self.cli(path, "analyze")
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(len(report["analysis_targets"]), 1)
+        self.edit(path, "keyless resource Tags", "resource Tags")
+        self.cli(path, "analyze", 1, ("E_TYPE", 6, 26))
 
     def test_ownership(self):
         path = "database/main.garns"

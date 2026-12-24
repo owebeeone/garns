@@ -8,7 +8,7 @@ are not copied into this corpus.
 Store syntax now uses `backend("provider", "version")`. Where the assessments did
 not establish an engine version, `"source-unspecified"` records that evidence gap;
 it is not a validated backend version or a deployable profile. Provider labels are
-preserved from the assessments. See [constructor syntax](../../dev-docs/BackendConstructorSyntax.md).
+preserved from the assessments. See [constructor syntax](../../dev-docs/history/2026-11-03-pre-gyld/BackendConstructorSyntax.md).
 
 The schemas describe declared persistence profiles and recovered contracts. Exact
 accounting is separate from native semantics: a mapped fact, host signature or passing
@@ -86,7 +86,7 @@ From the implementation member root with pinned dependencies available:
 ```sh
 python -m garns check examples/public-applications/kobo --json --require-complete
 python tools/check_public_inventory.py examples/public-applications/kobo --check-selections
-python -m unittest discover -s tests -p test_public_applications.py -v
+python -m unittest discover -s corpus_tests -p test_public_applications.py -v
 python -m unittest discover -s tests -p test_syntax_migration.py -v
 ```
 

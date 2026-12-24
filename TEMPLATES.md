@@ -154,9 +154,7 @@ order. Genuine duplicate definitions remain errors.
 
 Validity probes check complete callable signatures, including named arguments and
 required parameter/return types, before a dependent mismatch can reject a candidate.
-They do not execute predicate bodies or host functions. The standalone adapter
-supports predicates/policies and host/signature functions with declared return
-types; arbitrary runtime body inference remains outside its supported scope.
+They do not execute predicate bodies or host functions.
 For example,
 `supports(1 / 0)` can succeed as a well-typed operation while `evaluate(1 / 0)`
 reports unsupported constant division. A bare type entity can be supported but
@@ -231,17 +229,13 @@ replacing that name's AST node. Call visitors do not implicitly inline bodies.
 
 `python -m garns parse` checks syntax only. `check` performs semantic resolution;
 `analyze` and the graph API inspect selected worlds through that same resolver.
-The standalone candidate collector/creation API is a second representation using
-the shared template services, not a second language implementation.
+For an open library, check both `passed` and `complete`. A template can pass
+with checks that depend on a future argument. Use `--require-complete` when
+the caller needs every obligation resolved. The [options exercise](docs/guide/09-options.md)
+shows how to inspect concrete values.
 
-That standalone API still does not load imports or implement general inheritance,
-arbitrary expression bodies, resource constraints or all runtime declaration
-semantics. An accepted binding/selection is not certification that such a body
-can execute. Unsupported constructs fail explicitly. The frontend's ordinary
-`passed` and `complete` distinction for open generic obligations remains intact.
-
-Run the final family/visitor checks with
-`python -m unittest discover -s tests -p test_template_acceptance.py`.
+Run the native template checks with
+`python -m unittest discover -s tests -p test_frontend_native_templates.py`.
 The complete database-free suite is `python tools/run_tests.py`; actual database
 and corpus groups are separate selections.
 

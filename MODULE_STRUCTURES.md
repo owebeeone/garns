@@ -1,5 +1,7 @@
 # Candidate module structures with Scope Class
 
+> **Historical prototype.** The paths and commands below refer to the retired Python implementation at GARNS revision `962f6b7107088f2a5409b58935e17792b15949cb`. For current usage see [component creation](MODULE_INSTANTIATION_REFERENCE.md) and the [user guide](docs/guide/README.md).
+
 The standalone declaration collector now builds Scope Class-backed module
 structures. This is not a replacement of the promoted resolver, specialization
 solver or runtime expansion pipeline.

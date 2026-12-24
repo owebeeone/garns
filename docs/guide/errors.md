@@ -8,7 +8,7 @@ Read the code and the first location. Follow related locations to see which decl
 
 | Symptom | Action |
 |---|---|
-| `No module named yidl_dataclass` | With your virtual environment active, run `uv pip install -r requirements-module-model.txt`. Check Git access to the pinned dependency. Verify with [chapter 1](01-first.md). |
+| `No module named garns` | Activate the environment used in [chapter 1](01-first.md), then run `python -m garns --help`. If it still fails, install the wheel in that environment. |
 | `E_INPUT` or `E_NO_INPUT` | Check the working directory and filename. Run `python -m garns check examples/guide/first.garns --require-complete` from the GARNS repository root. |
 | `E_IMPORT_LOAD` at line 1 of [fleet/main.garns](../../examples/guide/fleet/main.garns) | If the import says `"missing.garns"`, restore `"roles.garns"` alongside the entry file. Run `python -m garns check examples/guide/fleet/main.garns --require-complete`. |
 | `E_IMPORT_PATH` | Use forward slashes inside GARNS import strings, including on Windows. |
@@ -26,7 +26,7 @@ Use `python -m garns check examples/guide/first.garns --require-complete` for th
 
 For the next three examples, save each independently as `example.garns` in a scratch directory. Use `python -m garns check PATH --require-complete` from the repository root, replacing `PATH` with the file’s path.
 
-**`E_MEMBER`** at line 3, column 22. Both inherited definitions provide `Id`.
+**`E_AMBIGUOUS`** at line 3, column 22. Both inherited definitions provide `Id`. Qualify the name to select the intended definition.
 
 ```text
 module A { public type Id = Integer }

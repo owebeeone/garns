@@ -8,10 +8,13 @@ The [installation](01-first.md) covers both the command line and the [native gra
 
 | Task | Example from the repository root | What you get |
 |---|---|---|
+| Preview formatting | `python -m garns fmt examples/guide/first.garns` | Formatted source on stdout. The file stays unchanged. See [formatter modes and operator changes](../formatter.md). |
 | Parse one file | `python -m garns parse examples/guide/first.garns --dump-tree` | A syntax tree on stdout. A misspelled identifier can parse. |
 | Check names and argument types | `python -m garns check examples/guide/fleet/main.garns --require-complete --json` | A frontend report covering the file and its imports. |
 | Check an application | `python -m garns analyze examples/guide/database/main.garns --json` | Selected worlds, bindings, diagnostics and coverage for the default targets. |
 | Resolve selected names | `python examples/guide/read_settings.py wifi` | The [reader](10-automation.md) calls `resolve_sources` with source text and roots. It prints values and per-setting issues. |
+
+For `fmt --check` and `fmt --diff`, status 1 means formatting would change. Preview before using `--write`, especially for files containing `++`.
 
 For CLI diagnostics add `--diagnostic-format jsonl`. Read one JSON object per line from stderr. `--json` gives `check` and `analyze` a separate report on stdout. For `parse` use `--dump-tree` instead.
 
@@ -47,6 +50,7 @@ The checker and graph reader share the native extension. A successful graph sele
 | `public component Profile` | Accept an existing component and let callers follow the parameter by name. | [5](05-wifi.md) |
 | `record Book`, `title: Text`, `subtitle: optional Text` | Describe a value and its required and optional fields. | [6](06-schema.md) |
 | `resource Books of Book`, `identity(id) supplied` | Name a collection and its caller-provided identity. | [6](06-schema.md) |
+| `keyless resource Tags of Tag {}` | Declare a collection where duplicate links are allowed and a single link has no identity. | [8](08-worlds.md) |
 | `enum Condition { New, Worn }`, `identity[Books]` | Declare a choice of names or refer to an identity in a particular collection. | [7](07-reads.md) |
 | `source Incoming of Book`, `key(id)`, `query byTitle(wanted: Text)` | Describe external input, its key and a parameterized read. | [7](07-reads.md) |
 | `world Library`, `build mainBuild`, `deployment mainDeployment` | Assemble components and declare which world each consumer selects. | [8](08-worlds.md) |

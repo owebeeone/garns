@@ -11,6 +11,7 @@ use templates, including variadic templates, to introduce their own options.
 - [Configure application startup](docs/guide/03-startup.md), [describe a machine fleet](docs/guide/04-fleet.md) or [share a Wi-Fi profile](docs/guide/05-wifi.md)
 - [Check a database schema](docs/guide/06-schema.md) or [build a library of database options](docs/guide/09-options.md)
 - [Read results from a program](docs/guide/10-automation.md) · [Command and syntax reference](docs/guide/reference.md) · [Troubleshooting](docs/guide/errors.md)
+- [Preview formatting changes](docs/formatter.md) · [Read an application graph](docs/guide/08-worlds.md)
 
 ## Development and testing
 
@@ -29,8 +30,10 @@ python -m garns parse tests/analysis_fixtures/main.garns
 
 The first probe prints `garns.cst.v3`. To uninstall, run
 `uv pip uninstall garns`. Rebuild and reinstall after changing the grammar
-or native code. The Phase 5 candidate still has known graph consumer failures.
-See [the Switch evidence](dev-docs/architecture/proposals/native-migration/phase5/result.gyld.py).
+or native code. The matching extension is required for every compiler command.
+If the extension is missing or incompatible, follow the [setup checks](docs/guide/native.md).
+The [Phase 6 verification record](dev-docs/architecture/proposals/native-migration/phase6/capturedverdict.gyld.py)
+covers application graph round trips and compiler retirement.
 
 The [composition revision](FRONTEND_REVISION.md) adds `create`, component parameters,
 public template parameters, nested definitions, direct shared inheritance, aliases
@@ -44,7 +47,7 @@ From the repository root, activate a Python 3.13 virtual environment as in
 ```sh
 uv pip install -r requirements-module-model.txt
 python -m garns check examples/guide/first.garns --require-complete
-python tools/check_guide.py
+python tools/check_guide.py --native
 python tools/run_tests.py
 ```
 
@@ -184,11 +187,11 @@ CLI/output-layer feature, not suppression of semantic errors.
 The [public application corpus](examples/public-applications/README.md) adds independently
 authored, source-inventoried persistence schemas and explicit semantic gaps for public
 projects. Its per-application assessments pin public sources, document license evidence,
-correct unverified architecture claims, and state coverage limits. Its recorded admission
-predates the composition revision; semantic admission under stricter visibility needs
-fresh validation and a separately scoped corpus migration. Coverage records
-distinguish strict completion from retained open generic obligations; admission does not establish
-full source fidelity or runtime execution.
+correct unverified architecture claims, and state coverage limits. The [Phase 6 verification](dev-docs/architecture/proposals/native-migration/phase6/capturedverdict.gyld.py)
+covers all 13 examples. Each passed library checking and selected analysis.
+Each application graph also survived a JSON round trip. These checks measure
+compiler behavior. They cannot establish full fidelity to upstream applications
+or runtime execution.
 
 ## Frontend structure and template modules
 
@@ -198,7 +201,7 @@ and `evaluate(...)` truth checks, candidate-local `requires` and primary-only
 family-wide `requires all`. Concepts and aliases use the shared full/partial
 specialization services across every supported template family. Guards filter
 eligibility; existing patterns still determine specificity. The same reference
-documents resolved graph access and standalone-candidate limits.
+documents resolved graph access and the limits of static validation.
 
 The archived design notes linked in the following three paragraphs provide historical context.
 

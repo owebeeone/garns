@@ -6,7 +6,7 @@ A client should retry a request three times. You want a clear error if somebody 
 
 ## Set up the checker
 
-Use Python 3.13, [uv](https://docs.astral.sh/uv/) and a Rust toolchain with Cargo. Start at the root of the GARNS repository. In a GWZ workspace, change into the `garns` member first. Use a fresh virtual environment.
+Use Python 3.13, [uv](https://docs.astral.sh/uv/) and Rust 1.96 or later with Cargo. Start at the root of the GARNS repository. In a GWZ workspace, change into the `garns` member first. Use a fresh virtual environment.
 
 **macOS or Linux**
 
@@ -31,7 +31,7 @@ uv pip install --no-index --find-links .venv/wheels garns
 python -m garns --help
 ```
 
-Look for `parse`, `check` and `analyze`. The wheel includes the Python API and the Rust compiler. Keep this environment active for the rest of the guide. See [installation checks](native.md) if you run into trouble.
+Look for `parse`, `check`, `analyze` and [`fmt`](../formatter.md). The wheel includes the Python API and the Rust compiler. Keep this environment active for the rest of the guide. See [installation checks](native.md) if you run into trouble.
 
 ## Give the client a value
 

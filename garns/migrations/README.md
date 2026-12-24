@@ -3,8 +3,8 @@
 This is a low-level Python API for explicit physical specifications, **not a GARNS
 lowerer or a general schema IR**. The parser's separate build/deployment syntax is
 unchanged. There is no migration CLI, scoped-import syntax or generated mapping
-module yet. See [implementation scope](../../dev-docs/InitialMigrationImplementation.md)
-and [reviewed design](../../dev-docs/SchemaIdentityAndSnapshots.md).
+module yet. See [implementation scope](../../dev-docs/history/2026-11-03-pre-gyld/InitialMigrationImplementation.md)
+and [reviewed design](../../dev-docs/history/2026-11-03-pre-gyld/SchemaIdentityAndSnapshots.md).
 
 `Column`, `Table` and `Snapshot` are frozen dataclasses. A table has a persistent
 relation identity, an explicit physical name, INTEGER/TEXT columns, one required
