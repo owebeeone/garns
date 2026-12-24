@@ -1,6 +1,7 @@
 """Promoted Gate B concepts: substitution boundaries, identity and effects."""
 from pathlib import Path
 import unittest
+from test_shared_contracts import ConceptBoundariesCases
 from unittest.mock import patch
 
 from garns.parser import parse_document
@@ -10,7 +11,7 @@ from garns.frontend.analysis import analyze_resolved
 from garns.constant_types import BooleanValue
 
 
-class ConceptBoundariesTests(unittest.TestCase):
+class ConceptBoundariesTests(ConceptBoundariesCases, unittest.TestCase):
     def documents(self, source):
         path = Path('concept-boundaries.garns').resolve()
         return path, {path: parse_document(source, str(path))}
@@ -128,13 +129,6 @@ class ConceptBoundariesTests(unittest.TestCase):
         _, report, _ = analyze_resolved(docs, path)
         self.assertEqual({d['code'] for d in report['diagnostics']}, {'E_CONSTRAINT'})
 
-    def test_b5_independent_bad_definitions_and_alias_constants_stay_hard(self):
-        for condition in ('supports(1+"x")', 'supports(Bad)', 'evaluate(Bad == 1)'):
-            source = ('alias Bad=1+"x"; module F[type T] {} specialize[type T] module F[T] requires '+condition+' {} export create F[Integer] as x')
-            with self.subTest(condition=condition):
-                self.assertIn('E_CONSTANT_OPERAND_TYPE', self.codes(source))
-        self.assertIn('E_NAME', self.codes('module F[type T] {} specialize[type T] module F[T] requires supports(Missing) {} export create F[Integer] as x'))
-
     def test_b5_template_argument_validation_finishes_independent_siblings(self):
         prefix = 'module Empty {} module F[module M] {} specialize[module M] module F[M] requires '
         for arguments in ('M.Missing,Unknown', 'Unknown,M.Missing'):
@@ -212,14 +206,6 @@ class ConceptBoundariesTests(unittest.TestCase):
             self.assertIsNone(next(iter(resolver.components.values())).symbol.family)
             self.assertTrue(resolver.candidate_rejections)
 
-    def test_b7_nested_ambiguity_and_selected_body_are_hard(self):
-        ambiguous = ('module Inner[type T]; specialize module Inner[Integer] requires evaluate(true) {} specialize module Inner[Integer] requires evaluate(1 < 2) {} module Outer[type T] {} specialize[type T] module Outer[T] requires supports(Inner[T]) {} export create Outer[Integer] as x')
-        self.assertIn('E_SPECIALIZATION_AMBIGUOUS', self.codes(ambiguous))
-        for target in ('Broken', 'Alias'):
-            source = ('module Broken[type T] {public type Item=T.Missing} alias Alias[type T] = Broken[T]; module Outer[type T] {} specialize[type T] module Outer[T] requires supports('+target+'[T]) {} export create Outer[Integer] as x')
-            with self.subTest(target=target):
-                self.assertIn('E_MEMBER', self.codes(source))
-
     def test_b8_cycles_limits_and_unsupported_operations_never_fallback(self):
         sources = (
             ('concept C[value N:Integer] = evaluate(C[N])', 'E_CONCEPT_CYCLE'),
@@ -278,20 +264,6 @@ class ConceptBoundariesTests(unittest.TestCase):
                 self.assertTrue(self.valid(generic).obligations)
                 self.valid(generic+'export create F[A] as x')
                 self.assertEqual(self.codes(generic+'export create F[Empty] as x'), {'E_TEMPLATE_REQUIREMENT'})
-
-    def test_d2_d3_concept_primary_full_and_partial_share_selection(self):
-        prefix = ('concept C[type T] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type T] concept C[list[T]] = evaluate(false) module F[type T] requires evaluate(C[T]) {} ')
-        self.valid(prefix+'export create F[Integer] as x')
-        for actual in ('Text', 'list[Integer]'):
-            with self.subTest(actual=actual):
-                self.assertEqual(self.codes(prefix+'export create F['+actual+'] as x'), {'E_TEMPLATE_REQUIREMENT'})
-
-    def test_d4_captured_defaults_and_concept_composition(self):
-        self.valid('module A[type T=Integer] {} module B[module M=A] requires supports(M) {} export create B as x')
-        self.valid('concept Positive[value N:Integer] = evaluate(N > 0) concept Default[value N:Integer=2] = evaluate(Positive[N]) module Outer[value N:Integer] {public concept Inner[value V:Integer=N] = evaluate(V == N) and evaluate(Default)} module F[module M] requires evaluate(M.Inner) {} export create F[Outer[3]] as x')
-
-    def test_d5_finite_recursive_concept_specialization_terminates(self):
-        self.valid('concept Count[value N:Integer] = evaluate(Count[N-1]) specialize concept Count[0] = evaluate(true) module F[value N:Integer] requires evaluate(Count[N]) {} export create F[4] as x')
 
     def test_d6_same_named_instances_keep_boolean_binding_and_method_receiver_edges(self):
         source = ('concept Enabled[component M] = evaluate(M.enabled) module Data[type T,public value enabled:Boolean] {signature Contract {function ping():Boolean} requires context worker:Contract} world App {public create Data[Text,true] as one public create Data[Integer,false] as two public alias One=Enabled[one]; public alias Two=Enabled[two]; operation run() {returns {one.worker.ping()}}} create App as app build mainBuild {world app}')

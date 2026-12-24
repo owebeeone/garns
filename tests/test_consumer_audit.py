@@ -60,6 +60,9 @@ class ConsumerAuditTests(unittest.TestCase):
         migrated = {
             'backend_constructor', 'candidate_carryover', 'concepts_analysis',
             'export_instances', 'frontend', 'frontend_native_templates', 'import_paths',
+            'guard_selection', 'shared_contracts', 'native_bundles', 'native_collections',
+            'native_composition_revision', 'native_relationship_instances',
+            'public_inventory', 'selection_inspection',
             'named_inheritance', 'native_candidate', 'native_type_roles', 'protocols',
             'renamer_syntax', 'report_harness', 'representations', 'specialization',
             'square_brackets', 'syntax_migration', 'validation_cli', 'values',

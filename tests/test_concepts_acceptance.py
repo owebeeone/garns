@@ -12,9 +12,10 @@ from garns.frontend import template_core
 from garns.constant_types import BooleanValue, ListValue, ValueKind
 
 
-FAMILIES = ('module', 'world', 'build', 'deployment', 'type', 'intent', 'record',
-            'trait', 'value', 'recipe read', 'recipe mutate', 'profile', 'alias', 'concept')
-MODULAR = {'module', 'world', 'build', 'deployment'}
+import test_guard_selection as guards
+
+FAMILIES = guards.FAMILIES
+MODULAR = guards.MODULAR
 
 
 class ConceptsAcceptanceTests(unittest.TestCase):
@@ -36,37 +37,10 @@ class ConceptsAcceptanceTests(unittest.TestCase):
                                 for d in errors), errors)
         return resolver, context
 
-    def tail(self, kind, selected=False):
-        typed = 'Integer' if selected else 'T'
-        if kind in MODULAR:
-            return '{public type Marker=' + typed + '}'
-        if kind in {'record', 'trait'}:
-            return '{item:' + typed + '}'
-        if kind == 'intent':
-            return ':' + typed
-        if kind in {'profile', 'recipe read', 'recipe mutate'}:
-            return '{}'
-        if kind == 'concept':
-            return '= evaluate(true);'
-        return '=' + typed + ';'
-
-    def family_source(self, kind, actual='Integer,1', primary_guard='', specials=''):
-        definitions = (f'{kind} F[type T,value N:Integer] {primary_guard} {self.tail(kind)} ' + specials)
-        if kind in MODULAR:
-            return definitions + f'export create F[{actual}] as selected'
-        return 'module M {public ' + definitions + f'public alias Chosen=F[{actual}];}} export create M as selected'
-
-    def test_every_kind_true_false_local_and_pending_to_bound(self):
-        for kind in FAMILIES:
-            for actual, succeeds in [('Integer,1', True), ('Integer,0', False)]:
-                with self.subTest(kind=kind, actual=actual):
-                    self.routes(self.family_source(kind, actual, 'requires evaluate(N > 0)'), succeeds)
-            # An uninstantiated generic condition must stay pending.
-            source = self.family_source(kind, primary_guard='requires evaluate(N > 0)')
-            source = (f'{kind} F[type T,value N:Integer] requires evaluate(N > 0) {self.tail(kind)}'
-                      if kind in MODULAR else f'module M {{public {kind} F[type T,value N:Integer] requires evaluate(N > 0) {self.tail(kind)}}}')
-            with self.subTest(kind=kind, form='generic-only'):
-                self.routes(source)
+    tail = guards.GuardSelectionTests.tail
+    family_source = guards.GuardSelectionTests.family_source
+    test_every_kind_true_false_local_and_pending_to_bound = guards.GuardSelectionTests.test_every_kind_true_false_local_and_pending_to_bound
+    test_every_kind_family_role_and_primary_only_restriction = guards.GuardSelectionTests.test_every_kind_family_role_and_primary_only_restriction
 
     def test_every_kind_guarded_primary_full_partial_shared_owners(self):
         for kind in FAMILIES:
@@ -86,17 +60,6 @@ class ConceptsAcceptanceTests(unittest.TestCase):
                     selected = [symbols[t['selected']] for t in resolver.selection_trace if symbols[t['family']].name == 'F']
                     self.assertTrue(selected)
                     self.assertTrue(all(s.node['span']['start'] == source.index(marker) for s in selected))
-
-    def test_every_kind_family_role_and_primary_only_restriction(self):
-        for kind in FAMILIES:
-            full = f'specialize {kind} F[Text,0] {self.tail(kind, True)} '
-            with self.subTest(kind=kind, scenario='primary-local-does-not-restrict-full'):
-                self.routes(self.family_source(kind, 'Text,0', 'requires all evaluate(N >= 0) requires evaluate(N > 0)', full))
-            with self.subTest(kind=kind, scenario='family-rejects-full'):
-                self.routes(self.family_source(kind, 'Text,0', 'requires all evaluate(N > 0)', full), False)
-            forbidden = f'specialize {kind} F[Text,1] requires all evaluate(true) {self.tail(kind, True)} '
-            with self.subTest(kind=kind, scenario='family-on-specialization'):
-                self.routes(self.family_source(kind, 'Text,1', '', forbidden), False)
 
     def test_every_kind_different_same_pattern_guards_and_order_invariance(self):
         for kind in FAMILIES:

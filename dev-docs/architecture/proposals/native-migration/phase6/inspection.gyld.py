@@ -1,0 +1,20 @@
+"""Phase 6 | Private inspection, following consumersverdict.gyld.py."""
+from gyld import Component, model, use
+
+
+class Migration(Component):
+    mandate = """Owner requested test-only Rust inspection, migration of outstanding assertions, removal rehearsal and independent review before retirement. Baseline garns 0df24f2baf0538bbf541ce03315c213ece357626. Change only test tooling, tests, evidence and GWZ pin. Preserve the active reference suite and all package, grammar, application and dependency sources. This is partial migration. No retirement approval."""
+    inspection = """See designs.gyld.py PrivateAudit. Run tools/check_public_inventory.py --check-selections on the public application directories. Repository tests use a locked offline cargo example and require the existing Rust development toolchain. Check and inspect the same in-memory files. Resolve file-scope creations via synthetic lookup sites beyond source extents. Inspect private declarations under owner scope only inside the probe. Compare declaration and creation handles within each batch. Include all worlds, even without a build. No public lookup change. The test-only JSON exchange is internal to these two files. No cache is used by the probe."""
+    evidence = """Compare 13 applications using the legacy audit from baseline and the native audit. Both select 1495 entries. Native traversal also follows identity modifiers. All 46 extra references were checked against the B2B Outreach source fields and their direct or Current-qualified target names. The other twelve reference totals match, for 2053 versus 2007. Keep failure tests for private alias swaps, unnamed shares, unselected instances, nested identity, wrong file, missing results and probe failure."""
+    assertions = """Compare tools/run_tests.py unit --list. 54 tests change module name under test_native_* with identical test method bodies in bundles, collections, composition_revision and relationship_instances. Another 39 statements of expected behavior run through shared test methods under test_shared_contracts and the original Python classes. Guard tests compare exact selected declaration positions for 14 families, with value and alias origins checked before erasure by consumer_inspection.rs. That test also covers declaration scope, duplicate sites, child instance paths, captured fields and defaults. Native values/tests/evaluation.rs covers payloads, short circuit effects, strict types and long chains. Keep every original private assertion active. See permanent.gyld.py for historical vector coverage limits."""
+
+
+class Remaining(Component):
+    rehearsal = """In an isolated archive omit garns/frontend, garns/values and garns/resolved_graph/adapter.py. Run tools/check_native_boundary.py and tools/run_tests.py unit -v. Compare every test ID with the intact run. tests/test_consumer_audit.py lists the independent subset exercised separately with blocked imports and an installed wheel. A reduced discovery count blocks retirement. Existing tooling and scope-class dispositions in consumers.gyld.py remain open."""
+    gaps = """Outstanding modules still exercise both language requirements and Python implementation mechanics. For example test_creation_diagnostics requires two individual missing-member reasons in human and machine output. On the same no-implementation example the native report gives E_NO_SPECIALIZATION and the creation site. Frame::rejected_candidates supplies a count, insufficient to assert both causes. test_legacy_inspection also requires both creation sites on a shared body error and the offending name in predicate messages. The current report points to the definition and gives a generic predicate error. Preserve these checks pending a decision on diagnostic fidelity and private reason retention. Do not fabricate evidence from syntax. Python callback counts and object freezing require separate disposition. These block assertion equivalence before retirement, not inventory migration."""
+
+
+@model
+class Inspection(Component):
+    migration = use(Migration)
+    remaining = use(Remaining)

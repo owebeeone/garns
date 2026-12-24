@@ -1,9 +1,10 @@
 """Candidate concept integration and speculative signature boundaries."""
 import unittest
+from test_shared_contracts import CandidateConceptBoundaryCases
 import test_concepts_candidate as fixtures
 
 
-class CandidateConceptBoundaryTests(unittest.TestCase):
+class CandidateConceptBoundaryTests(CandidateConceptBoundaryCases, unittest.TestCase):
     setUpClass = classmethod(fixtures.CandidateConceptTests.setUpClass.__func__)
     create = fixtures.CandidateConceptTests.create
     errors = fixtures.CandidateConceptTests.errors
@@ -15,13 +16,6 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
             with self.subTest(actuals=actuals):
                 result = self.create('module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check('+actuals+')) {} create F[P] as x')
                 self.assertEqual(not self.errors(result), succeeds, self.errors(result))
-
-    def test_static_declared_function_call_and_runtime_member(self):
-        for operand in ('M.f(1)', 'M.flag', 'not M.flag', 'M.f(1) and M.flag', 'M.S.f(1)'):
-            result = self.create('module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports('+operand+') {} create F[P] as x')
-            self.assertEqual(self.errors(result), [])
-        result = self.create('module P {requires pure function f(x:Integer):Boolean} module F[module M] requires evaluate(M.f(1)) {} create F[P] as x')
-        self.assertTrue(self.errors(result))
 
     def test_dependent_wrong_signature_rejects_candidate(self):
         result = self.create('module P {public predicate check(x:Integer)=Unknown} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.check("x")) {} create F[P] as x')
@@ -77,11 +71,6 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         self.assertEqual(creation.binder.probes.context.frames, [])
         self.assertEqual(creation.binder.probes.context.speculating, 0)
         self.assertEqual(creation.binder.alias_expansion.active, set())
-
-    def test_concept_partial_selection_defaults_and_unchanged_false(self):
-        for actual, succeeds in (('Integer', True), ('Text', False), ('list[Integer]', True), ('list[Text]', False)):
-            result = self.create('concept C[type T=Integer] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type U] concept C[list[U]] = evaluate(C[U]) module F[type T] requires evaluate(C[T]) {} create F['+actual+'] as x')
-            self.assertEqual(not self.errors(result), succeeds, self.errors(result))
 
     def test_changing_argument_concept_recursion_is_bounded(self):
         result = self.create('concept C[value N:Integer] = evaluate(C[N+1]) module F[value N:Integer] requires evaluate(C[N]) {} create F[0] as x')

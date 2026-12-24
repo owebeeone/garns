@@ -11,9 +11,11 @@ import argparse
 import ast
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import re
 import sys
+import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from garns import parse_document, ValidationError
@@ -528,96 +530,41 @@ def constraint_target(entry, target, authored, directory, source, field_mappings
     return True
 
 
+def inspect_selections(directory, paths):
+    """Run the repository-only probe against this checkout's locked resolver."""
+    root = Path(__file__).resolve().parents[1]
+    def denied(error):
+        raise error
+
+    files = sorted(str((Path(parent) / name).resolve())
+                   for parent, _, names in os.walk(directory, onerror=denied)
+                   for name in names if name.endswith(".garns"))
+    if not files:
+        raise ValueError("No GARNS source files")
+    result = subprocess.run(
+        ["cargo", "run", "--locked", "--offline", "--release", "--quiet",
+         "--manifest-path", "native/Cargo.toml", "-p", "garns_resolver",
+         "--example", "inspect_selection"], cwd=root, capture_output=True,
+        input=json.dumps(dict(files=files, paths=paths)), text=True, check=False)
+    if result.returncode:
+        raise ValueError(result.stderr[-2000:] or "Selection inspection failed")
+    return json.loads(result.stdout)
+
+
+def identity(resource):
+    key = resource["declaration"], resource["owner"]
+    if type(key[0]) is not int or not isinstance(key[1], str) or not key[1]:
+        raise ValueError("Missing resource identity")
+    return key
+
+
 def check_selections(directory, inventory, mapping, cache=None):
-    """Resolve concrete targets and prove reachability from an authored world.
-
-    This follows selected instances/shared aliases, not declaration-name guesses.
-    It does not prove the source profile chose the right optional world.
-    """
-    from garns.frontend import Resolver, load
-    from garns.frontend.model import first, children, tokens, StopResolution
-    from garns.frontend.templates import canonical
-
-    documents, errors = load([directory], cache)
-    if errors:
-        return {"passed": False, "diagnostics": [
-            {"code": "E_SELECTION_INPUT", "message": message} for message in errors]}
-    resolver = Resolver(documents)
-    report = resolver.run()
-    if report["diagnostics"]:
-        return {"passed": False, "diagnostics": report["diagnostics"]}
-    diagnostics, worlds = [], {}
-    probe = {"span": {"line": 1, "column": 1}}
-
-    def resolve(path):
-        parts = path.split(".")
-        for scope in resolver.files.values():
-            if parts[0] in scope.names:
-                try:
-                    ref = resolver.lookup(parts[0], scope, {}, probe)
-                    for part in parts[1:]:
-                        ref = resolver.dereference(ref, scope, probe)
-                        # Inventory reflection checks private implementation facts too;
-                        # it does not grant those members to application consumers.
-                        author = (ref.symbol.members if ref.symbol.kind != "world"
-                                  else scope)
-                        ref = resolver.member(ref, part, author or scope, probe)
-                    return resolver.dereference(ref, scope, probe), scope
-                except StopResolution:
-                    continue
-        return None, None
-
-    def reachable(root, scope):
-        pending, visited, resources = [root], set(), set()
-        while pending:
-            ref = resolver.dereference(pending.pop(), scope, probe)
-            identity = ref.identity()
-            if identity in visited:
-                continue
-            visited.add(identity)
-            if len(visited) > 100000:
-                raise ValueError("Selection graph exceeds audit bound")
-            if ref.symbol.kind in {"target", "source", "view"}:
-                resources.add(identity)
-                continue
-            definitions, names, expanded = [ref], set(), set()
-            while definitions:
-                definition = definitions.pop()
-                if definition.identity() in expanded:
-                    continue
-                expanded.add(definition.identity())
-                if definition.symbol.members is not None:
-                    names.update(definition.symbol.members.names)
-                definitions.extend(resolver.bases(definition, scope, probe))
-            for member_name in names:
-                try:
-                    # Resolve on the selected derived instance, retaining overrides
-                    # and selected-instance identity rather than collecting base rows.
-                    author = ref.symbol.members if ref.symbol.kind != "world" else scope
-                    member = resolver.member(ref, member_name, author or scope, probe)
-                    if member.symbol.kind in {"instance", "shared", "target", "source", "view"}:
-                        pending.append(member)
-                except StopResolution:
-                    continue
-        return resources
-
-    symbols = {symbol.uid: symbol for symbol in resolver.symbols}
-    for root in list(resolver.components.values()):
-        if root.symbol.kind != "world":
-            continue
-        scope = resolver.files[root.symbol.file]
-        name = ".".join(symbols[uid].name for uid in root.instance if uid in symbols)
-        try:
-            worlds[name] = reachable(root, scope)
-        except (StopResolution, ValueError) as exc:
-            diagnostics.append({"code": "E_WORLD_SELECTION", "message": str(exc)})
-    selected, selected_refs = [], []
-    source_models = {model["id"]: model for model in inventory.get("models", [])}
+    """Compare private instance evidence without granting application visibility."""
+    diagnostics, requests = [], []
     for entry in mapping.get("models", []):
         target = entry.get("target", {})
         if not isinstance(target, dict) or not target.get("resource"):
             continue
-        model = source_models.get(entry.get("source"), {})
         selection = entry.get("selection", target.get("selected", {}))
         if isinstance(selection, dict) and selection.get("status") in {"abstract", "schema-only"}:
             if not selection.get("reason"):
@@ -631,67 +578,50 @@ def check_selections(directory, inventory, mapping, cache=None):
         if not path:
             diagnostics.append({"code": "E_RESOURCE_SELECTION", "message": entry["source"]})
             continue
-        ref, scope = resolve(path)
-        if ref is None or ref.symbol.kind not in {"target", "source", "view"}:
-            diagnostics.append({"code": "E_SELECTED_RESOURCE", "message": path})
-            continue
-        expected_file = (directory / target.get("file", "")).resolve()
-        if (ref.symbol.file.resolve() != expected_file
-                or ref.symbol.name != target["resource"] or not ref.instance):
-            diagnostics.append({"code": "E_SELECTED_IDENTITY", "message": path})
-            continue
-        owners = [world for world, identities in worlds.items() if ref.identity() in identities]
-        if not owners:
-            diagnostics.append({"code": "E_WORLD_REACHABILITY", "message": path})
-            continue
-        selected.append({"source": entry["source"], "path": path, "worlds": owners})
-        selected_refs.append((ref, scope, path))
-    selected_families = {}
-    for identities in worlds.values():
-        for identity in identities:
-            # One source declaration may legitimately have separately selected
-            # default/optional-profile instances; either must be world-reachable.
-            selected_families.setdefault(identity[0], set()).add(identity)
-    reference_count = 0
-    for resource, scope, path in selected_refs:
-        shape = first(resource.symbol.node, "type_ref")
-        if shape is None:
-            continue
-        try:
-            row = resolver.declaration_type(resource, shape)
-            definitions, field_names, seen = [row], set(), set()
-            while definitions:
-                definition = definitions.pop()
-                if definition.identity() in seen:
-                    continue
-                seen.add(definition.identity())
-                if definition.symbol.members is not None:
-                    field_names.update(definition.symbol.members.names)
-                definitions.extend(resolver.bases(definition, scope, probe))
-            for field_name in field_names:
-                field = resolver.member(resource, field_name, row.symbol.members or scope, probe)
-                if field.symbol.kind != "field":
-                    continue
-                typed = resolver.value_type(field, scope, probe)
-                pending, expanded = [typed] if typed is not None else [], set()
-                while pending:
-                    value = canonical(resolver, pending.pop())
-                    if value.identity() in expanded:
-                        continue
-                    expanded.add(value.identity())
-                    if value.symbol.name == "identity" and len(value.args) == 1:
-                        target = resolver.dereference(value.args[0], scope, probe)
-                        families = selected_families.get(target.symbol.uid)
-                        if families is not None:
-                            reference_count += 1
-                            if target.identity() not in families:
-                                diagnostics.append({"code": "E_REFERENCE_FAMILY", "message":
-                                    f"{path}.{field_name}: {target.symbol.name} references "
-                                    "a different or unselected instance of a canonical resource"})
-                    pending.extend(value.args)
-        except StopResolution as exc:
-            diagnostics.append({"code": "E_REFERENCE_RESOLUTION", "message":
-                                f"{path}: {exc}"})
+        requests.append((entry["source"], path, target))
+    try:
+        paths = [path for _, path, _ in requests]
+        batch = inspect_selections(directory, paths)
+        report = batch["report"]
+        if report["diagnostics"]:
+            return {"passed": False, "diagnostics": report["diagnostics"]}
+        if not report["passed"] or not report["complete"] or report["dependent_obligations"]:
+            raise ValueError("Incomplete selection check")
+        if [item["path"] for item in batch["results"]] != paths:
+            raise ValueError("Missing or reordered selection evidence")
+        worlds = {name: {identity(r) for r in resources}
+                  for name, resources in batch["worlds"].items()}
+        reachable = set().union(*worlds.values())
+        declarations = {key[0] for key in reachable}
+        selected, reference_count = [], 0
+        for (source, path, target), item in zip(requests, batch["results"], strict=True):
+            evidence = item["evidence"]
+            if evidence is None:
+                diagnostics.append({"code": "E_SELECTED_RESOURCE", "message": path})
+                continue
+            resource = evidence["resource"]
+            expected_file = (directory / target.get("file", "")).resolve()
+            if (Path(resource["file"]).resolve() != expected_file
+                    or resource["name"] != target["resource"]):
+                diagnostics.append({"code": "E_SELECTED_IDENTITY", "message": path})
+                continue
+            key = identity(resource)
+            owners = sorted(world for world, resources in worlds.items() if key in resources)
+            if not owners:
+                diagnostics.append({"code": "E_WORLD_REACHABILITY", "message": path})
+                continue
+            selected.append({"source": source, "path": path, "worlds": owners})
+            for ref in evidence["references"]:
+                target_key = identity(ref["target"])
+                if target_key[0] in declarations:
+                    reference_count += 1
+                    if target_key not in reachable:
+                        diagnostics.append({"code": "E_REFERENCE_FAMILY", "message":
+                            f"{path}.{ref['field']}: {ref['target']['name']} references "
+                            "a different or unselected instance of a canonical resource"})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return {"passed": False, "diagnostics": [
+            {"code": "E_SELECTION_INPUT", "message": str(exc)}]}
     return {"passed": not diagnostics, "resources": selected,
             "worlds": sorted(worlds), "diagnostics": diagnostics,
             "canonical_identity_references_checked": reference_count,

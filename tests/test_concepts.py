@@ -1,13 +1,14 @@
 """Gate A promoted Ref/Symbol concept and module guard adapter fixtures."""
 from pathlib import Path
 import unittest
+from test_shared_contracts import ConceptsCases
 
 from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.constant_types import BooleanValue
 
 
-class ConceptsTests(unittest.TestCase):
+class ConceptsTests(ConceptsCases, unittest.TestCase):
     def resolve(self, source):
         path = Path('concepts.garns').resolve()
         document = parse_document(source, str(path))
@@ -30,14 +31,6 @@ class ConceptsTests(unittest.TestCase):
         actual = next(iter(next(iter(resolver.components.values())).env.values()))
         self.assertEqual(actual.symbol.constant, BooleanValue(True))
 
-    def test_false_local_requirement_and_family_requirement(self):
-        prefix = 'module F[value N:Integer] requires evaluate(N > 0) {} '
-        self.assertIn('E_TEMPLATE_REQUIREMENT', self.codes(prefix+'export create F[0] as x'))
-        self.valid(prefix+'specialize module F[0] {} export create F[0] as x')
-        self.assertIn('E_TEMPLATE_REQUIREMENT', self.codes(
-            'module F[value N:Integer] requires all evaluate(N > 0) {} specialize module F[0] {} export create F[0] as x'))
-        self.valid('module F[value N:Integer] requires all evaluate(N >= 0) requires evaluate(N > 0) {} specialize module F[0] {} export create F[0] as x')
-
     def test_guarded_identical_patterns_filter_before_ordering(self):
         source = ('module F[value N:Integer] {} specialize module F[1] requires evaluate(true) {} specialize module F[1] requires evaluate(false) {} export create F[1] as x')
         resolver = self.valid(source)
@@ -55,40 +48,6 @@ class ConceptsTests(unittest.TestCase):
                 self.assertEqual(selected.node['span']['start'], prefix.index(marker))
         self.assertIn('E_SPECIALIZATION_AMBIGUOUS', self.codes(
             prefix.replace('N < 0', 'N >= 0')+'export create F[1] as x'))
-
-    def test_primary_only_family_and_duplicate_clauses(self):
-        for source in (
-            'module F[value N:Integer] {} specialize module F[1] requires all evaluate(true) {}',
-            'module F[value N:Integer] requires evaluate(true) requires evaluate(false) {}'):
-            with self.subTest(source=source):
-                self.assertIn('E_TEMPLATE_REQUIREMENT', self.codes(source))
-
-    def test_supports_missing_dependent_member_and_short_circuit(self):
-        prefix = ('concept Has[module M] = supports(M.Key) module Yes {public type Key=Integer} module No {} module F[module M] requires evaluate(Has[M]) {} ')
-        self.valid(prefix+'export create F[Yes] as x')
-        self.assertIn('E_TEMPLATE_REQUIREMENT', self.codes(prefix+'export create F[No] as x'))
-        codes = self.codes('concept Has[module M] = supports(M.missing) and evaluate(M.missing) module No {} module F[module M] requires evaluate(Has[M]) {} export create F[No] as x')
-        self.assertEqual(codes, {'E_TEMPLATE_REQUIREMENT'})
-
-    def test_supports_false_value_differs_from_evaluate_false(self):
-        prefix = 'module A[public value enabled:Boolean] {} concept C[module M] = '
-        suffix = ' module F[module M] requires evaluate(C[M]) {} export create F[A[false]] as x'
-        self.valid(prefix+'supports(M.enabled)'+suffix)
-        self.assertEqual(self.codes(prefix+'evaluate(M.enabled)'+suffix), {'E_TEMPLATE_REQUIREMENT'})
-
-    def test_supports_typechecks_calls_without_evaluating_runtime_body(self):
-        prefix = ('module A {public predicate Check(x:Integer)=true} concept C[module M] = supports(M.Check(')
-        suffix = ')) module F[module M] requires evaluate(C[M]) {} export create F[A] as x'
-        self.valid(prefix+'1'+suffix)
-        self.assertEqual(self.codes(prefix+'"x"'+suffix), {'E_TEMPLATE_REQUIREMENT'})
-        self.assertEqual(self.codes(prefix+''+suffix), {'E_TEMPLATE_REQUIREMENT'})
-        self.assertIn('E_CONSTANT_UNSUPPORTED', self.codes(
-            'module A {public predicate Check(x:Integer)=true} concept C[module M] = evaluate(M.Check(1)) module F[module M] requires evaluate(C[M]) {} export create F[A] as x'))
-
-    def test_concept_specialization_false_does_not_retry_primary(self):
-        source = ('concept C[value N:Integer] = evaluate(true) specialize concept C[1] = evaluate(false) module F[value N:Integer] requires evaluate(C[N]) {} export create F[1] as x')
-        self.assertEqual(self.codes(source), {'E_TEMPLATE_REQUIREMENT'})
-        self.valid(source.replace('evaluate(false)', 'evaluate(true)'))
 
     def test_nongeneric_module_guards_have_positioned_outcomes_in_both_routes(self):
         from garns.frontend.module_collector import collect_modules
@@ -139,26 +98,6 @@ class ConceptsTests(unittest.TestCase):
         self.valid(distinct)
         self.assertEqual(self.codes(distinct.replace('M[Integer] as x', 'M[Text] as x')),
                          {'E_SPECIALIZATION_AMBIGUOUS'})
-
-    def test_guarded_partial_duplicates_are_alpha_and_position_independent(self):
-        for left, right in (
-                ('specialize[value N:Integer] module F[N] requires evaluate(N > 0) {}',
-                 'specialize[value Count:Integer] module F[Count] requires evaluate(Count > 0) {}'),
-                ('specialize[type T] module F[list[T]] requires supports(T.Key) {}',
-                 'specialize[type U] module F[list[U]] requires supports(U.Key) {}')):
-            primary = 'module F[value N:Integer] {}' if 'value N' in left else 'module F[type T] {}'
-            actual = '0' if 'value N' in left else 'Integer'
-            source = primary+'\n'+left+'\n\n'+right+'\nexport create F['+actual+'] as x'
-            with self.subTest(source=source):
-                self.assertEqual(self.codes(source), {'E_DUPLICATE_SPECIALIZATION'})
-        self.assertEqual(self.codes('module F[type T,type U] {} specialize[type T,type U] module F[list[T],list[U]] requires supports(T.Key) {} specialize[type Y,type X] module F[list[X],list[Y]] requires supports(X.Key) {} export create F[Integer,Text] as x'), {'E_DUPLICATE_SPECIALIZATION'})
-        self.valid('module F[type T] {} specialize[type T] module F[list[T]] requires supports(T.T) {} specialize[type U] module F[list[U]] requires supports(U.U) {} export create F[Integer] as x')
-
-    def test_cycles_and_closed_errors_are_hard(self):
-        self.assertIn('E_CONCEPT_CYCLE', self.codes('concept Loop = evaluate(Loop)'))
-        self.assertIn('E_NAME', self.codes('concept Bad = supports(Missing)'))
-        self.assertIn('E_CONSTANT_INVALID_VALUE', self.codes('concept Bad = true'))
-        self.assertIn('E_CONSTANT_OPERAND_TYPE', self.codes('concept Bad = evaluate(1)'))
 
     def test_generic_conditions_are_pending_until_application(self):
         resolver = self.valid('module F[value N:Integer] requires evaluate(N > 0) {}')
