@@ -56,6 +56,21 @@ class TestGroupSelection(unittest.TestCase):
             self.assertEqual(run_tests.main(['postgresql', '--list']), 0)
         self.assertIn('PostgreSQLLiveTests', stream.getvalue())
 
+    def test_legacy_is_isolated_and_missing_history_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, 'isolated'):
+            run_tests.build_suite(['legacy'])
+        with patch.object(run_tests.subprocess, 'run', side_effect=FileNotFoundError), \
+                redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(run_tests.main(['legacy', '--list']), 2)
+        self.assertIn(run_tests.LEGACY_REVISION, errors.getvalue())
+
+    def test_combined_run_propagates_legacy_failure(self):
+        with patch.object(run_tests, 'run_legacy', return_value=1) as archive, \
+                redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+            self.assertEqual(run_tests.main(['unit', 'legacy', '--pattern=test_shape_rules.py']), 1)
+        archive.assert_called_once()
+        self.assertEqual(archive.call_args.args[0].pattern, 'test_shape_rules.py')
+
     def test_repeated_groups_are_not_run_twice(self):
         self.assertEqual(run_tests.expand_groups(['unit', 'sqlite', 'unit']), ['unit', 'sqlite'])
         self.assertEqual(run_tests.expand_groups(['all']), list(run_tests.GROUPS))

@@ -4,13 +4,16 @@ import argparse
 import importlib.util
 import os
 from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
     'unit': ROOT/'tests',
-    'legacy': ROOT/'legacy_tests',
+    'legacy': None,
     'corpus': ROOT/'corpus_tests',
     'sqlite': ROOT/'db_tests/sqlite',
     'postgresql': ROOT/'db_tests/postgresql',
@@ -20,6 +23,34 @@ REQUIRES = {
     'postgresql': ('GARNS_TEST_POSTGRES_DSN', 'psycopg'),
     'mongodb': ('GARNS_TEST_MONGO_URI', 'pymongo'),
 }
+
+
+# The final member revision with the original legacy suite and its helpers.
+LEGACY_REVISION = '962f6b7107088f2a5409b58935e17792b15949cb'
+
+
+def run_legacy(args):
+    """Run the private contracts in a temporary, revision-matched source tree."""
+    with TemporaryDirectory(prefix='garns-legacy-') as directory:
+        archive = Path(directory) / 'legacy.zip'
+        try:
+            subprocess.run(['git', '--no-replace-objects', 'archive', '--format=zip',
+                            '-o', str(archive), LEGACY_REVISION, 'garns', 'legacy_tests',
+                            'tools', 'tests', 'TEMPLATES.md'], cwd=ROOT, check=True)
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f'Legacy tests require local GARNS history at {LEGACY_REVISION}: {error}',
+                  file=sys.stderr)
+            return 2
+        with ZipFile(archive) as snapshot:
+            snapshot.extractall(directory)
+        command = [sys.executable, '-B', 'tools/run_tests.py', 'legacy', '--pattern='+args.pattern]
+        if args.list:
+            command.append('--list')
+        if args.verbose:
+            command.append('--verbose')
+        if args.failfast:
+            command.append('--failfast')
+        return subprocess.run(command, cwd=directory).returncode
 
 
 def expand_groups(groups):
@@ -33,6 +64,8 @@ def build_suite(groups, pattern='test*.py'):
             sys.path.insert(0, str(path))
     suite = unittest.TestSuite()
     for group in expand_groups(groups):
+        if group == 'legacy':
+            raise ValueError('Run legacy through tools/run_tests.py in its isolated process')
         # A fresh loader avoids retaining another group's discovery root.
         suite.addTests(unittest.TestLoader().discover(str(GROUPS[group]), pattern=pattern))
     return suite
@@ -49,7 +82,7 @@ def cases(suite):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('groups', nargs='*', choices=[*GROUPS, 'all'],
-                        help='default: unit; run unit legacy for full pre-retirement coverage')
+                        help='default: unit; run unit legacy for current and archived tests')
     parser.add_argument('--list', action='store_true', help='list selected IDs without running tests')
     parser.add_argument('--pattern', default='test*.py', help='unittest filename pattern')
     parser.add_argument('-v', '--verbose', action='store_true')
@@ -66,17 +99,27 @@ def main(argv=None):
             if importlib.util.find_spec(driver) is None:
                 parser.error(group+' suite requires optional '+driver+' driver (requirements-migrations.txt)')
     os.chdir(ROOT)
+    legacy = 'legacy' in groups
+    if legacy:
+        groups.remove('legacy')
+        if not groups:
+            return run_legacy(args)
     suite = build_suite(groups, args.pattern)
     if not suite.countTestCases():
         parser.error('selection discovered no tests')
     if args.list:
         for case in cases(suite):
             print(case.id())
-        return 0
+        sys.stdout.flush()
+        return run_legacy(args) if legacy else 0
     print('Test groups: '+', '.join(groups), flush=True)
     result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
                                     failfast=args.failfast).run(suite)
-    return 0 if result.wasSuccessful() else 1
+    status = 0 if result.wasSuccessful() else 1
+    if legacy and not (status and args.failfast):
+        archived = run_legacy(args)
+        return status or archived
+    return status
 
 
 if __name__ == '__main__':

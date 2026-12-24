@@ -16,6 +16,47 @@ class CollectionTests(unittest.TestCase):
     def view(self, extra='', query='from S as s show id=s.id,name=s.name'):
         return 'public '+extra+'view V of R {key(id) select {'+query+'}} '
 
+    def test_unique_right_join_and_resource_identity_projection(self):
+        source = (self.source() + 'public resource Config of R {identity(id) supplied} '
+                  'public record Output {id:identity[Config]; descriptor:R} '
+                  'public view V of Output {key(id) select {from S as s join Config as c '
+                  'on s.id == c.id show id=c,descriptor=s}}}')
+        _, report = self.accepted(source)
+        rows = {row['relation']['name']: row for row in report['relation_checks']}
+        self.assertEqual(rows['V']['keys'], [['key', '(', 'id', ')']])
+        self.assertEqual(rows['V']['row_type']['name'], 'Output')
+        self.assertEqual(rows['Config']['keys'], [['identity', '(', 'id', ')', 'supplied']])
+        selected = source + (' world App {public create M as data} create App as app '
+                             'build mainBuild {world app}')
+        result = self.resolve(selected)[0].analyze('/virtual/test.garns')
+        self.assertEqual(result['diagnostics'], [])
+        view, = [r for r in result['relation_checks'] if r['relation']['name'] == 'V']
+        self.assertEqual(view['keys'], rows['V']['keys'])
+        contract, = view['data_contracts']
+        self.assertEqual([f['name'] for f in contract['fields']], ['id', 'descriptor'])
+        # A unique right key alone cannot make c a key for the result.
+        self.rejected(source.replace('s.id == c.id', 's.name == c.id'),
+                      'E_COLLECTION_KEY_PRESERVATION')
+
+    def test_nonunique_and_conditional_unique_right_rejected(self):
+        query = self.view(query='from S as s join Config as c on s.name == c.name '
+                          'show id=s.id,name=c.name')
+        for suffix in ('', ' unique(name) when false'):
+            with self.subTest(suffix=suffix):
+                self.rejected(self.source() + 'public resource Config of R {identity(id) supplied'
+                              + suffix + '} ' + query + '}', 'E_COLLECTION_JOIN', 'unconditional')
+        self.accepted(self.source() + 'public resource Config of R {identity(id) supplied '
+                      'unique(name)} ' + query + '}')
+
+    def test_join_requires_full_composite_key(self):
+        prefix = self.source() + 'public resource Config of R {identity(id,name) supplied} '
+        def program(condition):
+            return prefix + self.view(query='from S as s join Config as c on ' + condition +
+                                      ' show id=s.id,name=c.name') + '}'
+        for part in ('s.id == c.id', 's.name == c.name'):
+            self.rejected(program(part), 'E_COLLECTION_JOIN', 'complete')
+        self.accepted(program('s.id == c.id and s.name == c.name'))
+
     def test_default_row_alias(self):
         self.accepted(self.source()+self.view(query='from S show id=row.id,name=row.name')+'}')
 

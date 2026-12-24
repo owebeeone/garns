@@ -55,6 +55,17 @@ class ConsumerAuditTests(unittest.TestCase):
                 self.assertIn('incomplete consumer scan', errors.getvalue())
                 self.assertIn(str(denied), errors.getvalue())
 
+    def test_retired_compiler_absent_from_package_and_live_consumers(self):
+        from tools.check_native_boundary import findings
+
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual(list(findings(root)), [])
+        historical = PurePosixPath('dev-docs/architecture/proposals/native-migration/phase1')
+        exceptions = {(historical / name, 'garns.frontend') for name in ('probe.py', 'measure.py')}
+        current = witnesses(dict(sources(root)))
+        self.assertEqual([chain for edge, chain in current.items()
+                          if edge[1].startswith('garns.') and edge not in exceptions], [])
+
     def test_migrated_suites_stay_independent(self):
         root = Path(__file__).resolve().parents[1]
         migrated = {

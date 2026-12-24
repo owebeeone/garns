@@ -48,6 +48,24 @@ python tools/check_guide.py
 python tools/run_tests.py
 ```
 
+The Python interface uses the native compiler. The former Python resolver,
+value evaluator and graph adapter are retired. The application package and
+ordinary test suite need no archived compiler.
+
+For the historical private contracts run `python tools/run_tests.py legacy`.
+Use `unit legacy` to run both groups. The explicit legacy group (also in
+`all`) runs in a separate process from a temporary Git archive of GARNS
+member revision `962f6b7107088f2a5409b58935e17792b15949cb`. It needs that
+revision locally and the test environment, including the native extension.
+Missing history fails the legacy group. No runtime command loads that archive.
+
+At that same revision the original paths preserve the scope-class prototype,
+record-composition and square-bracket probes, and Python capture commands in
+the core and template parity tools. Use the pinned checkout to inspect their
+historical assumptions. The current tools compare saved evidence. For a new
+native core dump use `python tools/core_parity.py dump INPUT.json OUTPUT.jsonl rust`.
+Historical Phase 1 measurement scripts require their original baseline.
+
 The default test group contains database-free unit/frontend tests. SQLite and
 server-backed integration tests, plus slow public-corpus checks, are separate:
 
