@@ -1,5 +1,6 @@
 """Regression tests for import chains outside the installed runtime."""
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
+import json
 from io import StringIO
 import os
 from tempfile import TemporaryDirectory
@@ -65,6 +66,25 @@ class ConsumerAuditTests(unittest.TestCase):
         current = witnesses(dict(sources(root)))
         self.assertEqual([chain for edge, chain in current.items()
                           if edge[1].startswith('garns.') and edge not in exceptions], [])
+
+    def test_core_dump_requires_explicit_rust_and_preserves_reference(self):
+        from tools import core_parity
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            source = Path(directory) / 'programs.json'
+            out = Path(directory) / 'evidence.jsonl'
+            source.write_text(json.dumps({'programs': [{'files': [
+                {'path': 'demo.garns', 'source': 'module Demo {}'}]}]}))
+            out.write_text('reference')
+            with self.assertRaises(TypeError):
+                core_parity.dump(source, out)
+            with self.assertRaises(ValueError):
+                core_parity.dump(source, out, 'python')
+            for suffix in ([], ['python']):
+                self.assertEqual(core_parity.main(['dump', str(source), str(out), *suffix]), 2)
+            self.assertEqual(out.read_text(), 'reference')
+            self.assertEqual(core_parity.dump(source, out, 'rust'), 0)
+            self.assertIn('Demo', [item['name'] for item in json.loads(out.read_text())['dump']['symbols']])
 
     def test_migrated_suites_stay_independent(self):
         root = Path(__file__).resolve().parents[1]

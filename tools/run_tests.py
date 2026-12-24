@@ -29,7 +29,33 @@ REQUIRES = {
 LEGACY_REVISION = '962f6b7107088f2a5409b58935e17792b15949cb'
 
 
-def run_legacy(args):
+# Executed in the child only. Use the archived loader with its own helpers.
+# Only an actual empty discovery can use the parent's match. Archive and
+# child failures propagate without inspecting error text or special exit codes.
+_ARCHIVED_SUITE = """
+import sys
+import unittest
+sys.path.insert(0, 'tools')
+from run_tests import build_suite, cases
+
+suite = build_suite(['legacy'], sys.argv[1])
+if not suite.countTestCases():
+    if sys.argv[2] == 'allow-empty':
+        raise SystemExit(0)
+    print('selection discovered no tests', file=sys.stderr)
+    raise SystemExit(2)
+if '--list' in sys.argv[3:]:
+    for case in cases(suite):
+        print(case.id())
+else:
+    print('Test groups: legacy', flush=True)
+    runner = unittest.TextTestRunner(verbosity=2 if '--verbose' in sys.argv[3:] else 1,
+                                     failfast='--failfast' in sys.argv[3:])
+    raise SystemExit(0 if runner.run(suite).wasSuccessful() else 1)
+"""
+
+
+def run_legacy(args, *, allow_empty=False):
     """Run the private contracts in a temporary, revision-matched source tree."""
     with TemporaryDirectory(prefix='garns-legacy-') as directory:
         archive = Path(directory) / 'legacy.zip'
@@ -43,7 +69,8 @@ def run_legacy(args):
             return 2
         with ZipFile(archive) as snapshot:
             snapshot.extractall(directory)
-        command = [sys.executable, '-B', 'tools/run_tests.py', 'legacy', '--pattern='+args.pattern]
+        command = [sys.executable, '-B', '-c', _ARCHIVED_SUITE, args.pattern,
+                   'allow-empty' if allow_empty else 'require-match']
         if args.list:
             command.append('--list')
         if args.verbose:
@@ -106,18 +133,20 @@ def main(argv=None):
             return run_legacy(args)
     suite = build_suite(groups, args.pattern)
     if not suite.countTestCases():
+        if legacy:
+            return run_legacy(args)
         parser.error('selection discovered no tests')
     if args.list:
         for case in cases(suite):
             print(case.id())
         sys.stdout.flush()
-        return run_legacy(args) if legacy else 0
+        return run_legacy(args, allow_empty=True) if legacy else 0
     print('Test groups: '+', '.join(groups), flush=True)
     result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
                                     failfast=args.failfast).run(suite)
     status = 0 if result.wasSuccessful() else 1
     if legacy and not (status and args.failfast):
-        archived = run_legacy(args)
+        archived = run_legacy(args, allow_empty=True)
         return status or archived
     return status
 

@@ -2,6 +2,8 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import os
+import subprocess
+from zipfile import ZipFile
 import unittest
 from unittest.mock import patch
 
@@ -70,6 +72,45 @@ class TestGroupSelection(unittest.TestCase):
             self.assertEqual(run_tests.main(['unit', 'legacy', '--pattern=test_shape_rules.py']), 1)
         archive.assert_called_once()
         self.assertEqual(archive.call_args.args[0].pattern, 'test_shape_rules.py')
+
+    def test_combined_patterns_count_matches_across_processes(self):
+        # A synthetic archive keeps ordinary discovery independent of Git history.
+        real_run = subprocess.run
+        child_logs = []
+
+        def dispatch(command, **kw):
+            if command[0] == 'git':
+                with ZipFile(command[command.index('-o') + 1], 'w') as snapshot:
+                    snapshot.writestr('tools/run_tests.py',
+                                      'import unittest\n'
+                                      'def build_suite(groups, pattern):\n'
+                                      '    return unittest.TestLoader().discover("legacy_tests", pattern)\n'
+                                      'def cases(suite):\n'
+                                      '    for t in suite:\n'
+                                      '        if isinstance(t, unittest.TestSuite): yield from cases(t)\n'
+                                      '        else: yield t\n')
+                    snapshot.writestr('legacy_tests/test_shape_legacy.py',
+                                      'import unittest\nclass Legacy(unittest.TestCase):\n'
+                                      '    def test_historical(self): pass\n')
+                return subprocess.CompletedProcess(command, 0)
+            result = real_run(command, capture_output=True, text=True, **kw)
+            child_logs.append(result.stdout + result.stderr)
+            return result
+
+        with patch.object(run_tests.subprocess, 'run', side_effect=dispatch):
+            for pattern, current, old in [('test_shape_rules.py', True, False),
+                                          ('test_shape_legacy.py', False, True),
+                                          ('test_shape*.py', True, True),
+                                          ('test_no_such_suite.py', False, False)]:
+                for flags in (['--list'], ['--verbose']):
+                    log = io.StringIO()
+                    with self.subTest(pattern=pattern, flags=flags), redirect_stdout(log), redirect_stderr(log):
+                        child_logs.clear()
+                        result = run_tests.main(['unit', 'legacy', '--pattern', pattern, *flags])
+                        self.assertEqual(result, 0 if current or old else 2)
+                        self.assertEqual('test_shape_rules.' in log.getvalue(), current)
+                        self.assertEqual(len(child_logs), 1)
+                        self.assertEqual('test_historical' in child_logs[0], old)
 
     def test_repeated_groups_are_not_run_twice(self):
         self.assertEqual(run_tests.expand_groups(['unit', 'sqlite', 'unit']), ['unit', 'sqlite'])

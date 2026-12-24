@@ -10,16 +10,19 @@ import json
 import sys
 from pathlib import Path
 
-def dump(programs_path, out_path, engine='rust'):
-    programs = json.load(open(programs_path, encoding='utf-8'))['programs']
-    if engine == 'rust':
-        import _garns_native
-        # The reference resolves document paths itself (Path.resolve); Rust receives
-        # them resolved, as the Python facade will pass them.
-        produce = lambda files: json.loads(_garns_native.core_dump(json.dumps(
-            [{'path': str(Path(f['path']).resolve()), 'source': f['source']} for f in files])))
-    else:
+
+def dump(programs_path, out_path, engine):
+    if engine != 'rust':
         raise ValueError('Python reference dumps are archived')
+    import _garns_native
+
+    with open(programs_path, encoding='utf-8') as stream:
+        programs = json.load(stream)['programs']
+
+    def produce(files):
+        documents = [{'path': str(Path(f['path']).resolve()), 'source': f['source']} for f in files]
+        return json.loads(_garns_native.core_dump(json.dumps(documents)))
+
     failures = 0
     with open(out_path, 'w', encoding='utf-8') as out:
         for index, program in enumerate(programs):
