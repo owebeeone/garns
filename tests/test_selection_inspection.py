@@ -1,4 +1,5 @@
 """Repository-only tests for selected instance evidence and audit failure paths."""
+from itertools import product
 import tempfile
 import unittest
 from pathlib import Path
@@ -168,22 +169,22 @@ class SelectionInspectionTests(unittest.TestCase):
                                      [] if owner == "left" else ["E_WORLD_REACHABILITY"])
 
     def test_resource_body_relationships_check_the_selected_owner(self):
-        for qualifier in ("", "optional "):
-            for owner in ("left", "right"):
-                with self.subTest(owner=owner, qualifier=qualifier):
-                    self.source.write_text(self.prefix + f"""
-                        module Links {{
-                            public record Link {{ id: Text }}
-                            public resource Rows of Link {{
-                                identity(id) supplied
-                                identity owner: {qualifier}{owner}.Rows
-                            }}
+        shapes = [("of Link", "identity(id) supplied"), ("", "identity Text")]
+        for (row, key), qualifier, owner in product(shapes, ("", "optional "), ("left", "right")):
+            with self.subTest(row=row, owner=owner, qualifier=qualifier):
+                self.source.write_text(self.prefix + f"""
+                    module Links {{
+                        public record Link {{ id: Text }}
+                        public resource Rows {row} {{
+                            {key}
+                            identity owner: {qualifier}{owner}.Rows
                         }}
-                        world App {{ public shared inherit left as L public create Links as Data }}
-                        create App as app
-                    """)
-                    result = self.audit("app.Data.Rows")
-                    self.assertEqual(result.get("canonical_identity_references_checked"), 1, result)
-                    self.assertEqual(result["passed"], owner == "left", result)
-                    self.assertEqual([d["code"] for d in result["diagnostics"]],
-                                     [] if owner == "left" else ["E_REFERENCE_FAMILY"])
+                    }}
+                    world App {{ public shared inherit left as L public create Links as Data }}
+                    create App as app
+                """)
+                result = self.audit("app.Data.Rows")
+                self.assertEqual(result.get("canonical_identity_references_checked"), 1, result)
+                self.assertEqual(result["passed"], owner == "left", result)
+                self.assertEqual([d["code"] for d in result["diagnostics"]],
+                                 [] if owner == "left" else ["E_REFERENCE_FAMILY"])

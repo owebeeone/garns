@@ -178,13 +178,12 @@ impl<'a> Inspection<'a> {
         let (s, e) = self.binding(t)?;
         let db = self.db();
         let sym = db.symbol(s);
-        let Some(shape) = db.g().first(sym.origin.node().unwrap(), "type_ref") else {
-            return Ok(result);
-        };
-        let row = db
-            .resolve_in(db.site(shape, sym.scope), e)
-            .map_err(|d| format!("{} row {d:?}", sym.name))?;
-        self.field_references(row, &mut result)?;
+        if let Some(shape) = db.g().first(sym.origin.node().unwrap(), "type_ref") {
+            let row = db
+                .resolve_in(db.site(shape, sym.scope), e)
+                .map_err(|d| format!("{} row {d:?}", sym.name))?;
+            self.field_references(row, &mut result)?;
+        }
         if self.db().symbol(s).kind() == Kind::Target {
             self.field_references(t, &mut result)?;
         }
