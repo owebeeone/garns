@@ -102,7 +102,8 @@ def main():
     syntax.parse_document = python_document
     suite = unittest.TestSuite()
     for pattern in args.pattern or ['test_generic_declarations.py', 'test_concept*.py', 'test_target_naming.py']:
-        suite.addTests(unittest.TestLoader().discover(str(ROOT / 'tests'), pattern=pattern))
+        for directory in ('tests', 'legacy_tests'):
+            suite.addTests(unittest.TestLoader().discover(str(ROOT / directory), pattern=pattern))
     result = unittest.TextTestRunner(verbosity=1).run(suite)
     report = dict(strict_conflict_free=True, engine='python-only',
                   syntax_checks=syntax_checks,

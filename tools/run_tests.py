@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
     'unit': ROOT/'tests',
+    'legacy': ROOT/'legacy_tests',
     'corpus': ROOT/'corpus_tests',
     'sqlite': ROOT/'db_tests/sqlite',
     'postgresql': ROOT/'db_tests/postgresql',
@@ -48,7 +49,7 @@ def cases(suite):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('groups', nargs='*', choices=[*GROUPS, 'all'],
-                        help='default: unit; database and slow corpus groups are explicit')
+                        help='default: unit; run unit legacy for full pre-retirement coverage')
     parser.add_argument('--list', action='store_true', help='list selected IDs without running tests')
     parser.add_argument('--pattern', default='test*.py', help='unittest filename pattern')
     parser.add_argument('-v', '--verbose', action='store_true')

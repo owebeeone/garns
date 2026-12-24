@@ -72,3 +72,6 @@ class ConsumerAuditTests(unittest.TestCase):
         self.assertFalse(expected - files.keys())
         self.assertEqual([chain for (path, _), chain in witnesses(files).items()
                           if path in expected], [])
+        self.assertEqual([chain for (path, family), chain in witnesses(files).items()
+                          if path.parts[0] in ('tests', 'corpus_tests')
+                          and family.startswith('garns.')], [])

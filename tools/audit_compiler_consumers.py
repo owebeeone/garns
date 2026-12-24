@@ -54,7 +54,7 @@ def witnesses(files):
                 continue
             # Tests and standalone scripts can import siblings by unqualified name.
             bases = ['', '.'.join(path.parent.parts) + '.']
-            if path.parts[0] in ('tests', 'corpus_tests', 'db_tests'):
+            if path.parts[0] in ('tests', 'legacy_tests', 'corpus_tests', 'db_tests'):
                 bases.append('tests.')
             for base in bases:
                 for part in prefixes(base + name):

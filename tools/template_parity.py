@@ -466,7 +466,7 @@ def capture(programs_path, records_path, events_path=None):
 
     started = time.perf_counter()
     try:
-        suite = run_tests.build_suite(['unit'])
+        suite = run_tests.build_suite(['unit', 'legacy'])
         with open(os.devnull, 'w') as sink:
             result = unittest.TextTestRunner(stream=sink, resultclass=Result, verbosity=0).run(suite)
     finally:

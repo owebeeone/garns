@@ -95,3 +95,56 @@ class SelectionInspectionTests(unittest.TestCase):
                 result = self.audit()
                 self.assertFalse(result["passed"])
                 self.assertEqual(result["diagnostics"][0]["code"], "E_SELECTION_INPUT")
+
+    def test_build_and_deployment_local_world_define_the_reference_family(self):
+        for container, owner in [
+            ("build Main {create App as chosen world chosen}", "Main.chosen"),
+            ('deployment Main {create App as chosen world chosen '
+             'store main=backend("postgresql","18")}', "Main.chosen"),
+        ]:
+            for qualifier in ("", "optional "):
+                for target in ("left", "right"):
+                    with self.subTest(container=container, qualifier=qualifier, target=target):
+                        self.source.write_text(self.prefix + container + f"""
+                            world App {{ public shared inherit left as L }}
+                            module Links {{
+                                public record Link {{ id: Text identity owner: {qualifier}{target}.Rows }}
+                                public resource Rows of Link {{ identity(id) supplied }}
+                            }}
+                            world Other {{ public create Links as Child }}
+                            create Other as other
+                        """)
+                        result = self.audit("other.Child.Rows")
+                        self.assertIn(owner, result.get("worlds", []), result)
+                        self.assertEqual(result["canonical_identity_references_checked"], 1)
+                        self.assertEqual(result["passed"], target == "left")
+                        self.assertEqual([d["code"] for d in result["diagnostics"]],
+                                         [] if target == "left" else ["E_REFERENCE_FAMILY"])
+
+    def test_two_qualified_bases_keep_distinct_bound_instances(self):
+        from test_named_inheritance import BASE
+        self.source.write_text(BASE + """
+            module Both inherits Base[Text] as contacts, Base[Integer] as accounts {}
+            world App {public create Both as data}
+            create App as app
+        """)
+        paths = ["app.data.contacts.Rows", "app.data.accounts.Rows", "app.data.Rows"]
+        batch = inspect_selections(self.root, paths)
+        first, second, ambiguous = batch["results"]
+        keys = {identity(item["evidence"]["resource"]) for item in (first, second)}
+        self.assertEqual(len(keys), 2)
+        self.assertEqual(keys, {identity(item) for item in batch["worlds"]["app"]})
+        self.assertIsNone(ambiguous["evidence"])
+
+    def test_generic_build_preserves_instance_but_open_obligations_block_audit(self):
+        self.source.write_text(self.prefix + """
+            world App { public shared inherit left as L }
+            build B[type T] {create App as chosen world chosen}
+            create B[Text] as product
+        """)
+        batch = inspect_selections(self.root, ["left.Rows", "product.chosen.L.Rows"])
+        left, selected = [identity(item["evidence"]["resource"]) for item in batch["results"]]
+        self.assertEqual(left, selected)
+        self.assertIn(left, {identity(item) for item in batch["worlds"]["product.chosen"]})
+        self.assertTrue(batch["report"]["dependent_obligations"])
+        self.assertFalse(self.audit()["passed"])

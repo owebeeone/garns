@@ -2,8 +2,8 @@
 import unittest
 from unittest.mock import patch
 
-from tests import test_concepts as fixtures
-from tests import test_constant_arguments as constants
+import test_concepts as fixtures
+import test_constant_arguments as constants
 
 
 class PromotedValidityTests(unittest.TestCase):

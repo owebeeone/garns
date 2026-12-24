@@ -50,7 +50,7 @@ def capture(out_path):
         original_init(self, documents, *args, **kwargs)
 
     Resolver.__init__ = init
-    suite = run_tests.build_suite(['unit'])
+    suite = run_tests.build_suite(['unit', 'legacy'])
     for module in list(sys.modules.values()):
         for holder in (module, getattr(module, 'syntax', None)):
             if getattr(holder, 'parse_document', None) is original_parse_document:

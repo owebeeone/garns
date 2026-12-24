@@ -102,6 +102,16 @@ impl<'a> Inspection<'a> {
             }
             let node = sym.origin.node().ok_or("no declaration")?;
             for clause in db.g().named(node, "base_spec") {
+                // Named bases are actual components. Resolve the qualifier on the
+                // derived receiver instead of flattening its members into this scope.
+                if let Some(alias) = db
+                    .g()
+                    .first(clause, "name")
+                    .and_then(garns_resolver::cst::first_text)
+                {
+                    names.insert(alias.to_owned());
+                    continue;
+                }
                 let at = db.g().first(clause, "type_ref").ok_or("invalid base")?;
                 pending.push(
                     db.resolve_in(db.site(at, scope), e)
@@ -186,7 +196,12 @@ impl<'a> Inspection<'a> {
             let ty = db
                 .resolve_in(db.site(at, x.scope), env)
                 .map_err(|d| format!("{field}: {d:?}"))?;
+            let relationship = db.g().is(
+                x.origin.node().ok_or("missing field origin")?,
+                "relationship_decl",
+            );
             let mut todo = vec![ty];
+            let mut targets = HashSet::new();
             let mut seen = HashSet::new();
             while let Some(v) = todo.pop() {
                 let db = self.db();
@@ -212,13 +227,34 @@ impl<'a> Inspection<'a> {
                             let [target] = args.as_slice() else {
                                 return Err("bad identity".into());
                             };
-                            result.push(json!({"field":field,"target":self.resource(*target)?}));
+                            targets.insert(db.unalias(*target));
+                            continue;
                         }
                         todo.extend(args);
                     }
                     Term::Declared { target, .. } => todo.push(target),
+                    Term::Bound { symbol, .. }
+                        if relationship && db.symbol(symbol).kind() == Kind::Target =>
+                    {
+                        targets.insert(v);
+                    }
                     _ => {}
                 }
+            }
+            if relationship && targets.is_empty() {
+                return Err(format!("unresolved relationship {field}"));
+            }
+            let mut references = BTreeMap::new();
+            for target in targets {
+                let resource = self.resource(target)?;
+                let key = (
+                    resource["declaration"].as_u64().unwrap(),
+                    resource["owner"].as_str().unwrap().to_owned(),
+                );
+                references.insert(key, resource);
+            }
+            for target in references.into_values() {
+                result.push(json!({"field":field,"target":target}));
             }
         }
         Ok(result)
@@ -277,12 +313,28 @@ fn inspect(req: Request) -> Result<Value> {
         .filter_map(|p| p.split('.').next())
         .collect();
     let mut scopes = vec![];
+    let mut containers = vec![];
     for (_, scope) in core.file_scopes() {
+        containers.push((String::new(), scope));
+        for (name, id) in core.names(scope).iter() {
+            let symbol = core.symbol(id);
+            if symbol.scope == scope
+                && matches!(symbol.kind(), Kind::Build | Kind::Deployment)
+                && symbol.formals.is_empty()
+            {
+                containers.push((
+                    format!("{name}."),
+                    symbol.members().ok_or("missing container scope")?,
+                ));
+            }
+        }
+    }
+    for (prefix, scope) in containers {
         for (name, id) in core.names(scope).iter() {
             let kind = core.symbol(id).kind();
             if kind == Kind::Instance || (kind == Kind::NameAlias && requested.contains(name)) {
                 probes.push_str(&format!(" type Lookup{} = {name}\n", scopes.len()));
-                scopes.push((name.to_owned(), scope, kind));
+                scopes.push((format!("{prefix}{name}"), scope, kind));
             }
         }
     }
@@ -300,6 +352,7 @@ fn inspect(req: Request) -> Result<Value> {
     }
     let mut roots = BTreeMap::new();
     let mut worlds = BTreeMap::new();
+    let mut pending = vec![];
     let mut nodes = probe.symbols().filter(|(_, x)| x.kind() == Kind::Type);
     for (name, scope, kind) in scopes {
         let at = after_token(
@@ -317,12 +370,39 @@ fn inspect(req: Request) -> Result<Value> {
         let t = db
             .resolve(db.site(at, scope))
             .map_err(|e| format!("root {name}: {e:?}"))?;
+        pending.push((name, t, kind));
+    }
+    // A selected generic build or deployment supplies its own bindings.
+    // Resolve each local creation on that instance, never on the open template.
+    while let Some((name, t, kind)) = pending.pop() {
+        if roots.len() > LIMIT {
+            return Err("container selection bound exceeded".into());
+        }
         let (s, _) = audit.binding(t)?;
         if roots
             .get(&name)
             .is_some_and(|set: &BTreeSet<TermId>| set.contains(&t))
         {
             continue;
+        }
+        let symbol = audit.db().symbol(s);
+        if matches!(symbol.kind(), Kind::Build | Kind::Deployment) {
+            let scope = symbol.members().ok_or("no selected scope")?;
+            let children: Vec<_> = audit
+                .db()
+                .core
+                .names(scope)
+                .iter()
+                .filter(|(_, id)| audit.db().symbol(*id).kind() == Kind::Instance)
+                .map(|(n, _)| n.to_owned())
+                .collect();
+            for child in children {
+                pending.push((
+                    format!("{name}.{child}"),
+                    audit.member(t, &child)?,
+                    Kind::Instance,
+                ));
+            }
         }
         if kind == Kind::Instance && audit.db().symbol(s).kind() == Kind::World {
             if worlds.insert(name.clone(), audit.reachable(t)?).is_some() {
@@ -333,9 +413,15 @@ fn inspect(req: Request) -> Result<Value> {
     }
     let mut results = vec![];
     for path in req.paths {
-        let mut steps = path.split('.');
         let mut choices = HashSet::new();
-        if let Some(candidates) = roots.get(steps.next().unwrap()) {
+        for (prefix, candidates) in &roots {
+            let Some(tail) = path
+                .strip_prefix(prefix)
+                .and_then(|rest| rest.strip_prefix('.'))
+            else {
+                continue;
+            };
+            let steps = tail.split('.');
             for &root in candidates {
                 if let Ok(t) = steps.clone().try_fold(root, |v, n| audit.member(v, n)) {
                     choices.insert(t);
