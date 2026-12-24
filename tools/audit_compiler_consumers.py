@@ -14,7 +14,10 @@ from pathlib import Path, PurePosixPath
 from tools.check_native_boundary import RETIRED, imports, retired
 
 def sources(root):
-    for directory, children, names in os.walk(root):
+    def failed(error):
+        raise error
+
+    for directory, children, names in os.walk(root, onerror=failed):
         children[:] = sorted(child for child in children if not child.startswith('.')
                              and child not in ('__pycache__', 'target', 'node_modules'))
         for name in sorted(names):
@@ -87,7 +90,10 @@ def main():
     args = parser.parse_args()
     if not (args.root / 'garns/__init__.py').is_file():
         parser.error('expected a GARNS checkout')
-    files = dict(sources(args.root))
+    try:
+        files = dict(sources(args.root))
+    except OSError as error:
+        parser.error(f'incomplete consumer scan: {error}')
     edges = witnesses(files)
     for (path, family), chain in sorted(edges.items()):
         print(family, ' -> '.join(chain), sep='\t')

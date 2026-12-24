@@ -1,8 +1,13 @@
 """Regression tests for import chains outside the installed runtime."""
+from contextlib import redirect_stderr
+from io import StringIO
+import os
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from pathlib import Path, PurePosixPath
 import unittest
 
-from tools.audit_compiler_consumers import sources, witnesses
+from tools.audit_compiler_consumers import main, sources, witnesses
 
 
 class ConsumerAuditTests(unittest.TestCase):
@@ -25,6 +30,30 @@ class ConsumerAuditTests(unittest.TestCase):
         self.assertIn((PurePosixPath('tools/indirect.py'), 'garns.resolved_graph.adapter'), found)
         self.assertFalse(any(p.name == 'test_clean.py' or p.parts[0] == 'garns'
                              for p, _ in found))
+
+    def test_strict_scan_refuses_unreadable_directories(self):
+        scandir = os.scandir
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'garns').mkdir()
+            (root / 'garns/__init__.py').touch()
+            nested = root / 'tests'
+            nested.mkdir()
+            (nested / 'old.py').write_text('from garns.frontend import Resolver')
+            for denied in (root, nested):
+                def guarded(path):
+                    if Path(path) == denied:
+                        raise PermissionError(str(denied))
+                    return scandir(path)
+
+                errors = StringIO()
+                with self.subTest(denied=denied), redirect_stderr(errors), patch(
+                    'sys.argv', ['audit', '--strict', str(root)]
+                ), patch('os.scandir', guarded), self.assertRaises(SystemExit) as caught:
+                    main()
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn('incomplete consumer scan', errors.getvalue())
+                self.assertIn(str(denied), errors.getvalue())
 
     def test_migrated_suites_stay_independent(self):
         root = Path(__file__).resolve().parents[1]
