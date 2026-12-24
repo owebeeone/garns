@@ -58,7 +58,7 @@ class ConsumerAuditTests(unittest.TestCase):
     def test_migrated_suites_stay_independent(self):
         root = Path(__file__).resolve().parents[1]
         migrated = {
-            'backend_constructor', 'candidate_carryover', 'concepts_analysis',
+            'backend_constructor', 'candidate_carryover', 'candidate_contracts', 'native_observations', 'native_diagnostic_evidence', 'concepts_analysis',
             'export_instances', 'frontend', 'frontend_native_templates', 'import_paths',
             'guard_selection', 'shared_contracts', 'native_bundles', 'native_collections',
             'native_composition_revision', 'native_relationship_instances',

@@ -228,3 +228,136 @@ fn guarded_alias_and_value_selection_preserves_exact_origin() {
         }
     }
 }
+
+fn identity_target(db: &Db<'_>, mut term: TermId) -> TermId {
+    while let Term::Declared {
+        target,
+        transparent: true,
+        ..
+    } = db.node(term)
+    {
+        term = target;
+    }
+    let Term::Application {
+        family, arguments, ..
+    } = db.node(term)
+    else {
+        panic!("expected identity application: {:?}", db.node(term))
+    };
+    assert!(matches!(db.node(family),
+        Term::Family { symbol, .. } | Term::Nominal { symbol, .. }
+        if Some(symbol) == db.core.intrinsic("identity")));
+    assert_eq!(db.store().len(arguments), 1);
+    let arg = db.store().element(arguments, 0).unwrap();
+    db.unalias(arg)
+}
+
+#[test]
+fn forwarding_a_bundle_preserves_all_three_target_identities() {
+    with_roots(
+        "module Catalogue {public record Shape {id:Text} public resource Item of Shape {identity(id) supplied}}
+         module Ports {public extern resource Bridge {identity Text}}
+         module External {public signature SlotShape {key:Text} public extern resource Slot conforms SlotShape {identity Text}}
+         module Bundle[public component Catalogue:Catalogue.Surface, public target SlotTarget:External.SlotShape, public component Ports:Ports.Surface] {}
+         module Legacy[component R:Catalogue.Surface,target C:External.SlotShape,component P:Ports.Surface] {
+           public type ItemId=identity[R.Item] public type SlotId=identity[C] public type BridgeId=identity[P.Bridge]}
+         module Bundled[module D:Bundle.Surface] {
+           public type ItemId=identity[D.Catalogue.Item] public type SlotId=identity[D.SlotTarget] public type BridgeId=identity[D.Ports.Bridge]}
+         module Forward[module D:Bundle.Surface] {public create Bundled[D] as inner}
+         create Catalogue as refs create Catalogue as other create Ports as providers
+         create Bundle[refs,External.Slot,providers] as dependencies
+         create Legacy[refs,External.Slot,providers] as old create Forward[dependencies] as forwarded
+         module Inspect {
+           type A=old.ItemId type B=forwarded.inner.ItemId
+           type C=old.SlotId type D=forwarded.inner.SlotId
+           type E=old.BridgeId type F=forwarded.inner.BridgeId
+           type G=other.Item type H=refs.Item type I=External.Slot type J=providers.Bridge
+         }",
+        |db, get| {
+            for (direct, forwarded, original) in [("A", "B", "H"), ("C", "D", "I"), ("E", "F", "J")] {
+                assert_eq!(identity_target(db, get(direct)), get(original));
+                assert_eq!(identity_target(db, get(forwarded)), get(original));
+            }
+            assert_ne!(identity_target(db, get("B")), get("G"));
+        },
+    );
+}
+
+#[test]
+fn projection_recreates_owned_components_but_preserves_captured_targets() {
+    with_roots(
+        "module Catalogue[type Id] {public record Row {id:Id}
+           public resource Items of Row {identity(id) supplied}}
+         module Consumer[public component External] {
+           public create Catalogue[Integer] as owned
+           public type Key=identity[External.Items]}
+         module Factory[module Definition] {public create Definition as copy}
+         create Catalogue[Text] as supplied
+         create Consumer[supplied] as original
+         create Factory[original] as factory
+         module Inspect {
+           type First=original.Key type Second=factory.copy.Key
+           type Source=supplied.Items
+           type Owned=original.owned type Copy=factory.copy.owned
+         }",
+        |db, get| {
+            assert_ne!(get("Owned"), get("Copy"));
+            for name in ["First", "Second"] {
+                assert_eq!(identity_target(db, get(name)), get("Source"));
+            }
+        },
+    );
+}
+
+#[test]
+fn aliases_and_nested_creations_retain_the_defining_owner() {
+    with_roots(
+        "module Catalogue[public type Id] {public record Row {id:Id}
+             public resource Items of Row {identity(id) supplied}}
+         module Reports[component C] {public shared inherit C public type Key=identity[Items]}
+         module Clone[public module Definition,public component Existing] {
+             public create Definition as fresh}
+         create Catalogue[Text] as data create Reports[data] as reports
+         create Clone[data,data] as cloned
+         module Outer {
+             public record Row {id:Text} public resource Items of Row {identity(id) supplied}
+             public module Inner {public type Key=identity[Items]} public create Inner as owned}
+         create Outer as outer create outer.Inner as detached
+         module Inspect {
+             type DataItems=data.Items type Shared=reports.Items type SharedKey=reports.Key
+             type Existing=cloned.Existing.Items type Fresh=cloned.fresh.Items
+             type Parent=outer.Items type ChildKey=outer.owned.Key type DetachedKey=detached.Key
+         }",
+        |db, get| {
+            let items = get("DataItems");
+            assert_eq!(items, get("Shared"));
+            assert_eq!(items, identity_target(db, get("SharedKey")));
+            assert_eq!(items, get("Existing"));
+            assert_ne!(items, get("Fresh"));
+            for child in ["ChildKey", "DetachedKey"] {
+                assert_eq!(identity_target(db, get(child)), get("Parent"));
+            }
+        },
+    );
+}
+
+#[test]
+fn member_alias_does_not_retarget_a_sibling_body() {
+    with_roots(
+        "module A {public type Item=Text public type Use=Item}
+         module B {public type Item=Integer}
+         create A as a create B as b
+         module Joined {public shared inherit a public shared inherit b public alias b.Item as Item}
+         create Joined as joined
+         module Inspect {type Via=joined.Item type Before=joined.Use type Number=Integer type Label=Text}",
+        |db, get| {
+            for (name, expected) in [("Via", "Number"), ("Before", "Label")] {
+                let mut value = get(name);
+                while let Term::Declared { target, transparent: true, .. } = db.node(value) {
+                    value = target;
+                }
+                assert_eq!(value, get(expected));
+            }
+        },
+    );
+}
