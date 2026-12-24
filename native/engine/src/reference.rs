@@ -295,28 +295,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
     let result = if let Some(value) = initial {
         value
     } else if let Some(name) = path.name {
-        // Base labels belong to the derived body. A label equal to its
-        // definition's name must not capture that name in the base header.
-        let mut binding = db.core.lookup(name, loc.scope);
-        if let Some(id) = binding
-            && db.symbol(id).scope == loc.scope
-            && db.symbol(id).origin.node().is_some_and(|n| db.g().is(n, "base_spec"))
-            && let ScopeRole::Owned(owner) = db.core.scope(loc.scope).role
-            && let Some(node) = db.symbol(owner).origin.node()
-            && db.g().named(node, "base_spec").any(|spec| {
-                let Some(base) = db.g().first(spec, "type_ref") else { return false };
-                let mut todo = vec![base];
-                while let Some(part) = todo.pop() {
-                    if std::ptr::eq(part, loc.at) {
-                        return true;
-                    }
-                    todo.extend(garns_decl::cst::nodes(part));
-                }
-                false
-            })
-        {
-            binding = db.core.scope(loc.scope).parent.and_then(|parent| db.core.lookup(name, parent));
-        }
+        let binding = names::lookup(db, site, name);
         match binding {
             // A creation named identity can supply the receiver inside
             // identity[identity.R]. Values and families still shadow it.
@@ -336,46 +315,7 @@ pub(crate) async fn reference(cx: &Cx<'_, '_>, key: q::Reference) -> Eval<Fact> 
                 return members::project_type(cx, key, instance, name, db.site(at, loc.scope)).await;
             }
             Some(id) => symbol(cx, id, env, site).await,
-            None => {
-                let member = |receiver| q::Member {
-                    receiver,
-                    name: db.name(name),
-                    scope: db.scope_id(loc.scope),
-                    requester: key.environment,
-                    inherited_from: None,
-                    probe: key.mode == q::ReferenceMode::Probe,
-                    effects: key.effects,
-                };
-                let mut current = Some(loc.scope);
-                let mut answer = None;
-                while let Some(scope) = current {
-                    let layer = db.core.scope(scope);
-                    if let ScopeRole::Owned(owner) = layer.role {
-                        answer = members::inherited(
-                            cx,
-                            owner,
-                            env,
-                            member,
-                            (loc.scope, env),
-                            Some(site),
-                            None,
-                        )
-                        .await;
-                        if answer.is_some() {
-                            break;
-                        }
-                    }
-                    current = layer.parent;
-                }
-                answer.unwrap_or_else(|| {
-                    Err(db.fail_with(
-                        FaultKind::Name,
-                        site,
-                        Dep::default(),
-                        crate::db::Detail::Name(db.name(name)),
-                    ))
-                })
-            }
+            None => names::inherited(cx, key, name, env).await,
         }
     } else {
         cx.expr(db.site(path.root, loc.scope), env).await
@@ -468,38 +408,8 @@ async fn segment<'a>(
         // A failed receiver cannot tell us whether a bracket is an index.
         let receiver = match result {
             Ok(v) => v,
-            Err(mut failure) => {
-                if pos == 0
-                    && let Step::Bracket { at, .. } = part
-                    && let Some(len) = crate::scalar::list_length(db, db.site(path.root, loc.scope))
-                {
-                    let suffix = db.site(at, loc.scope);
-                    if let Err(error) = crate::expansion::failed_list(cx, suffix, env, len).await {
-                        failure = db.merge(failure, error);
-                    }
-                    result = Err(failure);
-                    continue;
-                }
-                let operands = match part {
-                    Step::Bracket { arguments, .. } => arguments.as_slice(),
-                    _ => &[],
-                };
-                for node in operands {
-                    let arg = db.site(node, loc.scope);
-                    if crate::scalar::list_length(db, arg) == Some(0) {
-                        // A later receiving slot could supply the missing element type.
-                        continue;
-                    }
-                    let sibling = match crate::expansion::expand(cx, arg, env).await {
-                        Ok(None) => crate::binding::form(cx, arg, env, None, env).await,
-                        Ok(Some((_, fact))) => Ok(fact),
-                        Err(e) => Err(e),
-                    };
-                    if let Err(error) = sibling {
-                        failure = db.merge(failure, error);
-                    }
-                }
-                result = Err(failure);
+            Err(failure) => {
+                result = Err(failed_operands(cx, key, path, pos, failure).await);
                 continue;
             }
         };
@@ -520,25 +430,8 @@ async fn segment<'a>(
                 crate::selection::pattern_member(db, key, t, name)
             }
             Step::Member { at, name } => {
-                let at = db.site(at, loc.scope);
-                let member = q::Member {
-                    receiver: db.term(t),
-                    name: db.name(name),
-                    scope: db.scope_id(loc.scope),
-                    requester: key.environment,
-                    inherited_from: None,
-                    probe: key.mode == q::ReferenceMode::Probe,
-                    effects: key.effects,
-                };
-                let answer = cx.read(member, at).await;
-                // A successful member can erase its applied receiver from the final term.
-                if answer.is_ok() && matches!(db.node(t), Term::Application { .. })
-                    && !matches!(key.mode, q::ReferenceMode::Pattern | q::ReferenceMode::Probe)
-                    && let Some(Step::Bracket { at, .. }) = pos.checked_sub(1).and_then(|i| path.steps.get(i))
-                {
-                    db.retain_receiver(at, env, t);
-                }
-                db.access(receiver, db.through(receiver, answer), at)
+                let previous = pos.checked_sub(1).and_then(|i| path.steps.get(i));
+                read_member(cx, key, receiver, t, db.site(at, loc.scope), name, previous).await
             }
             Step::Bracket { at, .. } if matches!(db.node(t), Term::PackBuiltin(_)) => {
                 crate::expansion::builtin(cx, receiver, db.site(at, loc.scope), env).await
@@ -585,7 +478,84 @@ async fn segment<'a>(
     }
     result
 }
+
+async fn read_member<'a>(
+    cx: &Cx<'_, 'a>,
+    key: q::Reference,
+    receiver: Fact,
+    t: TermId,
+    at: q::Site,
+    name: &str,
+    previous: Option<&Step<'a>>,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let loc = db.loc(key.site);
+    let env = db.eid(key.environment);
+    let member = q::Member {
+        receiver: db.term(t),
+        name: db.name(name),
+        scope: db.scope_id(loc.scope),
+        requester: key.environment,
+        inherited_from: None,
+        probe: key.mode == q::ReferenceMode::Probe,
+        effects: key.effects,
+    };
+    let answer = cx.read(member, at).await;
+    // A successful member can erase its applied receiver from the final term.
+    if answer.is_ok() && matches!(db.node(t), Term::Application { .. })
+        && !matches!(key.mode, q::ReferenceMode::Pattern | q::ReferenceMode::Probe)
+        && let Some(Step::Bracket { at, .. }) = previous
+    {
+        db.retain_receiver(at, env, t);
+    }
+    db.access(receiver, db.through(receiver, answer), at)
+}
+
+async fn failed_operands<'a>(
+    cx: &Cx<'_, 'a>,
+    key: q::Reference,
+    path: &Spine<'a>,
+    pos: usize,
+    mut failure: Stop,
+) -> Stop {
+    let db = cx.db();
+    let loc = db.loc(key.site);
+    let env = db.eid(key.environment);
+    let part = &path.steps[pos];
+    if pos == 0
+        && let Step::Bracket { at, .. } = part
+        && let Some(len) = crate::scalar::list_length(db, db.site(path.root, loc.scope))
+    {
+        let suffix = db.site(at, loc.scope);
+        if let Err(error) = crate::expansion::failed_list(cx, suffix, env, len).await {
+            failure = db.merge(failure, error);
+        }
+        return failure;
+    }
+    let operands = match part {
+        Step::Bracket { arguments, .. } => arguments.as_slice(),
+        _ => &[],
+    };
+    for node in operands {
+        let arg = db.site(node, loc.scope);
+        if crate::scalar::list_length(db, arg) == Some(0) {
+            // A later receiving slot could supply the missing element type.
+            continue;
+        }
+        let sibling = match crate::expansion::expand(cx, arg, env).await {
+            Ok(None) => crate::binding::form(cx, arg, env, None, env).await,
+            Ok(Some((_, fact))) => Ok(fact),
+            Err(e) => Err(e),
+        };
+        if let Err(error) = sibling {
+            failure = db.merge(failure, error);
+        }
+    }
+    failure
+}
+
 mod members;
+mod names;
 mod probe;
 pub(crate) mod union;
 pub(crate) mod recursive;

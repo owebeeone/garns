@@ -224,3 +224,95 @@ fn every_element_shadows_context_in_predicate_body() {
     local["result_type"] = ty;
     reject(&doc);
 }
+
+fn reopened(source: &str) -> Value {
+    let wire = graph(&format!(
+        "{source} create App as app build mainBuild {{world app}}"
+    ))
+    .to_json()
+    .unwrap();
+    assert_eq!(
+        ResolvedGraph::from_json(&wire).unwrap().to_json().unwrap(),
+        wire
+    );
+    serde_json::from_str(&wire).unwrap()
+}
+
+#[test]
+fn method_inputs_retain_external_record_fields() {
+    for input in [
+        "Types.Address",
+        "list[Types.Address]",
+        "optional[Types.Address]",
+    ] {
+        let doc = reopened(&format!(
+            "module Types {{public record Address {{name:Text}}}}
+          module Contract[type T] {{public signature Hooks {{function get(field:{input}):T}}
+          requires context hook:Hooks}} world App {{public create Contract[Text] as consumer}}"
+        ));
+        let nodes = &doc["nodes"];
+        decl(nodes, "Types.Address.name");
+        let field = decl(nodes, "app.consumer.Hooks.get.field");
+        if input == "Types.Address" {
+            assert_eq!(
+                nodes[&field]["details"]["base_type"]["ref"],
+                decl(nodes, "Types.Address")
+            );
+        }
+    }
+}
+
+#[test]
+fn canonical_context_reference_cannot_switch_providers() {
+    let mut doc = reopened(
+        "world App {signature Codec {function encode(value:Text):Bytes}
+      requires context codec:Codec requires context other:Codec format Doc:Text {canonical codec}}",
+    );
+    let nodes = &mut doc["nodes"];
+    let codec = decl(nodes, "app.codec");
+    let other = decl(nodes, "app.other");
+    let link = nodes
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .find(|n| n["name_details"]["referenced_declaration"]["ref"] == codec)
+        .unwrap();
+    link["name_details"]["referenced_declaration"]["ref"] = json!(other);
+    reject(&doc);
+}
+
+#[test]
+fn query_sources_follow_the_bound_component_even_through_nested_instances() {
+    let source="module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}}
+        module Reads[component D:Data] {query find(){from D.Rows as r show r}}
+        world App {public create Data as first public create Data as second public create Reads[first] as read}";
+    reopened(
+        &source
+            .replace("public create Data as first", "")
+            .replace("world App", "create Data as first world App"),
+    );
+    let nested = source
+        .replace(
+            "module Reads",
+            "module Bundle {public create Data as tables} module Reads",
+        )
+        .replace("D:Data", "D:Bundle")
+        .replace("D.Rows", "D.tables.Rows")
+        .replace("create Data as first", "create Bundle as first")
+        .replace("create Data as second", "create Bundle as second");
+    for (spec, suffix) in [(source, ""), (nested.as_str(), ".tables")] {
+        let mut doc = reopened(spec);
+        let nodes = &mut doc["nodes"];
+        let first = decl(nodes, &format!("app.first{suffix}.Rows"));
+        let second = decl(nodes, &format!("app.second{suffix}.Rows"));
+        let mut changed = false;
+        for node in nodes.as_object_mut().unwrap().values_mut() {
+            if node["name_details"]["referenced_declaration"]["ref"] == first {
+                node["name_details"]["referenced_declaration"]["ref"] = json!(second);
+                changed = true;
+            }
+        }
+        assert!(changed);
+        reject(&doc);
+    }
+}

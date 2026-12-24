@@ -1,7 +1,7 @@
 //! Finite links for collection recursion in declaration type positions.
 //! A syntax address is local to this immutable Core. It identifies a use
 //! site, never a type instance. The binder still supplies the actual term.
-use super::*;
+use super::{Category, Db, Entity, Fact, FormalRole, Kind, P, Step, SymbolId, Term, after_token, members, spine};
 use garns_decl::cst::nodes;
 use garns_syntax::Value;
 use std::collections::{HashMap, HashSet};
@@ -90,30 +90,8 @@ impl Types {
         let mut guarded = Vec::new();
         let g = db.g();
         for (owner, symbol) in db.core.symbols() {
-            // A creation may pass a type that refers to the resource
-            // supplied by that creation (possibly through other creations).
-            // Only close the argument edge under a real identity constructor.
             if symbol.kind() == Kind::Instance {
-                let Some(body) = symbol.origin.node().and_then(|n| g.first(n, "type_ref")) else {
-                    continue;
-                };
-                let Ok(Some(path)) = spine(g, body) else { continue };
-                let Some(Step::Bracket { arguments, .. }) = path.steps.last() else { continue };
-                for &arg in arguments {
-                    let Ok(Some(input)) = spine(g, arg) else { continue };
-                    let Some(id) = input.name.and_then(|name| db.core.lookup(name, symbol.scope)) else {
-                        continue;
-                    };
-                    if !input.steps.is_empty() || db.symbol(id).scope != symbol.scope {
-                        continue;
-                    }
-                    if db.symbol(id).kind() == Kind::Instance {
-                        edges.entry(owner).or_default().push(id);
-                    } else if let Some(instance) = identity_owner(db, id) {
-                        edges.entry(id).or_default().push(instance);
-                        guarded.push((owner, id, arg, input.root));
-                    }
-                }
+                creation_edges(db, owner, &mut edges, &mut guarded);
                 continue;
             }
             let Some(body) = symbol.declaration().and_then(|d| d.declared_type) else {
@@ -232,4 +210,37 @@ pub(crate) fn empty_literal(db: &Db<'_>, mut at: &Value) -> bool {
 pub(crate) fn empty_record(db: &Db<'_>) -> Fact {
     let symbol = db.core.intrinsic("{}").expect("empty record intrinsic");
     Fact::closed(db.intern(Term::Nominal { symbol, category: Category::Record }))
+}
+
+// A creation may pass a type that refers to the resource
+// supplied by that creation (possibly through other creations).
+// Only close the argument edge under a real identity constructor.
+fn creation_edges<'a>(
+    db: &Db<'a>,
+    owner: SymbolId,
+    edges: &mut HashMap<SymbolId, Vec<SymbolId>>,
+    guarded: &mut Vec<(SymbolId, SymbolId, &'a Value, &'a Value)>,
+) {
+    let g = db.g();
+    let symbol = db.symbol(owner);
+    let Some(body) = symbol.origin.node().and_then(|n| g.first(n, "type_ref")) else {
+        return;
+    };
+    let Ok(Some(path)) = spine(g, body) else { return };
+    let Some(Step::Bracket { arguments, .. }) = path.steps.last() else { return };
+    for &arg in arguments {
+        let Ok(Some(input)) = spine(g, arg) else { continue };
+        let Some(id) = input.name.and_then(|name| db.core.lookup(name, symbol.scope)) else {
+            continue;
+        };
+        if !input.steps.is_empty() || db.symbol(id).scope != symbol.scope {
+            continue;
+        }
+        if db.symbol(id).kind() == Kind::Instance {
+            edges.entry(owner).or_default().push(id);
+        } else if let Some(instance) = identity_owner(db, id) {
+            edges.entry(id).or_default().push(instance);
+            guarded.push((owner, id, arg, input.root));
+        }
+    }
 }

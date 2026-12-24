@@ -229,6 +229,54 @@ async fn lookup(
     Ok(child)
 }
 
+fn has_bases(db: &Db<'_>, parent: SymbolId) -> bool {
+    db.symbol(parent).origin.node().is_some_and(|node| {
+        let body = db.g().first(node, "module_body").unwrap_or(node);
+        db.g().first(node, "base_spec").is_some() || db.g().first(body, "shared_inherit").is_some()
+    })
+}
+
+async fn inherited_receiver<'a>(
+    cx: &Cx<'_, 'a>,
+    owner: SymbolId,
+    env: EnvironmentId,
+    caller: (ScopeId, EnvironmentId),
+    lexical_site: Option<q::Site>,
+    scope: ScopeId,
+    (at, clause, alias): (&'a Value, Option<&'a Value>, Option<&str>),
+) -> Option<(q::Site, Eval<(Fact, Option<SymbolId>)>)> {
+    let db = cx.db();
+    if let Some(shared) = clause {
+        // The provider's public members are reachable only through a
+        // visible sharing edge, including at intermediate hops.
+        let visibility = db.g().first(shared, "visibility").and_then(garns_decl::cst::first_text);
+        if visibility != Some("public") {
+            let (scope, requester_env) = caller;
+            if !inside(db, scope, owner)
+                && !(visibility == Some("protected") && derives(cx, scope, requester_env, owner).await)
+            {
+                return None;
+            }
+        }
+    }
+    let site = db.site(at, scope);
+    if lexical_site == Some(site) {
+        return None;
+    }
+    // A qualified and an unqualified read of a named inherited member
+    // must use the same selected binding and storage identity.
+    let named = alias.and_then(|name| db.core.names(scope).get(name));
+    let resolved = if let Some(id) = named
+        && cx.effects() && db.store().environment_instance(env).is_some()
+        && db.symbol(id).origin.node().is_some_and(|at| db.g().is(at, "base_spec"))
+    {
+        crate::creation::request(cx, id, env, site).await.map(|fact| (fact, None))
+    } else {
+        base_receiver(cx, site, env, clause.is_some()).await
+    };
+    Some((site, resolved))
+}
+
 // Preserve requester identity on every hop, including the cached base lookup.
 pub(super) async fn inherited(
     cx: &Cx<'_, '_>,
@@ -246,33 +294,10 @@ pub(super) async fn inherited(
     let node = s.origin.node()?;
     let mut found_origin = None;
     for (at, clause, alias) in bases(db, node) {
-        if let Some(shared) = clause {
-            // The provider's public members are reachable only through a
-            // visible sharing edge, including at intermediate hops.
-            let visibility = db.g().first(shared, "visibility").and_then(garns_decl::cst::first_text);
-            if visibility != Some("public") {
-                let (scope, requester_env) = caller;
-                if !inside(db, scope, owner)
-                    && !(visibility == Some("protected") && derives(cx, scope, requester_env, owner).await)
-                {
-                    continue;
-                }
-            }
-        }
-        let site = db.site(at, scope);
-        if lexical_site == Some(site) {
+        let Some((site, resolved)) = inherited_receiver(
+            cx, owner, env, caller, lexical_site, scope, (at, clause, alias),
+        ).await else {
             continue;
-        }
-        // A qualified and an unqualified read of a named inherited member
-        // must use the same selected binding and storage identity.
-        let named = alias.and_then(|name| db.core.names(scope).get(name));
-        let resolved = if let Some(id) = named
-            && cx.effects() && db.store().environment_instance(env).is_some()
-            && db.symbol(id).origin.node().is_some_and(|at| db.g().is(at, "base_spec"))
-        {
-            crate::creation::request(cx, id, env, site).await.map(|fact| (fact, None))
-        } else {
-            base_receiver(cx, site, env, clause.is_some()).await
         };
         let (receiver, origin) = match resolved {
             Ok(fact) => fact,
@@ -308,15 +333,8 @@ pub(super) async fn inherited(
             None
         };
         let name = db.text(key.name);
-        let view = db.symbol(parent);
-        let child = view.members().and_then(|scope| db.core.names(scope).get(&name));
-        if child.is_none()
-            && !view.origin.node().is_some_and(|node| {
-                let body = db.g().first(node, "module_body").unwrap_or(node);
-                db.g().first(node, "base_spec").is_some()
-                    || db.g().first(body, "shared_inherit").is_some()
-            })
-        {
+        let child = db.symbol(parent).members().and_then(|scope| db.core.names(scope).get(&name));
+        if child.is_none() && !has_bases(db, parent) {
             continue;
         }
         // An unapplied generic base can expose its lexical declarations.
@@ -496,6 +514,20 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
         return result;
     }
     let child = lookup(cx, requester, db.eid(key.requester), &name, owner, primary, public_only).await?;
+    read_child(cx, key, child, env, selected.as_deref()).await
+}
+
+async fn read_child(
+    cx: &Cx<'_, '_>,
+    key: q::Member,
+    child: SymbolId,
+    env: EnvironmentId,
+    selected: Option<&q::BoundFrame>,
+) -> Eval<Fact> {
+    let db = cx.db();
+    let phase = q::Phase::Member { probe: key.probe, name: key.name };
+    let requester = db.scope(key.scope);
+    let missing = || db.fail(FaultKind::Member, REQUESTER, Dep::default());
     let s = db.symbol(child);
     let site = db.site(s.origin.node().ok_or_else(missing)?, s.scope);
     let reference = q::Reference {
@@ -507,7 +539,7 @@ pub(crate) async fn member(cx: &Cx<'_, '_>, key: q::Member) -> Eval<Fact> {
     let answer = cx.get(reference, cx.label(site, phase.alias_body())).await;
     let result = db.decode(&answer);
     let projected = if let Some(frame) = selected {
-        crate::selection::project(db, &frame, result)
+        crate::selection::project(db, frame, result)
     } else {
         result
     };

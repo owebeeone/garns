@@ -12,6 +12,8 @@ use garns_kernel::{
     Slot, Term, TermId, declarations::model::SymbolId, dependence::Dep,
 };
 
+mod policy;
+use policy::policy_target;
 mod signature;
 pub(crate) use signature::{form_default, signature, signature_for, slot, slot_for};
 
@@ -117,51 +119,9 @@ async fn drive(
             projection: Default::default(),
             default: None,
         };
-        let mut shape = Dep::default();
-        for input in &inputs {
-            if !matches!(input.kind, BindInput::Written)
-                && let Some(pack) = input.value
-            {
-                shape = db.union(shape, pack.deps[Facet::Shape]);
-            }
-        }
-        if let Err(failure) = progress.check_arity() {
-            let (order, cause) = arity(db, &sig, &inputs, shape);
-            // Only this binder's own arity failure sees its signature.
-            let cause = receiver.map_or(cause, |id| db.union(cause, db.root(id)[Facet::Type]));
-            let mut error = db.fail(failure.kind, site, cause);
-            if failure.kind == FaultKind::Arity && order == 0
-                && let Some((source, actual)) = forwarded_excess(db, &inputs, sig.fixed_len())
-                && let Stop::Failed(report) = &mut error
-            {
-                let detail = db.admission_detail(failure.kind, symbol, Some(actual), None, Some(source), site);
-                db.reposition(report, site, detail);
-            }
-            errors.push((order, error));
-        }
-        loop {
-            let request = progress.next(&mut db.store());
-            let Some(request) = request else { break };
-            if let Err(error) = frame.answer(cx, &mut progress, request, &sig, &mut inputs).await {
-                let order = match request {
-                    BindRequest::Written { segment, .. }
-                    | BindRequest::Admit {
-                        origin: BindOrigin::Written(segment) | BindOrigin::Captured { segment, .. },
-                        ..
-                    } => segment,
-                    _ => inputs.len(),
-                };
-                errors.push((order, error));
-                progress.skip_failed().map_err(|e| db.fail(e.kind, site, Dep::default()))?;
-            }
-        }
-        errors.sort_by_key(|(index, _)| *index);
-        if inputs.iter().all(|i| matches!(i.kind, BindInput::Written)) {
-            db.group_argument_errors(&mut errors);
-        }
-        if let Some(error) = errors.drain(..).map(|(_, error)| error).reduce(|a, b| db.merge(a, b)) {
-            return Err(error);
-        }
+        let shape = frame
+            .bind_inputs(cx, &mut progress, &sig, symbol, receiver, &mut inputs, &mut errors)
+            .await?;
         let binding = progress.finish(&mut db.store()).map_err(|e| db.fail(e.kind, site, shape))?;
         let (arguments, environment) = match binding {
             k::Binding::Bound { arguments, environment } => (arguments, environment),
@@ -293,6 +253,66 @@ struct Frame {
 }
 
 impl Frame {
+    async fn bind_inputs(
+        &mut self,
+        cx: &Cx<'_, '_>,
+        progress: &mut BindProgress,
+        sig: &k::Signature,
+        symbol: SymbolId,
+        receiver: Option<SymbolId>,
+        inputs: &mut [Input],
+        errors: &mut Vec<(usize, Stop)>,
+    ) -> Eval<Dep> {
+        let db = cx.db();
+        let site = self.site;
+        let mut shape = Dep::default();
+        for input in inputs.iter() {
+            if !matches!(input.kind, BindInput::Written)
+                && let Some(pack) = input.value
+            {
+                shape = db.union(shape, pack.deps[Facet::Shape]);
+            }
+        }
+        if let Err(failure) = progress.check_arity() {
+            let (order, cause) = arity(db, sig, inputs, shape);
+            // Only this binder's own arity failure sees its signature.
+            let cause = receiver.map_or(cause, |id| db.union(cause, db.root(id)[Facet::Type]));
+            let mut error = db.fail(failure.kind, site, cause);
+            if failure.kind == FaultKind::Arity && order == 0
+                && let Some((source, actual)) = forwarded_excess(db, inputs, sig.fixed_len())
+                && let Stop::Failed(report) = &mut error
+            {
+                let detail = db.admission_detail(failure.kind, symbol, Some(actual), None, Some(source), site);
+                db.reposition(report, site, detail);
+            }
+            errors.push((order, error));
+        }
+        loop {
+            let request = progress.next(&mut db.store());
+            let Some(request) = request else { break };
+            if let Err(error) = self.answer(cx, progress, request, sig, inputs).await {
+                let order = match request {
+                    BindRequest::Written { segment, .. }
+                    | BindRequest::Admit {
+                        origin: BindOrigin::Written(segment) | BindOrigin::Captured { segment, .. },
+                        ..
+                    } => segment,
+                    _ => inputs.len(),
+                };
+                errors.push((order, error));
+                progress.skip_failed().map_err(|e| db.fail(e.kind, site, Dep::default()))?;
+            }
+        }
+        errors.sort_by_key(|(index, _)| *index);
+        if inputs.iter().all(|i| matches!(i.kind, BindInput::Written)) {
+            db.group_argument_errors(errors);
+        }
+        if let Some(error) = errors.drain(..).map(|(_, error)| error).reduce(|a, b| db.merge(a, b)) {
+            return Err(error);
+        }
+        Ok(shape)
+    }
+
     async fn answer(
         &mut self,
         cx: &Cx<'_, '_>,
@@ -594,7 +614,7 @@ pub(crate) async fn check_slot(
             && let Some(target) = policy_target(db, q::Site(syntax))
         {
             let required = cx.expr(target, context).await?;
-            return policy_contract(cx, actual, required, site).await;
+            return policy::contract(cx, actual, required, site).await;
         }
         let expected = evaluate(cx, term, context).await?;
         check(cx, actual, expected, domain, site).await?;
@@ -731,79 +751,4 @@ mod tests {
         assert_eq!(tail.deps[Facet::Shape], shape);
         assert_eq!(db.element(tail, 0), db.element(last, 0));
     }
-}
-
-// A policy port describes the identity its callable receives. It is not
-// a runtime call during header construction. Resolve the target in the
-// receiving prefix and the parameter in the provider's captured instance.
-fn policy_target(db: &Db<'_>, site: q::Site) -> Option<q::Site> {
-    use k::declarations::references::{Step, spine};
-    let loc = db.loc(site);
-    let path = spine(db.g(), loc.at).ok()??;
-    let [Step::Runtime { at }] = path.steps.as_slice() else {
-        return None;
-    };
-    if !matches!(path.name?, "context" | "row")
-        || db.core.lookup(path.name?, loc.scope) != db.core.intrinsic(path.name?)
-        || garns_decl::cst::first_text(at) != Some("(")
-    {
-        return None;
-    }
-    let mut args = nodes(at);
-    let arg = args.next()?;
-    if args.next().is_some() || !db.g().is(arg, "argument") || nodes(arg).count() != 1 {
-        return None;
-    }
-    Some(db.site(nodes(arg).next()?, loc.scope))
-}
-async fn policy_contract(cx: &Cx<'_, '_>, actual: Fact, required: Fact, site: q::Site) -> Eval<()> {
-    use k::declarations::kinds::Kind;
-    let db = cx.db();
-    let fail = || {
-        db.fail(
-            FaultKind::Constraint,
-            site,
-            db.join(actual.deps, required.deps)[Facet::Type],
-        )
-    };
-    let (id, frame) = match db.node(db.unalias(actual.term)) {
-        Term::Bound {
-            symbol,
-            environment,
-            ..
-        } => (symbol, environment),
-        Term::Nominal { symbol, .. } => (symbol, db.empty()),
-        _ => return Err(fail()),
-    };
-    let decl = db.symbol(id);
-    if decl.kind() != Kind::Policy {
-        return Err(fail());
-    }
-    let params = db
-        .g()
-        .first(decl.origin.node().ok_or_else(fail)?, "parameters")
-        .ok_or_else(fail)?;
-    let mut items = nodes(params);
-    let arg = items.next().ok_or_else(fail)?;
-    if items.next().is_some() {
-        return Err(fail());
-    }
-    let ty = garns_decl::cst::after_token(arg, ":").ok_or_else(fail)?;
-    let ty = cx.expr(db.site(ty, decl.scope), frame).await?.term;
-    let Term::Application {
-        family, arguments, ..
-    } = db.node(db.unalias(ty))
-    else {
-        return Err(fail());
-    };
-    let Term::Family { symbol, .. } = db.node(family) else {
-        return Err(fail());
-    };
-    let resource = db.store().element(arguments, 0).ok_or_else(fail)?;
-    if Some(symbol) != db.core.intrinsic("identity")
-        || !db.store().equivalent(resource, required.term)
-    {
-        return Err(fail());
-    }
-    Ok(())
 }

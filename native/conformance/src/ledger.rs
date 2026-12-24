@@ -90,7 +90,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
 }
 
 /// The accepted causal contract, which `contract line N` and `contract T-…` cite.
-const CONTRACT: &str = include_str!("../../../dev-docs/RustResolver-CausalContract.md");
+const CONTRACT: &str = include_str!("../../../dev-docs/history/2026-11-03-pre-gyld/RustResolver-CausalContract.md");
 
 /// A decided rule (§3.5): a D-number (D-9 to D-29), an accepted DR row (DR-1 to DR-13),
 /// a dated owner ruling (`owner ruling YYYY-MM-DD`, a calendar date) or a sentence of

@@ -1,6 +1,9 @@
 //! Presentation of independent argument failures. The binder keeps the
 //! original causal conditions for projection and candidate classification.
-use super::*;
+use super::{
+    Db, Dep, Detail, Diagnostic, EnvironmentId, FaultKind, Kind, Step, Stop, SymbolId, TermId,
+    after_token, k, position, q, spine,
+};
 use garns_decl::declarations::model::{Entity, Note, ScopeRole};
 use k::dependence::ConditionKind;
 

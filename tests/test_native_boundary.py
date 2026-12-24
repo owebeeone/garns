@@ -1,4 +1,5 @@
 """Exercise the same retirement checks on synthetic source and wheel trees."""
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -8,6 +9,15 @@ from tools.check_native_boundary import findings
 
 
 class NativeBoundary(unittest.TestCase):
+    def test_conformance_ledger_uses_the_pinned_causal_contract(self):
+        root = Path(__file__).resolve().parents[1]
+        path = 'dev-docs/history/2026-11-03-pre-gyld/RustResolver-CausalContract.md'
+        ledger = (root / 'native/conformance/src/ledger.rs').read_text(encoding='utf-8')
+        self.assertIn(f'include_str!("../../../{path}")', ledger)
+        data = (root / path).read_bytes().replace(b'\r\n', b'\n')
+        self.assertEqual(sha256(data).hexdigest(),
+                         '2abfd4faf61f84644ea129fed123685465631ec60b5cba49ea59800b6531559f')
+
     def test_retained_runtime_has_no_legacy_imports(self):
         self.assertEqual(list(findings(Path(__file__).resolve().parents[1], True)), [])
 

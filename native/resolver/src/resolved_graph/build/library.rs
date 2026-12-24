@@ -859,6 +859,9 @@ impl<'a> Library<'a> {
                 } else {
                     self.parameters(id, env)
                 };
+                if self.publish_records && kind == Kind::Method {
+                    self.queue_method_records(&params, depth);
+                }
                 if let Some(list) = g.first(at, "path_list") {
                     for path in g.named(list, "path") {
                         if let Some((_, ty)) = params
@@ -1971,6 +1974,32 @@ impl<'a> Library<'a> {
         self.receivers(id, env, site);
         let root = if self.publish_records && role == "type" { declared } else { t };
         self.observe_applications(id, site, role, root, depth, fact);
+    }
+
+    // Method inputs can be the only route to a record in a module
+    // used solely for its types. Follow its actual type arguments without
+    // creating a synthetic application or borrowing the caller's frame.
+    fn queue_method_records(&mut self, params: &[(String, TermId)], depth: usize) {
+        let mut pending: Vec<_> = params.iter().map(|(_, t)| *t).collect();
+        let mut seen = HashSet::new();
+        while let Some(term) = pending.pop() {
+            let term = self.session.store.unalias(term);
+            if !seen.insert(term) {
+                continue;
+            }
+            match *self.session.store.term(term) {
+                Term::Application { arguments, .. } | Term::Pack(arguments) => {
+                    pending.extend(self.session.store.elements(arguments));
+                }
+                Term::Declared { reference, .. } => pending.push(reference),
+                _ => {}
+            }
+            if let Some((record, bound)) = crate::application::context(&mut self.session, term)
+                && self.session.core.symbol(record).kind() == Kind::Record
+            {
+                self.queue.push_back((record, bound, depth + 1));
+            }
+        }
     }
 
     fn observe_applications(

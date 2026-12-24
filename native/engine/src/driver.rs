@@ -87,28 +87,29 @@ impl Policy<Key, Answer, q::EdgeLabel> for Db<'_> {
 pub(crate) async fn run(cx: Cx<'_, '_>, key: Key) -> Result<Answer, Abort> {
     let db = cx.db();
     let mut answer = match key {
-        Key::Reference(k) if matches!(k.mode, q::ReferenceMode::DefaultArgument(_) | q::ReferenceMode::FieldDefault(_)) => {
+        Key::Reference(k @ q::Reference { mode: q::ReferenceMode::DefaultArgument(formal), .. }) => {
             let env = db.eid(k.environment);
             let answer = async {
                 crate::selection::register(&cx, k.site).await?;
-                let slot = match k.mode {
-                    q::ReferenceMode::DefaultArgument(formal) => {
-                        crate::binding::slot_for(&cx, db.sid(formal), env, k.site).await?.0
-                    }
-                    q::ReferenceMode::FieldDefault(ty) => garns_kernel::Slot::Fixed {
-                        domain: garns_kernel::Domain::only(garns_kernel::Category::Value),
-                        constraint: Some(db.tid(ty)),
-                        default: None,
-                        family: None,
-                    },
-                    _ => unreachable!(),
+                let slot = crate::binding::slot_for(&cx, db.sid(formal), env, k.site).await?.0;
+                let value = crate::binding::form(&cx, k.site, env, Some(&slot), env).await?;
+                crate::binding::admit(&cx, &slot, value, env, k.site).await?;
+                Ok(value)
+            }.await;
+            Answer::new(k, db.encode(answer), false)
+        }
+        Key::Reference(k @ q::Reference { mode: q::ReferenceMode::FieldDefault(ty), .. }) => {
+            let env = db.eid(k.environment);
+            let answer = async {
+                crate::selection::register(&cx, k.site).await?;
+                let slot = garns_kernel::Slot::Fixed {
+                    domain: garns_kernel::Domain::only(garns_kernel::Category::Value),
+                    constraint: Some(db.tid(ty)),
+                    default: None,
+                    family: None,
                 };
                 let value = crate::binding::form(&cx, k.site, env, Some(&slot), env).await?;
-                if matches!(k.mode, q::ReferenceMode::FieldDefault(_)) {
-                    crate::binding::check_slot(&cx, &slot, value, env, k.site).await?;
-                } else {
-                    crate::binding::admit(&cx, &slot, value, env, k.site).await?;
-                }
+                crate::binding::check_slot(&cx, &slot, value, env, k.site).await?;
                 Ok(value)
             }.await;
             Answer::new(k, db.encode(answer), false)

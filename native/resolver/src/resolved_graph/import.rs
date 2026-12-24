@@ -1009,7 +1009,7 @@ impl ResolvedGraph {
                         validate_context_read(
                             &nodes, &world_owners,
                             query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
-                            index, slot, expr, syntax,
+                            index, slot, expr, syntax, tree,
                         )?;
                     }
                     if has_keyless && node.kind == Kind::Operation && is_body {
@@ -3008,7 +3008,39 @@ impl<'a> SourceIndex<'a> {
                     .as_ref()
                     .is_some_and(|origin| origin.file == path.origin.file)
         });
+        // Resolve a component formal through its checked creation. A
+        // detached top-level provider has no world instance declaration.
+        let mut external = vec![first.to_owned()];
+        let mut actuals = nodes[query].context.bindings.iter()
+            .filter(|(formal, _)| nodes[*formal].name == first);
+        let component = match actuals.next() {
+            Some((_, Target::Declaration(id))) if !suffix.is_empty()
+                && nodes[*id].kind == Kind::Module => {
+                if actuals.next().is_some() || detached.is_some() || inherited_head.is_some() {
+                    return None;
+                }
+                Some(*id)
+            }
+            _ => None,
+        };
         let mut selected = loop {
+            if let Some(provider) = component {
+                let (_, path) = nodes[provider].path.split_last()?;
+                let (name, parent) = path.split_last()?;
+                if let Some(instance) = self.member(world, parent, name) {
+                    if !matches!(nodes[instance].view, View::Alias { target } if target == provider) {
+                        return None;
+                    }
+                    break Some(instance);
+                }
+                if !parent.is_empty() || !self.names.contains_key(&(None, path))
+                    || world.is_some() && self.names.contains_key(&(world, path))
+                {
+                    return None;
+                }
+                external = path.to_vec();
+                break None;
+            }
             if detached.is_some() || lexical.is_some() {
                 if let Some(local) = self.member(world, scope, first) {
                     if detached.is_some() {
@@ -3045,7 +3077,6 @@ impl<'a> SourceIndex<'a> {
         {
             return None;
         }
-        let mut external = vec![first.to_owned()];
         for (i, step) in suffix.iter().enumerate() {
             let [dot, name] = step.children.as_slice() else {
                 return None;
@@ -3185,9 +3216,18 @@ fn validate_context_read(
     slot: usize,
     expr: &Expr,
     syntax: &Syntax,
+    tree: &Expression,
 ) -> Result<(), Error> {
-    let View::Field { declared_type } = nodes[slot].view else {
-        return Err(bad("callable used as a data context"));
+    // A canonical codec is a provider reference, never a data read.
+    let codec = nodes[reader].kind == Kind::Format
+        && tree.syntax.kind == "format_property"
+        && matches!(&tree.syntax.children[..], [keyword, path] if keyword.kind == "KW_CANONICAL"
+            && keyword.text.as_deref() == Some("canonical") && std::ptr::eq(path, syntax))
+        && matches!(&tree.root.children[..], [operand] if std::ptr::eq(operand, expr));
+    let expected = match nodes[slot].view {
+        View::Field { declared_type } => Some(declared_type),
+        View::Base if codec => None,
+        _ => return Err(bad("callable used as a data context")),
     };
     let (_, scope) = nodes[reader].path.split_last().ok_or_else(|| bad("missing context scope"))?;
     let world = owners[reader];
@@ -3196,7 +3236,7 @@ fn validate_context_read(
             && matches!(&name.children[..], [token] if matches!(token.kind.as_str(), "NAME" | "FIELD_NAME" | "KW_VALUE")
                 && token.text.as_ref() == Some(&nodes[slot].name)))
         || !matches!(&expr.children[..], [name] if matches!(name.link, Link::Structural) && name.ty.is_none())
-        || expr.ty != Some(declared_type)
+        || expr.ty != expected
         || (world.is_none() && !inventory.components.contains(scope))
         || inventory.member(world, scope, &nodes[slot].name) != Some(slot)
         || !same_owned_component(nodes, owners, reader, slot)
