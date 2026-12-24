@@ -184,8 +184,15 @@ impl<'a> Inspection<'a> {
         let row = db
             .resolve_in(db.site(shape, sym.scope), e)
             .map_err(|d| format!("{} row {d:?}", sym.name))?;
-        for field in self.names(row, true)? {
-            let f = self.member(row, &field)?;
+        self.field_references(row, &mut result)?;
+        if self.db().symbol(s).kind() == Kind::Target {
+            self.field_references(t, &mut result)?;
+        }
+        Ok(result)
+    }
+    fn field_references(&mut self, receiver: TermId, result: &mut Vec<Value>) -> Result<()> {
+        for field in self.names(receiver, true)? {
+            let f = self.member(receiver, &field)?;
             let (id, env) = self.binding(f)?;
             let db = self.db();
             let x = db.symbol(id);
@@ -257,7 +264,7 @@ impl<'a> Inspection<'a> {
                 result.push(json!({"field":field,"target":target}));
             }
         }
-        Ok(result)
+        Ok(())
     }
 }
 #[derive(serde::Deserialize)]
@@ -415,6 +422,18 @@ fn inspect(req: Request) -> Result<Value> {
     for path in req.paths {
         let mut choices = HashSet::new();
         for (prefix, candidates) in &roots {
+            if path == *prefix {
+                for &root in candidates {
+                    let (symbol, _) = audit.binding(root)?;
+                    if matches!(
+                        audit.db().symbol(symbol).kind(),
+                        Kind::Target | Kind::Source | Kind::View
+                    ) {
+                        choices.insert(audit.db().unalias(root));
+                    }
+                }
+                continue;
+            }
             let Some(tail) = path
                 .strip_prefix(prefix)
                 .and_then(|rest| rest.strip_prefix('.'))

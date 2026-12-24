@@ -148,3 +148,42 @@ class SelectionInspectionTests(unittest.TestCase):
         self.assertIn(left, {identity(item) for item in batch["worlds"]["product.chosen"]})
         self.assertTrue(batch["report"]["dependent_obligations"])
         self.assertFalse(self.audit()["passed"])
+
+    def test_exact_resource_alias_preserves_evidence_and_owner(self):
+        for owner in ("left", "right"):
+            with self.subTest(owner=owner):
+                self.source.write_text(self.prefix + f"""
+                    alias {owner}.Rows as selected
+                    world App {{ public shared inherit left as L }}
+                    create App as app
+                """)
+                paths = ["selected", owner + ".Rows"]
+                results = inspect_selections(self.root, paths)["results"]
+                self.assertIsNotNone(results[0]["evidence"])
+                self.assertEqual(results[0]["evidence"], results[1]["evidence"])
+                for path in paths:
+                    result = self.audit(path)
+                    self.assertEqual(result["passed"], owner == "left", result)
+                    self.assertEqual([d["code"] for d in result["diagnostics"]],
+                                     [] if owner == "left" else ["E_WORLD_REACHABILITY"])
+
+    def test_resource_body_relationships_check_the_selected_owner(self):
+        for qualifier in ("", "optional "):
+            for owner in ("left", "right"):
+                with self.subTest(owner=owner, qualifier=qualifier):
+                    self.source.write_text(self.prefix + f"""
+                        module Links {{
+                            public record Link {{ id: Text }}
+                            public resource Rows of Link {{
+                                identity(id) supplied
+                                identity owner: {qualifier}{owner}.Rows
+                            }}
+                        }}
+                        world App {{ public shared inherit left as L public create Links as Data }}
+                        create App as app
+                    """)
+                    result = self.audit("app.Data.Rows")
+                    self.assertEqual(result.get("canonical_identity_references_checked"), 1, result)
+                    self.assertEqual(result["passed"], owner == "left", result)
+                    self.assertEqual([d["code"] for d in result["diagnostics"]],
+                                     [] if owner == "left" else ["E_REFERENCE_FAMILY"])
