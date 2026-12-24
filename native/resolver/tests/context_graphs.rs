@@ -388,3 +388,45 @@ fn missing_query_binding_cannot_expose_an_outer_namesake() {
         reject(&doc);
     }
 }
+
+#[test]
+fn source_positions_exclude_captures_and_reject_permuted_formals() {
+    let data = "module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}}";
+    reopened(&format!(
+        "{data} module Outer[type T] {{
+        public module Reads[component D:Data] {{query find(){{from D.Rows as r show r}}}}
+        public create Reads[provider] as inner public create Data as provider}}
+        world App {{public create Outer[Text] as reader}}"
+    ));
+    let mut doc = reopened(&format!(
+        "{data}
+        module Reads[component D:Data,component A:Data] {{query find(){{from D.Rows as r show r}}}}
+        world App {{public create Data as first public create Data as second
+        public create Reads[first,second] as read public create Reads[second,first] as other}}"
+    ));
+    let nodes = &mut doc["nodes"];
+    let module = decl(nodes, "app.read.Reads");
+    let bindings = nodes[&module]["bindings"]["ref"].as_str().unwrap();
+    let ids: Vec<_> = nodes[bindings]["representation"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["ref"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(ids.len(), 2);
+    for suffix in ["Rows", "Data"] {
+        let first = decl(nodes, &format!("app.first.{suffix}"));
+        let second = decl(nodes, &format!("app.second.{suffix}"));
+        for node in nodes.as_object_mut().unwrap().values_mut() {
+            if node["name_details"]["referenced_declaration"]["ref"] == first {
+                node["name_details"]["referenced_declaration"]["ref"] = json!(second);
+            }
+        }
+    }
+    reject(&doc);
+    let nodes = &mut doc["nodes"];
+    let old = nodes[&ids[0]]["formal"].clone();
+    nodes[&ids[0]]["formal"] = nodes[&ids[1]]["formal"].clone();
+    nodes[&ids[1]]["formal"] = old;
+    reject(&doc);
+}

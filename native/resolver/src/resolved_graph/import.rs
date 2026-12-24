@@ -2935,14 +2935,32 @@ impl<'a> SourceIndex<'a> {
             _ if world.is_none() => self.modules.get(&(None, scope)).copied().flatten(),
             _ => None,
         };
-        // A missing creation binding cannot erase an actual component
-        // argument and turn a qualified source into an outer lookup.
+        // Captures include enclosing parameters. Only positions declared
+        // by this module consume its own positional arguments.
         if let Some(id) = module {
-            let creation = &nodes[id].context;
-            for (position, actual) in creation.arguments.iter().enumerate() {
-                if matches!(actual, Target::Declaration(provider) if nodes[*provider].kind == Kind::Module)
-                    && creation.bindings.get(position).map(|(_, value)| value) != Some(actual)
-                {
+            let declaration = &nodes[id];
+            let creation = &declaration.context;
+            if creation.arguments.iter().any(|arg| {
+                matches!(arg, Target::Declaration(provider) if nodes[*provider].kind == Kind::Module)
+            }) {
+                let origin = declaration.origin.as_ref()?;
+                let mut positions = BTreeMap::new();
+                for &(formal, actual) in &creation.bindings {
+                    let parameter = &nodes[formal];
+                    let (_, parent) = parameter.path.split_last()?;
+                    if parent.last() != Some(&declaration.name) {
+                        continue;
+                    }
+                    let at = parameter.origin.as_ref()?;
+                    let key = (at.line, at.column);
+                    if at.file == origin.file && key > (origin.line, origin.column)
+                        && key < (origin.end_line?, origin.end_column?)
+                        && positions.insert(key, actual).is_some()
+                    {
+                        return None;
+                    }
+                }
+                if positions.into_values().ne(creation.arguments.iter().copied()) {
                     return None;
                 }
             }
@@ -2951,18 +2969,17 @@ impl<'a> SourceIndex<'a> {
             .filter(|(formal, _)| nodes[*formal].name == first);
         let supplied = local.next();
         let mut required = module.into_iter().flat_map(|id| {
-            nodes[id].context.bindings.iter().enumerate()
-        }).filter(|(_, (formal, _))| nodes[*formal].name == first);
+            nodes[id].context.bindings.iter()
+        }).filter(|(formal, _)| nodes[*formal].name == first);
         let expected = required.next();
         if local.next().is_some() || required.next().is_some() {
             return None;
         }
         match (expected, supplied) {
-            (Some((position, binding @ (_, Target::Declaration(id)))), provided)
+            (Some(binding @ (_, Target::Declaration(id))), provided)
                 if nodes[*id].kind == Kind::Module =>
             {
-                let creation = &nodes[module?].context;
-                if provided != Some(binding) || creation.arguments.get(position) != Some(&binding.1) {
+                if provided != Some(binding) {
                     return None;
                 }
                 Some(Some(*id))
