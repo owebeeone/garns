@@ -1,0 +1,15 @@
+"""Phase 6 | Permanent synthetic regression contracts after supplementverdict.gyld.py."""
+from gyld import Component, model, use
+
+
+class Coverage(Component):
+    mandate = """Owner requested permanent regression coverage and independent review before Python compiler retirement. Limit this change to native/resolver/tests/historical.rs and historical/ under that directory, Gyld evidence, review records and GWZ pin. No product, grammar, dependency, application or legacy test changes. Preserve Python until its consumers and their other assertions have independent replacements."""
+    sources = """Port the synthetic programs exercised by the 36 unit modules in the entry.gyld.py comparison. Comments identify their test methods. Stable IDs use the diagnosticsverdict.gyld.py comparison order at c08ab9dc000f293a671e00e3a76cd0099aa30505, including repeated calls. Rebase paths per case to /virtual with distinct basenames and preserve the selected entry. Recover 1457 directly from tests/test_validation_cli.py test_imported_template_and_inherited_substitution because the trace lacked the two source strings. No serialized compiler reports, private application inputs, temporary paths or runtime Python dependency."""
+    decisions = """Fix the agreed diagnostic sequences for 728 clean and 615 identical rejections and the reviewed Rust sequences for 96 divergent rejections from diagnosticsverdict.gyld.py. The eighteen cases labelled by acceptance18.gyld.py retain the approved outcome, pending count and strict exit. Keep independent semantic controls in accepted_history.rs and collection_contracts.rs described by inputverdict.gyld.py, including cycle rejection, reduced depth and record rule ownership. These contracts do not freeze message prose."""
+    modes = """Use the parser bridge default depth 128. For the 1308 library calls check both modes. In addition to the eighteen decisions, protect zero versus nonzero obligations on successful checks using the accepted supplementverdict.gyld.py release wheel observations. Overall 294 complete, 383 open and 631 rejected. For 149 analyses preserve the same checkpoint's entry, pass, completeness, coverage and exit distinctions. Of these 93 reject, 23 pass with complete coverage and 33 are diagnostic-free with incomplete coverage and exit one. These distinctions describe a regression baseline. Intentional changes require explicit review against the relevant rule."""
+    boundary = """Run cargo test --locked --offline --release -p garns_resolver --test historical from native. Reconcile all IDs and compare the existing historical suite, installed package, selected graphs and public checks separately. Coverage concerns the historical compiler call matrix. It does not replace Python assertions about private inspection, report content, CLI behavior, or every aspect of graph semantics. Keep those tests active and audit consumers under entry.gyld.py before deletion. No retirement or phase exit here."""
+
+
+@model
+class Permanent(Component):
+    coverage = use(Coverage)
