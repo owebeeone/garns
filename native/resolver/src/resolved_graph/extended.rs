@@ -106,6 +106,11 @@ impl Edges {
         }
     }
     pub(super) fn check(&self, s: &Syntax, e: &Expr) -> Result<(), Error> {
+        // These uses carry only a local label or an exact declaration edge.
+        // Publication emits no independently overridable expression type.
+        if self.special(s) && e.ty.is_some() {
+            return Err(bad("unexpected type on selected reference"));
+        }
         if let Some(&t) = self.names.get(&std::ptr::from_ref(s)) {
             if !matches!(e.link,Link::Name(n) if n==t) || e.projection.is_some() {
                 return Err(bad("redirected selected reference"));

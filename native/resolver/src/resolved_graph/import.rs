@@ -933,6 +933,15 @@ impl ResolvedGraph {
                 )) = todo.pop()
                 {
                     selected.check(syntax, expr)?;
+                    if expr.ty.is_some() && (matches!(node.kind, Kind::Workflow | Kind::Coordination)
+                        || label
+                        || !locals.is_empty() && !is_body && syntax.kind == "path"
+                            && syntax.children.len() == 1
+                            && syntax.children[0].children.first().and_then(|n| n.text.as_deref())
+                                .is_some_and(|name| locals.contains(&name)))
+                    {
+                        return Err(bad("unexpected type on lexical expression"));
+                    }
                     let projected_part = projected_part || selected.special(syntax);
                     let binder = if (predicate
                         || !is_body && matches!(node.kind, Kind::Type | Kind::Intent))

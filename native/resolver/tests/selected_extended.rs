@@ -236,3 +236,41 @@ fn lexical_paths_cannot_acquire_declaration_edges() {
         }
     }
 }
+
+#[test]
+fn selected_paths_cannot_claim_a_foreign_result_type() {
+    let parser = Parser::embedded().unwrap();
+    for &(k, s) in CASES {
+        if !matches!(
+            k,
+            "68.1" | "74.1" | "75.1" | "79.1" | "81.1" | "83.1" | "83.2" | "87.1"
+        ) {
+            continue;
+        }
+        let files = application(s, "public create A as other");
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+        assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
+        let doc: serde_json::Value = serde_json::from_str(&j).unwrap();
+        let nodes = doc["nodes"].as_object().unwrap();
+        let (foreign, _) = nodes
+            .iter()
+            .find(|(_, n)| n["path"] == serde_json::json!(["hostWorld", "other", "S"]))
+            .unwrap();
+        let mut checked = 0;
+        for (edge, n) in nodes {
+            if !matches!(n["syntax_kind"].as_str(), Some("path" | "callable_path")) {
+                continue;
+            }
+            assert!(n["result_type"].is_null());
+            let mut changed = doc.clone();
+            changed["nodes"][edge]["result_type"] = serde_json::json!({"ref":foreign});
+            assert!(
+                ResolvedGraph::from_json(&changed.to_string()).is_err(),
+                "{k} {edge}"
+            );
+            checked += 1;
+        }
+        assert!(checked > 0);
+    }
+}
