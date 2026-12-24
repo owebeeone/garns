@@ -350,3 +350,41 @@ fn query_bindings_cannot_be_swapped_between_creations() {
     }
     reject(&altered);
 }
+
+#[test]
+fn missing_query_binding_cannot_expose_an_outer_namesake() {
+    let source = "module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}}
+        module Reads[component D:Data] {query find(){from D.Rows as r show r}}
+        world App {public create Data as first public create Data as D public create Reads[first] as read}";
+    for (formals, actuals) in [
+        ("component D:Data", "first"),
+        ("type T,component D:Data", "Text,first"),
+        ("component D:Data,component A:Data", "first,D"),
+    ] {
+        let mut doc = reopened(
+            &source
+                .replace("component D:Data", formals)
+                .replace("Reads[first]", &format!("Reads[{actuals}]")),
+        );
+        let nodes = &mut doc["nodes"];
+        let query = decl(nodes, "app.read.find");
+        for suffix in ["Rows", "Data"] {
+            let first = decl(nodes, &format!("app.first.{suffix}"));
+            let sibling = decl(nodes, &format!("app.D.{suffix}"));
+            let mut redirected = false;
+            for node in nodes.as_object_mut().unwrap().values_mut() {
+                if node["name_details"]["referenced_declaration"]["ref"] == first {
+                    node["name_details"]["referenced_declaration"]["ref"] = json!(sibling);
+                    redirected = true;
+                }
+            }
+            assert!(redirected);
+        }
+        reject(&doc);
+        doc["nodes"][&query]["bindings"] = doc["nodes"][&query]["arguments"].clone();
+        reject(&doc);
+        let module = decl(&doc["nodes"], "app.read.Reads");
+        doc["nodes"][&module]["bindings"] = doc["nodes"][&query]["arguments"].clone();
+        reject(&doc);
+    }
+}

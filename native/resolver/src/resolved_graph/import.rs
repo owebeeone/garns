@@ -2906,6 +2906,72 @@ impl<'a> SourceIndex<'a> {
         self.resolve_path(nodes, world, query, path, Some(expr))
     }
 
+    // Outer None means inconsistent evidence. Only Some(None) allows
+    // lexical lookup in place of a component argument.
+    fn bound_source(
+        &self,
+        nodes: &[Node],
+        world: Option<usize>,
+        scope: &[String],
+        query: usize,
+        first: &str,
+    ) -> Option<Option<usize>> {
+        let instance = scope.split_last().and_then(|(name, parent)| {
+            self.names.get(&(world, parent))?.get(name.as_str())
+        });
+        let module = match instance {
+            Some(Some(id)) if nodes[*id].kind == Kind::Instance => {
+                let View::Alias { target } = nodes[*id].view else {
+                    return None;
+                };
+                if nodes[target].kind != Kind::Module
+                    || nodes[target].path.split_last()?.1 != scope
+                {
+                    return None;
+                }
+                Some(target)
+            }
+            Some(None) => return None,
+            _ if world.is_none() => self.modules.get(&(None, scope)).copied().flatten(),
+            _ => None,
+        };
+        // A missing creation binding cannot erase an actual component
+        // argument and turn a qualified source into an outer lookup.
+        if let Some(id) = module {
+            let creation = &nodes[id].context;
+            for (position, actual) in creation.arguments.iter().enumerate() {
+                if matches!(actual, Target::Declaration(provider) if nodes[*provider].kind == Kind::Module)
+                    && creation.bindings.get(position).map(|(_, value)| value) != Some(actual)
+                {
+                    return None;
+                }
+            }
+        }
+        let mut local = nodes[query].context.bindings.iter()
+            .filter(|(formal, _)| nodes[*formal].name == first);
+        let supplied = local.next();
+        let mut required = module.into_iter().flat_map(|id| {
+            nodes[id].context.bindings.iter().enumerate()
+        }).filter(|(_, (formal, _))| nodes[*formal].name == first);
+        let expected = required.next();
+        if local.next().is_some() || required.next().is_some() {
+            return None;
+        }
+        match (expected, supplied) {
+            (Some((position, binding @ (_, Target::Declaration(id)))), provided)
+                if nodes[*id].kind == Kind::Module =>
+            {
+                let creation = &nodes[module?].context;
+                if provided != Some(binding) || creation.arguments.get(position) != Some(&binding.1) {
+                    return None;
+                }
+                Some(Some(*id))
+            }
+            (_, Some((_, Target::Declaration(id)))) if nodes[*id].kind == Kind::Module => None,
+            _ => Some(None),
+        }
+    }
+
     // Without bindings, classify an authored path from the declaration inventory
     // alone. This lookup must never substitute for checking the owner edge.
     fn resolve_path(
@@ -3015,45 +3081,16 @@ impl<'a> SourceIndex<'a> {
         // Resolve a component formal through its checked creation. A
         // detached top-level provider has no world instance declaration.
         let mut external = vec![first.to_owned()];
-        let mut actuals = nodes[query].context.bindings.iter()
-            .filter(|(formal, _)| nodes[*formal].name == first);
-        let component = match actuals.next() {
-            Some((formal, Target::Declaration(id))) if !suffix.is_empty()
-                && nodes[*id].kind == Kind::Module => {
-                if actuals.next().is_some() || detached.is_some() || inherited_head.is_some() {
-                    return None;
-                }
-                // An expression and its local environment can be redirected
-                // together. Anchor both to the enclosing creation.
-                let (name, parent) = scope.split_last()?;
-                let module = if let Some(instance) = self.member(world, parent, name) {
-                    let View::Alias { target } = nodes[instance].view else {
-                        return None;
-                    };
-                    if nodes[instance].kind != Kind::Instance
-                        || nodes[target].kind != Kind::Module
-                        || nodes[target].path.split_last()?.1 != scope
-                    {
-                        return None;
-                    }
-                    target
-                } else if world.is_none() {
-                    self.modules.get(&(None, scope)).copied().flatten()?
-                } else {
-                    return None;
-                };
-                let creation = &nodes[module].context;
-                let position = creation.bindings.iter().position(|(key, _)| key == formal)?;
-                let actual = Target::Declaration(*id);
-                if creation.bindings[position].1 != actual
-                    || creation.arguments.get(position) != Some(&actual)
-                {
-                    return None;
-                }
-                Some(*id)
-            }
-            _ => None,
+        // The creation determines whether this head denotes a formal.
+        // Omitting a query binding must never expose an outer namesake.
+        let component = if suffix.is_empty() {
+            None
+        } else {
+            self.bound_source(nodes, world, scope, query, first)?
         };
+        if component.is_some() && (detached.is_some() || inherited_head.is_some()) {
+            return None;
+        }
         let mut selected = loop {
             if let Some(provider) = component {
                 let (_, path) = nodes[provider].path.split_last()?;
