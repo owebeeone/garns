@@ -365,14 +365,7 @@ impl<'a> Builder<'_, 'a> {
             return Err(self.unsupported(id, "missing derived expression facts"));
         }
         if let Some(expr) = body {
-            let mut tree = self.expression(id, env, owner, node, expr)?;
-            let edges =
-                super::super::extended::bindings(&self.nodes, node, &tree.syntax, |name| {
-                    let target = self.session.core.lookup(name, scope)?;
-                    self.owned.get(&(target, owner)).copied()
-                })?;
-            edges.apply(&mut tree)?;
-            self.nodes[node].facts.body = Some(tree);
+            self.nodes[node].facts.body = Some(self.expression(id, env, owner, node, expr)?);
         }
         self.requirements(id, env, owner, node)
     }
@@ -550,7 +543,12 @@ impl<'a> Builder<'_, 'a> {
             at,
             self.session.core.scope_file(s.scope),
         )?;
-        let root = self.expr(id, env, owner, node, at, false)?;
+        // Resolve checked lexical uses before considering an outer declaration.
+        let bindings = super::super::extended::bindings(&self.nodes, node, &syntax, |name| {
+            let target = self.session.core.lookup(name, s.scope)?;
+            self.owned.get(&(target, owner)).copied()
+        })?;
+        let root = self.expr(id, env, owner, node, at, false, &syntax, &bindings)?;
         Ok(Expression { syntax, root })
     }
     fn expr(
@@ -561,6 +559,8 @@ impl<'a> Builder<'_, 'a> {
         node: usize,
         at: &'a Value,
         raw: bool,
+        syntax: &Syntax,
+        bindings: &super::super::extended::Edges,
     ) -> Result<Expr, Error> {
         let g = self.session.core.grammar();
         let sym = self.session.core.symbol(id);
@@ -577,10 +577,29 @@ impl<'a> Builder<'_, 'a> {
         }
         let raw = raw || kind == "binding_head";
         let mut expr = Expr::default();
+        let mut parts = syntax.children.iter().filter(|part| part.text.is_none());
         for (i, child) in nodes(at).enumerate() {
+            let part = parts
+                .next()
+                .ok_or_else(|| self.unsupported(id, "missing selected syntax"))?;
             let label = kind == "projection_item" && i == 0 && after_token(at, "=").is_some();
-            expr.children
-                .push(self.expr(id, env, owner, node, child, raw || label)?);
+            expr.children.push(self.expr(
+                id,
+                env,
+                owner,
+                node,
+                child,
+                raw || label,
+                part,
+                bindings,
+            )?);
+        }
+        if parts.next().is_some() {
+            return Err(self.unsupported(id, "extra selected syntax"));
+        }
+        if let Some(link) = bindings.link(syntax) {
+            expr.link = link;
+            return Ok(expr);
         }
         if raw {
             return Ok(expr);

@@ -872,6 +872,11 @@ impl ResolvedGraph {
                 }
             }
             let selected = if let Some(body) = &node.facts.body {
+                if matches!(node.kind, Kind::Workflow) && body.syntax.kind != "workflow_decl"
+                    || node.kind == Kind::Coordination && body.syntax.kind != "coordination_decl"
+                {
+                    return Err(bad("incorrect lifecycle body"));
+                }
                 super::extended::bindings(&nodes, index, &body.syntax, |name| {
                     let scope = node.path.split_last()?.1;
                     query_sources
@@ -1016,6 +1021,15 @@ impl ResolvedGraph {
                         }
                     }
                     if syntax.kind == "binding_head" {
+                        // Mapping labels never identify a declaration, even when
+                        // their spelling coincides with an outer name.
+                        let mut pending = vec![expr];
+                        while let Some(label) = pending.pop() {
+                            if !matches!(label.link, Link::Structural) || label.ty.is_some() {
+                                return Err(bad("nonstructural binding label"));
+                            }
+                            pending.extend(&label.children);
+                        }
                         continue;
                     }
                     // The producer keeps binding heads structural. Outside them,

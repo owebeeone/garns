@@ -82,22 +82,28 @@ impl Edges {
         self.names.contains_key(&std::ptr::from_ref(s))
             || self.labels.contains(&std::ptr::from_ref(s))
     }
-    pub(super) fn apply(&self, tree: &mut Expression) -> Result<(), Error> {
-        if self.names.is_empty() {
-            return Ok(());
+    pub(super) fn link(&self, s: &Syntax) -> Option<Link> {
+        let key = std::ptr::from_ref(s);
+        if let Some(&target) = self.names.get(&key) {
+            return Some(Link::Name(target));
         }
-        let mut todo = vec![(&tree.syntax, &mut tree.root)];
-        while let Some((s, e)) = todo.pop() {
-            if let Some(&t) = self.names.get(&std::ptr::from_ref(s)) {
-                match e.link {
-                    Link::Structural => e.link = Link::Name(t),
-                    Link::Name(n) if n == t => {}
-                    _ => return Err(bad("inconsistent selected reference")),
-                }
+        self.labels.contains(&key).then_some(Link::Structural)
+    }
+    // Bound variables, assignment labels and workflow-local results carry
+    // no declaration identity. Keep checked edges and builtin calls distinct.
+    fn lexical_paths(&mut self, site: &Syntax) {
+        let mut todo = vec![site];
+        while let Some(n) = todo.pop() {
+            if matches!(n.kind.as_str(), "path" | "callable_path")
+                && !parts(n).any(|p| {
+                    p.kind == "postfix_part"
+                        && p.children.first().and_then(|c| c.text.as_deref()) == Some("(")
+                })
+            {
+                self.labels.insert(n);
             }
-            todo.extend(parts(s).zip(&mut e.children));
+            todo.extend(parts(n));
         }
-        Ok(())
     }
     pub(super) fn check(&self, s: &Syntax, e: &Expr) -> Result<(), Error> {
         if let Some(&t) = self.names.get(&std::ptr::from_ref(s)) {
@@ -127,6 +133,23 @@ pub(super) fn bindings(
             .ok_or_else(|| bad(format!("missing selected member {name}")))
     };
     match node.kind {
+        Kind::Intent | Kind::Type => {
+            let mut todo = vec![(s, Vec::new())];
+            while let Some((site, locals)) = todo.pop() {
+                if site.kind == "path" && atom(site).is_ok_and(|name| locals.contains(&name)) {
+                    out.labels.insert(site);
+                }
+                for part in parts(site) {
+                    let mut nested = locals.clone();
+                    if site.kind == "every_expr" && part.kind == "condition_block" {
+                        nested.push(atom(
+                            child(site, "name").ok_or_else(|| bad("missing validation binder"))?,
+                        )?);
+                    }
+                    todo.push((part, nested));
+                }
+            }
+        }
         Kind::Query => {
             let Some(block) = child(s, "query_block") else {
                 return Ok(out);
@@ -232,9 +255,9 @@ pub(super) fn bindings(
                 out.bind(path, resource);
             }
         }
-        Kind::Coordination => {
-            if s.kind != "coordination_decl"
-                || child(s, "name").and_then(|v| atom(v).ok()) != Some(&node.name)
+        Kind::Coordination if s.kind == "coordination_decl" => {
+            out.lexical_paths(s);
+            if child(s, "name").and_then(|v| atom(v).ok()) != Some(&node.name)
                 || parts(s)
                     .filter(|p| p.kind == "coordination_property")
                     .count()
@@ -255,9 +278,23 @@ pub(super) fn bindings(
                 }
             }
         }
-        Kind::Workflow => {
-            if s.kind != "workflow_decl"
-                || child(s, "name").and_then(|v| atom(v).ok()) != Some(&node.name)
+        Kind::Workflow if s.kind == "workflow_decl" => {
+            out.lexical_paths(s);
+            // The unique key and digest refer to formals in the workflow.
+            for item in parts(s).filter(|n| n.kind == "workflow_member").take(2) {
+                for path in leaves(item, "path") {
+                    let name = atom(path)?;
+                    let formal = node
+                        .facts
+                        .parameters
+                        .iter()
+                        .copied()
+                        .find(|&p| nodes[p].name == name)
+                        .ok_or_else(|| bad("unknown workflow key"))?;
+                    out.bind(path, formal);
+                }
+            }
+            if child(s, "name").and_then(|v| atom(v).ok()) != Some(&node.name)
                 || leaves(s, "new_effect").len() != 1
                 || leaves(s, "workflow_member").len() != 4
                 || leaves(s, "workflow_member")
@@ -289,6 +326,12 @@ pub(super) fn bindings(
         Kind::Operation => {
             for block in leaves(s, "effects_block") {
                 let effects: Vec<_> = parts(block).collect();
+                if matches!(effects.as_slice(),[one] if matches!(one.kind.as_str(),"object_effect"|"replace_effect"))
+                    || matches!(effects.as_slice(),[binding,iteration] if binding.kind=="let_effect" && iteration.kind=="for_effect")
+                    || matches!(effects.as_slice(),[binding] if binding.kind=="let_effect" && child(binding,"enqueue_effect").is_some() && parts(s).count()==2)
+                {
+                    out.lexical_paths(block);
+                }
                 let source = match effects.as_slice() {
                     [one]
                         if one.kind == "object_effect"

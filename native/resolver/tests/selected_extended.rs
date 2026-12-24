@@ -163,3 +163,76 @@ fn selected_edges_cannot_cross_instances() {
     }
     assert!(failed.is_empty(), "{failed:?}");
 }
+
+#[test]
+fn local_names_shadow_outer_declarations() {
+    let parser = Parser::embedded().unwrap();
+    for &(k, s) in CASES {
+        let names = match k {
+            "50.1" => &["x"][..],
+            "74.1" => &["original", "rendered", "roles"],
+            "75.1" => &["name", "user"],
+            "79.1" => &["kind"],
+            "81.1" => &["id", "attempts_remaining", "attempts_exhausted"],
+            "83.1" | "83.2" => &["item", "saved"],
+            "85.2" => &["receipt"],
+            "87.1" => &["pending", "work", "workflow_receipt"],
+            _ => continue,
+        };
+        let added = names
+            .iter()
+            .map(|name| format!("public record {name} {{n:Text}} "))
+            .collect::<String>();
+        let files = application(
+            &s.replacen("module A {", &format!("module A {{{added}"), 1),
+            "",
+        );
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        assert_eq!(docs.check(true, 128).unwrap()["exit_code"], 0, "{k}");
+        let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+        assert_eq!(ResolvedGraph::from_json(&j).unwrap().to_json().unwrap(), j);
+    }
+}
+
+#[test]
+fn lexical_paths_cannot_acquire_declaration_edges() {
+    let parser = Parser::embedded().unwrap();
+    for &(k, s) in CASES {
+        let files = application(s, "public create A as other");
+        let docs = ApplicationDocuments::parse(&parser, &files).unwrap();
+        let j = docs.checked_graph("a", 128).unwrap().to_json().unwrap();
+        let doc: serde_json::Value = serde_json::from_str(&j).unwrap();
+        let nodes = doc["nodes"].as_object().unwrap();
+        let mut checked = 0;
+        for (id, v) in nodes {
+            if v["view"] != "structural"
+                || !matches!(v["syntax_kind"].as_str(), Some("path" | "callable_path"))
+            {
+                continue;
+            }
+            let kind = match k {
+                "81.1" => "Q",
+                "85.2" => "Work",
+                "50.1" => "B",
+                "74.1" => "R",
+                _ => "R",
+            };
+            let (target, _) = nodes
+                .iter()
+                .find(|(_, v)| v["path"] == serde_json::json!(["hostWorld", "other", kind]))
+                .unwrap();
+            let mut forged = doc.clone();
+            let node = &mut forged["nodes"][id];
+            node["view"] = "name".into();
+            node["name_details"] = serde_json::json!({"referenced_declaration":{"ref":target}});
+            assert!(
+                ResolvedGraph::from_json(&forged.to_string()).is_err(),
+                "{k} {id}"
+            );
+            checked += 1;
+        }
+        if matches!(k, "50.1" | "81.1" | "83.1" | "85.2" | "87.1") {
+            assert!(checked > 0, "{k}");
+        }
+    }
+}
