@@ -74,6 +74,19 @@ impl<'a> Library<'a> {
         let term = self.field_term(id, shape, field).ok_or("E_MEMBER")?;
         let target = self.endpoint(term, shape.1, false).ok_or("E_TYPE")?;
         let row = self.resource_record(target).ok_or("E_TYPE")?;
+        if self.selected {
+            let path =
+                self.default_atom(g.first(selection, "boolean_sequence").ok_or(UNSUPPORTED)?);
+            let (_, args) = self
+                .builtin_application(self.session.store.unalias(term))
+                .ok_or("E_TYPE")?;
+            let resource = self.session.store.element(args, 0).ok_or("E_TYPE")?;
+            self.observations.push((
+                "selection".to_owned(),
+                resource,
+                super::super::references::access_position(path),
+            ));
+        }
         let mut seen = HashSet::new();
         for item in nodes(g.first(selection, "projections").ok_or(UNSUPPORTED)?) {
             let label = words(item);

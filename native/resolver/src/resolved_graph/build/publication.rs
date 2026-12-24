@@ -287,6 +287,8 @@ impl<'a> Builder<'_, 'a> {
             | Kind::Recipe
             | Kind::Function
             | Kind::Method
+            | Kind::Workflow
+            | Kind::Coordination
             | Kind::Operation => {
                 if let Some(params) = g.first(at, "parameters") {
                     for p in g.named(params, "parameter") {
@@ -338,7 +340,9 @@ impl<'a> Builder<'_, 'a> {
                         self.nodes[node].facts.parameters.push(param);
                     }
                 }
-                body = if kind == Kind::Policy {
+                body = if matches!(kind, Kind::Workflow | Kind::Coordination) {
+                    Some(at)
+                } else if kind == Kind::Policy {
                     after_token(at, ":")
                 } else {
                     after_token(at, "=")
@@ -361,7 +365,14 @@ impl<'a> Builder<'_, 'a> {
             return Err(self.unsupported(id, "missing derived expression facts"));
         }
         if let Some(expr) = body {
-            self.nodes[node].facts.body = Some(self.expression(id, env, owner, node, expr)?);
+            let mut tree = self.expression(id, env, owner, node, expr)?;
+            let edges =
+                super::super::extended::bindings(&self.nodes, node, &tree.syntax, |name| {
+                    let target = self.session.core.lookup(name, scope)?;
+                    self.owned.get(&(target, owner)).copied()
+                })?;
+            edges.apply(&mut tree)?;
+            self.nodes[node].facts.body = Some(tree);
         }
         self.requirements(id, env, owner, node)
     }

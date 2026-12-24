@@ -40,6 +40,20 @@ impl<'a> Library<'a> {
         {
             return Err("E_TYPE");
         }
+        if self.selected && self.session.core.symbol(id).kind() != Kind::Coordination {
+            let site = self.default_atom(path);
+            let site = self
+                .session
+                .core
+                .grammar()
+                .first(site, "path")
+                .unwrap_or(site);
+            self.observations
+                .push(("selection".to_owned(), t, references::access_position(site)));
+            self.retained
+                .references
+                .insert((id, env, std::ptr::from_ref(site) as usize), target);
+        }
         self.resource_record(target).ok_or("E_TYPE")
     }
     fn bindings(&self, object: &'a Value) -> Check<BTreeMap<&'a str, &'a Value>> {
@@ -120,6 +134,16 @@ impl<'a> Library<'a> {
         }
         let term = input(params, bindings.get("row").ok_or("E_MEMBER")?)?;
         let target = self.endpoint(term, env, false).ok_or("E_TYPE")?;
+        if self.selected
+            && let Some((_, args)) = self.builtin_application(self.session.store.unalias(term))
+            && let Some(resource) = self.session.store.element(args, 0)
+        {
+            self.observations.push((
+                "selection".to_owned(),
+                resource,
+                references::access_position(effect),
+            ));
+        }
         let row = self.resource_record(target).ok_or("E_TYPE")?;
         let roles = if let Some(expr) = bindings.get("roles") {
             let set = self.default_atom(expr);
@@ -325,7 +349,7 @@ impl<'a> Library<'a> {
                 if words(expr) != [receipt] {
                     return Some(Err("E_NAME"));
                 }
-                Some(self.enqueue(id, env, enqueue, params))
+                Some(self.enqueue(id, env, enqueue, params, walk))
             }
             _ => None,
         }
@@ -336,6 +360,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         enqueue: &'a Value,
         params: &Parameters,
+        walk: &mut Walk,
     ) -> Check<()> {
         let g = self.session.core.grammar();
         let path = g.first(enqueue, "path").ok_or(UNSUPPORTED)?;
@@ -351,6 +376,15 @@ impl<'a> Library<'a> {
             Kind::Task | Kind::Workflow
         ) {
             return Err("E_TYPE");
+        }
+        if self.selected {
+            if self.session.core.symbol(target).kind() == Kind::Task {
+                self.bound_rule_call(id, env, (target, frame), path, enqueue, walk);
+            }
+            self.retained.references.insert(
+                (id, env, std::ptr::from_ref(path) as usize),
+                (target, frame),
+            );
         }
         let inputs = self.parameters(target, frame);
         let bindings = self.bindings(g.first(enqueue, "object_literal").ok_or(UNSUPPORTED)?)?;

@@ -130,7 +130,12 @@ impl<'a> Reader<'a> {
                 Link::Name(self.decl(&p.resource, &[Kind::Target, Kind::Source, Kind::View])?)
             }
             E::Structural if syntax.kind != "validation_input" => Link::Structural,
-            E::Name if matches!(syntax.kind.as_str(), "path" | "name" | "postfix_part") => {
+            E::Name
+                if matches!(
+                    syntax.kind.as_str(),
+                    "path" | "name" | "postfix_part" | "callable_path"
+                ) =>
+            {
                 let target = &part
                     .name_details
                     .as_ref()

@@ -5,6 +5,7 @@
 //! portable hash IDs and Python wrappers are separate consumers of this API.
 
 mod build;
+mod extended;
 #[allow(dead_code)]
 pub(crate) mod generated;
 mod import;

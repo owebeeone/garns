@@ -341,6 +341,8 @@ impl Builder<'_, '_> {
                             | Kind::Concept
                             | Kind::Module
                             | Kind::NameAlias
+                            | Kind::Coordination
+                            | Kind::Workflow
                             | Kind::Operation
                             | Kind::Recipe
                             | Kind::Function
@@ -590,7 +592,15 @@ impl Builder<'_, '_> {
             .ok_or_else(|| self.unsupported(symbol, "resource has no supported body"))?;
         if nodes(body).any(|part| {
             !grammar.is(part, "identity_clause")
-                && !(checked && matches!(grammar.rule(part), "unique_clause" | "rule_decl" | "relationship_decl" | "use_field"))
+                && !(checked
+                    && matches!(
+                        grammar.rule(part),
+                        "unique_clause"
+                            | "rule_decl"
+                            | "relationship_decl"
+                            | "use_field"
+                            | "catalogue_decl"
+                    ))
         }) {
             return Err(self.unsupported(symbol, "resource constraints are not yet published"));
         }

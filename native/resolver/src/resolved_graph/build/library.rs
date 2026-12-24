@@ -814,8 +814,7 @@ impl<'a> Library<'a> {
                 )
             {
                 self.clauses(id, env, depth, &mut fact, clause, &params);
-            } else if !self.selected
-                && kind == Kind::Query
+            } else if kind == Kind::Query
                 && let Some(body) = g.first(at, "read_body")
                 && let Some(result) =
                     self.extended_selection(id, env, body, &params, depth, &mut fact)
@@ -900,7 +899,7 @@ impl<'a> Library<'a> {
         } else if !self.selected && matches!(kind, Kind::Replica | Kind::Projection) {
             self.check_copy(id, env, at);
         } else if (!self.selected
-            || matches!(kind, Kind::Policy | Kind::Context | Kind::Member)
+            || matches!(kind, Kind::Policy | Kind::Context | Kind::Member | Kind::Workflow | Kind::Coordination | Kind::Catalogue)
             || kind == Kind::Function && g.first(at, "parameters").is_some_and(|params| {
                 g.named(params, "parameter").any(|p| after_token(p, ":")
                     .is_some_and(|ty| g.is(self.default_atom(ty), "structural_type")))

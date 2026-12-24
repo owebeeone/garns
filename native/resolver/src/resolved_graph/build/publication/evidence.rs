@@ -23,7 +23,9 @@ impl<'a> Builder<'_, 'a> {
             .collect();
         for member in members {
             let kind = self.session.core.symbol(member).kind();
+            let edge = self.retained.relationships.get(&(member, env)).cloned();
             let view = match (self.nodes[node].kind, kind) {
+                (Kind::Context, Kind::Field) if edge.is_some() => View::Base,
                 (Kind::Context, Kind::Field) => {
                     let t = self
                         .retained
@@ -52,6 +54,11 @@ impl<'a> Builder<'_, 'a> {
                 _ => continue,
             };
             let child = self.append(member, view);
+            if let Some(edge) = edge {
+                self.retained
+                    .relationship_fields
+                    .push((child, owner, member, edge));
+            }
             let mut path = self.nodes[node].path.clone();
             path.push(self.nodes[child].name.clone());
             self.nodes[child].path = path;

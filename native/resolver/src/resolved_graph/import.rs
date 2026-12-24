@@ -263,7 +263,10 @@ impl ResolvedGraph {
                             {
                                 return Err(bad("invalid keyless resource marker"));
                             }
-                        } else if !constraint_shape(&syntax) {
+                        } else if !constraint_shape(&syntax)
+                            && !(syntax.kind == "catalogue_decl"
+                                && super::extended::catalogue(&syntax))
+                        {
                             return Err(bad("expected resource constraint syntax"));
                         }
                         let start = (syntax.origin.line, syntax.origin.column);
@@ -431,6 +434,8 @@ impl ResolvedGraph {
                             | Kind::Host
                             | Kind::Function
                             | Kind::Method
+                            | Kind::Workflow
+                            | Kind::Coordination
                             | Kind::Operation
                             | Kind::Recipe
                             | Kind::Query
@@ -466,7 +471,13 @@ impl ResolvedGraph {
                         || (kind == Kind::Derived && !facts.parameters.is_empty())
                         || (matches!(
                             kind,
-                            Kind::Derived | Kind::Query | Kind::Policy | Kind::Predicate | Kind::Operation
+                            Kind::Derived
+                                | Kind::Query
+                                | Kind::Policy
+                                | Kind::Predicate
+                                | Kind::Operation
+                                | Kind::Workflow
+                                | Kind::Coordination
                         ) && c.body.is_none())
                     {
                         return Err(bad("invalid callable implementation"));
@@ -686,7 +697,7 @@ impl ResolvedGraph {
         }
         let mut identity_types = BTreeSet::new();
         let mut relationship_owners = BTreeSet::new();
-        for node in &nodes {
+        for (index, node) in nodes.iter().enumerate() {
             if node.kind == Kind::BuiltinType && node.name == "identity" {
                 for arg in &node.context.arguments {
                     if let Target::Declaration(resource) = *arg
@@ -704,10 +715,14 @@ impl ResolvedGraph {
                     return Err(bad("duplicate applied identity type for one resource"));
                 }
             }
+            if let View::Resource { constraints, .. } = &node.view {
+                super::extended::validate_catalogues(&nodes, index, constraints)?;
+            }
             if let View::Type { fields } = &node.view {
                 for &field in fields {
                     if nodes[field].facts.relationship.is_some()
-                        && (!matches!(node.kind, Kind::Record | Kind::Trait) || !relationship_owners.insert(field))
+                        && (!matches!(node.kind, Kind::Record | Kind::Trait | Kind::Context)
+                            || !relationship_owners.insert(field))
                     {
                         return Err(bad("invalid relationship field owner"));
                     }
@@ -839,6 +854,13 @@ impl ResolvedGraph {
         for (index, node) in nodes.iter().enumerate() {
             if node.kind == Kind::Parameter && let View::Type { fields } = &node.view {
                 match parameter_owner.get(&index).map(|&owner| nodes[owner].kind) {
+                    Some(Kind::Operation)
+                        if fields.is_empty()
+                            && node.facts.base.is_some_and(|ty| {
+                                nodes[ty].kind == Kind::BuiltinType
+                                    && nodes[ty].name == "identity"
+                                    && nodes[ty].context.arguments.len() == 1
+                            }) => {}
                     Some(Kind::Method) if fields.is_empty() && node.facts.base.is_some() => {}
                     Some(Kind::Operation | Kind::Function) if node.facts.base.is_none() => {}
                     _ => return Err(bad("invalid callable parameter type owner")),
@@ -849,6 +871,16 @@ impl ResolvedGraph {
                     return Err(bad("binding formal must be a parameter declaration"));
                 }
             }
+            let selected = if let Some(body) = &node.facts.body {
+                super::extended::bindings(&nodes, index, &body.syntax, |name| {
+                    let scope = node.path.split_last()?.1;
+                    query_sources
+                        .get_or_init(|| SourceIndex::new(&nodes, &world_owners))
+                        .member(world_owners[index], scope, name)
+                })?
+            } else {
+                super::extended::Edges::default()
+            };
             for (tree, is_body) in node
                 .facts
                 .body
@@ -876,9 +908,31 @@ impl ResolvedGraph {
                 let mut parameter_receivers = BTreeMap::new();
                 let mut writes = keyless::Writes::default();
                 let predicate = is_body && node.kind == Kind::Predicate;
-                let mut todo = vec![(&tree.root, &tree.syntax, false, false, false, BTreeMap::new(), Vec::new())];
-                while let Some((expr, syntax, projected_part, label, source_path, mut aliases, locals)) = todo.pop() {
-                    let binder = if predicate && syntax.kind == "every_expr" {
+                let mut todo = vec![(
+                    &tree.root,
+                    &tree.syntax,
+                    false,
+                    false,
+                    false,
+                    BTreeMap::new(),
+                    Vec::new(),
+                )];
+                while let Some((
+                    expr,
+                    syntax,
+                    projected_part,
+                    label,
+                    source_path,
+                    mut aliases,
+                    locals,
+                )) = todo.pop()
+                {
+                    selected.check(syntax, expr)?;
+                    let projected_part = projected_part || selected.special(syntax);
+                    let binder = if (predicate
+                        || !is_body && matches!(node.kind, Kind::Type | Kind::Intent))
+                        && syntax.kind == "every_expr"
+                    {
                         Some(predicate::every(&nodes, index, syntax, &locals, &aliases)?)
                     } else {
                         None
@@ -1038,10 +1092,16 @@ impl ResolvedGraph {
                             .first()
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
-                        let predicate_row = predicate && !source_path
+                        let predicate_row = predicate
+                            && !source_path
+                            && !selected.special(syntax)
                             && predicate::operand(&nodes, expr, syntax, first, &aliases)?;
-                        if predicate && !source_path && !predicate_row && syntax.children.len() == 1
-                            && matches!(expr.link, Link::Structural) != first.is_some_and(|name| locals.contains(&name))
+                        if (predicate || !locals.is_empty())
+                            && !source_path
+                            && !predicate_row
+                            && syntax.children.len() == 1
+                            && matches!(expr.link, Link::Structural)
+                                != first.is_some_and(|name| locals.contains(&name))
                         {
                             return Err(bad("unbound predicate element"));
                         }
@@ -1251,6 +1311,12 @@ impl ResolvedGraph {
                 let mut selections = 0;
                 while let Some((expr, syntax, label, aliases, authority)) = todo.pop() {
                     if syntax.kind == "path" {
+                        if selected.special(syntax) {
+                            if matches!(expr.link,Link::Name(t) if nodes[t].kind==Kind::Target) {
+                                selections += 1;
+                            }
+                            continue;
+                        }
                         if label {
                             if !matches!(expr.link, Link::Structural) || expr.ty.is_some() {
                                 return Err(bad("invalid projection label"));
@@ -1553,6 +1619,8 @@ impl ResolvedGraph {
                                     | Kind::Derived
                                     | Kind::Predicate
                                     | Kind::Host
+                                    | Kind::Workflow
+                                    | Kind::Coordination
                                     | Kind::Operation
                                     | Kind::Recipe
                                     | Kind::Query

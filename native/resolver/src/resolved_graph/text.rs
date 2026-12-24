@@ -495,7 +495,7 @@ impl Writer<'_> {
                 | Kind::Predicate
                 | Kind::Host
                 | Kind::Query
-                | Kind::Operation
+                | Kind::Workflow | Kind::Coordination | Kind::Operation
                 | Kind::Recipe
                 | Kind::Function
                 | Kind::Method

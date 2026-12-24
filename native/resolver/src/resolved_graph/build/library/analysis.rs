@@ -576,7 +576,7 @@ impl<'a> Library<'a> {
                                 "rule_decl" => self.row_guard(id, env, clause, Some(&mut walk)),
                                 // Both forms are collected as fields and checked in the
                                 // target's member frame, including the declared use type.
-                                "relationship_decl" | "use_field" => {}
+                                "relationship_decl" | "use_field" | "catalogue_decl" => {}
                                 _ => self.fail(
                                     id,
                                     clause,
@@ -666,11 +666,11 @@ impl<'a> Library<'a> {
                     }
                 }
             }
+            self.observations.clear();
             let handled = self.runtime_body(id, env, None, &mut walk);
             if !handled {
                 self.call_sites(id, env, depth, &mut walk);
             }
-            self.observations.clear();
             self.visit(id, env, depth, handled, Some(&mut walk));
             self.evidence_reads(id, env, at, &mut walk);
             for (host, bound, site, call) in std::mem::take(&mut self.query_calls) {

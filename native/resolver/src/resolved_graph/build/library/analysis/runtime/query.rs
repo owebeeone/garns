@@ -160,9 +160,7 @@ impl<'a> Library<'a> {
             retained.nested.push(joined);
         }
         let mut expressions = vec![];
-        if !self.selected
-            && let Some(body) = g.first(at, "read_body")
-        {
+        if let Some(body) = g.first(at, "read_body") {
             for filter in g.named(body, "filter_section") {
                 if let Some(block) = g.first(filter, "condition_block") {
                     expressions.extend(nodes(block).map(|expr| (expr, true)));

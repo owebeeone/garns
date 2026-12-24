@@ -415,9 +415,21 @@ impl<'a> Library<'a> {
                 })
             });
         let existential = s.kind() == Kind::Predicate && g.first(body, "exists_expr").is_some();
-        let protocol = s.kind() == Kind::Predicate
-            && self.protocol_method(id, self.default_atom(body));
-        if !projected && !protocol
+        let protocol =
+            s.kind() == Kind::Predicate && self.protocol_method(id, self.default_atom(body));
+        let catalogue = s.kind() == Kind::Predicate
+            && words.windows(4).any(|p| {
+                p[1] == "."
+                    && p[3] == "["
+                    && self
+                        .session
+                        .core
+                        .lookup(p[0], s.scope)
+                        .is_some_and(|n| self.session.core.symbol(n).kind() == Kind::Target)
+            });
+        if !projected
+            && !protocol
+            && !catalogue
             && (library.is_none() || s.kind() != Kind::Predicate)
             && !existential
             && words.contains(&".")
@@ -991,7 +1003,7 @@ impl<'a> Library<'a> {
             "every_expr"
                 if record
                     || sym.kind() == Kind::Predicate
-                    || (!self.selected && facts.input.is_some()) =>
+                    || facts.input.is_some() =>
             {
                 let name = g
                     .first(at, "name")
@@ -999,7 +1011,7 @@ impl<'a> Library<'a> {
                     .ok_or((at, "E_NAME"))?;
                 let collection = after_token(at, "in").ok_or((at, "E_TYPE"))?;
                 let literal = self.default_atom(collection);
-                let element = if !self.selected && g.is(literal, "list_literal") {
+                let element = if (!self.selected || facts.input.is_some()) && g.is(literal, "list_literal") {
                     self.literal_element(id, env, literal, locals, facts)?
                 } else {
                     match self.runtime_type(id, env, collection, locals, facts)? {
@@ -1095,7 +1107,12 @@ impl<'a> Library<'a> {
             "path" => {
                 let name = first_text(at).ok_or((at, "E_NAME"))?;
                 if sym.kind() == Kind::Predicate
-                    && (!self.selected || self.protocol_method(id, at))
+                    && (!self.selected
+                        || self.protocol_method(id, at)
+                        || (nodes(at).count() == 4
+                            && self.session.core.lookup(name, scope).is_some_and(|n| {
+                                self.session.core.symbol(n).kind() == Kind::Target
+                            })))
                     && let Some(ty) = self.protocol_path(id, env, at, locals, facts)?
                 {
                     return Ok(ty);

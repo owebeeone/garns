@@ -136,11 +136,18 @@ impl<'a> Library<'a> {
             Kind::Context => {
                 return g.first(at, "record_body").is_some_and(|b| {
                     nodes(b).all(|n| {
-                        // The selected graph retains plain fields. A relationship
-                        // or field modifier needs its own publication evidence.
+                        // Selected context identities retain their relationship edge.
+                        // Other modifiers still need publication support.
                         if self.selected {
-                            g.is(n, "field_decl") && nodes(n).count() == 2
-                                && crate::cst::child_tokens(n).map(|t| t.text.as_str()).eq([":"])
+                            (g.is(n, "relationship_decl")
+                                && nodes(n).count() == 3
+                                && g.first(n, "field_block")
+                                    .is_some_and(|block| words(block) == ["{", "optional", "}"]))
+                                || g.is(n, "field_decl")
+                                    && nodes(n).count() == 2
+                                    && crate::cst::child_tokens(n)
+                                        .map(|t| t.text.as_str())
+                                        .eq([":"])
                         } else {
                             matches!(g.rule(n), "field_decl" | "relationship_decl")
                         }

@@ -64,6 +64,9 @@ impl<'a> Library<'a> {
             .and_then(|d| d.declared_type)
             .ok_or("E_TYPE")?;
         let out = self.checked_term(id, ty, s.scope, env).ok_or("E_TYPE")?;
+        if self.selected {
+            self.query_calls.push((host, env, call, call));
+        }
         let inputs = self.parameters(host, env);
         if inputs.len() != 1
             || !self.session.store.equivalent(source, inputs[0].1)

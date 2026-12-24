@@ -288,6 +288,11 @@ impl<'a> Library<'a> {
         let mut result = vec![];
         let scope = symbol.scope;
         let kind = symbol.kind();
+        let releases = self.selected
+            && kind == Kind::Operation
+            && symbol.origin.node().is_some_and(|at| {
+                descendant_tokens(at).any(|token| token.text == "release_objects")
+            });
         if let Some(params) = symbol
             .origin
             .node()
@@ -344,8 +349,13 @@ impl<'a> Library<'a> {
                             "host evidence cannot be ordinary input",
                         );
                     }
-                    if self.selected && kind == Kind::Method {
-                        self.retained.method_inputs.insert((id, env, std::ptr::from_ref(p) as usize), t);
+                    if self.selected
+                        && (kind == Kind::Method
+                            || releases && self.endpoint(t, env, false).is_some())
+                    {
+                        self.retained
+                            .method_inputs
+                            .insert((id, env, std::ptr::from_ref(p) as usize), t);
                     }
                     self.observe_ownership(id, env, "parameter", t);
                     result.push((name.to_owned(), t));
@@ -1355,9 +1365,6 @@ impl<'a> Library<'a> {
         let params = self.parameters(id, env);
         if kind == Kind::Operation
             && let Some(body) = g.first(at, "operation_body")
-            && (!self.selected || nodes(body).all(|section| {
-                g.is(section, "authority_section") || first_text(section) == Some("returns")
-            }))
             && let Some(result) = self.extra_effects(id, env, body, &params, walk)
         {
             if let Err(code) = result {
