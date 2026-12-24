@@ -1,23 +1,36 @@
 """Promoted type contexts admit nested native optional argument roles."""
-from pathlib import Path
 import unittest
 from garns.parser import parse_document
-from garns.frontend.resolver import Resolver
-from garns.frontend.templates import canonical
+from garns._snapshot import snapshots
+from garns.resolved_graph import from_graph_json
 
 class NativeTypeRoleTests(unittest.TestCase):
     def field_type(self, source, owner='M'):
-        path=Path('native-types-synthetic.garns').resolve()
-        resolver=Resolver({path:parse_document(source,str(path))})
-        self.assertEqual(resolver.run()['diagnostics'],[])
-        scope=resolver.files[path]
-        definition=resolver.dereference(scope.names[owner],scope,scope.names[owner].symbol.node)
-        record=resolver.member(definition,'R',scope,definition.symbol.node)
-        field=resolver.member(record,'xs',scope,record.symbol.node)
-        typed=canonical(resolver,resolver.value_type(field,scope,field.symbol.node))
+        # Check the original library first, then exercise the bound record in a world.
+        def documents(text):
+            return snapshots({'types.garns': parse_document(text, 'types.garns')})
+
+        self.assertEqual(documents(source).check()['diagnostics'], [])
+        creation = 'create M as x'
+        if owner == 'x':
+            source, creation = source.split(' create ', 1)
+            creation = 'create ' + creation
+        program = (source + ' world App {public ' + creation + '} '
+                   'create App as app build mainBuild {world app}')
+        graph = documents(program).checked_graph('types.garns')
+
         def shape(ref):
-            return (ref.symbol.name,tuple(shape(argument)for argument in ref.args))
-        return shape(typed)
+            return ref.name, tuple(shape(argument) for argument in ref.arguments)
+
+        def inspect(candidate):
+            world, = candidate.worlds()
+            field, = world.find(['x', 'R']).fields()
+            self.assertEqual(field.name, 'xs')
+            return shape(field.declared_type)
+
+        live = inspect(graph)
+        self.assertEqual(inspect(from_graph_json(graph.to_json())), live)
+        return live
 
     def test_prefix_optional_inside_application_actual(self):
         self.assertEqual(self.field_type('module M{record R{xs:list[optional Text]}}'),

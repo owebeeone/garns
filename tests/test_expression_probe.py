@@ -8,7 +8,7 @@ from garns.cst import scalar, static_names
 from garns.parser import parse_document
 from garns.frontend.conditions import condition_body
 from garns.frontend.expression_probe import ExpressionType, probe_expression
-from garns.values import ValueKind, EvaluationError, EvaluationErrorCode
+from garns.constant_types import ValueKind, EvaluationError, EvaluationErrorCode
 
 
 class ExpressionProbeTests(unittest.TestCase):

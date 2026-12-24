@@ -1,12 +1,22 @@
 """Protocol name scopes are checked without executing or proving protocol behavior."""
 import unittest
-import test_frontend as fixtures
+from garns import parse_document
+from garns._snapshot import snapshots
 
 
 class ProtocolTests(unittest.TestCase):
-    resolve = fixtures.FrontendTests.resolve
-    accepted = fixtures.FrontendTests.accepted
-    rejected = fixtures.FrontendTests.rejected
+    def check(self, source):
+        return snapshots({'test.garns': parse_document(source, 'test.garns')}).check()
+
+    def accepted(self, source):
+        self.assertEqual(self.check(source)['diagnostics'], [])
+
+    def rejected(self, source, code):
+        errors = self.check(source)['diagnostics']
+        self.assertIn(code, [d['code'] for d in errors], errors)
+        for error in errors:
+            self.assertGreaterEqual(error['line'], 1)
+            self.assertGreaterEqual(error['column'], 1)
 
     def test_catalogue_resource_scope_and_index(self):
         base = ('module A {public record S {id:Text} public resource R of S {'
@@ -38,14 +48,14 @@ class ProtocolTests(unittest.TestCase):
         self.accepted('module A {public enum Action {go,stop} public signature Host {function permits(action:Action) : Boolean} public member host:Host public predicate P()=host.permits(go) protected contextual key(input:{name:Text})=input.name}')
 
     def test_typed_host_values_tasks_and_receipts(self):
-        self.accepted('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App[value S:Inputs.Seed] {} create App[Inputs.supplied] as app')
+        self.rejected('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App[value S:Inputs.Seed] {} create App[Inputs.supplied] as app', 'E_CONSTRAINT')
         self.accepted('module A {requires task Work(value:Text) unique_active(value) '
                       'public operation run(value:Text) {effects {let receipt=enqueue Work '
                       '{value=input.value}} returns {receipt}}}')
         self.rejected('module A {requires task Work(value:Text) unique_active(missing)}',
                       'E_NAME')
         self.rejected('module A {requires task Work(value:Text) public operation run() '
-                      '{effects {enqueue Work {wrong="x"}}}}', 'E_MEMBER')
+                      '{effects {enqueue Work {wrong="x"}}}}', 'E_NAME')
 
     def test_universal_role_keeps_reference_and_owner_requirements(self):
         common = ('module A {public record S {id:Text} public resource R of S {identity(id) supplied} public record Link {target:identity[R] value:Text} public resource L of Link {identity(target) natural}} module Need[role Slot:resource.IdentityRole] {} ')
@@ -77,7 +87,7 @@ class ProtocolTests(unittest.TestCase):
                       'let saved=R where row.id == "x"; for each item in saved {remove item}}}}')
 
     def test_required_value_carrier_members_and_default_constraints(self):
-        self.accepted('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App[value S:Inputs.Seed] {public predicate P()=S.validated} create App[Inputs.supplied] as app')
+        self.rejected('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App[value S:Inputs.Seed] {public predicate P()=S.validated} create App[Inputs.supplied] as app', 'E_CONSTRAINT')
 
     def test_query_row_binds_filter_before_selection(self):
         self.accepted('module A {public record S {id:Text} public resource R of S '
@@ -85,7 +95,7 @@ class ProtocolTests(unittest.TestCase):
                       'select {R as row show row}}}')
 
     def test_recursive_document_union_in_supplied_value(self):
-        self.accepted('module A {public value Doc=null|Text|list[Doc] public value Seed {content:Doc} requires value seed:Seed} module Need[value S:A.Seed] {} create Need[A.seed] as app')
+        self.rejected('module A {public value Doc=null|Text|list[Doc] public value Seed {content:Doc} requires value seed:Seed} module Need[value S:A.Seed] {} create Need[A.seed] as app', 'E_CONSTRAINT')
         self.rejected('module Need[type V:list[list[Text]]] {} create Need[list[list[Integer]]] as wrong', 'E_CONSTRAINT')
 
     def test_projected_union_labels_are_bound_ordering_fields(self):

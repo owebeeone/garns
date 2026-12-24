@@ -5,20 +5,14 @@ import tempfile
 import unittest
 
 from garns import parser as syntax
-from garns.frontend import Resolver, load
+from garns._snapshot import snapshots, load
 
 
 class ImportPathTests(unittest.TestCase):
     def link(self, source):
         path = Path('/virtual/main.garns')
         document = syntax.parse_document(source, str(path))
-        return self.link_documents({path: document})
-
-    def link_documents(self, documents):
-        resolver = Resolver(documents)
-        for path in resolver.files:
-            resolver.attempt(resolver.link_file, path)
-        return resolver.report()
+        return snapshots({path: document}).check()
 
     def test_linker_rejects_backslashes_before_missing_import_lookup(self):
         for literal in (json.dumps('lib\\types.garns'), r'"lib\u005ctypes.garns"'):
@@ -34,9 +28,10 @@ class ImportPathTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             main = Path(directory) / 'main.garns'
             main.write_text('import "lib\\\\types.garns" as Types', encoding='utf-8')
-            documents, errors = load([main])
-            self.assertIn(main.resolve(), documents)
-            self.assertEqual([e.diagnostic['code'] for e in errors], ['E_IMPORT_PATH'])
+            report = load([main]).check()
+            self.assertEqual(report['files'], 1)
+            self.assertEqual([d['code'] for d in report['diagnostics']], ['E_IMPORT_PATH'])
+            self.assertEqual(Path(report['diagnostics'][0]['file']), main.resolve())
 
     def test_forward_slash_relative_import_keeps_its_existing_meaning(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -48,7 +43,8 @@ class ImportPathTests(unittest.TestCase):
             target = lib / 'types.garns'
             main.write_text('import "../lib/types.garns" as Types select {Item}', encoding='utf-8')
             target.write_text('export module Item {}', encoding='utf-8')
-            documents, errors = load([main])
-            self.assertEqual(errors, [])
-            self.assertEqual(set(documents), {main.resolve(), target.resolve()})
-            self.assertEqual(self.link_documents(documents)['diagnostics'], [])
+            docs = load([main])
+            self.assertEqual(docs.check()['files'], 2)
+            self.assertEqual(docs.check()['diagnostics'], [])
+            self.assertEqual(set(docs.analyze(str(main.resolve()))['input_files']),
+                             {str(main.resolve()), str(target.resolve())})

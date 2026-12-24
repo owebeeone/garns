@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-import test_frontend as fixtures
+import legacy_resolution as fixtures
 from garns.frontend.templates import canonical
 
 
@@ -23,6 +23,16 @@ class CompositionRevisionTests(unittest.TestCase):
         return resolver.dereference(resolver.member(ref, name,
             resolver.files[Path('/virtual/test.garns').resolve()], ref.symbol.node),
             resolver.files[Path('/virtual/test.garns').resolve()], ref.symbol.node)
+
+    def test_ordinary_definitions_skip_identity_walk_when_no_inherited_views_exist(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from garns.frontend.composition import selected
+        identity = Mock(side_effect=AssertionError('unnecessary graph identity walk'))
+        ref = SimpleNamespace(symbol=SimpleNamespace(kind='module'), instance=(), identity=identity)
+        resolver = SimpleNamespace(components={}, inherited_components=set())
+        self.assertFalse(selected(resolver, ref))
+        identity.assert_not_called()
 
     def test_create_export_and_import_preserve_selection(self):
         resolver, _ = self.accepted({

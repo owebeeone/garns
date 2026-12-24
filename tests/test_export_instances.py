@@ -3,7 +3,6 @@ from pathlib import Path
 import unittest
 
 import test_frontend as fixtures
-from garns.frontend.templates import canonical
 
 
 class ExportInstanceTests(unittest.TestCase):
@@ -24,7 +23,7 @@ class ExportInstanceTests(unittest.TestCase):
                     fixtures.syntax.parse_document(source)
 
     def test_parameterized_instance_aliases_preserve_identity_and_substitution(self):
-        resolver, report = self.accepted({
+        sources = {
             'base.garns': 'module Box[type T] {public type Item=T} export create Box[Text] as words export create Box[Integer] as numbers',
             'middle.garns': 'import "base.garns" as base select {export words as Renamed} '
                             'export base.words as Again',
@@ -32,21 +31,21 @@ class ExportInstanceTests(unittest.TestCase):
                          'import "base.garns" as base select {numbers} '
                          'module Consumer {type A=Renamed.Item type B=Again.Item '
                          'type C=numbers.Item}',
-        })
+        }
+        _, report = self.accepted(sources)
         self.assertTrue(report['complete'], report)
-        aliases = resolver.exports[Path('/virtual/middle.garns').resolve()]
-        scope = resolver.files[Path('/virtual/app.garns').resolve()]
-        selected = []
-        for name in ['Renamed', 'Again']:
-            ref = aliases[name]
-            selected.append(resolver.dereference(ref, scope, ref.symbol.node))
-        self.assertEqual(selected[0].identity(), selected[1].identity())
-        numbers = resolver.exports[Path('/virtual/base.garns').resolve()]['numbers']
-        number_instance = resolver.dereference(numbers, scope, numbers.symbol.node)
-        self.assertNotEqual(selected[0].identity(), number_instance.identity())
-        for instance, expected in [(selected[0], 'Text'), (number_instance, 'Integer')]:
-            member = resolver.member(instance, 'Item', scope, instance.symbol.node)
-            self.assertEqual(canonical(resolver, member).symbol.name, expected)
+        sources['app.garns'] += (
+            ' module Observe[component X,component Y,component Z] {} '
+            'create Observe[Renamed,Again,numbers] as proof'
+        )
+        _, report = self.accepted(sources)
+        proof, = [a for a in report['template_applications'] if a['family']['name'] == 'Observe']
+        first, second, other = (b['selection'] for b in proof['bindings'])
+        self.assertEqual(first['reference_id'], second['reference_id'])
+        self.assertNotEqual(first['instance'], other['instance'])
+        for name, expected in [('Renamed', 'Text'), ('Again', 'Text'), ('numbers', 'Integer')]:
+            self.accepted(dict(sources, **{'app.garns': sources['app.garns'] +
+                f' module Require[type T:{expected}] {{}} create Require[{name}.Item] as checked'}))
 
     def test_separate_export_remains_supported(self):
         self.accepted({'base.garns': 'module M {public type Item=Text} create M as selected export selected',

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-import test_frontend as fixtures
+import legacy_resolution as fixtures
 from garns.frontend.collection_types import type_key
 
 

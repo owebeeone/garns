@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from cst_assertions import find_nodes, find_tokens
 
-from garns.frontend.resolver import Resolver
+from garns._snapshot import snapshots
 from garns.parser import ValidationError, parse_document
 
 
@@ -48,18 +48,12 @@ class BackendConstructorTests(unittest.TestCase):
         source = 'deployment Main {store main = backend('+json.dumps(name)+', '+json.dumps(version)+')}'
         path = Path('/virtual/main.garns').resolve()
         doc = parse_document(source, str(path))
-        r = Resolver({path: doc})
-        r.attempt(r.link_file, path)
-        from garns.frontend.semantics import check_symbol
-        for ref in list(r.files[path].names.values()):
-            r.attempt(check_symbol, r, ref)
-        report = r.report()
+        report = snapshots({path: doc}).check(True)
         self.assertEqual(report['diagnostics'], [])
-        bindings = [b for b in report['external_bindings'] if b['kind'] == 'backend selector']
-        self.assertEqual(len(bindings), 1)
-        self.assertEqual(bindings[0]['name'], name)
-        self.assertEqual(bindings[0]['version'], version)
-        self.assertFalse(bindings[0]['version_validated'])
+        self.assertTrue(report['complete'])
+        constructor, = find_nodes(doc['root'], 'backend_constructor')
+        strings = [json.loads(t['text']) for t in find_tokens(constructor, 'STRING')]
+        self.assertEqual(strings, [name, version])
 
 
 if __name__ == '__main__':

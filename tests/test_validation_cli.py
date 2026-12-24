@@ -6,8 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from garns.frontend import Resolver
-from garns.frontend.templates import canonical
+from garns._snapshot import load
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,19 +32,22 @@ class ValidationIntegrationTests(unittest.TestCase):
             self.assertTrue(report['complete'])
             self.assertEqual(report['files'], 2)
             self.assertTrue(report['template_applications'])
-            from garns.frontend import load
-            documents, errors = load([app])
-            self.assertEqual(errors, [])
-            resolver = Resolver(documents)
-            self.assertTrue(resolver.run()['complete'])
-            exports = resolver.exports[app.resolve()]
-            scope = resolver.files[app.resolve()]
+            # Observe the inherited type through the same constraint for each export.
+            # Swapping the argument must fail even though both bindings exist.
+            consumer = root / 'consumer.garns'
             for name, expected in [('words', 'Text'), ('numbers', 'Integer')]:
-                selected = resolver.dereference(exports[name], scope, exports[name].symbol.node)
-                member = resolver.member(selected, 'Item', scope, selected.symbol.node)
-                actual = canonical(resolver, member)
-                self.assertEqual(actual.symbol.name, 'list')
-                self.assertEqual(actual.args[0].symbol.name, expected)
+                for element in ('Text', 'Integer'):
+                    with self.subTest(name=name, element=element):
+                        consumer.write_text(
+                            'import "app.garns" as A select {' + name + '} '
+                            'module Verify[type T:list[' + element + ']] {} '
+                            'create Verify[' + name + '.Item] as checked'
+                        )
+                        checked = load([consumer]).check(True)
+                        self.assertEqual(checked['files'], 3)
+                        self.assertEqual(checked['complete'], element == expected)
+                        self.assertEqual([d['code'] for d in checked['diagnostics']],
+                                         [] if element == expected else ['E_CONSTRAINT'])
 
     def test_checked_in_inheritance_example_is_complete(self):
         result = self.command(ROOT / 'tests/frontend_fixtures', '--require-complete')

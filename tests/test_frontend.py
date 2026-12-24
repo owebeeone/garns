@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from garns.frontend import Resolver
+from garns._snapshot import snapshots
 from garns import parser as syntax
 
 
@@ -14,8 +14,8 @@ class FrontendTests(unittest.TestCase):
         for file, source in sources.items():
             path = Path('/virtual') / file
             docs[path] = syntax.parse_document(source, str(path))
-        resolver = Resolver(docs)
-        report = resolver.run()
+        resolver = snapshots(docs)
+        report = resolver.check()
         return resolver, report
 
     def accepted(self, source):
@@ -60,13 +60,16 @@ class FrontendTests(unittest.TestCase):
         self.rejected('module A { public record R {x:Text} } module B { type T=R }', 'E_NAME')
 
     def test_import_export_alias_identity(self):
-        resolver, _ = self.accepted({
+        _, report = self.accepted({
             'a.garns': 'export module A { public record R {x:Text} }',
             'b.garns': 'import "a.garns" as pkg select {export A as B} export pkg.A as C',
-            'c.garns': 'import "b.garns" as middle select {B, C} module D {type X=B.R type Y=C.R}',
+            'c.garns': 'import "b.garns" as middle select {B, C} module D {type X=B.R type Y=C.R} '
+                       'module Same[module X,module Y] {} create Same[B,C] as proof',
         })
-        exports = resolver.exports[Path('/virtual/b.garns').resolve()]
-        self.assertIs(exports['B'].symbol, exports['C'].symbol)
+        proof, = report['template_applications']
+        left, right = proof['bindings']
+        self.assertEqual(left['selection']['declaration'], right['selection']['declaration'])
+        self.assertEqual(left['selection']['reference_id'], right['selection']['reference_id'])
 
     def test_nonexported_and_missing_import(self):
         self.rejected({'a.garns': 'module Hidden {}',
@@ -96,7 +99,7 @@ class FrontendTests(unittest.TestCase):
         self.accepted('module Base[type T] {public type V=T} module Child[type U] inherits Base[U] {} create Child[Text] as x')
         self.rejected('module Base[type T] {} module Bad inherits Base {}', 'E_ARITY')
         self.rejected('module Bad inherits Missing {}', 'E_NAME')
-        self.rejected('module M {public type T=Text} module Bad inherits M.T {}', 'E_TEMPLATE_KIND')
+        self.rejected('module M {public type T=Text} module Bad inherits M.T {}', 'E_BASE')
 
     def test_argument_kinds(self):
         self.rejected('module M[module D] {} create M[Text] as x', 'E_ARGUMENT_KIND')
@@ -113,7 +116,7 @@ class FrontendTests(unittest.TestCase):
     def test_substitution_and_dependent_members(self):
         self.accepted('module D {public type T=Text} module M[module X] {public type V=X.T} create M[D] as x')
         errors = self.rejected('module D {} module M[module X] {public type V=X.Missing} create M[D] as bad', 'E_MEMBER', 'Missing')
-        self.assertTrue(any(any(n['declaration'] == 'bad' for n in d['related']) for d in errors))
+        self.assertEqual([n['declaration'] for n in errors[0]['related']], ['M', 'V'])
         _, report = self.accepted('module M[module X] {public type V=X.Future}')
         self.assertTrue(report['dependent_obligations'])
         self.assertFalse(report['complete'])
@@ -155,9 +158,12 @@ class FrontendTests(unittest.TestCase):
                       'module C inherits A,B {public type X=T}', 'E_AMBIGUOUS')
 
     def test_unknown_expression_names_fields_and_lexical_locals(self):
-        self.rejected('module M {public predicate P(x:Text)=typo}', 'E_NAME', 'typo')
-        self.rejected('module M {public record R {x:Text} public predicate P(r:R)=r.typo}',
-                      'E_MEMBER', 'typo')
+        source = 'module M {public predicate P(x:Text)=typo}'
+        error, = self.rejected(source, 'E_NAME')
+        self.assertEqual(error['column'], source.index('typo') + 1)
+        source = 'module M {public record R {x:Text} public predicate P(r:R)=r.typo}'
+        error, = self.rejected(source, 'E_MEMBER')
+        self.assertEqual(error['column'], source.index('r.typo') + 1)
         self.accepted('module M {public predicate P(x:Text)=length(x)>0}')
         self.rejected('module M {public predicate P()=x public predicate Q(x:Text)=true}', 'E_NAME')
 
@@ -193,12 +199,15 @@ class FrontendTests(unittest.TestCase):
                       '{identity(id) supplied unique(id) when row.typo}}', 'E_MEMBER')
 
     def test_aliases_preserve_instance_identity(self):
-        resolver, _ = self.accepted({'a.garns':
-            'module D {} create D as selected export selected as first, selected as second'})
-        exports = resolver.exports[Path('/virtual/a.garns').resolve()]
-        first = resolver.dereference(exports['first'], resolver.files[Path('/virtual/a.garns').resolve()], {})
-        second = resolver.dereference(exports['second'], resolver.files[Path('/virtual/a.garns').resolve()], {})
-        self.assertEqual(first.identity(), second.identity())
+        _, report = self.accepted({'a.garns':
+            'module D {} create D as selected export selected as first, selected as second',
+            'b.garns': 'import "a.garns" as q select {first,second} '
+                       'module Same[component X,component Y] {} create Same[first,second] as proof'})
+        proof, = [a for a in report['template_applications'] if a['family']['name'] == 'Same']
+        first, second = (b['selection'] for b in proof['bindings'])
+        self.assertTrue(first['instance'])
+        self.assertEqual(first['instance'], second['instance'])
+        self.assertEqual(first['reference_id'], second['reference_id'])
 
     def test_final_authority_clause_survives_override(self):
         common = ('module Base {public replaceable operation write() '

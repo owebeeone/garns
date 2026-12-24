@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 from garns.cst import static_names
 from garns.parser import parse_document
-from garns.values import (BooleanValue, EvaluationError, EvaluationErrorCode,
+from garns.constant_types import (BooleanValue, EvaluationError, EvaluationErrorCode,
                           IntegerValue, ListValue, StringValue, ValueKind)
 from garns.values.evaluator import evaluate, expression_dependence
 from garns.values.types import constant_type_identity

@@ -2,18 +2,14 @@
 from pathlib import Path
 import unittest
 from garns.parser import parse_document
-from garns.frontend.module_collector import collect_modules
-from garns.frontend.module_creation import create_components
-from garns.frontend.instantiation_context import Severity
+from garns._snapshot import snapshots
 
 class NativeCandidateTests(unittest.TestCase):
     def route(self, source, succeeds=True):
         path = Path('native-candidate-synthetic.garns').resolve()
-        collection = collect_modules({path:parse_document(source, str(path))})
-        context = create_components(collection)
-        errors = [d for d in (*collection.diagnostics,*context.diagnostics) if d.severity is Severity.ERROR]
-        self.assertEqual(not errors,succeeds, [(d.code.value,d.message) for d in errors])
-        return context
+        report = snapshots({path: parse_document(source, str(path))}).check()
+        self.assertEqual(report["passed"], succeeds, report["diagnostics"])
+        return report
 
     def test_named_concept_and_transparent_alias(self):
         for guard in ['supports(M.Key)', 'evaluate(HasKey[M])', 'evaluate(Forward[M])']:
@@ -23,10 +19,11 @@ class NativeCandidateTests(unittest.TestCase):
 
     def test_partial_selection_and_raw_selected_body(self):
         source = ('module F[type T]{} specialize[type U] module F[list[U]] requires evaluate(true) {} specialize module F[list[Text]] requires evaluate(false) {} export create F[list[Text]] as x')
-        context = self.route(source)
-        selected = next(item for item in context.objects if item.name=='x')
-        self.assertEqual(selected.component.definition.selected_body.syntax['node'], 'specialization_decl')
-        self.assertEqual(selected.component.definition.selected_body.syntax['span']['start'],source.index('specialize['))
+        report = self.route(source)
+        selected, = report['template_applications']
+        self.assertEqual(selected['selected']['name'], 'F')
+        self.assertEqual(selected['selected']['column'], source.index('specialize[') + 1)
+        self.assertEqual(selected['bindings'][0]['selection']['name'], 'Text')
 
     def test_guard_roles_and_capture(self):
         self.route('module F[value N:Integer] requires all evaluate(N>=0) requires evaluate(N>0){} specialize module F[0]{} export create F[0] as x')

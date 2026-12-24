@@ -1,7 +1,7 @@
 """Constant evaluation over real positioned GARNS expression syntax."""
 import unittest
 from garns.parser import parse_document
-from garns.values import (EvaluationError, EvaluationErrorCode, IntegerValue,
+from garns.constant_types import (EvaluationError, EvaluationErrorCode, IntegerValue,
                           ListValue, StringValue, ValueKind)
 from garns.values.evaluator import evaluate, expression_dependence
 from garns.frontend.substitution_context import SubstitutionContext

@@ -31,15 +31,14 @@ class SyntaxMigrationTests(unittest.TestCase):
 
     def test_new_forms_preserve_selected_identity_and_visibility(self):
         resolver, report = self.accepted(
-            'module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}} module Reader[public component D:Data.Surface] {public shared inherit D as data public alias D.Rows as Visible} world Root {public create Data as database public create Reader[database] as reads} export create Root as application build Code {world application} deployment Hosting {world application}')
-        # Generic-definition obligations remain reported separately; compare the
-        # actual root selections rather than treating that aggregate as closure.
-        scope = next(iter(resolver.files.values()))
-        node = {'span': {'line': 1, 'column': 1}}
-        direct = resolver.resolve_path(['application', 'database', 'Rows'], scope, {}, node)
-        shared = resolver.resolve_path(['application', 'reads', 'Visible'], scope, {}, node)
-        shared = resolver.dereference(shared, scope, node)
-        self.assertEqual(direct.identity(), shared.identity())
+            'module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}} module Reader[public component D:Data.Surface] {public shared inherit D as data public alias D.Rows as Visible} world Root {public create Data as database public create Reader[database] as reads} export create Root as application build mainBuild {world application} deployment Hosting {world application}')
+        from garns.resolved_graph import from_graph_json
+        graph = resolver.checked_graph('/virtual/test.garns')
+        for selected in (graph, from_graph_json(graph.to_json())):
+            world, = selected.worlds()
+            direct = world.find(['database', 'Rows'])
+            shared = world.find(['reads', 'Visible'])
+            self.assertEqual(direct.identity, shared.alias_target.identity)
         self.assertTrue(report['passed'])
 
     def test_uncreated_world_is_not_a_consumer_root(self):

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from garns import parser as syntax
-from garns.frontend import Resolver
+from garns._snapshot import snapshots
 from tools import report_harness as harness
 
 
@@ -68,7 +68,7 @@ class ReportHarnessTests(unittest.TestCase):
     def resolve(self, source):
         path = Path('/virtual/test.garns')
         document = syntax.parse_document(source, str(path))
-        return Resolver({path: document}).run()
+        return snapshots({path: document}).check()
 
     def compare(self, base, new):
         """Record each list of reports as the harness does, then compare the recordings."""
@@ -128,7 +128,7 @@ class ReportHarnessTests(unittest.TestCase):
         self.assertEqual(base['diagnostics'], [])
         self.assertEqual(len(edited['relation_checks']), 2)
         self.assertEqual(self.compare([base], [edited])[0], 0)
-        edited['relation_checks'][1]['key'] = [['name']]
+        edited['relation_checks'][1]['keys'] = [['key', '(', 'name', ')']]
         status, output = self.compare([base], [edited])
         self.assertEqual(status, 1, output)
         self.assertIn('DIFFERENT synthetic call 0 (promoted)', output)
@@ -211,7 +211,6 @@ if __name__ == '__main__':
 
 class NativeFingerprintTests(unittest.TestCase):
     def test_v2_preserves_order_and_multiplicity_and_rejects_omissions(self):
-        from garns._snapshot import snapshots
         source = "module A {} create A as a create A as b"
         report = snapshots({"a": syntax.parse_document(source, "a")}).check()
         digest = harness.report_hash(report, "library")

@@ -6,7 +6,7 @@ from garns.parser import parse_document
 from garns.frontend.conditions import (
     LOCAL, FAMILY, condition_body, evaluate_condition, validate_clauses, check_clauses,
 )
-from garns.values import BooleanValue, IntegerValue, StringValue, EvaluationError, EvaluationErrorCode
+from garns.constant_types import BooleanValue, IntegerValue, StringValue, EvaluationError, EvaluationErrorCode
 
 
 class ClauseError(Exception):

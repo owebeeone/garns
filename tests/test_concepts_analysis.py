@@ -3,8 +3,7 @@ from pathlib import Path
 import unittest
 
 from garns import parse_document
-from garns.frontend.analysis import analyze_resolved
-from garns.frontend.resolver import Resolver
+from garns._snapshot import snapshots
 
 
 class ConceptsAnalysisTests(unittest.TestCase):
@@ -16,7 +15,7 @@ class ConceptsAnalysisTests(unittest.TestCase):
 
     def analyze(self, body):
         path, documents = self.documents(body)
-        return analyze_resolved(documents, path)[1]
+        return snapshots(documents).analyze(str(path))
 
     def test_unused_generic_pending_requirements_do_not_block_selected_world(self):
         body = ('public type Positive[value N:Integer] requires evaluate(N>0) =Integer requires $>=N public recipe read Run[value N:Integer] requires evaluate(N>0) {} public concept C[value N:Integer] = evaluate(N>0) public alias Alias[value N:Integer] = C[N];')
@@ -25,7 +24,7 @@ class ConceptsAnalysisTests(unittest.TestCase):
         self.assertTrue(report['complete'])
         self.assertEqual(report['dependent_obligations'], [])
         _, documents = self.documents(body)
-        whole_file = Resolver(documents).run()
+        whole_file = snapshots(documents).check()
         self.assertFalse(whole_file['complete'])
         self.assertTrue(whole_file['dependent_obligations'])
 

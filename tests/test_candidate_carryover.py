@@ -1,33 +1,46 @@
-"""Promoted-route checks carried over from candidate-route tests (Rust resolver plan, Phase 0).
-
-The candidate route is being retired. These programs were only ever checked through it.
-Each case pins the promoted resolver's diagnostic codes at the Phase 0 baseline, so the
-behavior stays checked after the candidate route and its tests are removed. Cases marked
-`routes_disagree` are programs where the two routes behave differently; their expected
-codes are the promoted reference's, and each records its `decision`: the operator's P0-1
-rule, or why the case is not a rule conflict (dev-docs/RustResolver-Phase0-Log.md,
-section 5).
-"""
+"""Keep Phase 0 candidate inputs and their decisions under native checking."""
 import json
 from pathlib import Path
 import unittest
 
-import test_frontend as fixtures
+from garns import parse_document
+from garns._snapshot import snapshots
 
 CASES = json.loads((Path(__file__).parent / 'fixtures' / 'candidate_carryover.json')
                    .read_text(encoding='utf-8'))['cases']
 
 
 class CandidateCarryoverTests(unittest.TestCase):
-    resolve = fixtures.FrontendTests.resolve
+    # One-based fixture positions. Preserve the reviewed Phase 6 exceptions
+    # alongside the original oracle codes, including clean outcomes.
+    updates = {
+        38: (['E_NAME'], ['E_ARITY', 'E_NAME']),
+        40: (['E_NAME'], ['E_ARITY', 'E_NAME']),
+        47: (['E_NAME'], ['E_ARITY', 'E_NAME']),
+        63: ([], ['E_NO_SPECIALIZATION']),
+        64: ([], ['E_NO_SPECIALIZATION']),
+        132: (['E_SPECIALIZATION_AMBIGUOUS'], []),
+        145: (['E_MEMBER'], []),
+        160: (['E_DUPLICATE_SPECIALIZATION', 'E_SPECIALIZATION_AMBIGUOUS'],
+              ['E_DUPLICATE_SPECIALIZATION']),
+        173: (['E_SCHEMA_TYPE'], ['E_TYPE']),
+        176: (['E_CREATION_CYCLE'], ['E_INSTANCE_CYCLE']),
+        177: (['E_CREATION_LIMIT'], ['E_LIMIT']),
+    }
 
-    def test_carried_programs_keep_their_promoted_outcome(self):
+    def test_carried_programs_keep_their_reviewed_outcome(self):
         self.assertEqual(len(CASES), 198)
-        for case in CASES:
-            with self.subTest(origin=case['origin'], disagreeing=case['routes_disagree']):
-                _, report = self.resolve(case['source'])
+        for index, case in enumerate(CASES, 1):
+            with self.subTest(index=index, origin=case['origin']):
+                document = parse_document(case['source'], 'test.garns')
+                report = snapshots({'test.garns': document}).check()
+                expected = case['promoted_codes']
+                if index in self.updates:
+                    previous, replacement = self.updates[index]
+                    self.assertEqual(expected, previous)
+                    expected = replacement
                 codes = sorted({d['code'] for d in report['diagnostics']})
-                self.assertEqual(codes, case['promoted_codes'])
+                self.assertEqual(codes, expected)
 
     def test_disagreeing_cases_record_a_decision(self):
         # Phase 3 has started, so every case where the routes disagree must record how it

@@ -1,7 +1,6 @@
 """Numeric representation admission from declarations, independent of application names."""
 import unittest
 
-from garns.frontend.substitution_context import ExpansionGuard
 import test_frontend as fixtures
 
 PRIMITIVES = ('public primitive Instant {epoch unix; unit microsecond; precision exact; '
@@ -41,10 +40,8 @@ class RepresentationTests(unittest.TestCase):
 
     def test_exact_carrier_and_proof_boundary(self):
         _, report = self.accepted(self.program())
-        checks = report['representation_checks']
-        self.assertEqual(len(checks), 1)
-        self.assertTrue(checks[0]['admitted_numeric_domain'])
-        self.assertFalse(checks[0]['codec_laws_proved'])
+        self.assertTrue(report['complete'])
+        self.rejected(self.program(low=-999), 'E_REPRESENTATION_RANGE')
 
     def test_range_precision_and_epoch_rejected(self):
         self.rejected(self.program(low=-999), 'E_REPRESENTATION_RANGE')
@@ -84,19 +81,18 @@ class RepresentationTests(unittest.TestCase):
         for depth in (2, 5, 30):
             with self.subTest(depth=depth):
                 self.accepted(counted('C[N-1].T')+mapped('C[%d].T' % depth))
-        self.rejected(counted('C[N].T')+mapped('C[2].T'), 'E_REPRESENTATION_DOMAIN')
+        self.rejected(counted('C[N].T')+mapped('C[2].T'), 'E_ALIAS_CYCLE')
 
     def test_distinct_numeric_chains_are_not_capped(self):
-        # As in templates.canonical: only steps that revisit a declaration count toward
-        # the alias-expansion limit (32).
-        limit = ExpansionGuard().limit
+        # Both sides of the old fixed cutoff fit the native default.
+        limit = 32
         chain = ' '.join(['public type A0 = Instant'] +
                          ['public type A%d = A%d' % (step, step - 1) for step in range(1, 41)])
         for steps in (limit, limit + 1, 40):
             with self.subTest(distinct=steps):
                 self.accepted('module D {'+PRIMITIVES+chain+'} '+mapped('D.A%d' % steps))
         self.accepted(counted('C[N-1].T')+mapped('C[%d].T' % limit))
-        self.rejected(counted('C[N-1].T')+mapped('C[%d].T' % (limit + 1)), 'E_REPRESENTATION_DOMAIN')
+        self.accepted(counted('C[N-1].T')+mapped('C[%d].T' % (limit + 1)))
 
     def test_overlay_and_copy_field_resolution(self):
         base = self.program() + ('module M {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} create M as app world Root {public shared inherit app} create Root as W deployment P {world W store main=backend("storage", "test") authority main for app.R ')

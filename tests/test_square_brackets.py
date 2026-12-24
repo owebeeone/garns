@@ -1,10 +1,9 @@
 """Bracket syntax is neutral until the receiver has a resolved category."""
-from pathlib import Path
 import unittest
 
 from garns import parse_document, ValidationError
 from garns.cst import children, reference_spine
-from garns.frontend.resolver import Resolver
+from garns._snapshot import snapshots
 
 
 class SquareBracketTests(unittest.TestCase):
@@ -14,13 +13,11 @@ class SquareBracketTests(unittest.TestCase):
     def diagnostics(self, expression):
         source = ('module M {public predicate p(xs:list[Integer]) = ' + expression +
                   '} export create M as x')
-        path = Path('brackets.garns').resolve()
-        return Resolver({path: self.document(source)}).run()['diagnostics']
+        return snapshots({'brackets.garns': self.document(source)}).check()['diagnostics']
 
     def test_comparison_actuals_do_not_need_angle_parentheses(self):
         source = 'module F[value B:Boolean] {} export create F[3 > 2 and 1 < 4] as x'
-        path = Path('brackets.garns').resolve()
-        self.assertEqual(Resolver({path: self.document(source)}).run()['diagnostics'], [])
+        self.assertEqual(snapshots({'brackets.garns': self.document(source)}).check()['diagnostics'], [])
 
     def test_runtime_indexing_and_template_application(self):
         for expression in ('xs[0] > 0', '[1,2][0] > 0', 'supports(xs[0]+1)',
@@ -36,14 +33,12 @@ class SquareBracketTests(unittest.TestCase):
         source = ('module M {public type U=optional[Text] | optional[Integer] '
                   'public record R {a:U b:optional Text c:optional[Text | Integer]}} '
                   'export create M as x')
-        path = Path('brackets.garns').resolve()
-        self.assertEqual(Resolver({path:self.document(source)}).run()['diagnostics'], [])
+        self.assertEqual(snapshots({'brackets.garns': self.document(source)}).check()['diagnostics'], [])
 
     def test_local_value_shadowing_selects_indexing(self):
         source = ('module F[type T] {} module M {public predicate p(F:list[Integer]) = F[0]>0}'
                   ' export create M as x')
-        path = Path('brackets.garns').resolve()
-        self.assertEqual(Resolver({path:self.document(source)}).run()['diagnostics'], [])
+        self.assertEqual(snapshots({'brackets.garns': self.document(source)}).check()['diagnostics'], [])
 
     def test_identity_shadowing_and_builtin_identity_application(self):
         sources = [
@@ -56,8 +51,7 @@ class SquareBracketTests(unittest.TestCase):
         ]
         for source in sources:
             with self.subTest(source=source):
-                path = Path('brackets.garns').resolve()
-                self.assertEqual(Resolver({path:self.document(source)}).run()['diagnostics'], [])
+                self.assertEqual(snapshots({'brackets.garns': self.document(source)}).check()['diagnostics'], [])
 
     def test_catalogue_keys_survive_single_and_chained_aliases(self):
         prefix = ('module A {public record S {id:Text} public resource R of S {'
@@ -67,8 +61,7 @@ class SquareBracketTests(unittest.TestCase):
         for receiver in ('R.by_id', 'C', 'D'):
             source = prefix+'public predicate P()='+receiver+'["x"].id == "x"} export create A as a'
             with self.subTest(receiver=receiver):
-                path = Path('brackets.garns').resolve()
-                self.assertEqual(Resolver({path:self.document(source)}).run()['diagnostics'], [])
+                self.assertEqual(snapshots({'brackets.garns': self.document(source)}).check()['diagnostics'], [])
 
     def test_syntax_node_does_not_claim_application_or_index(self):
         source = 'module M {predicate p() = F[T](x)}'

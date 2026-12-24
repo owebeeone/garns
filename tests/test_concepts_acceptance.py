@@ -9,7 +9,7 @@ from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
 from garns.frontend import template_core
-from garns.values import BooleanValue, ListValue, ValueKind
+from garns.constant_types import BooleanValue, ListValue, ValueKind
 
 
 FAMILIES = ('module', 'world', 'build', 'deployment', 'type', 'intent', 'record',

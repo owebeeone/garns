@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 
-import test_frontend as fixtures
+import legacy_resolution as fixtures
 from garns.frontend.templates import canonical
 from garns.frontend import Resolver
 from garns.frontend.loader import load

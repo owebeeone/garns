@@ -89,7 +89,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         self.assertFalse(result.candidate_rejections)
 
     def test_receiver_captures_and_canonical_alias_identity(self):
-        from garns.values import BooleanValue
+        from garns.constant_types import BooleanValue
         result = self.create('module Box[value N:Integer] {} module Outer[value N:Integer] {public concept Positive = evaluate(N>0) public alias result=Positive; public alias A=Box[1+1]; public alias B=Box[2];} create Outer[1] as positive create Outer[-1] as negative')
         self.assertEqual(self.errors(result), [])
         by_component = {}

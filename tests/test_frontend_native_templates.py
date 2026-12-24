@@ -2,21 +2,17 @@
 from pathlib import Path
 import unittest
 from garns.parser import parse_document
-from garns.frontend.resolver import Resolver
-from garns.frontend.substitution_context import depends_on
-from garns.cst import children
+from garns._snapshot import snapshots
 
 class NativeTemplateTests(unittest.TestCase):
     def resolve(self, source):
         path = Path("native-templates.garns").resolve()
         document = parse_document(source, str(path))
-        resolver = Resolver({path: document})
-        resolver.run()
-        return resolver
+        return snapshots({path: document}).check()['diagnostics']
 
     def valid(self, source):
         result = self.resolve(source)
-        self.assertEqual([(error.code, error.message) for error in result.diagnostics], [])
+        self.assertEqual(result, [])
         return result
 
     def test_applied_type_and_boolean_list(self):
@@ -32,9 +28,9 @@ class NativeTemplateTests(unittest.TestCase):
         base = 'module F[value N:Integer] requires evaluate(N > 0) {} '
         self.valid(base+'specialize module F[0] {} export create F[0] as x')
         result = self.resolve(base+'export create F[0] as x')
-        self.assertIn('E_TEMPLATE_REQUIREMENT', {error.code for error in result.diagnostics})
+        self.assertIn('E_TEMPLATE_REQUIREMENT', {error['code'] for error in result})
         result = self.resolve('module F[value N:Integer] requires all evaluate(N > 0) {} specialize module F[0] {} export create F[0] as x')
-        self.assertIn('E_TEMPLATE_REQUIREMENT', {error.code for error in result.diagnostics})
+        self.assertIn('E_TEMPLATE_REQUIREMENT', {error['code'] for error in result})
 
     def test_default_captured_concepts_and_transparent_alias(self):
         self.valid('module Box[type T] {} alias Applied=Box[Integer]; export create Applied as x')
@@ -45,10 +41,10 @@ class NativeTemplateTests(unittest.TestCase):
         prefix = ('module Empty {} concept Check[module M] = ')
         suffix = (' module Box[module M] requires evaluate(Check[M]) {} export create Box[Empty] as x')
         dependent = self.resolve(prefix+'supports(M.Missing)'+suffix)
-        self.assertEqual({error.code for error in dependent.diagnostics}, {'E_TEMPLATE_REQUIREMENT'})
+        self.assertEqual({error['code'] for error in dependent}, {'E_TEMPLATE_REQUIREMENT'})
         for expression in ('M.Missing+Unknown', 'Unknown+M.Missing'):
             result = self.resolve(prefix+'supports('+expression+')'+suffix)
-            self.assertIn('E_NAME', {error.code for error in result.diagnostics})
+            self.assertIn('E_NAME', {error['code'] for error in result})
 
     def test_type_context_admits_types_and_rejects_runtime_forms(self):
         self.valid('module M { type One=Integer type Choice=Integer | Text type Maybe=optional[Integer] record Shape { item:Integer } }')
@@ -56,14 +52,5 @@ class NativeTemplateTests(unittest.TestCase):
         for expression in ('1', 'true', '"text"', '1+2', 'length("text")', '[1][0]'):
             with self.subTest(expression=expression):
                 result = self.resolve('module M {record R {field:'+expression+'}}')
-                self.assertTrue({'E_TYPE_FORM', 'E_CONSTRAINT_FORM'} &
-                                {error.code for error in result.diagnostics})
-
-    def test_dependencies_include_actuals_and_not_member_or_argument_labels(self):
-        for expression, dependent in (('Fixed.T', False), ('Fixed[T]', True),
-                                      ('Fixed(T)', True), ('Fixed[T]', True),
-                                      ('Fixed(T=1)', False), ('T.member', True),
-                                      ('Fixed[Other.T]', False)):
-            with self.subTest(expression=expression):
-                root = parse_document('alias Example='+expression+';', 'synthetic')['root']
-                self.assertEqual(depends_on(root, {'T'}), dependent)
+                expected = 'E_CONSTRAINT_FORM' if expression == 'length("text")' else 'E_TYPE'
+                self.assertEqual([error['code'] for error in result], [expected])

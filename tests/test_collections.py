@@ -1,7 +1,7 @@
 """Typed read-only relations, exact selected keys and dependency closure regressions."""
 import unittest
 
-import test_frontend as fixtures
+import legacy_resolution as fixtures
 
 
 class CollectionTests(unittest.TestCase):

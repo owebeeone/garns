@@ -7,7 +7,7 @@ from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
 from garns.resolved_graph import from_documents
-from garns.values import StringValue
+from garns.constant_types import StringValue
 
 LIB = '\nmodule prefix {} module postfix {}\nmodule Tag[public value Name:Text,public module Position=prefix] {}\nmodule Schema[public value Name:Text,public module Position=prefix] {}\nmodule Name[public value Name:Text] {}\n'
 

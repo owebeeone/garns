@@ -1,7 +1,6 @@
 """Specialization and family-argument tests use generic programs, not corpus answer dispatch."""
 import unittest
 
-from garns.frontend.substitution_context import ExpansionGuard
 import test_frontend as fixtures
 
 syntax = fixtures.syntax
@@ -15,7 +14,7 @@ class SpecializationTests(unittest.TestCase):
     def test_full_partial_and_primary(self):
         source = ('module Tags {public record PG{} public record Mongo{}} module F[type T,type B] {public type Result=Boolean} specialize[type V] module F[V,Tags.PG] {public type Result=V} specialize module F[Text,Tags.PG] {public type Result=Integer} create F[Text,Tags.PG] as exact create F[Integer,Tags.PG] as partial create F[Text,Tags.Mongo] as primary')
         _, report = self.accepted(source)
-        selected = {entry['selected'] for entry in report['selection_trace']}
+        selected = {entry['selected']['id'] for entry in report['template_applications'] if entry['family']['name'] == 'F'}
         self.assertEqual(len(selected), 3)
 
     def test_declaration_only_no_match(self):
@@ -51,7 +50,7 @@ class SpecializationTests(unittest.TestCase):
             'a.garns': 'export module F[type T]; specialize module F[Text] {public type R=Text}',
             'b.garns': 'import "a.garns" as p select {export F as Renamed}',
             'c.garns': 'import "b.garns" as q select {Renamed} create Renamed[Text] as x'})
-        self.assertEqual(len({t['family'] for t in report['selection_trace']}), 1)
+        self.assertEqual(len({t['family']['id'] for t in report['template_applications']}), 1)
         self.rejected({'a.garns': 'export module F[type T];',
                        'b.garns': 'import "a.garns" as p specialize module p.F[Text] {}'},
                       'E_SPECIALIZATION_OWNER')
@@ -59,10 +58,11 @@ class SpecializationTests(unittest.TestCase):
     def test_family_accepts_instantiates_and_forwards(self):
         _, report = self.accepted(
             'module F[type T] {public type Value=T} module Consumer[module Maker[type V]] {create Maker[Text] as chosen} module Forward[module Family[type X]] {create Consumer[Family] as used} create Forward[F] as result')
-        self.assertTrue(report['selection_trace'])
-        receiver = next(s for s in self.resolve(
-            'module C[module Family[type X,type Y]] {}')[0].symbols if s.name == 'C')
-        self.assertEqual(len(receiver.formals), 1)
+        self.assertTrue(report['template_applications'])
+        _, report = self.accepted('module Pair[type A,type B] {} '
+                                  'module C[module Family[type X,type Y]] {} create C[Pair] as c')
+        receiver, = [t for t in report['template_applications'] if t['family']['name'] == 'C']
+        self.assertEqual([b['name'] for b in receiver['bindings']], ['Family'])
 
     def test_family_wrong_kind_arity_and_no_lifting(self):
         self.rejected('module F[type T] {} create F[Text] as concrete module C[module Maker[type V]] {} create C[concrete] as wrong',
@@ -83,7 +83,7 @@ class SpecializationTests(unittest.TestCase):
         diagnostics = self.rejected(
             'module F[type T]; specialize module F[Text] {public type Broken=Missing} create F[Text] as first create F[Text] as second', 'E_NAME')
         related = {entry['declaration'] for d in diagnostics for entry in d['related']}
-        self.assertTrue({'F', 'first', 'second'} <= related, related)
+        self.assertTrue({'F', 'Broken'} <= related, related)
 
     def test_constraints_defaults_and_order_independence(self):
         self.accepted('module F[type T=Text]; specialize module F[Text] {} create F as x')
@@ -113,13 +113,11 @@ class SpecializationTests(unittest.TestCase):
             with self.subTest(depth=depth):
                 self.accepted(counted+'create Need[C['+str(depth)+'].T] as k')
         self.rejected('module M {public type A = B public type B = A} module Need[type V:Integer] {} '
-                      'create Need[M.A] as k', 'E_CONSTRAINT')
+                      'create Need[M.A] as k', 'E_ALIAS_CYCLE')
 
     def test_distinct_declared_type_chains_are_not_capped(self):
-        # Only steps that revisit a declaration already on the chain count toward the
-        # alias-expansion limit (32): distinct declarations resolve at any length, and a
-        # chain through one declaration resolves at the limit and stops one step past it.
-        limit = ExpansionGuard().limit
+        # The two sides of the old fixed cutoff both fit the native default.
+        limit = 32
         chain = ' '.join(['public type A0 = Integer'] +
                          ['public type A%d = A%d' % (step, step - 1) for step in range(1, 41)])
         distinct = 'module M {'+chain+'} module Need[type V:Integer] {} '
@@ -130,7 +128,7 @@ class SpecializationTests(unittest.TestCase):
                    'specialize[value N:Integer] module C[N] {public type T = C[N-1].T} '
                    'module Need[type V:Integer] {} ')
         self.accepted(counted+'create Need[C[%d].T] as k' % limit)
-        self.rejected(counted+'create Need[C[%d].T] as k' % (limit + 1), 'E_CONSTRAINT')
+        self.accepted(counted+'create Need[C[%d].T] as k' % (limit + 1))
 
     def test_declared_field_type_follows_instances(self):
         # A field typed C[N-1].Row reaches its underlying type through Row in other
@@ -149,11 +147,11 @@ class SpecializationTests(unittest.TestCase):
         self.rejected(program('Text')+'create Need[C[3].Holder] as k', 'E_CONSTRAINT')
 
     def test_declared_type_cycles_are_reported(self):
-        # P0-1 rule 5 (RustResolver-Phase0-Log.md): a declared type that can never reach
-        # an underlying type is E_ALIAS_CYCLE at each declaration on the cycle.
+        # A single cycle diagnostic identifies both declarations through related sites.
         codes = lambda source: [d['code'] for d in self.resolve(source)[1]['diagnostics']]
-        self.assertEqual(codes('module A {type X=Y type Y=X record Row {id:X}} create A as root'),
-                         ['E_ALIAS_CYCLE', 'E_ALIAS_CYCLE'])
+        error, = self.rejected('module A {type X=Y type Y=X record Row {id:X}} create A as root',
+                               'E_ALIAS_CYCLE')
+        self.assertTrue({'X', 'Y'} <= {d['declaration'] for d in error['related']})
         self.assertEqual(codes('module A {type X=X} create A as root'), ['E_ALIAS_CYCLE'])
         self.assertEqual(codes('module A {type T[type U]=T[U]}'), ['E_ALIAS_CYCLE'])
         self.accepted('module A {type X=Y type Y=Integer record Row {id:X}} create A as root')

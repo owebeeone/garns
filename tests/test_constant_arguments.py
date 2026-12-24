@@ -6,7 +6,7 @@ from garns.frontend.resolver import Resolver
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
-from garns.values import IntegerValue, StringValue
+from garns.constant_types import IntegerValue, StringValue
 
 
 class ConstantArgumentTests(unittest.TestCase):

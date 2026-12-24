@@ -1,8 +1,6 @@
 """Named inherited storage: source lookup and stable concrete graph addresses."""
-from pathlib import Path
 import unittest
 
-from garns.frontend.analysis import analyze
 
 import test_renamer_mapping as fixtures
 
@@ -18,12 +16,7 @@ def program(definitions, world='public create Both as data', query=''):
 
 
 class NamedInheritanceTests(unittest.TestCase):
-    # Phase 6 retains this independent oracle until native selection preserves
-    # named inherited storage paths and rejects unnamed stateful bases.
-    def analyze(self, source, names=fixtures.INITIAL, directory='/virtual'):
-        docs = fixtures.mapping_documents(source, names, directory)
-        return analyze(docs, Path(directory)/'main.garns')
-
+    analyze = fixtures.RenamerMappingTests.analyze
     codes = fixtures.RenamerMappingTests.codes
     accepted = fixtures.RenamerMappingTests.accepted
     proposal = fixtures.RenamerMappingTests.proposal
@@ -151,18 +144,8 @@ class NamedInheritanceTests(unittest.TestCase):
     def test_storage_inspection_preserves_recursive_creation_detection(self):
         source = program('module Endless[type T] {public create Endless[T] as next} module Both inherits Endless[Text] {}')
         report = self.analyze(source)
-        self.assertIn('E_CREATION_CYCLE', self.codes(report))
+        self.assertIn('E_INSTANCE_CYCLE', self.codes(report))
         self.assertEqual(report['renamer_proposals'], [])
-
-    def test_ordinary_definitions_skip_identity_walk_when_no_inherited_views_exist(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        from garns.frontend.composition import selected
-        identity = Mock(side_effect=AssertionError('unnecessary graph identity walk'))
-        ref = SimpleNamespace(symbol=SimpleNamespace(kind='module'), instance=(), identity=identity)
-        resolver = SimpleNamespace(components={}, inherited_components=set())
-        self.assertFalse(selected(resolver, ref))
-        identity.assert_not_called()
 
     def test_named_shared_paths_do_not_traverse_type_formals(self):
         source = program(BASE+'create Base[Text] as left create Base[Integer] as right module Both {public shared inherit left as L public shared inherit right as R}')

@@ -1,7 +1,7 @@
 """Canonical constant values, independent of parsing and database lowering."""
 from dataclasses import FrozenInstanceError
 import unittest
-from garns.values import (EvaluationError, IntegerValue, ListValue,
+from garns.constant_types import (EvaluationError, IntegerValue, ListValue,
                           StringValue, ValueKind)
 
 

@@ -4,7 +4,7 @@ import unittest
 
 from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
-from garns.values import BooleanValue
+from garns.constant_types import BooleanValue
 
 
 class ConceptsTests(unittest.TestCase):

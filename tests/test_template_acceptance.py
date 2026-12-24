@@ -15,7 +15,7 @@ from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
 from garns.parser import parse_document
 from garns.resolved_graph import from_documents, ExpressionVisitor, NameExpression
-from garns.values import IntegerValue, StringValue, ListValue, ValueKind
+from garns.constant_types import IntegerValue, StringValue, ListValue, ValueKind
 
 
 FAMILIES = ('module', 'world', 'build', 'deployment', 'type', 'intent',

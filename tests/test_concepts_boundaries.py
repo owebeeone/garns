@@ -7,7 +7,7 @@ from garns.parser import parse_document
 from garns.frontend.resolver import Resolver
 from garns.frontend.model import Ref
 from garns.frontend.analysis import analyze_resolved
-from garns.values import BooleanValue
+from garns.constant_types import BooleanValue
 
 
 class ConceptBoundariesTests(unittest.TestCase):
