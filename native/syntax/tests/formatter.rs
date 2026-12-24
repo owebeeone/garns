@@ -27,6 +27,22 @@ fn layout() {
 }
 
 #[test]
+fn nested_module_signatures_stabilize() {
+    let mut signature = "value N: Integer".to_owned();
+    for order in 1..=61 {
+        if matches!(order, 56 | 57 | 61) {
+            let source = format!("module F{order}[{signature}] {{}}\n");
+            let output = fmt(&source);
+            assert_eq!(
+                output.split_whitespace().collect::<String>(),
+                source.split_whitespace().collect::<String>()
+            );
+        }
+        signature = format!("module P{order}[{signature}]");
+    }
+}
+
+#[test]
 fn migration() {
     for (expr, expected) in [
         ("1++2", "1 + 2"),

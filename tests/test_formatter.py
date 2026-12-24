@@ -84,6 +84,22 @@ class FormatterTests(unittest.TestCase):
         self.assertEqual(self.cli("--write", self.path).returncode, 0)
         self.assertEqual(self.path.stat().st_ino, stat.st_ino)
 
+    def test_windows_path_and_handle_timestamps(self):
+        from types import SimpleNamespace
+
+        def info(ctime, birth=10, mtime=20):
+            return SimpleNamespace(st_dev=1, st_ino=2, st_size=3, st_mode=4,
+                                   st_ctime_ns=ctime, st_birthtime_ns=birth,
+                                   st_mtime_ns=mtime)
+
+        with patch.object(_fmt.os, "name", "nt"):
+            path = _fmt._identity(info(10))
+            self.assertEqual(path, _fmt._identity(info(30)))
+            self.assertNotEqual(path, _fmt._identity(info(30, birth=11)))
+            self.assertNotEqual(path, _fmt._identity(info(30, mtime=21)))
+        with patch.object(_fmt.os, "name", "posix"):
+            self.assertNotEqual(_fmt._identity(info(10)), _fmt._identity(info(30)))
+
     def test_batch_validation(self):
         for raw in [b"module X{", b"// a\n// b\r"]:
             self.other.write_bytes(raw)

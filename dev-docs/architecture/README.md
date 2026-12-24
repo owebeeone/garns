@@ -5,6 +5,8 @@ architecture, decisions and status.** Authority depends on each record's provena
 scope and lifecycle; drafts do not grant implementation approval. See the root
 workspace [AGENTS.md](../../../AGENTS.md) and [Dev Docs index](../README.md).
 
+[Self-representation probe](probes/self-representation/findings.gyld.py) records the projector bootstrap, the interpreted template subset and open questions about self-hosting. The [experiment report](../GarnsYidlAstichi.md) explains the evidence.
+
 [Backend Host API requirements](proposals/backend-host/requirements.gyld.py) cover runtime evaluation, database adapters, pooling and asynchronous cleanup for the proposed Python host.
 
 [End-user guide plan and delivery record](proposals/user-guide/plan.gyld.py) links to

@@ -28,8 +28,14 @@ class Job:
 
 
 def _identity(info):
+    # Windows path and handle queries can disagree on the meaning of ctime.
+    # Use explicit creation time where available (Python 3.12+ on Windows).
+    # POSIX ctime still detects metadata changes.
+    stamp = info.st_ctime_ns
+    if os.name == "nt":
+        stamp = getattr(info, "st_birthtime_ns", stamp)
     return (info.st_dev, info.st_ino, info.st_size, info.st_mode,
-            info.st_mtime_ns, info.st_ctime_ns)
+            info.st_mtime_ns, stamp)
 
 
 def _read(name):

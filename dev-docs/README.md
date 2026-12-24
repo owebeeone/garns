@@ -7,6 +7,8 @@ This README is navigation, not a separate architectural specification.
 
 Start with the relevant Gyld entry point:
 
+- [GARNS, YIDL and Astichi experiments](GarnsYidlAstichi.md) and their
+  [Gyld findings](architecture/probes/self-representation/findings.gyld.py).
 - [Adopted capture practice](architecture/capture/garns.gyld.py).
 - [Captured requirements, decisions, evidence and open questions](architecture/current/capture/current.gyld.py).
 - [Draft Architecture One](architecture/draft-architecture-one/architecture.gyld.py)

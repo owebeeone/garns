@@ -373,9 +373,15 @@ impl Parser {
             }
             tree = candidate;
         }
-        // A newly multiline inner group may move its enclosing delimiter.
-        // Require a fixed point before returning any output to a caller.
-        for _ in 0..6 {
+        // A newly multiline group can move the next wrap point one nesting
+        // level per pass. Allow for the parsed depth in addition to the
+        // ordinary layout passes. The parser caps depth at MAX_CST_DEPTH.
+        // Still require a verified fixed point before returning any output.
+        let depth = match &tree {
+            Value::Tree(node) => node.depth,
+            Value::Token(_) => 0,
+        };
+        for _ in 0..6 + depth {
             let input = Input::read(self, &text, &tree)?;
             let (next, splits) = layout::render(&input, source.len())?;
             if next == text {
