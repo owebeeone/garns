@@ -148,6 +148,7 @@ impl<'a> Library<'a> {
         id: SymbolId,
         env: EnvironmentId,
         effect: &'a Value,
+        created: &[(&str, rows::Row)],
         op: &mut Operation<'_>,
     ) -> Option<rows::Row> {
         let before = self.errors.as_slice().len();
@@ -229,7 +230,7 @@ impl<'a> Library<'a> {
                 return None;
             }
         }
-        self.assign_fields(id, env, root, body, op);
+        self.assign_fields(id, env, root, body, created, op);
         if self.errors.as_slice().len() != before {
             return None;
         }
@@ -308,6 +309,7 @@ impl<'a> Library<'a> {
         env: EnvironmentId,
         root: rows::Row,
         body: &'a Value,
+        created: &[(&str, rows::Row)],
         op: &mut Operation<'_>,
     ) {
         let g = self.session.core.grammar();
@@ -350,7 +352,32 @@ impl<'a> Library<'a> {
             }
             assigned.insert(names);
             if let Some(expr) = nodes(binding).nth(1) {
-                self.assignment(id, env, expr, target, op);
+                let value = self.default_atom(expr);
+                if g.is(value, "path")
+                    && let Some((_, resource)) = created
+                        .iter()
+                        .find(|(name, _)| first_text(value) == Some(*name))
+                {
+                    // A bound construction yields the identity of this exact
+                    // selection, even when another resource shares its record.
+                    let destination = self.optional_payload(target).unwrap_or(target);
+                    if nodes(value).count() != 1
+                        || self
+                            .query_identity_target(destination)
+                            .and_then(|t| self.row(t, root.1))
+                            != Some(*resource)
+                    {
+                        self.fail(id, value, "E_TYPE", "incompatible created identity");
+                    } else if self.selected {
+                        for site in std::iter::once(value).chain(nodes(value)) {
+                            self.retained
+                                .references
+                                .insert((id, env, std::ptr::from_ref(site) as usize), *resource);
+                        }
+                    }
+                } else {
+                    self.assignment(id, env, expr, target, op);
+                }
             } else {
                 self.fail(
                     id,

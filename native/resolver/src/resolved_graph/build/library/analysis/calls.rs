@@ -1410,7 +1410,19 @@ impl<'a> Library<'a> {
         // independently of the result type of the field itself.
         let mut nested = assignment.into_iter().collect::<Vec<_>>();
         let field_type = self.session.core.symbol(id).declaration().and_then(|d| d.declared_type);
+        // A block ends when the work list returns to its previous length.
+        // Sibling branches inherit outer bindings, never each other's locals.
+        let mut created = Vec::new();
+        let mut blocks = Vec::new();
+        let mut in_effects = false;
         while let Some((node, required_input)) = todo.pop().map(|n| (n, None)).or_else(|| nested.pop()) {
+            while let Some(&(end, count)) = blocks.last() {
+                if todo.len() >= end {
+                    break;
+                }
+                blocks.pop();
+                created.truncate(count);
+            }
             if kind == Kind::Operation && self.read_only_mutation(id, env, node, &params) {
                 continue;
             }
@@ -1419,6 +1431,9 @@ impl<'a> Library<'a> {
             match g.rule(node) {
                 "operation_body" | "result_block" | "effects_block" | "change_handler" => {
                     let start = todo.len();
+                    if g.is(node, "effects_block") {
+                        blocks.push((start, created.len()));
+                    }
                     todo.extend(nodes(node).filter(|n| !g.is(n, "event_list")));
                     todo[start..].reverse();
                     continue;
@@ -1448,6 +1463,7 @@ impl<'a> Library<'a> {
                     ) =>
                 {
                     let start = todo.len();
+                    in_effects = first_text(node) == Some("effects");
                     todo.extend(nodes(node));
                     todo[start..].reverse();
                     continue;
@@ -1510,17 +1526,65 @@ impl<'a> Library<'a> {
                     }
                     continue;
                 }
-                "new_effect" => {
+                "new_effect" | "let_effect" => {
+                    let (node, binding) = if g.is(node, "let_effect") {
+                        let (Kind::Operation, true, Some(name), Some(new)) = (
+                            kind,
+                            in_effects,
+                            g.first(node, "name"),
+                            g.first(node, "new_effect"),
+                        ) else {
+                            self.fail(
+                                id,
+                                node,
+                                "E_NATIVE_REPORT_UNSUPPORTED",
+                                "expected a bound resource construction in effects",
+                            );
+                            continue;
+                        };
+                        let label = first_text(name).unwrap_or_default();
+                        if params.iter().any(|(n, _)| n == label)
+                            || self.inline_inputs.contains_key(&(id, env, label))
+                            || created.iter().any(|&(n, _)| n == label)
+                            || self.session.core.lookup(label, scope).is_some()
+                        {
+                            self.fail(id, name, "E_DUPLICATE", "duplicate operation binding");
+                            continue;
+                        }
+                        (new, Some((name, label)))
+                    } else {
+                        (node, None)
+                    };
+                    let before = self.errors.as_slice().len();
                     if let Some((relation, bound)) = self.construct(
                         id,
                         env,
                         node,
+                        &created,
                         &mut Operation {
                             params: &params,
                             depth,
                             walk,
                         },
                     ) {
+                        if let Some((name, label)) = binding {
+                            if self.session.core.symbol(relation).is_keyless_resource() {
+                                self.fail(
+                                    id,
+                                    name,
+                                    "E_TYPE",
+                                    "keyless construction has no identity",
+                                );
+                                continue;
+                            }
+                            created.push((label, (relation, bound)));
+                            if self.selected {
+                                self.retained.references.insert(
+                                    (id, env, std::ptr::from_ref(name) as usize),
+                                    (relation, bound),
+                                );
+                            }
+                        }
                         self.schedule_relation(relation, bound, depth);
                         walk.reads.push(Access {
                             origin: origin.clone(),
@@ -1529,6 +1593,8 @@ impl<'a> Library<'a> {
                                 g.first(node, "type_ref").unwrap_or(node),
                             ),
                         });
+                    } else if binding.is_some() && self.errors.as_slice().len() == before {
+                        self.fail(id, node, "E_TYPE", "expected a keyed resource construction");
                     }
                     continue;
                 }

@@ -14,6 +14,7 @@ mod evidence;
 mod record_rows;
 mod ownership;
 mod keyless;
+mod insertions;
 mod predicate;
 mod rules;
 pub(super) use rules::{record_rule, relationship_key};
@@ -929,6 +930,9 @@ impl ResolvedGraph {
                 let mut method_enums = BTreeSet::new();
                 let mut parameter_receivers = BTreeMap::new();
                 let mut writes = keyless::Writes::default();
+                let inserted = if is_body && node.kind == Kind::Operation {
+                    insertions::validate(&nodes, query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)), world_owners[index], index, tree)?
+                } else { BTreeSet::new() };
                 let predicate = is_body && node.kind == Kind::Predicate;
                 let mut todo = vec![(
                     &tree.root,
@@ -938,6 +942,7 @@ impl ResolvedGraph {
                     false,
                     BTreeMap::new(),
                     Vec::new(),
+                    false,
                     false,
                     Vec::<usize>::new(),
                 )];
@@ -950,6 +955,7 @@ impl ResolvedGraph {
                     mut aliases,
                     locals,
                     operation_guard,
+                    write_site,
                     narrowed_parameters,
                 )) = todo.pop()
                 {
@@ -1016,6 +1022,7 @@ impl ResolvedGraph {
                     if syntax.kind != "path"
                         && matches!(expr.link, Link::Name(_) | Link::Value(_))
                         && !projected_part
+                        && !inserted.contains(&std::ptr::from_ref(expr))
                     {
                         return Err(bad("unexpected projection edge"));
                     }
@@ -1186,11 +1193,11 @@ impl ResolvedGraph {
                             return Err(bad("missing data context read"));
                         }
                         if let Some((receiver, inverse)) = expr.projection {
-                            // Only guards may traverse required relationship hops.
+                            // Guards and operation assignments can follow required relationships.
                             // Each intermediate edge is checked by validate_projection.
                             let operation_field = parameter_path
                                 && !inverse
-                                && (expr.children.len() == 2 || operation_guard && expr.children.len() > 2)
+                                && (expr.children.len() == 2 || (operation_guard || write_site) && expr.children.len() > 2)
                                 && expr.children.len() == syntax.children.len()
                                 && syntax.children[0].kind == "name"
                                 && syntax.children[1..].iter().all(|part| part.kind == "postfix_part"
@@ -1361,6 +1368,7 @@ impl ResolvedGraph {
                                     operation_guard || is_body && node.kind == Kind::Operation
                                         && (syntax.kind == "require_section" && part.kind == "condition_block"
                                             || syntax.kind == "if_effect" && i == 0),
+                                    write_site || is_body && node.kind == Kind::Operation && syntax.kind == "set_effect",
                                     {
                                         let mut narrowed = narrowed_parameters.clone();
                                         if i == 2 && let Some(p) = arithmetic::guarded_parameter(expr, syntax) {

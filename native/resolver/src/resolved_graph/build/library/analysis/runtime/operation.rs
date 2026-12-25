@@ -311,8 +311,72 @@ impl<'a> Library<'a> {
             }
         }
         if let Some(value) = patch {
-            self.assign_fields(id, env, row, value, op);
+            self.assign_fields(id, env, row, value, &[], op);
         }
+    }
+
+    // Inspect a component formal through its public contract only during
+    // library checking. Publication needs the actual selected creation.
+    fn operation_patch_target(
+        &mut self,
+        id: SymbolId,
+        resource: rows::Row,
+        step: &'a Value,
+    ) -> Option<(SymbolId, rows::Row)> {
+        let g = self.session.core.grammar();
+        let Some(name) = g
+            .first(step, "name")
+            .and_then(first_text)
+            .filter(|_| first_text(step) == Some("."))
+        else {
+            self.fail(id, step, "E_NATIVE_REPORT_UNSUPPORTED", "expected a field");
+            return None;
+        };
+        let Some(row) = self.resource_record(resource) else {
+            self.fail(id, step, "E_TYPE", "missing resource record");
+            return None;
+        };
+        let core = &self.session.core;
+        let Some(field) = core
+            .symbol(row.0)
+            .members()
+            .and_then(|scope| core.names(scope).get(name))
+            .filter(|&f| core.symbol(f).kind() == Kind::Field)
+        else {
+            self.fail(id, step, "E_MEMBER", "unknown identity field");
+            return None;
+        };
+        let required = core
+            .symbol(field)
+            .origin
+            .node()
+            .is_some_and(|decl| !crate::cst::has_token(self.field_modifiers(decl), "optional"));
+        let target = self
+            .field_term(id, row, name)
+            .filter(|_| required)
+            .and_then(|t| self.query_identity_target(t))
+            .and_then(|term| {
+                self.row(term, row.1).or_else(|| {
+                    if self.selected {
+                        return None;
+                    }
+                    self.query_contract_relation(term, row.1)
+                        .map(|(_, row, _, _)| row)
+                })
+            });
+        let Some(target) = target.filter(|&(symbol, _)| {
+            let decl = self.session.core.symbol(symbol);
+            decl.kind() == Kind::Target && !decl.is_keyless_resource()
+        }) else {
+            self.fail(
+                id,
+                step,
+                "E_TYPE",
+                "expected a required resource identity field",
+            );
+            return None;
+        };
+        Some((field, target))
     }
 
     pub(in crate::resolved_graph::build::library::analysis) fn operation_set(
@@ -357,12 +421,38 @@ impl<'a> Library<'a> {
             self.fail(id, path, "E_TYPE", "expected a required identity parameter");
             return;
         };
-        if nodes(path).count() == 1 && g.is(value, "object_literal") {
+        if nodes(path).count() == 2
+            && g.is(value, "object_literal")
+            && !crate::cst::has_token(effect, "=")
+        {
+            let step = nodes(path).nth(1).unwrap();
+            let Some((field, target)) = self.operation_patch_target(id, resource, step) else {
+                return;
+            };
+            let Some(row) = self.resource_record(target) else {
+                self.fail(id, path, "E_TYPE", "missing target record");
+                return;
+            };
+            self.operation_access(id, env, path, resource, op);
+            if self.selected {
+                self.retained
+                    .references
+                    .insert((id, env, std::ptr::from_ref(path) as usize), resource);
+                self.retained
+                    .projections
+                    .insert((id, env, std::ptr::from_ref(path) as usize), (field, false));
+                self.retained
+                    .references
+                    .insert((id, env, std::ptr::from_ref(step) as usize), target);
+            }
+            self.operation_access(id, env, step, target, op);
+            self.assign_fields(id, env, row, value, &[], op);
+        } else if nodes(path).count() == 1 && g.is(value, "object_literal") {
             let Some(row) = self.resource_record(resource) else {
                 self.fail(id, path, "E_TYPE", "missing resource record");
                 return;
             };
-            self.assign_fields(id, env, row, value, op);
+            self.assign_fields(id, env, row, value, &[], op);
             self.operation_access(id, env, path, resource, op);
         } else if nodes(path).count() == 2 && after_token(effect, "=").is_some() {
             if let Some(field) = self.operation_projection(id, env, path, ty, op) {

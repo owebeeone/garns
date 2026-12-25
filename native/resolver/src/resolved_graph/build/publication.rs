@@ -642,6 +642,22 @@ impl<'a> Builder<'_, 'a> {
             }
             expr.ty = expr.arithmetic.last().map(|step| step.result);
         }
+        // A local constructor binding and its uses name the same selected
+        // resource. Its identity type differs from the constructed record.
+        if !raw && kind == "name" && self.nodes[node].kind == Kind::Operation
+            && let Some(&(target, bound)) = self.retained.references.get(&(id, env, key))
+            && self.session.core.symbol(target).kind() == Kind::Target
+        {
+            let provider = match self.session.store.environment_instance(bound) {
+                Some(instance) => self.component_node(instance)?,
+                None => owner,
+            };
+            let dest = *self.owned.get(&(target, provider))
+                .ok_or_else(|| self.unsupported(target, "missing inserted resource"))?;
+            expr.link = Link::Name(dest);
+            expr.ty = Some(self.applied_builtin("identity", dest)?);
+            return Ok(expr);
+        }
         if let Some(link) = bindings.link(syntax) {
             expr.link = link;
             return Ok(expr);
@@ -745,6 +761,13 @@ impl<'a> Builder<'_, 'a> {
                         .get(&(target, provider))
                         .ok_or_else(|| self.unsupported(target, "missing selected relation"))?;
                     expr.link = Link::Name(dest);
+                    if self.nodes[node].kind == Kind::Operation
+                        && let [local] = expr.children.as_slice()
+                        && matches!(local.link, Link::Name(t) if t == dest)
+                        && local.ty.is_some()
+                    {
+                        expr.ty = local.ty;
+                    }
                     if self.evidence_path(id, env, at, dest, &mut expr)? {
                         return Ok(expr);
                     }

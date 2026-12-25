@@ -12,6 +12,7 @@ workspace [AGENTS.md](../../../AGENTS.md) and [Dev Docs index](../README.md).
 The [operator overload draft](proposals/operation-conditions/operators.gyld.py) covers ordered integer intent signatures and the arithmetic cases. The [review verdict](proposals/operation-conditions/operatorverdict.gyld.py) records the compatibility correction and both independent reviews. The owner subsequently authorized [compiler implementation and review](proposals/operation-conditions/implementation.gyld.py). See [implementation acceptance](proposals/operation-conditions/acceptance.gyld.py) and the [review corrections](proposals/operation-conditions/OperatorImplementation-RemPlan.gyld.py).
 
 [Typed constants and committed reads](proposals/operation-conditions/percentages.gyld.py) records the percentage calculation and host contract. See [verification and independent review](proposals/operation-conditions/percentage-acceptance.gyld.py).
+[Operation writes](proposals/operation-conditions/writes.gyld.py) covers updates through required identities and bindings of inserted rows. See [verification and independent review](proposals/operation-conditions/write-acceptance.gyld.py).
 
 [Backend Host API requirements](proposals/backend-host/requirements.gyld.py) cover runtime evaluation, database adapters, pooling and asynchronous cleanup for the proposed Python host.
 
