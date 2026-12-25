@@ -789,12 +789,75 @@ impl ResourceDetails {
 }
 #[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct OperatorRule {
+    pub token: String,
+    pub right: NodeRef,
+    pub result: NodeRef,
+}
+impl OperatorRule {
+    pub const MAX_DEPTH: usize = 32;
+    pub const MAX_ENCODED_LEN: Option<usize> = None;
+    pub fn to_cbor(&self) -> Cbor {
+        Cbor::Map(vec![
+            (1, Cbor::Text(self.token.clone())),
+            (2, self.right.to_cbor()),
+            (3, self.result.to_cbor()),
+        ])
+    }
+    pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
+        Ok(Self {
+            token: c.try_get(1)?.try_text()?,
+            right: NodeRef::from_cbor(c.try_get(2)?)?,
+            result: NodeRef::from_cbor(c.try_get(3)?)?,
+        })
+    }
+    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+        Self::from_cbor(&crate::resolved_graph::generated::cbor::try_decode_with(bytes, Self::MAX_DEPTH, Self::MAX_ENCODED_LEN)?)
+    }
+}
+#[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArithmeticStep {
+    pub token: String,
+    pub left: NodeRef,
+    pub right: NodeRef,
+    pub result: NodeRef,
+    pub check_result: bool,
+}
+impl ArithmeticStep {
+    pub const MAX_DEPTH: usize = 32;
+    pub const MAX_ENCODED_LEN: Option<usize> = None;
+    pub fn to_cbor(&self) -> Cbor {
+        Cbor::Map(vec![
+            (1, Cbor::Text(self.token.clone())),
+            (2, self.left.to_cbor()),
+            (3, self.right.to_cbor()),
+            (4, self.result.to_cbor()),
+            (5, Cbor::Bool(self.check_result)),
+        ])
+    }
+    pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
+        Ok(Self {
+            token: c.try_get(1)?.try_text()?,
+            left: NodeRef::from_cbor(c.try_get(2)?)?,
+            right: NodeRef::from_cbor(c.try_get(3)?)?,
+            result: NodeRef::from_cbor(c.try_get(4)?)?,
+            check_result: c.try_get(5)?.try_bool()?,
+        })
+    }
+    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+        Self::from_cbor(&crate::resolved_graph::generated::cbor::try_decode_with(bytes, Self::MAX_DEPTH, Self::MAX_ENCODED_LEN)?)
+    }
+}
+#[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TypeDetails {
     pub base_type: Option<NodeRef>,
     pub requires: NodeRef,
     pub fields: NodeRef,
     pub rules: Option<NodeRef>,
     pub variants: Option<NodeRef>,
+    pub operators: Option<Vec<OperatorRule>>,
 }
 impl TypeDetails {
     pub const MAX_DEPTH: usize = 32;
@@ -806,6 +869,7 @@ impl TypeDetails {
             (3, self.fields.to_cbor()),
             (4, match &self.rules { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (5, match &self.variants { Some(v) => v.to_cbor(), None => Cbor::Null }),
+            (6, match &self.operators { Some(v) => Cbor::Array(v.iter().map(|x| x.to_cbor()).collect()), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -815,6 +879,7 @@ impl TypeDetails {
             fields: NodeRef::from_cbor(c.try_get(3)?)?,
             rules: { let v = c.try_get(4)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
             variants: { let v = c.try_get(5)?; if v.is_null() { None } else { Some(NodeRef::from_cbor(v)?) } },
+            operators: { let v = c.try_get(6)?; if v.is_null() { None } else { Some(v.try_array()?.iter().map(|x| OperatorRule::from_cbor(x)).collect::<Result<Vec<_>, DecodeError>>()?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -1262,6 +1327,7 @@ pub struct ExpressionRecord {
     pub validation_input: Option<ValidationExpressionDetails>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub projection: Option<ProjectionDetails>,
+    pub arithmetic: Option<Vec<ArithmeticStep>>,
 }
 impl ExpressionRecord {
     pub const MAX_DEPTH: usize = 32;
@@ -1279,6 +1345,7 @@ impl ExpressionRecord {
             (9, match &self.literal { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (10, match &self.validation_input { Some(v) => v.to_cbor(), None => Cbor::Null }),
             (11, match &self.projection { Some(v) => v.to_cbor(), None => Cbor::Null }),
+            (12, match &self.arithmetic { Some(v) => Cbor::Array(v.iter().map(|x| x.to_cbor()).collect()), None => Cbor::Null }),
         ])
     }
     pub fn from_cbor(c: &Cbor) -> Result<Self, DecodeError> {
@@ -1294,6 +1361,7 @@ impl ExpressionRecord {
             literal: { let v = c.try_get(9)?; if v.is_null() { None } else { Some(LiteralExpressionDetails::from_cbor(v)?) } },
             validation_input: { let v = c.try_get(10)?; if v.is_null() { None } else { Some(ValidationExpressionDetails::from_cbor(v)?) } },
             projection: { let v = c.try_get(11)?; if v.is_null() { None } else { Some(ProjectionDetails::from_cbor(v)?) } },
+            arithmetic: { let v = c.try_get(12)?; if v.is_null() { None } else { Some(v.try_array()?.iter().map(|x| ArithmeticStep::from_cbor(x)).collect::<Result<Vec<_>, DecodeError>>()?) } },
         })
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
@@ -2138,10 +2206,36 @@ pub fn validate_with_options(&self, options: crate::resolved_graph::generated::v
 pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) }
 pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
 }
+impl OperatorRule {
+pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
+pub const TAUT_CODEC_CONTRACT: u32 = 1;
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "a609f5daf29ee1558791720561610d7528fcdca10e3d76bec060849df1bf8e79";
+pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
+_taut_metadata::BINDING_OperatorRule.descriptor()
+}
+pub fn taut_binding() -> &'static crate::resolved_graph::generated::cbor::descriptors::SchemaBinding<Self> { _taut_metadata::BINDING_OperatorRule }
+pub fn validate(&self) -> crate::resolved_graph::generated::validation::ValidationReport { self.validate_with_options(Default::default()) }
+pub fn validate_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> crate::resolved_graph::generated::validation::ValidationReport { crate::resolved_graph::generated::validation::validate_record(&Self::taut_binding().bind(self), options) }
+pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) }
+pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
+}
+impl ArithmeticStep {
+pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
+pub const TAUT_CODEC_CONTRACT: u32 = 1;
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "f1f0e6da20bbeb3e9b0e8c379eeffd35e0e8895575ee71eb7951348ceaf3a131";
+pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
+_taut_metadata::BINDING_ArithmeticStep.descriptor()
+}
+pub fn taut_binding() -> &'static crate::resolved_graph::generated::cbor::descriptors::SchemaBinding<Self> { _taut_metadata::BINDING_ArithmeticStep }
+pub fn validate(&self) -> crate::resolved_graph::generated::validation::ValidationReport { self.validate_with_options(Default::default()) }
+pub fn validate_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> crate::resolved_graph::generated::validation::ValidationReport { crate::resolved_graph::generated::validation::validate_record(&Self::taut_binding().bind(self), options) }
+pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) }
+pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
+}
 impl TypeDetails {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "f792261547ca14f8753b533c2ef9a42f57bb825f376c0eac4630f61b74ddb6a0";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "018ae63e35a57bb20d73b319cfe42bca15288f4c28bad99ec300c1c40a0b7708";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_TypeDetails.descriptor()
 }
@@ -2336,7 +2430,7 @@ pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::v
 impl ExpressionRecord {
 pub const TAUT_DESCRIPTOR_CONTRACT: u32 = 1;
 pub const TAUT_CODEC_CONTRACT: u32 = 1;
-pub const TAUT_FACTS_FINGERPRINT: &'static str = "aeae9d6acd7253eab471f4294d70709cdd97688ed49a81bc8822fca7193f9ede";
+pub const TAUT_FACTS_FINGERPRINT: &'static str = "801cb3484a0948f3d9fb25c7d712bb75aba24ebe3ecb6bc9de8e0014a09b5fc7";
 pub fn descriptor() -> &'static crate::resolved_graph::generated::cbor::descriptors::MessageDescriptor {
 _taut_metadata::BINDING_ExpressionRecord.descriptor()
 }
@@ -2568,7 +2662,7 @@ pub fn is_valid(&self) -> bool { self.is_valid_with_options(Default::default()) 
 pub fn is_valid_with_options(&self, options: crate::resolved_graph::generated::validation::ValidationOptions) -> bool { crate::resolved_graph::generated::validation::is_record_valid(&Self::taut_binding().bind(self), options) }
 }
 pub static SCHEMA_DESCRIPTOR: &crate::resolved_graph::generated::cbor::descriptors::SchemaDescriptor = &crate::resolved_graph::generated::cbor::descriptors::SchemaDescriptor::new(1, 3, "garns.resolved_graph.v1",
-&[NodeRef::descriptor, SourceRecord::descriptor, OriginRecord::descriptor, NamePath::descriptor, RootOutcome::descriptor, RelatedDiagnostic::descriptor, CandidateDiagnostic::descriptor, DiagnosticRecord::descriptor, SequenceItems::descriptor, SequenceSlice::descriptor, SequenceConcat::descriptor, SequenceRecord::descriptor, WorldDetails::descriptor, ResourceDetails::descriptor, TypeDetails::descriptor, RelationshipDetails::descriptor, FieldDetails::descriptor, CallableDetails::descriptor, ConceptDetails::descriptor, RelationDetails::descriptor, DeclarationRecord::descriptor, BindingRecord::descriptor, TargetAttachmentRecord::descriptor, NameExpressionDetails::descriptor, ProjectionDetails::descriptor, CallExpressionDetails::descriptor, ConceptExpressionDetails::descriptor, LiteralExpressionDetails::descriptor, ValidationExpressionDetails::descriptor, ExpressionRecord::descriptor, CallArgumentRecord::descriptor, SyntaxRecord::descriptor, RequirementRecord::descriptor, ValueTypeRecord::descriptor, ListValueDetails::descriptor, ValueRecord::descriptor, SymbolicInputRecord::descriptor, PendingSegment::descriptor, PendingApplicationDetails::descriptor, PendingEvaluationDetails::descriptor, PendingMemberDetails::descriptor, PendingIndexDetails::descriptor, PendingRecord::descriptor, GenericDependencyRecord::descriptor, CauseRecord::descriptor, NodeRecord::descriptor, GraphDocument::descriptor],
+&[NodeRef::descriptor, SourceRecord::descriptor, OriginRecord::descriptor, NamePath::descriptor, RootOutcome::descriptor, RelatedDiagnostic::descriptor, CandidateDiagnostic::descriptor, DiagnosticRecord::descriptor, SequenceItems::descriptor, SequenceSlice::descriptor, SequenceConcat::descriptor, SequenceRecord::descriptor, WorldDetails::descriptor, ResourceDetails::descriptor, OperatorRule::descriptor, ArithmeticStep::descriptor, TypeDetails::descriptor, RelationshipDetails::descriptor, FieldDetails::descriptor, CallableDetails::descriptor, ConceptDetails::descriptor, RelationDetails::descriptor, DeclarationRecord::descriptor, BindingRecord::descriptor, TargetAttachmentRecord::descriptor, NameExpressionDetails::descriptor, ProjectionDetails::descriptor, CallExpressionDetails::descriptor, ConceptExpressionDetails::descriptor, LiteralExpressionDetails::descriptor, ValidationExpressionDetails::descriptor, ExpressionRecord::descriptor, CallArgumentRecord::descriptor, SyntaxRecord::descriptor, RequirementRecord::descriptor, ValueTypeRecord::descriptor, ListValueDetails::descriptor, ValueRecord::descriptor, SymbolicInputRecord::descriptor, PendingSegment::descriptor, PendingApplicationDetails::descriptor, PendingEvaluationDetails::descriptor, PendingMemberDetails::descriptor, PendingIndexDetails::descriptor, PendingRecord::descriptor, GenericDependencyRecord::descriptor, CauseRecord::descriptor, NodeRecord::descriptor, GraphDocument::descriptor],
 &[ResultState::descriptor, RootRole::descriptor, Severity::descriptor, NodeTag::descriptor, DeclarationView::descriptor, ImplementationKind::descriptor, SequenceKind::descriptor, ExpressionView::descriptor, SyntaxForm::descriptor, RequirementRole::descriptor, ValueKind::descriptor, ScalarValueKind::descriptor, SymbolicRole::descriptor, PendingOperation::descriptor, SegmentKind::descriptor],
 _taut_metadata::FILE_OPTIONS, _taut_metadata::FILE_EFFECTIVE);
 #[allow(non_upper_case_globals, unused_variables, unused_imports)]
@@ -2924,20 +3018,69 @@ if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
 }
 }
 true });
+pub static BINDING_OperatorRule: &SchemaBinding<OperatorRule> = &SchemaBinding::new(MessageDescriptor::new("OperatorRule", "garns.resolved_graph.v1.OperatorRule", 1, &[
+FieldDescriptor::new("token", Some("token"), 1, TypeDescriptor::String, "required", false, false, &[]),
+FieldDescriptor::new("right", Some("right"), 2, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("result", Some("result"), 3, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+], &[
+], &[], &[], &[], Some(4), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+match index {
+0 => FieldState::from_primitive(PrimitiveValue::String(&value.token)),
+1 => FieldState::new(true, None),
+2 => FieldState::new(true, None),
+_ => panic!("Taut typed binding field mismatch: regenerate artifact"),
+}
+}, |value, index, visitor| {
+if index == 1 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.right)) { return false; }
+}
+if index == 2 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.result)) { return false; }
+}
+true });
+pub static BINDING_ArithmeticStep: &SchemaBinding<ArithmeticStep> = &SchemaBinding::new(MessageDescriptor::new("ArithmeticStep", "garns.resolved_graph.v1.ArithmeticStep", 1, &[
+FieldDescriptor::new("token", Some("token"), 1, TypeDescriptor::String, "required", false, false, &[]),
+FieldDescriptor::new("left", Some("left"), 2, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("right", Some("right"), 3, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("result", Some("result"), 4, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
+FieldDescriptor::new("check_result", Some("check_result"), 5, TypeDescriptor::Bool, "required", false, false, &[]),
+], &[
+], &[], &[], &[], Some(6), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+match index {
+0 => FieldState::from_primitive(PrimitiveValue::String(&value.token)),
+1 => FieldState::new(true, None),
+2 => FieldState::new(true, None),
+3 => FieldState::new(true, None),
+4 => FieldState::from_primitive(PrimitiveValue::Bool(value.check_result)),
+_ => panic!("Taut typed binding field mismatch: regenerate artifact"),
+}
+}, |value, index, visitor| {
+if index == 1 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.left)) { return false; }
+}
+if index == 2 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.right)) { return false; }
+}
+if index == 3 {
+if !visitor.record(&NodeRef::taut_binding().bind(&value.result)) { return false; }
+}
+true });
 pub static BINDING_TypeDetails: &SchemaBinding<TypeDetails> = &SchemaBinding::new(MessageDescriptor::new("TypeDetails", "garns.resolved_graph.v1.TypeDetails", 1, &[
 FieldDescriptor::new("base_type", Some("base_type"), 1, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("requires", Some("requires"), 2, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
 FieldDescriptor::new("fields", Some("fields"), 3, TypeDescriptor::Message(NodeRef::descriptor), "required", false, false, &[]),
 FieldDescriptor::new("rules", Some("rules"), 4, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("variants", Some("variants"), 5, TypeDescriptor::Message(NodeRef::descriptor), "nullable", false, false, &[]),
+FieldDescriptor::new("operators", Some("operators"), 6, TypeDescriptor::List(&TypeDescriptor::Message(OperatorRule::descriptor)), "nullable", false, false, &[]),
 ], &[
-], &[], &[], &[], Some(6), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[], &[], &[], Some(7), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(value.base_type.is_some(), None),
 1 => FieldState::new(true, None),
 2 => FieldState::new(true, None),
 3 => FieldState::new(value.rules.is_some(), None),
 4 => FieldState::new(value.variants.is_some(), None),
+5 => FieldState::new(value.operators.is_some(), None),
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {
@@ -2960,6 +3103,15 @@ if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
 if index == 4 {
 if let Some(child) = &value.variants {
 if !visitor.record(&NodeRef::taut_binding().bind(child)) { return false; }
+}
+}
+if index == 5 {
+if let Some(child) = &value.operators {
+for (index0, item0) in child.iter().enumerate() {
+visitor.push_index(index0);
+if !visitor.record(&OperatorRule::taut_binding().bind(item0)) { return false; }
+visitor.pop();
+}
 }
 }
 true });
@@ -3325,9 +3477,10 @@ FieldDescriptor::new("concept_application", Some("concept_application"), 8, Type
 FieldDescriptor::new("literal", Some("literal"), 9, TypeDescriptor::Message(LiteralExpressionDetails::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("validation_input", Some("validation_input"), 10, TypeDescriptor::Message(ValidationExpressionDetails::descriptor), "nullable", false, false, &[]),
 FieldDescriptor::new("projection", Some("projection"), 11, TypeDescriptor::Message(ProjectionDetails::descriptor), "nullable", false, false, &[]),
+FieldDescriptor::new("arithmetic", Some("arithmetic"), 12, TypeDescriptor::List(&TypeDescriptor::Message(ArithmeticStep::descriptor)), "nullable", false, false, &[]),
 ], &[
 OneOfDescriptor::new("view", ExpressionView::descriptor, false, false, &[OneOfMemberDescriptor::new("structural", 0, None), OneOfMemberDescriptor::new("name", 1, Some("name_details")), OneOfMemberDescriptor::new("call", 2, Some("call")), OneOfMemberDescriptor::new("concept_application", 3, Some("concept_application")), OneOfMemberDescriptor::new("literal", 4, Some("literal")), OneOfMemberDescriptor::new("validation_input", 5, Some("validation_input")), OneOfMemberDescriptor::new("projection", 6, Some("projection"))]),
-], &[ConstraintDescriptor::new(ONEOF_RULE, &[("controlling_field", OptionValue::String("view"))])], &[], &[], Some(12), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
+], &[ConstraintDescriptor::new(ONEOF_RULE, &[("controlling_field", OptionValue::String("view"))])], &[], &[], Some(13), &[], &[("max_depth", OptionValue::Int(32)), ("max_encoded_len", OptionValue::Null)]), check_external, |value, index| {
 match index {
 0 => FieldState::new(true, Some(value.view.wire())),
 1 => FieldState::from_primitive(PrimitiveValue::String(&value.syntax_kind)),
@@ -3340,6 +3493,7 @@ match index {
 8 => FieldState::new(value.literal.is_some(), None),
 9 => FieldState::new(value.validation_input.is_some(), None),
 10 => FieldState::new(value.projection.is_some(), None),
+11 => FieldState::new(value.arithmetic.is_some(), None),
 _ => panic!("Taut typed binding field mismatch: regenerate artifact"),
 }
 }, |value, index, visitor| {
@@ -3382,6 +3536,15 @@ if !visitor.record(&ValidationExpressionDetails::taut_binding().bind(child)) { r
 if index == 10 {
 if let Some(child) = &value.projection {
 if !visitor.record(&ProjectionDetails::taut_binding().bind(child)) { return false; }
+}
+}
+if index == 11 {
+if let Some(child) = &value.arithmetic {
+for (index0, item0) in child.iter().enumerate() {
+visitor.push_index(index0);
+if !visitor.record(&ArithmeticStep::taut_binding().bind(item0)) { return false; }
+visitor.pop();
+}
 }
 }
 true });

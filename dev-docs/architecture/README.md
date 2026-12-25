@@ -7,6 +7,12 @@ workspace [AGENTS.md](../../../AGENTS.md) and [Dev Docs index](../README.md).
 
 [Self-representation probe](probes/self-representation/findings.gyld.py) records the projector bootstrap, the interpreted template subset and open questions about self-hosting. The [experiment report](../GarnsYidlAstichi.md) explains the evidence.
 
+[Operation conditions](proposals/operation-conditions/guards.gyld.py) records static precondition checking, graph evidence and the open question about arithmetic across units.
+
+The [operator overload draft](proposals/operation-conditions/operators.gyld.py) covers ordered integer intent signatures and the arithmetic cases. The [review verdict](proposals/operation-conditions/operatorverdict.gyld.py) records the compatibility correction and both independent reviews. The owner subsequently authorized [compiler implementation and review](proposals/operation-conditions/implementation.gyld.py). See [implementation acceptance](proposals/operation-conditions/acceptance.gyld.py) and the [review corrections](proposals/operation-conditions/OperatorImplementation-RemPlan.gyld.py).
+
+[Typed constants and committed reads](proposals/operation-conditions/percentages.gyld.py) records the percentage calculation and host contract. See [verification and independent review](proposals/operation-conditions/percentage-acceptance.gyld.py).
+
 [Backend Host API requirements](proposals/backend-host/requirements.gyld.py) cover runtime evaluation, database adapters, pooling and asynchronous cleanup for the proposed Python host.
 
 [End-user guide plan and delivery record](proposals/user-guide/plan.gyld.py) links to

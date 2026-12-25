@@ -37,6 +37,40 @@ impl<'a> Library<'a> {
         self.check_guard(id, env, expr, params, &mut Expression::default());
     }
 
+    pub(in crate::resolved_graph::build::library::analysis) fn operation_condition(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        expr: &'a Value,
+        op: &mut Operation<'_>,
+    ) {
+        let mut facts = Expression {
+            operation_condition: true,
+            ..Expression::default()
+        };
+        self.check_guard(id, env, expr, op.params, &mut facts);
+        self.operation_reads(id, env, facts, op);
+    }
+
+    fn operation_reads(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        facts: Expression<'a>,
+        op: &mut Operation<'_>,
+    ) {
+        for (site, term) in facts.sources {
+            if let Some(resource) = self.row(term, env) {
+                if self.selected {
+                    self.retained
+                        .references
+                        .insert((id, env, std::ptr::from_ref(site) as usize), resource);
+                }
+                self.operation_access(id, env, site, resource, op);
+            }
+        }
+    }
+
     fn check_guard(
         &mut self,
         id: SymbolId,
@@ -53,7 +87,15 @@ impl<'a> Library<'a> {
             Ok(Operand::Pending) | Err((_, "pending")) => facts.pending = true,
             Ok(t) if t.symbol() == self.session.core.intrinsic("Boolean") => {}
             Ok(_) => self.fail(id, expr, "E_TYPE", "expected Boolean operation condition"),
-            Err((site, code)) => self.fail(id, site, code, "invalid operation condition"),
+            Err((site, code)) => self.fail(
+                id,
+                site,
+                code,
+                facts
+                    .operator_error
+                    .as_deref()
+                    .unwrap_or("invalid operation condition"),
+            ),
         }
         // Predicate dependencies need their own checked call edges.
         if facts
@@ -336,8 +378,8 @@ impl<'a> Library<'a> {
         }
     }
 
-    // Only runtime paths are handled here. Static expressions still go
-    // through the same contextual enum and constant checks as before.
+    // Arithmetic on parameters is evaluated at execution, while pure
+    // constants still receive the original range and constant checks.
     pub(in crate::resolved_graph::build::library::analysis) fn operation_value(
         &mut self,
         id: SymbolId,
@@ -349,6 +391,75 @@ impl<'a> Library<'a> {
     ) -> bool {
         let path = self.default_atom(expr);
         let g = self.session.core.grammar();
+        let is_constant = |name: &str| {
+            let core = &self.session.core;
+            core.lookup(name, core.symbol(id).scope)
+                .and_then(|target| core.symbol(target).origin.node())
+                .is_some_and(|n| g.is(n, "constant_decl"))
+        };
+        if (matches!(g.rule(path), "sum" | "product" | "negate")
+            && descendant_tokens(path).any(|token| {
+                op.params.iter().any(|(n, _)| n == &token.text) || is_constant(&token.text)
+            })) || (g.is(path, "path") && nodes(path).count() == 1
+                && first_text(path).is_some_and(|name| is_constant(name) && !op.params.iter().any(|(n,_)|n==name)))
+        {
+            let locals = op
+                .params
+                .iter()
+                .filter_map(|(n, t)| self.runtime_operand(*t, env).map(|v| (n.as_str(), v)))
+                .collect();
+            let mut facts = Expression {
+                assignment: true,
+                ..Expression::default()
+            };
+            let destination = self.runtime_operand(expected, env);
+            match self.runtime_type(id, env, expr, &locals, &mut facts) {
+                Ok(actual)
+                    if facts.pending
+                        || actual == Operand::Pending
+                        || destination == Some(Operand::Pending) =>
+                {
+                    let note = self.session.core.note(id);
+                    self.obligation(
+                        id,
+                        expr,
+                        "operation arithmetic",
+                        None,
+                        &json!({"file":note.file}),
+                    );
+                }
+                Ok(actual) if destination.is_some_and(|t| self.assignable(actual, t, env)) => {}
+                Ok(actual) => self.fail(
+                    id,
+                    expr,
+                    code,
+                    &format!(
+                        "arithmetic produces {}, expected {}",
+                        self.operator_type_name(actual),
+                        destination
+                            .map(|t| self.operator_type_name(t))
+                            .unwrap_or_else(|| "declared destination".into())
+                    ),
+                ),
+                Err((site, error)) => self.fail(
+                    id,
+                    site,
+                    error,
+                    facts
+                        .operator_error
+                        .as_deref()
+                        .unwrap_or("invalid operation arithmetic"),
+                ),
+            }
+            if self.selected {
+                let target = self.retained.runtime.entry((id, env)).or_default();
+                target
+                    .types
+                    .extend(std::mem::take(&mut facts.annotations.types));
+            }
+            self.operation_reads(id, env, facts, op);
+            return true;
+        }
         if !g.is(path, "path") {
             return false;
         }

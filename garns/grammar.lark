@@ -39,7 +39,11 @@ concept_decl: KW_CONCEPT name [template_parameters] template_guard* "=" expr
 template_requires_clause: KW_REQUIRES expr
 template_requires_all_clause: KW_REQUIRES KW_ALL expr
 base_spec: type_ref [KW_AS name]
-module_body: "{" (module_member ";"?)* "}"
+module_body: "{" ((module_member | operator_decl | constant_decl) ";"?)* "}"
+operator_decl: DOC* KW_PUBLIC KW_OPERATOR ("+" | "-" | "*") "(" type_ref "," type_ref ")" ":" type_ref
+constant_decl: DOC* KW_PUBLIC KW_CONST name ":" type_ref "=" constant_literal
+?constant_literal: constant_number | "-" constant_number -> negate
+constant_number: NUMBER -> number
 ?module_member: declaration | specialization_decl | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
 ?declaration: DOC* visibility? declaration_modifier* definition
 visibility: KW_PUBLIC | KW_PROTECTED | KW_PRIVATE
@@ -463,6 +467,7 @@ KW_CLEAR.1: /clear(?![A-Za-z0-9_])/
 KW_COMPLETE.1: /complete(?![A-Za-z0-9_])/
 KW_COMPLETION.1: /completion(?![A-Za-z0-9_])/
 KW_CONFORMS.1: /conforms(?![A-Za-z0-9_])/
+KW_CONST.1: /const(?![A-Za-z0-9_])/
 KW_CONTEXT.1: /context(?![A-Za-z0-9_])/
 KW_CONTEXTUAL.1: /contextual(?![A-Za-z0-9_])/
 KW_CONTRACT.1: /contract(?![A-Za-z0-9_])/
@@ -584,6 +589,7 @@ KW_ON.1: /on(?![A-Za-z0-9_])/
 KW_ON_CREATE.1: /on_create(?![A-Za-z0-9_])/
 KW_ON_CREATE_ONLY.1: /on_create_only(?![A-Za-z0-9_])/
 KW_ONCE.1: /once(?![A-Za-z0-9_])/
+KW_OPERATOR.1: /operator(?![A-Za-z0-9_])/
 KW_OPERATION.1: /operation(?![A-Za-z0-9_])/
 KW_OPERATIONS.1: /operations(?![A-Za-z0-9_])/
 KW_OPTIONAL.1: /optional(?![A-Za-z0-9_])/

@@ -10,7 +10,7 @@ use super::model::*;
 use super::references::static_names;
 use super::syntax::{declaring_nodes, definition, owns_static_paths, DeclarationView, Declaring, ExportView, FormalView, ImportView};
 use super::{Core, File, LinkState};
-use crate::cst::{has_token, nodes, Grammar};
+use crate::cst::{after_token, descendant_tokens, has_token, nodes, Grammar};
 use crate::intern::map;
 
 fn malformed(path: &str, failure: Malformed) -> String {
@@ -50,6 +50,8 @@ impl<'a> Core<'a> {
             symbols,
             type_union,
             declared: Vec::new(),
+            pending_operators: Vec::new(),
+            operators: Vec::new(),
             scopes,
             files: Arena::new(),
             file_index: FileIndex::new(),
@@ -146,9 +148,26 @@ impl<'a> Core<'a> {
     /// Static path admission: every `path` of an owning rule must be a plain dotted name.
     fn static_paths(&mut self, root: &'a Value, scope: ScopeId) {
         let g = self.grammar;
-        let mut pending = vec![root];
-        while let Some(node) = pending.pop() {
+        let mut pending = vec![(root, false)];
+        while let Some((node, specialized)) = pending.pop() {
             let rule = g.rule(node);
+            // Specialization bodies are collected lazily. Reject extensions even
+            // in candidates that are never instantiated.
+            let specialized = specialized || rule == "specialization_decl";
+            if specialized && rule == "operator_decl" {
+                let _ = self.error("E_TYPE", "operator declared inside a specialization".into(), node, scope, &[]);
+            }
+            if rule == "constant_decl" {
+                if specialized {
+                    let _ = self.error("E_TYPE", "constant declared inside a specialization".into(), node, scope, &[]);
+                }
+                // Retain the expression grammar's NUMBER leaf for graph consumers.
+                if let Some(literal) = after_token(node, "=")
+                    && descendant_tokens(literal).any(|t| t.text.contains(['.', 'e', 'E']))
+                {
+                    let _ = self.error("E_TYPE", "constant requires an integer literal".into(), literal, scope, &[]);
+                }
+            }
             let labelled = rule == "projection_item" && has_token(node, "=");
             if owns_static_paths(rule) || labelled {
                 let role = rule.replace('_', " ");
@@ -165,7 +184,7 @@ impl<'a> Core<'a> {
                 }
             }
             let start = pending.len();
-            pending.extend(nodes(node));
+            pending.extend(nodes(node).map(|child| (child, specialized)));
             pending[start..].reverse();
         }
     }
@@ -173,6 +192,10 @@ impl<'a> Core<'a> {
     /// `Resolver._collect`: declare the declaring nodes under `node` that belong to `scope`.
     pub(super) fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, context: Declaring) -> Result<(), Malformed> {
         let g = self.grammar;
+        if g.is(node, "operator_decl") {
+            self.pending_operators.push((scope, node));
+            return Ok(());
+        }
         let mut found = Vec::new();
         declaring_nodes(g, node, context, &mut found)?;
         for (declaring, context) in found {

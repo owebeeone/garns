@@ -507,9 +507,24 @@ fn expression(
         let ty = part.ty.map(target).transpose()?;
         use graph::Link;
         let (kind, linked) = match &part.link {
+            Link::Structural if !part.arithmetic.is_empty() => {
+                let mut steps = Vec::with_capacity(part.arithmetic.len());
+                let step_class = classes.getattr("ArithmeticStep")?;
+                for step in &part.arithmetic {
+                    steps.push(step_class.call1((
+                        &step.token, target(step.left)?, target(step.right)?,
+                        target(step.result)?, step.check_result,
+                    ))?);
+                }
+                return Ok(classes.getattr("Arithmetic")?
+                    .call1((syntax, children, ty, PyTuple::new(py, steps)?))?.unbind());
+            }
             Link::Structural => {
+                let is_committed = syntax.bind(py).get_item("node")?.extract::<String>()? == "operation_section"
+                    && syntax.bind(py).get_item("children")?.get_item(0)?.get_item("token")
+                        .and_then(|t| t.extract::<String>()).is_ok_and(|s| s == "KW_AFTER_COMMIT");
                 return Ok(classes
-                    .getattr("Expression")?
+                    .getattr(if is_committed { "AfterCommit" } else { "Expression" })?
                     .call1((syntax, children, ty))?
                     .unbind());
             }

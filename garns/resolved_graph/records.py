@@ -61,8 +61,8 @@ def _diagnostic_origins(value, flat):
 
 def _expand(document):
     _exact(document, ["format", "version", "state", "sources", "roots", "nodes", "diagnostics", "generic_dependencies"])
-    if document["format"] != "garns.resolved-graph" or type(document["version"]) is not int or document["version"] != 1 or document["state"] not in ("complete", "failed"):
-        raise ValueError("Only complete or failed graph v1 is supported in this slice")
+    if document["format"] != "garns.resolved-graph" or type(document["version"]) is not int or document["version"] not in (1, 2) or document["state"] not in ("complete", "failed"):
+        raise ValueError("Only complete or failed graph v1 or v2 is supported in this slice")
     if document["generic_dependencies"] != []:
         raise ValueError("Generic dependencies are not yet supported")
     for source in document["sources"]:
@@ -80,17 +80,24 @@ def _expand(document):
         _exact(diagnostic, ["id", "severity", "code", "message", "origin", "related", "candidates", "provenance"])
         diagnostic["diagnostic_id"] = diagnostic.pop("id")
         _diagnostic_origins(diagnostic, False)
+    signatures = False
     for node_id, node in document["nodes"].items():
         tag = node.get("tag")
         if tag == "declaration":
             _exact(node, ["tag", "view", "kind", "name", "path", "origin", "bindings", "arguments", "template_requirements", "target_scopes", "alias_target", "constant_value", "details"])
             view = node["view"]
+            if node["kind"] == "value" and node["constant_value"] is not None:
+                signatures = True
             if view == "type":
-                for key in ("rules", "variants"):
+                if "operators" in node["details"]:
+                    signatures = True
+                    if document["version"] != 2 or not node["details"]["operators"]:
+                        raise ValueError("Invalid operator table")
+                for key in ("rules", "variants", "operators"):
                     if key in node["details"] and node["details"][key] is None:
                         raise ValueError("Missing type sequence")
                     node["details"].setdefault(key, None)
-                _exact(node["details"], ["base_type", "requires", "fields", "rules", "variants"])
+                _exact(node["details"], ["base_type", "requires", "fields", "rules", "variants", "operators"])
                 node["view"] = "type_view"
                 node["type_details"] = node.pop("details")
             elif view == "declaration":
@@ -127,7 +134,10 @@ def _expand(document):
             if tag == "expression":
                 view = payload["view"]
                 arm = "name_details" if view == "name" else view
-                _exact(payload, ["view", "syntax_kind", "syntax", "children", "result_type"]
+                if "arithmetic" in payload and (document["version"] != 2 or not payload["arithmetic"]):
+                    raise ValueError("Invalid arithmetic evidence")
+                payload.setdefault("arithmetic", None)
+                _exact(payload, ["arithmetic", "view", "syntax_kind", "syntax", "children", "result_type"]
                        + ([] if view == "structural" else [arm]))
         elif tag == "binding":
             _exact(node, ["tag", "formal", "actual"])
@@ -148,6 +158,8 @@ def _expand(document):
         else:
             raise ValueError("Node kind not yet supported")
         document["nodes"][node_id] = {"tag": tag, tag: payload}
+    if signatures != (document["version"] == 2):
+        raise ValueError("Operator table and graph version disagree")
     return _refs(document, False)
 
 
@@ -181,7 +193,7 @@ def _flatten(document):
             if view == "resource" and details["identity_paths"] is not None:
                 details["identity_paths"] = [p["components"] for p in details["identity_paths"]]
             if view == "type_view":
-                for key in ("rules", "variants"):
+                for key in ("rules", "variants", "operators"):
                     if details[key] is None:
                         del details[key]
             if view == "relationship" and details["inverse_order"] is None:

@@ -125,6 +125,15 @@ impl<'a> Builder<'_, 'a> {
                 return Ok(Target::Declaration(*resource));
             }
             Term::Bound { symbol, environment, .. }
+                if self.session.core.symbol(symbol).kind() == Kind::Intent
+                    && let Some(instance) = self.session.store.environment_instance(environment)
+                    && self.retained.selected_operators && self.session.core.symbol(symbol).formals.is_empty() =>
+            {
+                let provider = self.component_node(instance)?;
+                let intent = self.owned.get(&(symbol, provider)).ok_or_else(|| self.unsupported(site, "missing operator type"))?;
+                return Ok(Target::Declaration(*intent));
+            }
+            Term::Bound { symbol, environment, .. }
                 if self.session.core.symbol(symbol).kind() == Kind::Enum
                     && self.session.store.environment_instance(environment).is_some() =>
             {
@@ -202,6 +211,28 @@ impl<'a> Builder<'_, 'a> {
         let observed = |role: &str| terms.iter().find(|(k, _)| k == role).map(|(_, t)| *t);
         let kind = s.kind();
         let scope = s.members().unwrap_or(s.scope);
+        if kind == Kind::Value && g.is(at, "constant_decl") {
+            let (term, value) = self.retained.constants.get(&(id,env)).cloned()
+                .ok_or_else(|| self.unsupported(id, "missing checked constant"))?;
+            let Target::Declaration(ty) = self.selected_target(term, id, owner)? else {
+                return Err(self.unsupported(id, "missing constant type"));
+            };
+            self.nodes[node].view = View::Type { fields: vec![] };
+            self.nodes[node].facts.base = Some(ty);
+            self.nodes[node].facts.value = Some(self.constant_node(value));
+            return Ok(());
+        }
+        if kind == Kind::Intent {
+            for &(left, token, right, result) in &self.session.core.operators {
+                if left == id {
+                    let rhs = self.owned.get(&(right, owner)).copied()
+                        .ok_or_else(|| self.unsupported(id, "missing operator operand"))?;
+                    let output = self.owned.get(&(result, owner)).copied()
+                        .ok_or_else(|| self.unsupported(id, "missing operator result"))?;
+                    self.nodes[node].facts.operators.push((token.to_owned(), rhs, output));
+                }
+            }
+        }
         let mut body = None;
         match kind {
             Kind::Format | Kind::Type | Kind::Intent | Kind::ValueType => {
@@ -597,6 +628,20 @@ impl<'a> Builder<'_, 'a> {
         if parts.next().is_some() {
             return Err(self.unsupported(id, "extra selected syntax"));
         }
+        if let Some(steps) = self.retained.arithmetic.get(&(id, env, key)).cloned() {
+            for (frame, left, token, right, result, check_result) in steps {
+                let provider = match self.session.store.environment_instance(frame) {
+                    Some(instance) => self.component_node(instance)?,
+                    None => owner,
+                };
+                let resolve = |symbol| self.owned.get(&(symbol, provider)).copied()
+                    .ok_or_else(|| self.unsupported(id, "missing operator intent"));
+                expr.arithmetic.push(ArithmeticStep {
+                    token, left: resolve(left)?, right: resolve(right)?, result: resolve(result)?, check_result,
+                });
+            }
+            expr.ty = expr.arithmetic.last().map(|step| step.result);
+        }
         if let Some(link) = bindings.link(syntax) {
             expr.link = link;
             return Ok(expr);
@@ -784,7 +829,12 @@ impl<'a> Builder<'_, 'a> {
                             if self.session.core.symbol(id).kind() == Kind::Operation {
                                 // Preserve the checked identity separately from the
                                 // field result and its enclosing resource reference.
-                                expr.children[0].ty = Some(self.applied_builtin("identity", dest)?);
+                                let identity = self.applied_builtin("identity", dest)?;
+                                expr.children[0].ty = Some(identity);
+                                if self.retained.selected_operators {
+                                    self.nodes[parameter].facts.base = Some(identity);
+                                    self.nodes[parameter].view = View::Type { fields: vec![] };
+                                }
                             }
                         }
                         let suffix = expr
@@ -876,7 +926,7 @@ impl<'a> Builder<'_, 'a> {
                     .find(|&&n| self.nodes[n].name == name)
                 {
                     expr.link = Link::Name(param);
-                    if matches!(self.nodes[param].view, View::Type { .. }) && nodes(at).count() > 1 {
+                    if matches!(&self.nodes[param].view, View::Type { fields } if !fields.is_empty()) && nodes(at).count() > 1 {
                         let member = nodes(at).nth(1)
                             .and_then(|step| g.first(step, "name"))
                             .and_then(first_text)
@@ -936,7 +986,12 @@ impl<'a> Builder<'_, 'a> {
                     })
                 {
                     let view = self.session.core.symbol(target);
-                    if view.kind() == Kind::Derived && nodes(at).count() == 1 {
+                    if view.kind() == Kind::Value && nodes(at).count() == 1
+                        && view.origin.node().is_some_and(|n| g.is(n, "constant_decl")) {
+                        let dest = self.owned.get(&(target, owner)).copied()
+                            .ok_or_else(|| self.unsupported(id, "missing constant owner"))?;
+                        expr.link = Link::Name(dest);
+                    } else if view.kind() == Kind::Derived && nodes(at).count() == 1 {
                         let component = self.nodes[owner].context.identity_owner.unwrap_or(owner);
                         let dest = self.owned.get(&(target, component)).copied()
                             .ok_or_else(|| self.unsupported(id, "missing derived sibling"))?;

@@ -6,6 +6,7 @@ mod composed;
 mod expressions;
 mod indexing;
 mod operation;
+mod operators;
 mod policy;
 mod protocol;
 mod query;
@@ -42,6 +43,9 @@ impl Operand {
 
 #[derive(Default)]
 struct Expression<'a> {
+    operation_condition: bool,
+    assignment: bool,
+    operator_error: Option<String>,
     resource_row: Option<rows::Row>,
     // Preserve pre-erasure terms for direct query paths only.
     query_parameters: BTreeMap<String, TermId>,
@@ -832,6 +836,25 @@ impl<'a> Library<'a> {
         Ok(())
     }
 
+    fn variant_operand(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+        term: TermId,
+    ) -> Option<Operand> {
+        let (symbol, environment) = self.retain_variant(id, env, at, term)?;
+        if environment == self.session.store.empty_environment() {
+            return Some(Operand::Known(symbol));
+        }
+        let ty = self.session.store.intern(Term::Bound {
+            symbol,
+            environment,
+            category: Category::Type,
+        });
+        Some(Operand::Applied(symbol, ty))
+    }
+
     fn runtime_type(
         &mut self,
         id: SymbolId,
@@ -872,7 +895,7 @@ impl<'a> Library<'a> {
         if sym.kind() == Kind::Derived && g.is(at, "boolean_sequence") && nodes(at).count() != 1 {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
-        let condition = facts.read.is_some()
+        let condition = facts.operation_condition || facts.read.is_some()
             || matches!(
                 sym.kind(),
                 Kind::Target
@@ -954,7 +977,7 @@ impl<'a> Library<'a> {
                 facts.annotations.strings.insert(key, value);
                 text
             }
-            "exists_expr" if facts.read.is_some() || sym.kind() == Kind::Predicate => {
+            "exists_expr" if facts.operation_condition || facts.read.is_some() || sym.kind() == Kind::Predicate => {
                 let source = g.first(at, "path").ok_or((at, "E_TYPE"))?;
                 let alias = g
                     .first(at, "name")
@@ -1253,11 +1276,21 @@ impl<'a> Library<'a> {
                             .predicate_fields
                             .insert(key, (row.0, row.1, member));
                         self.derived_operand(term, row.1).ok_or((at, "E_TYPE"))?
-                    } else if matches!(sym.kind(), Kind::Query | Kind::Question) {
+                    } else if facts.operation_condition || facts.assignment || matches!(sym.kind(), Kind::Query | Kind::Question) {
                         self.parameter_field(id, env, at, local, facts)?
                     } else {
                         return Err((at, "E_TYPE"));
                     }
+                } else if nodes(at).count() == 1
+                    && let Some(target) = core.lookup(name, scope)
+                    && let decl = core.symbol(target)
+                    && decl.kind() == Kind::Value
+                    && decl.origin.node().is_some_and(|n| g.is(n, "constant_decl"))
+                {
+                    let site = decl.declaration().and_then(|d| d.declared_type).ok_or((at, "E_TYPE"))?;
+                    let term = self.checked_term(id, site, decl.scope, env).ok_or((at, "E_TYPE"))?;
+                    facts.annotations.targets.insert(key, target);
+                    self.runtime_operand(term, env).ok_or((at, "E_TYPE"))?
                 } else if sym.kind() == Kind::Record
                     && nodes(at).count() == 2
                     && nodes(at).nth(1).and_then(first_text) == Some(".")
@@ -1265,6 +1298,11 @@ impl<'a> Library<'a> {
                     let (term, frame) =
                         self.relationship_key(id, env, at).ok_or((at, "E_MEMBER"))?;
                     self.rule_operand(id, term, frame).ok_or((at, "E_TYPE"))?
+                } else if facts.operation_condition && nodes(at).count() > 1
+                    && nodes(at).skip(1).all(|step| first_text(step) == Some("."))
+                {
+                    let term = self.checked_term(id, at, scope, env).ok_or((at, "E_MEMBER"))?;
+                    self.variant_operand(id, env, at, term).ok_or((at, "E_TYPE"))?
                 } else if facts.read.is_some() && is_call(&self.session, at) {
                     self.query_call(id, env, at, locals, facts)?
                 } else if matches!(sym.kind(), Kind::Query | Kind::Question) {
@@ -1305,18 +1343,7 @@ impl<'a> Library<'a> {
                         let term = self
                             .checked_term(id, at, scope, env)
                             .ok_or((at, "E_MEMBER"))?;
-                        let (symbol, environment) =
-                            self.retain_variant(id, env, at, term).ok_or((at, "E_TYPE"))?;
-                        if environment == self.session.store.empty_environment() {
-                            Operand::Known(symbol)
-                        } else {
-                            let ty = self.session.store.intern(Term::Bound {
-                                symbol,
-                                environment,
-                                category: Category::Type,
-                            });
-                            Operand::Applied(symbol, ty)
-                        }
+                        self.variant_operand(id, env, at, term).ok_or((at, "E_TYPE"))?
                     } else {
                         return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
                     }
@@ -1663,6 +1690,14 @@ impl<'a> Library<'a> {
                         types.push(self.runtime_type(id, env, part, locals, facts)?);
                     }
                 }
+                if matches!(g.rule(at), "sum" | "product") && types.len() > 1
+                    && (facts.operation_condition || facts.assignment || facts.read.is_some())
+                    && types.iter().any(|t| t.symbol().is_some_and(|s| self.session.core.symbol(s).kind() == Kind::Intent))
+                {
+                    let result = self.operator_chain(id, env, at, &types, facts)?;
+                    facts.pending |= result == Operand::Pending;
+                    return Ok(result);
+                }
                 if !self.selected
                     && !already_pending
                     && facts.pending
@@ -1824,6 +1859,15 @@ impl<'a> Library<'a> {
                         if types.iter().any(|t| matches!(t, Operand::Row(..)))
                             && !(crate::cst::has_token(at, "==")
                                 || crate::cst::has_token(at, "!=")) =>
+                    {
+                        return Err((at, "E_TYPE"));
+                    }
+                    "comparison"
+                        if facts.operation_condition
+                            && !crate::cst::has_token(at, "==")
+                            && !crate::cst::has_token(at, "!=")
+                            && (first.symbol().is_some_and(|s| self.session.core.symbol(s).kind() == Kind::Enum)
+                                || matches!(first, Operand::Applied(_, t) if self.query_identity_target(t).is_some())) =>
                     {
                         return Err((at, "E_TYPE"));
                     }

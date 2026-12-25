@@ -234,6 +234,11 @@ impl ResolvedGraph {
                         id
                     };
                     declaration["type_details"] = json!({"base_type":node.facts.base.map(|id|reference(&declarations[id])),"requires":reference(&empty),"fields":reference(&fields_id)});
+                    if !node.facts.operators.is_empty() {
+                        declaration["type_details"]["operators"] = json!(node.facts.operators.iter()
+                            .map(|(token, right, result)| json!({"token":token, "right":reference(&declarations[*right]),
+                                "result":reference(&declarations[*result])})).collect::<Vec<_>>());
+                    }
                     if node.kind == Kind::Enum {
                         let members = node.facts.variants.iter().map(|&v| reference(&declarations[v])).collect();
                         let sequence = emit_sequence(&mut ids, &mut nodes, members)?;
@@ -310,7 +315,8 @@ impl ResolvedGraph {
             .into_iter()
             .map(|(path, id)| json!({"source_id":id,"path":path}))
             .collect();
-        serde_json::from_value(json!({"format":"garns.resolved-graph","version":1,"state":self.state(),"sources":sources,"roots":roots,"nodes":nodes,"diagnostics":diagnostics,"generic_dependencies":[]}))
+        let version = if self.data.nodes.iter().any(|n| !n.facts.operators.is_empty() || n.kind == Kind::Value && n.facts.value.is_some()) { 2 } else { 1 };
+        serde_json::from_value(json!({"format":"garns.resolved-graph","version":version,"state":self.state(),"sources":sources,"roots":roots,"nodes":nodes,"diagnostics":diagnostics,"generic_dependencies":[]}))
             .map_err(|e| bad(e.to_string()))
     }
 }
@@ -378,6 +384,12 @@ impl Writer<'_> {
             links.push(self.expression(expr, child, source)?);
         }
         let mut payload = json!({"view":"structural","syntax_kind":at.kind,"syntax":link,"children":self.sequence(links.clone())?,"result_type":part.ty.map(|id|self.declaration(id))});
+        if !part.arithmetic.is_empty() {
+            payload["arithmetic"] = json!(part.arithmetic.iter().map(|step| json!({
+                "token":step.token, "left":self.declaration(step.left), "right":self.declaration(step.right),
+                "result":self.declaration(step.result), "check_result":step.check_result
+            })).collect::<Vec<_>>());
+        }
         match &part.link {
             Link::Structural => {}
             Link::Name(resource) if part.projection.is_some() => {

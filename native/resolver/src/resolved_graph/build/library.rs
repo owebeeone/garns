@@ -501,6 +501,11 @@ impl<'a> Library<'a> {
         let scope = s.members().unwrap_or(s.scope);
         let note = self.session.core.note(id);
         let mut fact = json!({"id":id.index(),"name":s.name,"kind":kind.as_str(),"file":note.file,"line":note.line,"column":note.column,"applied":depth>0});
+        if kind == Kind::Value && g.is(at, "constant_decl") {
+            self.typed_constant(id, env, at);
+            self.facts.push(fact);
+            return;
+        }
         if kind == Kind::Renamer
             && !matches!(self.session.core.scope(s.scope).role, ScopeRole::Owned(_))
         {

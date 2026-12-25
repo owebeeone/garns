@@ -8,6 +8,7 @@ use super::records as r;
 use super::*;
 
 mod expressions;
+mod arithmetic;
 mod enums;
 mod evidence;
 mod record_rows;
@@ -321,6 +322,17 @@ impl ResolvedGraph {
                         .type_details
                         .as_ref()
                         .ok_or_else(|| bad("missing type details"))?;
+                    if kind == Kind::Value {
+                        let value = declaration.constant_value.as_ref().ok_or_else(|| bad("missing typed constant"))?;
+                        facts.value = Some(lookup(&value_ids, value)?);
+                    }
+                    if let Some(rules) = &details.operators {
+                        for rule in rules {
+                            facts.operators.push((rule.token.clone(),
+                                reader.decl(&rule.right, &[Kind::Intent])?,
+                                reader.decl(&rule.result, &[Kind::Intent])?));
+                        }
+                    }
                     facts.base = details
                         .base_type
                         .as_ref()
@@ -363,7 +375,7 @@ impl ResolvedGraph {
                         .collect::<Result<Vec<_>, _>>()?;
                     if !matches!(
                         kind,
-                        Kind::Record | Kind::Context
+                        Kind::Record | Kind::Context | Kind::Value
                             | Kind::BuiltinType
                             | Kind::Type
                             | Kind::Enum
@@ -591,7 +603,7 @@ impl ResolvedGraph {
             };
             if !matches!(kind, Kind::NameAlias | Kind::Instance | Kind::Shared)
                 && (declaration.alias_target.is_some()
-                    || (kind != Kind::Concept && declaration.constant_value.is_some()))
+                    || (kind != Kind::Concept && facts.value.is_none() && declaration.constant_value.is_some()))
             {
                 return Err(bad(
                     "only alias declarations may carry alias targets in this slice",
@@ -789,6 +801,8 @@ impl ResolvedGraph {
                 }
             }
         }
+        arithmetic::validate_rules(&nodes, &world_owners)?;
+        arithmetic::validate_constants(&nodes, &values)?;
         let record_owners = record_rows::Providers::new(&nodes, &world_owners)?;
         let enum_owners = enums::owners(&nodes, &world_owners)?;
         let query_sources = std::cell::OnceCell::new();
@@ -861,6 +875,9 @@ impl ResolvedGraph {
                                     && nodes[ty].name == "identity"
                                     && nodes[ty].context.arguments.len() == 1
                             }) => {}
+                    Some(Kind::Operation | Kind::Query | Kind::Question)
+                        if records.version == 2 && fields.is_empty()
+                            && node.facts.base.is_some_and(|t| arithmetic::intent(&nodes, t, true).is_some()) => {}
                     Some(Kind::Method) if fields.is_empty() && node.facts.base.is_some() => {}
                     Some(Kind::Operation | Kind::Function) if node.facts.base.is_none() => {}
                     _ => return Err(bad("invalid callable parameter type owner")),
@@ -921,6 +938,8 @@ impl ResolvedGraph {
                     false,
                     BTreeMap::new(),
                     Vec::new(),
+                    false,
+                    Vec::<usize>::new(),
                 )];
                 while let Some((
                     expr,
@@ -930,9 +949,12 @@ impl ResolvedGraph {
                     source_path,
                     mut aliases,
                     locals,
+                    operation_guard,
+                    narrowed_parameters,
                 )) = todo.pop()
                 {
                     selected.check(syntax, expr)?;
+                    arithmetic::validate_steps(&nodes, node, expr, syntax, operation_guard, &narrowed_parameters, records.version == 2)?;
                     if expr.ty.is_some() && (matches!(node.kind, Kind::Workflow | Kind::Coordination)
                         || label
                         || !locals.is_empty() && !is_body && syntax.kind == "path"
@@ -979,7 +1001,7 @@ impl ResolvedGraph {
                             world_owners[index], index, expr, syntax,
                         )?;
                     }
-                    if predicate && syntax.kind == "exists_expr" {
+                    if (predicate || operation_guard) && syntax.kind == "exists_expr" {
                         predicate::bind(
                             &nodes,
                             query_sources.get_or_init(|| SourceIndex::new(&nodes, &world_owners)),
@@ -1012,6 +1034,20 @@ impl ResolvedGraph {
                             index, slot, expr, syntax, tree,
                         )?;
                     }
+                    if node.kind == Kind::Operation && is_body
+                        && syntax.children.iter().any(|s| {
+                            matches!(s.kind.as_str(), "KW_AFTER_COMMIT" | "KW_EFFECTS")
+                                || syntax.kind == "operation_section" && s.kind == "effects_block"
+                        })
+                        && !(syntax.kind == "operation_section"
+                            && matches!(&syntax.children[..], [keyword, block]
+                                if block.kind == "effects_block"
+                                    && matches!((keyword.kind.as_str(), keyword.text.as_deref()),
+                                        ("KW_AFTER_COMMIT", Some("after_commit")) | ("KW_EFFECTS", Some("effects"))))
+                                && matches!(expr.link, Link::Structural))
+                    {
+                        return Err(bad("invalid operation effect phase"));
+                    }
                     if has_keyless && node.kind == Kind::Operation && is_body {
                         if syntax.kind == "effects_block" {
                             writes.block(
@@ -1025,6 +1061,8 @@ impl ResolvedGraph {
                         }
                         if matches!(expr.link, Link::Name(target) if nodes[target].view.is_keyless())
                             && !writes.target(expr) && !writes.field(expr)
+                            && !(operation_guard && syntax.kind == "path" && (source_path
+                                || matches!(expr.link, Link::Name(t) if aliases.values().any(|&s| s == t))))
                         {
                             return Err(bad("invalid keyless operation reference"));
                         }
@@ -1115,7 +1153,9 @@ impl ResolvedGraph {
                             .first()
                             .and_then(|s| s.children.first())
                             .and_then(|s| s.text.as_deref());
-                        let predicate_row = predicate
+                        let parameter_path = node.kind == Kind::Operation && node.facts.parameters.iter()
+                            .any(|&p| Some(nodes[p].name.as_str()) == first);
+                        let predicate_row = (predicate || operation_guard && !parameter_path)
                             && !source_path
                             && !selected.special(syntax)
                             && predicate::operand(&nodes, expr, syntax, first, &aliases)?;
@@ -1146,18 +1186,19 @@ impl ResolvedGraph {
                             return Err(bad("missing data context read"));
                         }
                         if let Some((receiver, inverse)) = expr.projection {
-                            // The only operation projections are direct, forward
-                            // field references rooted at a callable parameter.
-                            let operation_field = node.kind == Kind::Operation
+                            // Only guards may traverse required relationship hops.
+                            // Each intermediate edge is checked by validate_projection.
+                            let operation_field = parameter_path
                                 && !inverse
-                                && expr.children.len() == 2
-                                && matches!(&syntax.children[..], [name, part]
-                                    if name.kind == "name" && part.kind == "postfix_part"
+                                && (expr.children.len() == 2 || operation_guard && expr.children.len() > 2)
+                                && expr.children.len() == syntax.children.len()
+                                && syntax.children[0].kind == "name"
+                                && syntax.children[1..].iter().all(|part| part.kind == "postfix_part"
                                     && matches!(&part.children[..], [dot, field]
                                         if dot.kind == "DOT" && dot.text.as_deref() == Some(".")
                                             && field.kind == "name"))
-                                && node.facts.parameters.iter()
-                                    .any(|&p| Some(nodes[p].name.as_str()) == first);
+                                && expr.children[1..expr.children.len()-1].iter()
+                                    .all(|hop| matches!(hop.link, Link::Name(_)));
                             if !is_body || !(node.kind == Kind::Query || predicate_row || operation_field || writes.field(expr)) {
                                 return Err(bad("projection outside supported body"));
                             }
@@ -1172,6 +1213,7 @@ impl ResolvedGraph {
                                 if nodes[identity].kind != Kind::BuiltinType
                                     || nodes[identity].name != "identity"
                                     || nodes[identity].context.arguments != [Target::Declaration(receiver)]
+                                    || records.version == 2 && nodes[parameter].facts.base != Some(identity)
                                     || parameter_receivers.insert(parameter, receiver)
                                         .is_some_and(|previous| previous != receiver)
                                 {
@@ -1243,6 +1285,14 @@ impl ResolvedGraph {
                             return Err(bad("missing or redirected parameter reference"));
                         }
                         if let Link::Name(target) = expr.link
+                            && nodes[target].kind == Kind::Value && nodes[target].facts.value.is_some()
+                            && (first != Some(nodes[target].name.as_str()) || syntax.children.len() != 1
+                                || !same_owned_component(&nodes, &world_owners, index, target)
+                                || expr.ty.is_some_and(|ty| Some(ty) != nodes[target].facts.base))
+                        {
+                            return Err(bad("inconsistent typed constant reference"));
+                        }
+                        if let Link::Name(target) = expr.link
                             && parameter_owner.contains_key(&target)
                             && first != Some(nodes[target].name.as_str())
                         {
@@ -1296,7 +1346,7 @@ impl ResolvedGraph {
                                     (node.kind == Kind::View && (syntax.kind == "depends_clause"
                                         || syntax.kind == "authority_section" || source_path
                                         || (syntax.kind == "query_clauses" && i == 0 && part.kind == "path")))
-                                        || (node.kind == Kind::Query || predicate)
+                                        || (node.kind == Kind::Query || predicate || operation_guard)
                                         && syntax.kind == "exists_expr"
                                         && i == 0
                                         && part.kind == "path",
@@ -1307,6 +1357,16 @@ impl ResolvedGraph {
                                             child_scope.push(name);
                                         }
                                         child_scope
+                                    },
+                                    operation_guard || is_body && node.kind == Kind::Operation
+                                        && (syntax.kind == "require_section" && part.kind == "condition_block"
+                                            || syntax.kind == "if_effect" && i == 0),
+                                    {
+                                        let mut narrowed = narrowed_parameters.clone();
+                                        if i == 2 && let Some(p) = arithmetic::guarded_parameter(expr, syntax) {
+                                            narrowed.push(p);
+                                        }
+                                        narrowed
                                     },
                                 )
                             }),
@@ -1385,7 +1445,7 @@ impl ResolvedGraph {
                             }
                             continue;
                         }
-                        if nodes[target].kind == Kind::Host {
+                        if nodes[target].kind == Kind::Host || (nodes[target].kind == Kind::Value && nodes[target].facts.value.is_some()) {
                             if !show && !authority && aliases.is_empty()
                                 || aliases.contains_key(nodes[target].name.as_str())
                             {
@@ -1550,7 +1610,7 @@ impl ResolvedGraph {
             }
             if let Some(base) = node.facts.base
                 && (base == index
-                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format | Kind::Parameter))
+                    || !matches!(node.kind, Kind::Type | Kind::Intent | Kind::ValueType | Kind::Format | Kind::Parameter | Kind::Value))
             {
                 return Err(bad("invalid type base"));
             }

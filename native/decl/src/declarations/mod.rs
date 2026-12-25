@@ -18,6 +18,7 @@ pub mod kinds;
 pub mod model;
 mod collect;
 mod link;
+mod operators;
 mod packs;
 mod parity;
 pub mod references;
@@ -58,6 +59,10 @@ pub struct Core<'a> {
     symbols: Arena<SymbolId, Symbol<'a>>,
     /// The reference's `self.symbols`: declarations in collection order (no formals).
     declared: Vec<SymbolId>,
+    pending_operators: Vec<(ScopeId, &'a Value)>,
+    /// Canonical ordered integer signatures (left, token, right, result).
+    /// Instances are supplied by the left operand at use sites.
+    pub operators: Vec<(SymbolId, &'a str, SymbolId, SymbolId)>,
     scopes: Arena<ScopeId, Scope>,
     files: Arena<FileId, File<'a>>,
     file_index: files::FileIndex,

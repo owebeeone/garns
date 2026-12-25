@@ -9,6 +9,47 @@ pub(super) struct Carrier {
 }
 
 impl<'a> Library<'a> {
+    pub(in crate::resolved_graph::build::library) fn typed_constant(
+        &mut self,
+        id: SymbolId,
+        env: EnvironmentId,
+        at: &'a Value,
+    ) {
+        let symbol = self.session.core.symbol(id);
+        let Some(site) = after_token(at, "=") else {
+            return self.fail(id, at, "E_TYPE", "constant needs an initializer");
+        };
+        let Some(reference) = symbol.declaration().and_then(|d| d.declared_type) else {
+            return self.fail(id, at, "E_TYPE", "missing constant type");
+        };
+        let Some(ty) = self.checked_term(id, reference, symbol.scope, env) else {
+            return;
+        };
+        let Some(value) = self.signed_integer(site) else {
+            return self.fail(id, site, "E_TYPE", "expected an integer constant");
+        };
+        let integer = self.session.core.intrinsic("Integer");
+        let valid = self.transparent_row(ty, env).is_some_and(|(t, _)| {
+            Some(t) == integer
+                || self.session.core.symbol(t).kind() == Kind::Intent
+                    && matches!(
+                        self.integer_default_constraint(id, site, env, ty),
+                        Ok(Some(_))
+                    )
+        });
+        if !valid {
+            return self.fail(
+                id,
+                site,
+                "E_ARGUMENT_CONSTRAINT",
+                "integer constant must provably satisfy its declared integer type",
+            );
+        }
+        if self.selected {
+            self.retained.constants.insert((id, env), (ty, value));
+        }
+    }
+
     pub(super) fn intrinsic_scalar(&self, symbol: SymbolId) -> bool {
         ["Integer", "ExactNumber", "Float64", "Boolean", "Text"]
             .iter()

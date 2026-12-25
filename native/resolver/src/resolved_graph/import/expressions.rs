@@ -256,7 +256,20 @@ impl<'a> Reader<'a> {
             }
             _ => return Err(bad("inconsistent expression view")),
         };
+        let mut arithmetic = Vec::new();
+        if let Some(steps) = &part.arithmetic {
+            for step in steps {
+                arithmetic.push(ArithmeticStep {
+                    token: step.token.clone(),
+                    left: self.decl(&step.left, &[Kind::Intent])?,
+                    right: self.decl(&step.right, &[Kind::Intent])?,
+                    result: self.decl(&step.result, &[Kind::Intent])?,
+                    check_result: step.check_result,
+                });
+            }
+        }
         Ok(Expr {
+            arithmetic,
             children,
             ty,
             link,

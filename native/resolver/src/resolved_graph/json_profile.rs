@@ -126,7 +126,7 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                         .ok_or_else(|| bad("missing declaration details"))?
                 };
                 if arm == "type_details" {
-                    for key in ["rules", "variants"] {
+                    for key in ["rules", "variants", "operators"] {
                         if details[key].is_null() {
                             details.as_object_mut().unwrap().remove(key);
                         }
@@ -175,6 +175,9 @@ pub(super) fn flatten(mut document: Value) -> Result<Value, Error> {
                     ));
                 }
                 payload = json!({"length":payload["length"], "representation":{"kind":"items", "items":payload["items"]["items"]}});
+            }
+            "expression" if payload["arithmetic"].is_null() => {
+                payload.as_object_mut().unwrap().remove("arithmetic");
             }
             "expression" | "call_argument" => {}
             "requirement" | "syntax" | "target_attachment" => origin(&mut payload["origin"], true)?,
@@ -258,11 +261,11 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         ],
     )?;
     if document["format"] != "garns.resolved-graph"
-        || document["version"] != 1
+        || !matches!(document["version"].as_u64(), Some(1 | 2))
         || !matches!(document["state"].as_str(), Some("complete" | "failed"))
     {
         return Err(bad(
-            "this graph reader requires format v1 and a complete result",
+            "this graph reader requires format v1 or v2 and a complete result",
         ));
     }
     if document["generic_dependencies"] != json!([]) {
@@ -270,6 +273,8 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
             "generic dependencies are not yet supported in this slice",
         ));
     }
+    let v2 = document["version"] == 2;
+    let mut signatures = false;
     for source in document["sources"]
         .as_array_mut()
         .ok_or_else(|| bad("sources must be an array"))?
@@ -341,6 +346,9 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         let mut payload = node.clone();
         match tag.as_str() {
             "declaration" => {
+                if payload["kind"] == "value" && !payload["constant_value"].is_null() {
+                    signatures = true;
+                }
                 exact(
                     &payload,
                     &[
@@ -367,7 +375,7 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     "type" => (
                         "type_view",
                         "type_details",
-                        &["base_type", "requires", "fields", "rules", "variants"],
+                        &["base_type", "requires", "fields", "rules", "variants", "operators"],
                     ),
                     "relation" => ("relation", "relation", &["row_type", "body", "keys"]),
                     "callable" => (
@@ -415,7 +423,13 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     let details = payload["details"]
                         .as_object_mut()
                         .ok_or_else(|| bad("missing type details"))?;
-                    for key in ["rules", "variants"] {
+                    if details.contains_key("operators") {
+                        signatures = true;
+                        if !v2 || !details["operators"].as_array().is_some_and(|a| !a.is_empty()) {
+                            return Err(bad("invalid operator table"));
+                        }
+                    }
+                    for key in ["rules", "variants", "operators"] {
                         if details.get(key).is_some_and(Value::is_null) {
                             return Err(bad("missing type sequence"));
                         }
@@ -471,6 +485,12 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
                     "children",
                     "result_type",
                 ];
+                if let Some(steps) = payload.get("arithmetic") {
+                    if !v2 || !steps.as_array().is_some_and(|a| !a.is_empty()) {
+                        return Err(bad("invalid arithmetic evidence"));
+                    }
+                    keys.push("arithmetic");
+                }
                 match payload["view"].as_str() {
                     Some("structural") => {}
                     Some("projection") => {
@@ -529,6 +549,9 @@ pub(super) fn expand(mut document: Value) -> Result<Value, Error> {
         }
         payload.as_object_mut().unwrap().remove("tag");
         *node = json!({"tag":tag.clone(),tag:payload});
+    }
+    if signatures != v2 {
+        return Err(bad("operator table and graph version disagree"));
     }
     refs(&mut document, false);
     Ok(document)

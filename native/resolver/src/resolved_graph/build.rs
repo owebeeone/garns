@@ -289,6 +289,10 @@ enum SourceBinding {
 
 #[derive(Default)]
 struct Retained {
+    constants: Map<(SymbolId, EnvironmentId), (TermId, Constant)>,
+    selected_operators: bool,
+    operator_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
+    arithmetic: Map<(SymbolId, EnvironmentId, usize), Vec<(EnvironmentId, SymbolId, String, SymbolId, SymbolId, bool)>>,
     method_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
     inline_fields: Map<(SymbolId, EnvironmentId, usize), Vec<(String, TermId)>>,
     data_contexts: Map<(SymbolId, EnvironmentId), TermId>,

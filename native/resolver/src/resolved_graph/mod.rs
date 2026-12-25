@@ -133,8 +133,19 @@ struct Attachment {
     origin: Origin,
 }
 
+#[derive(Debug)]
+pub struct ArithmeticStep {
+    pub token: String,
+    pub left: usize,
+    pub right: usize,
+    pub result: usize,
+    pub check_result: bool,
+}
+
 #[derive(Debug, Default)]
 pub struct Expr {
+    // Ordered left fold. Each right operand is the next expression child.
+    pub arithmetic: Vec<ArithmeticStep>,
     pub children: Vec<Expr>,
     pub ty: Option<usize>,
     pub link: Link,
@@ -293,6 +304,7 @@ fn index_inverses(nodes: &mut [Node], roots: &[Root], imported: bool) -> Result<
 
 #[derive(Debug, Default)]
 struct Facts {
+    operators: Vec<(String, usize, usize)>,
     variants: Vec<usize>,
     inverse_fields: Vec<usize>,
     relationship: Option<Relationship>,

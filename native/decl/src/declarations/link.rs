@@ -22,6 +22,7 @@ impl<'a> Core<'a> {
         for file in files {
             let _ = self.link_file(file);
         }
+        self.link_operators();
     }
 
     fn link_file(&mut self, file: FileId) -> Outcome<()> {

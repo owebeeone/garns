@@ -186,6 +186,7 @@ impl<'a> Input<'a> {
                         && matches!(
                             kind,
                             "parameters"
+                                | "operator_decl"
                                 | "postfix_part"
                                 | "supports_expr"
                                 | "evaluate_expr"

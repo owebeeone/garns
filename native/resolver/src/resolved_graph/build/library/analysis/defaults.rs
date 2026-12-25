@@ -114,7 +114,7 @@ impl<'a> Library<'a> {
             || !value
                 .origin
                 .node()
-                .is_some_and(|n| core.grammar().is(n, "host_requirement"))
+                .is_some_and(|n| matches!(core.grammar().rule(n), "host_requirement" | "constant_decl"))
         {
             return false;
         }

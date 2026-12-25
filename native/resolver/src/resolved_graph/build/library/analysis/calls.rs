@@ -356,6 +356,13 @@ impl<'a> Library<'a> {
                         self.retained
                             .method_inputs
                             .insert((id, env, std::ptr::from_ref(p) as usize), t);
+                    } else if self.selected
+                        && matches!(kind, Kind::Operation | Kind::Query | Kind::Question)
+                        && self.row(self.optional_payload(t).unwrap_or(t), env)
+                            .is_some_and(|(s, _)| self.session.core.symbol(s).kind() == Kind::Intent)
+                    {
+                        // A legacy same-unit guard can name an intent absent from every signature.
+                        self.retained.operator_inputs.insert((id, env, std::ptr::from_ref(p) as usize), t);
                     }
                     self.observe_ownership(id, env, "parameter", t);
                     result.push((name.to_owned(), t));
@@ -1416,6 +1423,18 @@ impl<'a> Library<'a> {
                     todo[start..].reverse();
                     continue;
                 }
+                "require_section" if kind == Kind::Operation => {
+                    let Some(block) = g.first(node, "condition_block") else {
+                        self.fail(id, node, "E_TYPE", "missing operation precondition");
+                        continue;
+                    };
+                    for condition in nodes(block) {
+                        self.operation_condition(
+                            id, env, condition, &mut Operation { params: &params, depth, walk },
+                        );
+                    }
+                    continue;
+                }
                 "operation_section" if !self.selected && kind == Kind::Operation
                     && first_text(node) == Some("returns") =>
                 {
@@ -1436,7 +1455,9 @@ impl<'a> Library<'a> {
                 "if_effect" if kind == Kind::Operation => {
                     let mut parts = nodes(node);
                     if let Some(condition) = parts.next() {
-                        self.operation_guard(id, env, condition, &params);
+                        self.operation_condition(
+                            id, env, condition, &mut Operation { params: &params, depth, walk },
+                        );
                     }
                     let start = todo.len();
                     todo.extend(parts);

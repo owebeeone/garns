@@ -27,6 +27,7 @@ pub(super) fn definition(rule: &str) -> Option<Kind> {
         "intent_decl" => Kind::Intent,
         "enum_decl" => Kind::Enum,
         "value_decl" => Kind::ValueType,
+        "constant_decl" => Kind::Value,
         "format_decl" => Kind::Format,
         "record_decl" => Kind::Record,
         "trait_decl" => Kind::Trait,

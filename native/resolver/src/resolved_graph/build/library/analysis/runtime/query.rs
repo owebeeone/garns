@@ -344,7 +344,7 @@ impl<'a> Library<'a> {
             Err((site, "E_TYPE")) if self.session.core.grammar().is(site, "comparison") => {
                 self.fail(id, site, "E_TYPE", "query comparison requires compatible operand types, including nominal types and selected component identities");
             }
-            Err((site, code)) => self.fail(id, site, code, "invalid query expression"),
+            Err((site, code)) => self.fail(id, site, code, retained.operator_error.take().as_deref().unwrap_or("invalid query expression")),
         }
     }
 
@@ -502,7 +502,7 @@ impl<'a> Library<'a> {
             }
             return Err((at, "E_TYPE"));
         };
-        if nodes(at).count() > 2 && self.optional_payload(term).is_some() {
+        if (facts.operation_condition || nodes(at).count() > 2) && self.optional_payload(term).is_some() {
             return Err((at, "E_NATIVE_REPORT_UNSUPPORTED"));
         }
         let source = self.endpoint(term, env, false).ok_or((at, "E_TYPE"))?;
@@ -615,6 +615,29 @@ impl<'a> Library<'a> {
             // Crossing an absent relationship needs separate presence evidence.
             if self.optional_payload(term).is_some() || optional {
                 return Err((step, "E_NATIVE_REPORT_UNSUPPORTED"));
+            }
+            // A component formal has no selected resource identity. Inspect
+            // its public contract only for a terminal, scalar guard field.
+            if !self.selected && self.session.core.symbol(id).kind() == Kind::Operation
+                && self.session.store.contains_dependent(term)
+                && let Some(member) = self.query_identity_target(term)
+                && let Some((_, resource, _, _)) = self.query_contract_relation(member, row.1)
+                && self.session.core.symbol(resource.0).kind() == Kind::Target
+                && !self.session.core.symbol(resource.0).is_keyless_resource()
+            {
+                let contract = self.resource_record(resource).ok_or((step, "E_TYPE"))?;
+                if parts.next().is_some() || first_text(next) != Some(".") {
+                    return Err((next, "pending"));
+                }
+                let label = g.first(next, "name").and_then(first_text).ok_or((next, "E_MEMBER"))?;
+                let field = self.field_term(id, contract, label).ok_or((next, "E_MEMBER"))?;
+                let value = self.runtime_operand(field, contract.1).ok_or((next, "pending"))?;
+                if !value.symbol().is_some_and(|s| {
+                    matches!(self.session.core.symbol(s).kind(), Kind::BuiltinType | Kind::Intent)
+                }) || self.carrier(id, value, contract.1).symbol() != self.session.core.intrinsic("Integer") {
+                    return Err((next, "pending"));
+                }
+                return Ok(value);
             }
             let target = self
                 .endpoint(term, row.1, g.is(decl, "relationship_decl"))

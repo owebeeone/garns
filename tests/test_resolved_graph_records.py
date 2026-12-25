@@ -80,7 +80,7 @@ class RecordBindingsTests(unittest.TestCase):
         self.assertFalse(value.is_valid())
         expression = api.ExpressionRecord(api.ExpressionView.name, "name", api.NodeRef("children"),
                                          None, api.NodeRef("syntax"),
-                                         name_details=api.NameExpressionDetails(api.NodeRef("target")))
+                                         arithmetic=None, name_details=api.NameExpressionDetails(api.NodeRef("target")))
         self.assertTrue(expression.is_valid())
 
     def test_standalone_fixtures_need_no_installed_compiler_or_runtime(self):
