@@ -6,12 +6,31 @@ pub(super) fn owners(
     worlds: &[Option<usize>],
 ) -> Result<BTreeMap<usize, usize>, Error> {
     let mut owners = BTreeMap::new();
+    let modules = static_modules(nodes, worlds);
+    let mut shared = BTreeSet::new();
     for (index, node) in nodes.iter().enumerate() {
         if node.kind != Kind::Enum {
             continue;
         }
-        if worlds[index].is_none()
-            || node.facts.variants.is_empty()
+        if worlds[index].is_none() {
+            let (_, path) = node
+                .path
+                .split_last()
+                .ok_or_else(|| bad("missing enum path"))?;
+            let origin = node
+                .origin
+                .as_ref()
+                .ok_or_else(|| bad("missing enum source"))?;
+            if !modules
+                .get(&(path, &origin.file))
+                .is_some_and(|m| record_rows::contains(m, node))
+                || !shared.insert((&node.path, &origin.file))
+                || !node.context.bindings.is_empty()
+            {
+                return Err(bad("invalid static enum owner"));
+            }
+        }
+        if node.facts.variants.is_empty()
             || !node.context.arguments.is_empty()
             || !node.facts.requirements.is_empty()
         {
@@ -98,9 +117,75 @@ pub(super) fn validate(
         {
             return None;
         }
-        let ty = sources.resolve_parts(nodes, world, reader, path, prefix, None)?;
+        let ty = if let Link::Name(module) = expr.children.first()?.link {
+            let owner = &nodes[module];
+            if owner.kind != Kind::Module
+                || prefix.len() < 2
+                || expr.children.len() != path.children.len()
+            {
+                return None;
+            }
+            let mut names = vec![first];
+            for part in &prefix[1..] {
+                let [dot, label] = part.children.as_slice() else {
+                    return None;
+                };
+                if part.kind != "postfix_part"
+                    || dot.text.as_deref() != Some(".")
+                    || label.kind != "name"
+                {
+                    return None;
+                }
+                names.push(label.children.first()?.text.as_deref()?);
+            }
+            // A selected import can rename the first segment. A package
+            // qualifier adds one segment before the full module path.
+            let name = names.pop()?;
+            if !(names == owner.path
+                || names[1..] == owner.path
+                || (names.len() == 1
+                    && owner.path.len() == 1
+                    && owner.origin.as_ref()?.file != path.origin.file))
+            {
+                return None;
+            }
+            let mut key = owner.path.clone();
+            key.push(name.to_owned());
+            let ty = *sources
+                .static_enums
+                .get(&(key.as_slice(), owner.origin.as_ref()?.file.as_str()))?;
+            if !record_rows::contains(owner, &nodes[ty]) {
+                return None;
+            }
+            ty
+        } else {
+            sources.resolve_parts(nodes, world, reader, path, prefix, None)?
+        };
         (nodes[ty].kind == Kind::Enum).then_some((ty, member.children.first()?.text.as_deref()?))
     };
+    // Losing both the provider and the variant must not turn a qualified
+    // enum value into untyped syntax. An alias can change the module prefix,
+    // but the final type and member are still present. Never infer an owner
+    // from this pair. Valid uses must carry the actual definition edge.
+    if matches!(expr.link, Link::Structural)
+        && let [_, .., ty, member] = path.children.as_slice()
+        && path.children[1..].iter().all(|part| {
+            part.kind == "postfix_part"
+                && matches!(&part.children[..], [dot, label]
+                if dot.text.as_deref() == Some(".") && label.kind == "name")
+        })
+        && let Some(ty) = ty.children[1]
+            .children
+            .first()
+            .and_then(|t| t.text.as_deref())
+        && let Some(member) = member.children[1]
+            .children
+            .first()
+            .and_then(|t| t.text.as_deref())
+        && sources.static_variants.contains(&(ty, member))
+    {
+        return Err(bad("missing shared enum evidence"));
+    }
     match (variant, resolved()) {
         (None, None) => Ok(()),
         (Some(id), Some((ty, name)))
@@ -109,10 +194,12 @@ pub(super) fn validate(
                 && expr.ty == Some(ty)
                 && (matches!(nodes[reader].kind, Kind::Operation | Kind::Query)
                     || (guard && nodes[ty].facts.variants.len() == 1))
-                && expr
-                    .children
-                    .iter()
-                    .all(|part| matches!(part.link, Link::Structural) && part.ty.is_none()) =>
+                && expr.children.iter().enumerate().all(|(i, part)| {
+                    (matches!(part.link, Link::Structural)
+                        || i == 0
+                            && matches!(part.link, Link::Name(t) if nodes[t].kind==Kind::Module))
+                        && part.ty.is_none()
+                }) =>
         {
             Ok(())
         }

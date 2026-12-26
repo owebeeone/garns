@@ -291,6 +291,7 @@ enum SourceBinding {
 struct Retained {
     constants: Map<(SymbolId, EnvironmentId), (TermId, Constant)>,
     selected_operators: bool,
+    patch_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
     operator_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
     arithmetic: Map<(SymbolId, EnvironmentId, usize), Vec<(EnvironmentId, SymbolId, String, SymbolId, SymbolId, bool)>>,
     method_inputs: Map<(SymbolId, EnvironmentId, usize), TermId>,
@@ -660,6 +661,14 @@ impl<'a> Builder<'_, 'a> {
             {
                 let provider = self.component_node(instance)?;
                 Target::Declaration(self.allocate_owned(symbol, provider))
+            }
+            Term::Bound { symbol, environment, .. }
+                if self.checked && (self.session.core.symbol(symbol).kind() == Kind::Enum
+                    || self.session.core.symbol(symbol).kind() == Kind::Intent
+                    && (self.session.core.operators.iter().any(|&(a, _, b, c)| [a, b, c].contains(&symbol))
+                        || self.retained.constants.values().any(|&(ty, _)| self.session.store.unalias(ty) == term))) =>
+            {
+                Target::Declaration(self.static_type(symbol, environment)?)
             }
             Term::Family {
                 symbol,

@@ -94,7 +94,7 @@ impl Builder<'_, '_> {
             }
         }
         // Decide once from the selected inventory, before linking forward references.
-        self.retained.selected_operators = !self.retained.constants.is_empty() || self.session.core.operators.iter().any(|&(left, _, _, _)| {
+        self.retained.selected_operators = !self.retained.arithmetic.is_empty() || !self.retained.constants.is_empty() || self.session.core.operators.iter().any(|&(left, _, _, _)| {
             self.owned.keys().any(|&(symbol, _)| symbol == left)
         });
         if self.retained.selected_operators {

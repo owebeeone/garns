@@ -2,6 +2,7 @@
 use super::*;
 
 pub(super) fn validate_rules(nodes: &[Node], worlds: &[Option<usize>]) -> Result<(), Error> {
+    let modules = static_modules(nodes, worlds);
     for (id, n) in nodes.iter().enumerate() {
         let mut seen = BTreeSet::new();
         for (token, right, result) in &n.facts.operators {
@@ -13,6 +14,25 @@ pub(super) fn validate_rules(nodes: &[Node], worlds: &[Option<usize>]) -> Result
             }
             for index in [id, *right, *result] {
                 let ty = &nodes[index];
+                if worlds[index].is_none() {
+                    let (_, path) = ty
+                        .path
+                        .split_last()
+                        .ok_or_else(|| bad("missing static intent path"))?;
+                    let file = &n
+                        .origin
+                        .as_ref()
+                        .ok_or_else(|| bad("missing static intent source"))?
+                        .file;
+                    if !modules
+                        .get(&(path, file))
+                        .is_some_and(|m| record_rows::contains(m, ty))
+                        || !ty.context.bindings.is_empty()
+                        || !ty.context.arguments.is_empty()
+                    {
+                        return Err(bad("invalid static operator owner"));
+                    }
+                }
                 if ty.kind != Kind::Intent
                     || worlds[index] != worlds[id]
                     || ty.path.split_last().map(|p| p.1) != n.path.split_last().map(|p| p.1)

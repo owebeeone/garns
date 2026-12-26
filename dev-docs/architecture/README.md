@@ -13,6 +13,7 @@ The [operator overload draft](proposals/operation-conditions/operators.gyld.py) 
 
 [Typed constants and committed reads](proposals/operation-conditions/percentages.gyld.py) records the percentage calculation and host contract. See [verification and independent review](proposals/operation-conditions/percentage-acceptance.gyld.py).
 [Operation writes](proposals/operation-conditions/writes.gyld.py) covers updates through required identities and bindings of inserted rows. See [verification and independent review](proposals/operation-conditions/write-acceptance.gyld.py).
+[Shared types](proposals/operation-conditions/shared-types.gyld.py) describes cross-module graph publication. See the [review and verification results](proposals/operation-conditions/shared-acceptance.gyld.py).
 
 [Backend Host API requirements](proposals/backend-host/requirements.gyld.py) cover runtime evaluation, database adapters, pooling and asynchronous cleanup for the proposed Python host.
 

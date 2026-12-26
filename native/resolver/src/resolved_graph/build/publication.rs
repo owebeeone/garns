@@ -16,7 +16,9 @@ impl<'a> Builder<'_, 'a> {
         };
         let node = self.append(symbol, view);
         let mut path = self.nodes[owner].path.clone();
-        path.pop();
+        if self.nodes[owner].context.role != "definition" {
+            path.pop();
+        }
         path.push(self.nodes[node].name.clone());
         self.nodes[node].path = path;
         self.nodes[node].context = Context {
@@ -46,6 +48,52 @@ impl<'a> Builder<'_, 'a> {
         }
         node
     }
+    // Static module members have a lexical definition, but no created
+    // component. Keep their identity independent of the first reader.
+    pub(super) fn static_type(&mut self, symbol: SymbolId, env: EnvironmentId) -> Result<usize, Error> {
+        let decl = self.session.core.symbol(symbol);
+        let crate::declarations::model::ScopeRole::Owned(module) = self.session.core.scope(decl.scope).role else {
+            return Err(self.unsupported(symbol, "expected a static module member"));
+        };
+        let parent = self.session.core.symbol(module);
+        if parent.kind() != Kind::Module || !parent.formals.is_empty()
+            || !decl.formals.is_empty() || self.session.store.environment_instance(env).is_some()
+        {
+            return Err(self.unsupported(symbol, "expected an unparameterized static module"));
+        }
+        let owner = self.definition(module);
+        let node = self.allocate_owned(symbol, owner);
+        if self.nodes[node].kind == Kind::Intent && !self.completed.contains(&node) {
+            // Allocate the signature closure before populating any cyclic edges.
+            let mut work = vec![symbol];
+            let mut queue = vec![];
+            let mut seen = std::collections::BTreeSet::new();
+            while let Some(left) = work.pop() {
+                if !seen.insert(left) { continue; }
+                queue.push((left, self.allocate_owned(left, owner)));
+                for &(a, _, right, result) in &self.session.core.operators {
+                    if a == left { work.extend([right, result]); }
+                }
+            }
+            for (id, target) in queue {
+                self.populate(id, env, owner, target)?;
+            }
+        }
+        Ok(node)
+    }
+
+    fn checked_type(&mut self, symbol: SymbolId, env: EnvironmentId, owner: usize) -> Result<usize, Error> {
+        if let Some(instance) = self.session.store.environment_instance(env) {
+            let provider = self.component_node(instance)?;
+            return self.owned.get(&(symbol, provider)).copied()
+                .ok_or_else(|| self.unsupported(symbol, "missing checked type owner"));
+        }
+        if let Some(&node) = self.owned.get(&(symbol, owner)) {
+            return Ok(node);
+        }
+        self.static_type(symbol, env)
+    }
+
     pub(super) fn applied_builtin(&mut self, name: &str, arg: usize) -> Result<usize, Error> {
         if name == "identity" && self.nodes[arg].view.is_keyless() {
             return Err(error(
@@ -630,12 +678,7 @@ impl<'a> Builder<'_, 'a> {
         }
         if let Some(steps) = self.retained.arithmetic.get(&(id, env, key)).cloned() {
             for (frame, left, token, right, result, check_result) in steps {
-                let provider = match self.session.store.environment_instance(frame) {
-                    Some(instance) => self.component_node(instance)?,
-                    None => owner,
-                };
-                let resolve = |symbol| self.owned.get(&(symbol, provider)).copied()
-                    .ok_or_else(|| self.unsupported(id, "missing operator intent"));
+                let mut resolve = |symbol| self.checked_type(symbol, frame, owner);
                 expr.arithmetic.push(ArithmeticStep {
                     token, left: resolve(left)?, right: resolve(right)?, result: resolve(result)?, check_result,
                 });
@@ -666,14 +709,16 @@ impl<'a> Builder<'_, 'a> {
             return Ok(expr);
         }
         if let Some(&(variant, enumeration, frame)) = self.retained.enum_values.get(&(id, env, key)) {
-            let provider = match self.session.store.environment_instance(frame) {
-                Some(instance) => self.component_node(instance)?,
-                None => owner,
-            };
-            let ty = *self.owned.get(&(enumeration, provider))
-                .ok_or_else(|| self.unsupported(id, "missing checked enum owner"))?;
+            let ty = self.checked_type(enumeration, frame, owner)?;
             let member = *self.owned.get(&(variant, ty))
                 .ok_or_else(|| self.unsupported(id, "missing checked enum variant"))?;
+            // A package alias names a lexical module, not a selected
+            // instance. Carry its definition separately from the variant.
+            if let Some(module) = self.nodes[ty].context.identity_owner
+                && self.nodes[module].context.role == "definition"
+            {
+                expr.children[0].link = Link::Name(module);
+            }
             expr.link = Link::Name(member);
             expr.ty = Some(ty);
             return Ok(expr);
@@ -949,6 +994,13 @@ impl<'a> Builder<'_, 'a> {
                     .find(|&&n| self.nodes[n].name == name)
                 {
                     expr.link = Link::Name(param);
+                    if let Some(&term) = self.retained.patch_inputs.get(&(id,env,key)) {
+                        let Target::Declaration(ty) = self.selected_target(term,id,owner)? else {
+                            return Err(self.unsupported(id, "missing patch identity"));
+                        };
+                        self.nodes[param].facts.base = Some(ty);
+                        self.nodes[param].view = View::Type {fields: vec![]};
+                    }
                     if matches!(&self.nodes[param].view, View::Type { fields } if !fields.is_empty()) && nodes(at).count() > 1 {
                         let member = nodes(at).nth(1)
                             .and_then(|step| g.first(step, "name"))

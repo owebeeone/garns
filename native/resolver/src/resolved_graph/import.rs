@@ -1339,6 +1339,9 @@ impl ResolvedGraph {
                                     child,
                                     part,
                                     projection || source_path || writes.target(expr)
+                                        || (syntax.kind == "path" && i == 0
+                                            && matches!(expr.link, Link::Name(v) if nodes[v].kind == Kind::EnumVariant)
+                                            && matches!(child.link, Link::Name(m) if nodes[m].kind == Kind::Module))
                                         || (projected_part && node.kind == Kind::Query
                                             && syntax.kind == "postfix_part" && part.kind == "name"
                                             && matches!(expr.link, Link::Name(t) if matches!(nodes[t].kind, Kind::Source | Kind::View | Kind::Target))
@@ -1872,6 +1875,7 @@ impl ResolvedGraph {
                         }
                         if let View::Field { declared_type } = field.view {
                             if nodes[declared_type].kind == Kind::Enum
+                                && world_owners[declared_type].is_some()
                                 && world_owners[owner] != world_owners[declared_type]
                             {
                                 return Err(bad("enum field type is outside its selected world"));
@@ -2836,9 +2840,23 @@ fn validate_sequence_graph(records: &r::GraphDocument) -> Result<(), Error> {
 // points to the actual component, whose path ends in its definition name.
 // Resources published outside an inventory (e.g. a file-level creation)
 // remain distinct from same-named members inside a world.
+fn static_modules<'a>(nodes: &'a [Node], worlds: &[Option<usize>])
+    -> BTreeMap<(&'a [String], &'a String), &'a Node>
+{
+    nodes.iter().enumerate().filter_map(|(i, module)| {
+        if module.kind != Kind::Module || worlds[i].is_some() || !module.context.bindings.is_empty()
+            || !module.context.arguments.is_empty() {
+            return None;
+        }
+        Some(((module.path.as_slice(), &module.origin.as_ref()?.file), module))
+    }).collect()
+}
+
 type Owner<'a> = (Option<usize>, &'a [String]);
 #[derive(Default)]
 struct SourceIndex<'a> {
+    static_variants: BTreeSet<(&'a str, &'a str)>,
+    static_enums: BTreeMap<(&'a [String], &'a str), usize>,
     components: BTreeSet<&'a [String]>,
     modules: BTreeMap<Owner<'a>, Option<usize>>,
     names: BTreeMap<Owner<'a>, BTreeMap<&'a str, Option<usize>>>,
@@ -2852,6 +2870,14 @@ impl<'a> SourceIndex<'a> {
             if let View::World { declarations } = &node.view {
                 for &member in declarations {
                     index.insert(nodes, Some(world), member);
+                }
+            }
+            if node.kind == Kind::Enum && owners[world].is_none() {
+                if let Some(origin) = &node.origin {
+                    for &variant in &node.facts.variants {
+                        index.static_variants.insert((&node.name, &nodes[variant].name));
+                    }
+                    index.static_enums.insert((&node.path, &origin.file), world);
                 }
             }
             if node.kind == Kind::Module

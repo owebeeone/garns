@@ -452,7 +452,11 @@ impl<'a> Library<'a> {
                 self.fail(id, path, "E_TYPE", "missing resource record");
                 return;
             };
+            let before = self.retained.enum_values.len();
             self.assign_fields(id, env, row, value, &[], op);
+            if self.selected && self.retained.enum_values.len() > before {
+                self.retained.patch_inputs.insert((id,env,std::ptr::from_ref(path) as usize), ty);
+            }
             self.operation_access(id, env, path, resource, op);
         } else if nodes(path).count() == 2 && after_token(effect, "=").is_some() {
             if let Some(field) = self.operation_projection(id, env, path, ty, op) {

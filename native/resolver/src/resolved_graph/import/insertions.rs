@@ -42,6 +42,49 @@ fn assignment_path(binding: &Syntax) -> Option<Vec<String>> {
     Some(fields)
 }
 
+fn check_variant(nodes: &[Node], mut value: &Expr, field: Option<usize>) -> Result<(), Error> {
+    while let [inner] = value.children.as_slice() {
+        if !matches!(value.link, Link::Structural) {
+            break;
+        }
+        value = inner;
+    }
+    if !matches!(value.link, Link::Name(v) if nodes[v].kind==Kind::EnumVariant)
+        || !value
+            .children
+            .first()
+            .is_some_and(|head| matches!(head.link,Link::Name(m) if nodes[m].kind==Kind::Module))
+    {
+        return Ok(());
+    }
+    let Some(View::Field { declared_type }) = field.map(|i| &nodes[i].view) else {
+        return Err(bad("missing enum assignment destination"));
+    };
+    let mut ty = *declared_type;
+    for _ in 0..nodes.len() {
+        if Some(ty) == value.ty {
+            return Ok(());
+        }
+        match (
+            &nodes[ty].view,
+            nodes[ty].kind,
+            nodes[ty].context.arguments.as_slice(),
+        ) {
+            (View::Alias { target }, _, _) => ty = *target,
+            (_, Kind::BuiltinType, [Target::Declaration(inner)])
+                if nodes[ty].name == "optional" =>
+            {
+                ty = *inner
+            }
+            (_, Kind::Type | Kind::ValueType, _) if let Some(base) = nodes[ty].facts.base => {
+                ty = base
+            }
+            _ => break,
+        }
+    }
+    Err(bad("wrong enum assignment destination"))
+}
+
 pub(super) fn validate(
     nodes: &[Node],
     index: &SourceIndex<'_>,
@@ -104,8 +147,24 @@ pub(super) fn validate(
                 .is_some_and(|c| c.kind == "object_literal")
         {
             let mut path = targets;
-            while let [inner] = path.children.as_slice() {
+            while let [inner] = path.children.as_slice()
+                && matches!(path.link, Link::Structural)
+            {
                 path = inner;
+            }
+            if let Link::Name(parameter) = path.link
+                && nodes[parameter].kind == Kind::Parameter
+                && let Some(ty) = nodes[parameter].facts.base
+                && let [Target::Declaration(row)] = nodes[ty].context.arguments.as_slice()
+            {
+                destination = Some(*row);
+            }
+            if path.children.len() == 1 && destination.is_none() {
+                for binding in &patch.children {
+                    if let [_, value] = binding.children.as_slice() {
+                        check_variant(nodes, value, None)?;
+                    }
+                }
             }
             if let [_, field] = path.children.as_slice() {
                 let Link::Name(member) = field.link else {
@@ -125,6 +184,7 @@ pub(super) fn validate(
                 {
                     return Err(bad("invalid related update target"));
                 }
+                destination = Some(target);
                 let mut assigned: Vec<Vec<String>> = Vec::new();
                 for (_, binding) in parts(patch, s.children.last().unwrap()) {
                     let fields =
@@ -143,9 +203,11 @@ pub(super) fn validate(
         if s.kind == "binding_head" {
             continue;
         }
-        if s.kind == "new_effect" && !scope.is_empty() {
+        if s.kind == "new_effect" {
             destination = if let Ok((resource, path)) = constructor(e, s) {
-                if index.resolve_path(nodes, world, op, path, None) != Some(resource) {
+                if !scope.is_empty()
+                    && index.resolve_path(nodes, world, op, path, None) != Some(resource)
+                {
                     return Err(bad("redirected constructor destination"));
                 }
                 Some(resource)
@@ -154,10 +216,14 @@ pub(super) fn validate(
             };
         }
         if s.kind == "binding" {
-            destination = destination.and_then(|row| {
-                let member = field_path(nodes, row, &assignment_path(s)?)?;
-                nodes[member].facts.relationship.as_ref().map(|r| r.target)
-            });
+            let field = destination.and_then(|row| field_path(nodes, row, &assignment_path(s)?));
+            if let [_, value] = e.children.as_slice()
+                && destination.is_some()
+            {
+                check_variant(nodes, value, field)?;
+            }
+            destination = field
+                .and_then(|member| nodes[member].facts.relationship.as_ref().map(|r| r.target));
         }
         if s.kind == "path"
             && let [id] = s.children.as_slice()
